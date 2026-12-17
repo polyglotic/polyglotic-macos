@@ -1,10 +1,4 @@
-"""A selection read aloud in its spoken form (`core.listening.read_aloud`,
-polyglotic-hq 495 from 488's read-back): mended only at caption cuts - a
-syllable or word said on both sides said once, a cut's stray full stop or
-capital taken out; fillers gone; years read as years; read a sentence at a
-time; and each character of the spoken form knowing where in the selection
-it came from, so the word being said lights there. Real captions from 459's
-and 453's FLEURS runs (488's `texts488.py`)."""
+"""Read-aloud playback and voice selection."""
 
 from polyglotic_desktop.core.listening.read_aloud import Stretch, read_aloud
 

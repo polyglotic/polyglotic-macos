@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/ui_next/word_table.py",
   "new_ceiling": 897,
-  "reason": "2897 preserves visible shared button faces for the merged Saved Words table, whose inherited file was already above its recorded ceiling"
+  "reason": "preserves visible shared button faces for the merged Saved Words table, whose inherited file was already above its recorded ceiling"
 }

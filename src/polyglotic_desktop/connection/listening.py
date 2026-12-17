@@ -25,9 +25,8 @@ as near its setting as one language allows. The
 server says in `welcome.source_fields` whether it uses the field; the
 caption windows say when it doesn't.
 
-"Looks wrong?" (project 101): a `RecheckRequest` becomes a binary recheck
-frame, `recheck_result` core's `RecheckResult`, and a closed comparison's
-`LineFlagged` the `line_flagged` usage event's properties.
+A caption refresh sends a binary recheck frame and receives a
+`recheck_result`. The tracking plan separately defines `line_flagged`.
 """
 
 from dataclasses import asdict, replace
@@ -164,8 +163,7 @@ def settings(chosen: ListeningSettings, limit: int) -> protocol.Settings:
 
 
 SOURCE_SELECTED = "source_selected"
-"""The tracking plan's event for the learner changing what to caption
-(version 1; redefined for the new interface by polyglotic-hq project 134)."""
+"""The tracking plan's event for the learner changing what to caption (version 1)."""
 
 
 def source_selected(
@@ -190,8 +188,7 @@ NOT_AN_APP = frozenset({SourceCategory.SYSTEM, SourceCategory.MIC})
 
 def sent_category(category: SourceCategory) -> protocol.Category:
     """A source's category as it leaves the app: its own value, except a
-    call app's, which goes as `other` - the app doesn't know about calls
-    (polyglotic-hq DECISIONS.md #279, 2026-12-05). `call` stays inside the
+    call app's, which goes as `other` - the app doesn't know about calls. `call` stays inside the
     app (the problem report's note on other people's voices, History); the
     server still accepts it from older apps. Every message and usage event
     that carries a category sends it through here."""
@@ -214,7 +211,7 @@ def session_ended(
     """A session's summary as `listening_session_ended`'s properties - the
     tracking plan's names and types; an optional one that's None is left
     out, and no source category is `none`. `platform`: the app's
-    (`windows`), the plan's optional property since 051."""
+    (`windows`), the plan's optional property."""
     props: dict[str, protocol.UsageValue] = {}
     if platform is not None:
         props["platform"] = platform
@@ -230,7 +227,7 @@ def session_ended(
 
 TIMELINE_SUMMARISED = "caption_timeline_summarised"
 """The tracking plan's event for where a listening session's caption time
-went (version 1; polyglotic-hq 543): usage statistics, beside
+went (version 1): usage statistics, beside
 `listening_session_ended`."""
 
 
@@ -381,19 +378,11 @@ def recheck_frame(request: RecheckRequest) -> bytes:
     return protocol.recheck_frame(recheck_header(request), request.audio)
 
 
-_FROM_SERVER = {
-    RecheckOutcome.CHECKED,
-    RecheckOutcome.BEST_UNAVAILABLE,
-    RecheckOutcome.TRY_LATER,
-    RecheckOutcome.FAILED,
-}
-
-
 def recheck_result(message: protocol.RecheckResult) -> RecheckResult:
     """A `recheck_result` as core's. An outcome this app doesn't know from
     the server is a failure (versioning rule 1)."""
     outcome = RecheckOutcome.FAILED
-    if message.outcome in _FROM_SERVER:
+    if message.outcome in RecheckOutcome:
         outcome = RecheckOutcome(message.outcome)
     checked = outcome is RecheckOutcome.CHECKED
     return RecheckResult(

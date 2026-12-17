@@ -44,7 +44,7 @@ _SHORTENED = frozenset({"contraction", "apocopic", "clipping", "elided"})
 # Tags on a lemma's `forms` that aren't inflections: table headings, the
 # template's name, spellings in another script, the lemma itself, the verb
 # a table conjugates (Spanish's "se" names saber: "saber" had become se's
-# form, and its card opened on the pronoun se; polyglotic-hq 407)
+# form, and its card opened on the pronoun se)
 _NOT_A_FORM = frozenset(
     {
         "base-form",
@@ -74,7 +74,7 @@ _QUALIFIERS = frozenset(
 partner of the other aspect, not its inflection: Polish's zacząć lists
 zaczynać ("imperfective"), Ukrainian's розповісти розповідати - another
 verb, with its own page. As a form, its card had opened on the partner
-before its own entry (polyglotic-hq 448, 461)."""
+before its own entry."""
 
 
 def aspect_partner(tags: set[str]) -> bool:
@@ -108,13 +108,13 @@ SHORT = 2
 says what it is a form of (Spanish's "va", "sé"). A broken template
 listed "ii" and "i" as forms of Romanian's vârtejire (whirlwind), its 47th
 word; some nouns list bare endings ("ei", "le"); German's Rallye lists
-"n" (polyglotic-hq 387, 390)."""
+"n"."""
 SMALL_WORDS = frozenset({"pron", "det", "article", "particle"})
 """Parts of speech whose tables' short forms count all the same: a
 pronoun's table is where Romanian's clitics le, îl, ne, vă and te are
 forms (their pages say "them", "him", but name no lemma), and Ukrainian's
 їм (to them) and же (ж's other spelling) - words in their languages' top
-200 that `SHORT` had cut (polyglotic-hq 394, 396). Where the short form's
+200 that `SHORT` had cut. Where the short form's
 own page, in the same part of speech, names its lemmas, only those count:
 Ukrainian's personal pronouns share one table, so їм is listed under я
 and ти too, but its page says "dative of вони́". A mark is no small
@@ -124,8 +124,7 @@ _STRESS = str.maketrans("", "", "\u0301\u0300")
 """Stress marks over Cyrillic letters, which no precomposed letter holds:
 Ukrainian's form-of targets carry them ("вони́"), its headwords don't -
 31,755 of its 34,449 targets, so nearly every page's form link was dead
-and Ukrainian found its forms through tables alone (polyglotic-hq 396,
-399; `unmarked`). Macedonian's carry them on 676."""
+and Ukrainian found its forms through tables alone. Macedonian's carry them."""
 PERSON = frozenset(
     {
         "first-person",
@@ -161,7 +160,7 @@ RARE = frozenset(
 )
 """A sense's tags that say a learner will seldom meet it: such a sense
 comes after its entry's others, and an entry of only such senses after its
-word's other entries (polyglotic-hq 393). Not "rare": kaikki gives a
+word's other entries. Not "rare": kaikki gives a
 sense its construction's notes, so German's denken "to think" was "rare"
 for its rare transitive use."""
 NO_WORD_POS = frozenset(
@@ -208,15 +207,14 @@ takes no share."""
 LEMMA_FIRST = 1
 """The most everyday meanings a form may have of its own for its lemma to
 come first (`Language.lemma_first`). At 2, Spanish's "chica" (girl, maid)
-and "roja" showed chico and rojo first (polyglotic-hq 393)."""
+and "roja" showed chico and rojo first."""
 LEAD = 1.5
 """A part of speech comes first only if the treebanks use the word so at
 least this many times as often as Wiktionary's first entry's (`in_order`):
 Spanish's mañana is a noun (the morning) about as often as an adverb
 (tomorrow), so Wiktionary's "tomorrow" stays first; Thai's คุณ is "you"
 (17 uses) more than "attribute" (9). At 2, คุณ, German's genau and
-tatsächlich kept their adjective first; at 1.5 nothing measured got worse
-(polyglotic-hq 393)."""
+tatsächlich kept their adjective first; at 1.5 nothing measured got worse."""
 MIN_SHARE = 0.25
 """...and in at least this share of the word's uses."""
 NAME = 2
@@ -276,8 +274,7 @@ class Language:
     )
     """(form, lemma) -> the parts of speech of the pages and tables that
     link them: Romanian's vă is in the pronoun voi's table, so its card
-    opens on voi "you", not the verb voi "to want" (`packs.assemble`;
-    polyglotic-hq 396, 399)."""
+    opens on voi "you", not the verb voi "to want" (`packs.assemble`)."""
     link_kinds: dict[tuple[str, str], set[str]] = field(
         default_factory=lambda: defaultdict(set)
     )
@@ -286,14 +283,14 @@ class Language:
     degree of comparison ("comparative": Swedish's "mindre" of lite), an
     adposition with a pronoun attached ("pronoun": Arabic's لَكُنَّ, ل
     "to" with "you"), or an oblique case ("case": Turkish's "içinde", iç's
-    locative) (`packs.lemma_used`; polyglotic-hq 416)."""
+    locative) (`packs.lemma_used`)."""
     combined: list[Combined] = field(default_factory=list)
     lemma_first: dict[str, frozenset[str]] = field(default_factory=dict)
     """Form -> the lemmas its page starts with it as a form of (its first
     entry's first sense), where that lemma's card should come first. Spanish's "su" is "apocopic form of
     suyo" before "about, approximately"; "una" is first "feminine of uno",
     "mi" "apocopic form of mío", before a pronoun, a note's name - so the
-    lookup shows the lemma first (`packs.lemma_table`; polyglotic-hq 393).
+    lookup shows the lemma first (`packs.lemma_table`).
     Not where the form is a word of its own (`lemma_first`)."""
     """Forms with pronouns attached ("levántate": levantar with te)."""
     reflexive: dict[str, list[str]] = field(default_factory=dict)
@@ -351,7 +348,7 @@ def page_word(title: str) -> str:
     pages by language, and kaikki keeps the part's title: Polish's "i"
     ("and", 2.7 % of its running words), Czech's, Swedish's and Italian's
     are under "i/languages A to L" or "i/languages M to Z", so they had no
-    entry and the packs wrote them by hand (polyglotic-hq 390, 396, 399).
+    entry and the packs wrote them by hand.
     Such a page's letter is left out, as a letter is no word of a caption
     (`russian.is_letter`): the readers that keep letters (Spanish's,
     Vietnamese's) had made "i" their 419th and 191st word."""
@@ -379,7 +376,7 @@ def lemmas_of(form_of: str, two: bool = True) -> list[str]:
     avere. A phrase stays one ("di la", "por favor"). Without this a
     target with an aspect or a gender looked like a phrase, so its form
     became a word of its own: Russian's "стали" was "plural past
-    indicative of стать pf", its 683rd word (polyglotic-hq 390)."""
+    indicative of стать pf", its 683rd word."""
     lemma = _ANNOTATION.sub("", lemma_of(form_of))
     pieces = [p for p in _AND.split(lemma) if p] if two else [lemma]
     if pieces != [lemma] and all(" " not in p for p in pieces):
@@ -398,7 +395,7 @@ def elided_of(sense: Mapping[str, object]) -> list[str]:
     ("Prevocalic form of ne."), m' and t' ("elided form of te"), s'
     ("Elision of se before a word beginning with a vowel."). They had been
     read as words whose meaning is that sentence, with no frequency of their
-    own, and cut: "n'" opened nothing (polyglotic-hq 413)."""
+    own, and cut: "n'" opened nothing."""
     glosses = _strs(sense.get("glosses"))
     found = _ELIDED_OF.match(" ".join(glosses[-1].split())) if glosses else None
     return [found.group(1)] if found else []
@@ -422,7 +419,7 @@ def referred_to(sense: Mapping[str, object]) -> list[str]:
     plural present indicative/present subjunctive of potere"; Tagalog's
     turnilyo, "superseded, pre-2014 spelling of tornilyo"; Thai's
     ความชั่วช้า, "abstract noun of ชั่วช้า". Its card had shown that line
-    and no meaning (polyglotic-hq 448, 461). Not "a form of government",
+    and no meaning. Not "a form of government",
     nor a gloss that goes on to say what it means ("abstract noun of
     ปลอดภัย: safety")."""
     glosses = _strs(sense.get("glosses"))
@@ -438,7 +435,7 @@ def said_for_several(sense: Mapping[str, object]) -> bool:
     dative of el, ea, ei and ele: (to) himself/herself/themselves". Like a
     small word's "X and Y" (`TWO_LEMMAS`), it is what it means, not a form
     of any one of them: își had no entry, so și-a ("contraction of își +
-    a") found nothing (polyglotic-hq 399, 407). A form of one word ("dich:
+    a") found nothing. A form of one word ("dich:
     accusative of du; you") stays that word's form."""
     targets = _dicts(sense.get("form_of"))
     return (
@@ -453,7 +450,7 @@ TWO_LEMMAS = frozenset({"verb", "noun", "adj"})
 """The parts of speech whose form-of target "X and Y" is a form of both
 (Italian's fonderò, of fondare and fondere). A small word's is what it
 means: Spanish's pronoun "lo", "accusative of él and usted"; its
-contraction "col", "of con and el" (polyglotic-hq 390)."""
+contraction "col", "of con and el"."""
 
 
 def first_ipa(obj: Mapping[str, object]) -> str:
@@ -471,7 +468,7 @@ def first_ipa(obj: Mapping[str, object]) -> str:
 def romanization(obj: Mapping[str, object]) -> str:
     """The object's romanization as Wiktionary gives it ("kitāb", "laṛkā"),
     else its first IPA: a learner of a language in another script reads the
-    Latin letters first (polyglotic-hq 380)."""
+    Latin letters first."""
     return next(
         (
             str(f["form"])
@@ -597,16 +594,15 @@ def read_language(
     `derived`: tags of form-of senses that are a word of their own when
     the gloss says what it means (`DERIVATIONS`; Turkish's "araştırmak:
     causative of araşmak: to research" is no form of araşmak, "to call
-    each other", which its lookup had shown: polyglotic-hq 388) - a
+    each other", which its lookup had shown) - a
     meaning, not a form relation.
     `short_forms`: a table form of `SHORT` letters or fewer counts - in
     Thai's script two letters are a word (ไท, an older spelling of ไทย),
-    and its pack cuts lone letters itself (`thai.caption_word`;
-    polyglotic-hq 389, 394). Without it, such a form counts only in a
+    and its pack cuts lone letters itself (`thai.caption_word`). Without it, such a form counts only in a
     small word's table (`SMALL_WORDS`).
     `chain`: a form of a word whose page gives no entry counts for that
     word's own lemmas (`chained`): Czech's není (is not) is a form of
-    nebýt, whose page is only "negative form of být" (polyglotic-hq 396).
+    nebýt, whose page is only "negative form of být".
     The generic reader's (`packs.read_wiktionary`); not Russian's, whose
     participles find their verbs by a rule of their own.
 
@@ -619,7 +615,7 @@ def read_language(
     speech it came through (`Language.came_through`).
 
     A card shows a word's entries and meanings in the order given here, so
-    the commonest comes first (polyglotic-hq 393): an entry's rare senses
+    the commonest comes first: an entry's rare senses
     after its others; a word's entries by `in_order`, its commonest part of
     speech first where `uses` (treebank counts) say which."""
     out = Language()
@@ -712,7 +708,7 @@ def read_language(
                             )
             said_alone = not targets and pos in SMALL_WORDS and "alt-of" not in tags
             # Romanian's îi, îți, vă: "to him", "to you", "you", tagged a form
-            # of no word - their meanings (polyglotic-hq 399)
+            # of no word - their meanings
             if targets or (_FORM_OF_TAGS & tags and not said_alone):
                 # "... of levantar combined with te": in the target, or the gloss
                 said = " ".join(_strs(sense.get("glosses")))
@@ -872,8 +868,8 @@ def pronoun_rows(word: str, rows: list[dict[str, object]]) -> dict[int, str | No
     """Whose form each row of a personal pronouns' table is, by its place
     in `rows` (a page's `forms`): Ukrainian's and Swedish's personal
     pronouns share one table, on each one's page, so нам ("to us") was
-    я's form as well as ми's, and its card opened on я, "I" (polyglotic-hq
-    396, 399). A row is its pronoun's by its person, number, gender and
+    я's form as well as ми's, and its card opened on я, "I". A row is its pronoun's
+    by its person, number, gender and
     the like (`PERSON`): the pronoun is the one nominative among such rows,
     else the page's own word if it is one of them (Ukrainian's себе, whose
     nominative is "-"), else nobody's (None: its own page says). A row
@@ -963,7 +959,7 @@ def chained(
     that page says it is a form of (`form_of`: a page's form-of senses'
     lemmas, not its other spellings'), one step: Czech's není (is not, its
     66th word) is nebýt's, and nebýt's page is only "negative form of
-    být", so není had found nothing (polyglotic-hq 394, 396).
+    být", so není had found nothing.
     - Only a form none of whose lemmas has an entry: one that found an
       entry is left as it was.
     - Not from or through another spelling (an alt-of sense): Italian's
@@ -1057,7 +1053,7 @@ def resolved(counts: Mapping[str, int], parts: set[str]) -> Mapping[str, int]:
     determiner's where Wiktionary has the word as one (`parts`: its own
     entries'); otherwise they stay its pronoun's (`UD_POS`). Italian's
     "mio" is a determiner ("my") and a pronoun ("mine"): "il mio libro"
-    is the determiner (polyglotic-hq 416)."""
+    is the determiner."""
     n = counts.get(POSSESSIVE, 0)
     if not n or not parts & {"det", "article"}:
         return counts
@@ -1095,7 +1091,7 @@ def in_order(entries: list[WiktEntry], uses: Uses | None = None) -> list[WiktEnt
 
     Wiktionary lists a word's entries by etymology: Thai's กับ showed
     "trap" before "with", มัน "fat" before "it"; Spanish's "de" showed "the
-    name of the letter D" before "of" (polyglotic-hq 393)."""
+    name of the letter D" before "of"."""
     places: dict[str, list[int]] = defaultdict(list)
     for i, e in enumerate(entries):
         places[e.word].append(i)

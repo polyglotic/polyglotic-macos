@@ -1,8 +1,8 @@
-"""What a Linux desktop says about itself over D-Bus (polyglotic-hq 571):
+"""What a Linux desktop says about itself over D-Bus:
 light or dark from the settings portal, and a metered connection from
 NetworkManager - each through a bus handed in, so these run on any OS.
 `POLYGLOTIC_LINUX_DESKTOP=1` also asks a real session's portal
-(`.github/workflows/linux-manners.yml`)."""
+(the `manners` scenario in `.github/workflows/linux.yml`)."""
 
 import os
 import sys
@@ -115,8 +115,6 @@ def test_without_network_manager_the_connection_is_not_metered() -> None:
 
 
 def test_linux_s_adapters_ask_the_desktop() -> None:
-    """Before 571 the panel was always dark and the connection never
-    metered on Linux (`light_panel`, `not_metered`)."""
     found = main.linux_adapters()
     assert found.light_taskbar is hints.light_panel
     assert found.metered is hints.metered

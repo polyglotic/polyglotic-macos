@@ -2,14 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 561), from 546's plan (section 1,
-  `app_capture`) and 547's spike on GitHub's runners; reversible inside
-  `platform/linux/`.
 
 ## Situation
 
 The first Linux build captioned everything the PC plays and the mic only
-(decision 0258): `app_capture_support` said no, so Home offered no apps.
+([0258](0258-linux-is-an-x11-app-with-override-redirect-windows-libpulse-and-the-secret-service.md)).
+Home offered no apps because `app_capture_support` said no.
 One app at a time - a game's or a call's voices without the browser's
 video beside them - is the app's main way of listening on Windows and the
 Mac, and Home's picker, the caption windows and the "everything else"
@@ -24,16 +22,16 @@ let a client record one sink input alone from its output's monitor.
 - **One app** is a record stream on each stream it plays, from the monitor
   of the output it plays to, with `pa_stream_set_monitor_stream` - only
   that stream's sound - through libpulse, as everything else is (0258).
-  547 measured 109 dB between two players' tones on Ubuntu 24.04's
+  Tests measured 109 dB between two players' tones on Ubuntu 24.04's
   PipeWire 1.0.5.
 - **Each record stream is fixed to its stream** (`PA_STREAM_DONT_MOVE`).
   Without it, when the app's stream ends WirePlumber moves the record
   stream to the mic, and the app's caption window captions the learner
-  (547: 3 s of the mic). With it the record stream fails; the capture
+  (3 s of the mic). With it the record stream fails; the capture
   takes the app's next stream.
 - **An app is its executable's name** (`application.process.binary`), from
   the stream, else from its client (a native PipeWire player puts it only
-  there, 547), and its process the one the server saw connect
+  there), and its process the one the server saw connect
   (`pipewire.sec.pid`) before the one the app gave (a sandboxed app's own
   number). Under Wine (a Windows game through Proton) the program's own
   name, since every such program's executable is Wine's. Never the

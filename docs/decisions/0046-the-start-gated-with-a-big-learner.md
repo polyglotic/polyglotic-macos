@@ -1,16 +1,15 @@
 # 0046 CI holds the start to its budget with a made-up learner of 30,000 words met
 
-- **Status:** accepted (a default, reversible: polyglotic-hq project 229's report asks Claude whether 30,000 or 10,000 words met)
+- **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 229, from 220's finding that the start grew with the words met and nothing noticed. Claude reviews it with the pull request.
 
 ## Situation
 
 The start's budget (`perf.budgets.START_FROM_SOURCE`, 500 ms from `main()`
-to the window's first paint, from source; DECISIONS.md #53) was held only by
+to the window's first paint, from source) was held only by
 `--check-install`, which starts with an empty learner. The start's work grows
 with the learner's words met: at 30,000 it took 541-566 ms on 2026-11-08
-until #339 (220), and nothing in CI noticed.
+until #339, and nothing in CI noticed.
 
 ## Decision
 
@@ -27,7 +26,7 @@ main suite, a developer's PC) the gate is skipped.
 
 ## Why
 
-- **30,000, not the 10,000 220 proposed:** with #339 undone, the start at
+- **30,000, not the proposed 10,000:** with #339 undone, the start at
   10,000 words met measured 406-565 ms on 2026-11-08 - often within 500 ms,
   so a gate there wouldn't keep #339's gain. At 30,000 it was 638-906 ms,
   and 276-381 ms with #339 but for one start in 50: the gate fails the
@@ -44,8 +43,8 @@ main suite, a developer's PC) the gate is skipped.
   included), so holding every start would fail about one pull request in
   100 for nothing. Undoing #339 put every start over (638-906 ms): the
   median catches it.
-- **The budget itself, unchanged:** the user's call (decision 0031).
-- Not taken: a tighter threshold at 10,000 (a new budget, the user's call);
+- **The budget itself, unchanged:** see decision 0031.
+- Not taken: a tighter threshold at 10,000 (a new budget);
   holding the learner's added cost against an empty learner's start (also a
   new number).
 
@@ -59,6 +58,6 @@ main suite, a developer's PC) the gate is skipped.
 
 ## How we'd reverse it
 
-Change the learner size in the test or remove the measurement from
-[the Windows workflow](../../.github/workflows/windows.yml). Keep
-`tools/learner_start.py` for measuring a start by hand.
+Change `WORDS` in the test (10,000 is a one-line change) or remove the three
+steps from `ci.yml`'s UI lab job; `tools/learner_start.py` stays as the tool
+for measuring a start by hand.

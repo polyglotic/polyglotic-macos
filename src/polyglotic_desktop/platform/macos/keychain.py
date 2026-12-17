@@ -6,11 +6,10 @@ user's login keychain: its account is the install id, its password the
 device token. macOS encrypts it for that user; it's visible in Keychain
 Access under "Polyglotic/device". Called through Security.framework's
 `SecItem` calls by ctypes (`cf.py`) - **never the `security` command**,
-which would put the token in the process list for any process to read
-(polyglotic-hq 408).
+which would put the token in the process list for any process to read.
 
 As on Windows, **signing out keeps the item with an empty password**
-(polyglotic-hq 288, decision 0080): the install id stays, so the same
+(decision 0080): the install id stays, so the same
 invite code signs this Mac in again. Deleting the item in Keychain
 Access, or the macOS user, clears it; then the Mac is a new install to
 the server.
@@ -18,7 +17,7 @@ the server.
 The Keychain's own access list trusts the app that made the item. A
 build signed differently - each ad-hoc-signed build, until the app has a
 stable signature - may make macOS ask the learner to allow it the first
-time it reads the item (polyglotic-hq 409's report: to check on a Mac).
+time it reads the item (to check on a Mac).
 
 The token never appears in an error or a log.
 """
@@ -65,8 +64,8 @@ class KeychainStore:
     """`CredentialStore` in the Keychain, under `service`.
 
     Caches the item in memory after the first successful read so repeated
-    `load()` and `install_id()` calls do not prompt the Keychain again
-    (polyglotic-hq 2840). `save()`, `forget()` and `delete()` update that
+    `load()` and `install_id()` calls do not prompt the Keychain again. `save()`,
+    `forget()` and `delete()` update that
     in-memory copy; the secret stays in memory only and is never logged.
     """
 
@@ -164,7 +163,7 @@ class KeychainStore:
         """The token goes; the item stays with the install id and an empty
         password. Made again, not changed: macOS' login keychain takes an
         update to an empty password as no change to it, and the token
-        stayed (polyglotic-hq 419's run 2 on GitHub's Mac, 420)."""
+        stayed."""
         with self._write_lock:
             with self._lock:
                 if self._refused:

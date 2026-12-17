@@ -1,13 +1,12 @@
 """The caption streams the replay plays: two fixture formats, one shape.
 
-- `tests/fixtures/lines/*.json` (827): the line replay's own events, each a
+- `tests/fixtures/lines/*.json`: the line replay's own events, each a
   time, a caption key, a source and its clauses.
-- `fixtures/rebuild/*.json` (749): protocol v1 messages with the time each
+- `fixtures/rebuild/*.json`: protocol v1 messages with the time each
   arrived, as the server sends them.
 
 Both become a `Stream`: timed `CaptionUpdate`s from at most two sources,
-the first seen and one other. Every text in them is made up or public
-(RULES #26, #30).
+the first seen and one other. Every text in them is made up or public.
 """
 
 import json
@@ -90,8 +89,8 @@ def _han(char: str) -> bool:
 
 def names() -> list[str]:
     """Every stream, by name: `lines/a`, `rebuild/late_translation`. The
-    four `lines` files with a hyphen are the composer's own step cases
-    (827's unit 3), not caption streams, and are not played."""
+    four `lines` files with a hyphen are the composer's own step cases, not caption
+    streams, and are not played."""
     found = [
         f"lines/{p.stem}" for p in sorted(LINES.glob("*.json")) if "-" not in p.stem
     ]

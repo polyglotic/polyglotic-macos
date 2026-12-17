@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import sys
 import time
-from datetime import UTC, datetime
 from pathlib import Path
 from threading import Event
 
@@ -22,7 +22,7 @@ from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.platform import clip_recorder
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.clip_store import flac
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ui.settings import Settings
@@ -221,9 +221,7 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
     data = work / "data"
     reopened = Settings(JsonSettingsStore(data / "settings.json"))
     assert reopened.value.history_keep_for == expected.value
-    history = SqliteHistory(
-        data / "history.db", rules=Retention(expected), now=datetime.now(UTC)
-    )
+    history = SqliteHistory(data / "history.db", rules=Retention(expected))
     try:
         header = history.get_session(session_id)
         if case == "ask-keep":
@@ -236,12 +234,17 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
     finally:
         history.close()
 
-    store = ClipStore(data / "audio-clips.sqlite")
+    (capture,) = captures
+    store = capture.store
+    assert store.path == data / "audio-clips.sqlite"
     assert store.session_audio(session_id) is None
-    audio = SessionAudio(data / "session-recordings")
+    # Startup recovery would finalize an interrupted sidecar and mask a Quit bug.
+    audio = SessionAudio(data / "session-recordings", recover_on_open=False)
     folder = audio.root / session_id
     if case == "ask-keep":
-        assert len(list(folder.glob("*.json"))) == 1
+        sidecars = list(folder.glob("*.json"))
+        assert len(sidecars) == 1
+        assert json.loads(sidecars[0].read_bytes())["end_ms"] is not None
         assert len(list(folder.glob("*.opus"))) == 1
         session = audio.recorded_session(session_id)
         assert session is not None and session.has_history_timing
@@ -270,9 +273,11 @@ def probe(work: Path, case: str, *, stop_first: bool) -> None:
 )
 @pytest.mark.row(117)
 def test_real_quit_keeps_only_the_chosen_session_audio(
-    tmp_path: Path, case: str, stop_first: bool
+    recording_work: Path, case: str, stop_first: bool
 ) -> None:
-    result = run_probe(__file__, tmp_path, case, "stop" if stop_first else "active")
+    result = run_probe(
+        __file__, recording_work, case, "stop" if stop_first else "active"
+    )
     assert result.returncode == 0, result.stdout + result.stderr
 
 

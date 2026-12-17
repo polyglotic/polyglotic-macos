@@ -2,7 +2,7 @@
 
 Wayland uses the clipboard without injecting input. The Qt application
 owns the clipboard and is responsible for checking its own windows. Tests
-pass `send`; the test run's `_xtest_paste` sends nothing (polyglotic-hq 1784).
+pass `send`; the test run's `_xtest_paste` sends nothing.
 """
 
 import ctypes as c

@@ -1,15 +1,4 @@
-"""Project 3410: Preview 29 PR 1 regressions.
-
-1. Shared canonical line-action ordering (`Save | Play | Copy | Edit`, then extras)
-   across `line_actions`, `CaptionWindow`, `TranscriptLineActions`, `CaptionLineCanvas`,
-   `SavedCard`, and `SentenceRow`.
-2. Word hover linkage highlighting (hovered word + partner token(s) + emphasized arc)
-   in `CaptionLineCanvas` across Light and Dark surfaces with WCAG AA text contrast.
-3. Clearing stale Side Panel / Transcript lines (primary + MIC/You) on new session
-   start (close->reopen and `begin_listening_session`) without clearing mid-session.
-4. High-contrast Light `SettingsPopover` segmented control under Dark App theme
-   (and Dark `SettingsPopover` under Light App theme).
-"""
+"""Line action order and interaction across caption surfaces."""
 
 from __future__ import annotations
 
@@ -25,9 +14,9 @@ from PySide6.QtGui import QAction, QColor, QImage, QMouseEvent, QPainter
 from PySide6.QtWidgets import QApplication, QWidget
 from shiboken6 import isValid
 from tests.ui.fakes import chinese_tools
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.test_karaoke_playback import _silent_session, _SpySpeaker
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import caption_archive
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.sentences import SavedSentence
@@ -184,6 +173,15 @@ def _send_hover(widget: QWidget, pos: QPointF) -> None:
     QApplication.sendEvent(widget, event)
 
 
+def _hover_row_margin(canvas: CaptionLineCanvas) -> None:
+    """Hold the row tint constant while measuring word and link pixels."""
+    line, rect = canvas.placed[0]
+    _send_hover(canvas, QPointF(rect.left() - 2, rect.center().y()))
+    QApplication.processEvents()
+    assert canvas.hovered_line == line.key
+    assert canvas.hovered is None and canvas._hovered_link is None
+
+
 # -- 1. Canonical line-action order ----------------------------------------------------
 
 
@@ -232,7 +230,8 @@ def test_canonical_line_action_order_helper() -> None:
         LineActionKey.DELETE,
         LineActionKey.MORE,
     ]
-    # 3411 L1: core keys and duplicates in extras must not push listed extras behind unlisted items.
+    # core keys and duplicates in extras must not push listed extras behind unlisted
+    # items.
     assert [
         k
         for k, _ in order_line_actions(
@@ -410,6 +409,7 @@ def test_transcript_canvas_word_hover_highlights_partner_and_arc_in_light_and_da
             canvas.set_look(look)
             qapp.processEvents()
 
+            _hover_row_margin(canvas)
             base_img = _render_image(canvas)
             assert canvas.drawn, f"{mode_name}: expected drawn line"
             line, laid, at = canvas.drawn[0]
@@ -567,8 +567,9 @@ def _sample_span_contrast(
 def test_hovered_linked_text_pixel_contrast_meets_aa_in_light_and_dark(
     qapp: QApplication,
 ) -> None:
-    """3411 H2: Actual painted glyph-over-fill contrast must meet WCAG AA (>= 4.5:1)
-    in both Dark and Light themes, including forward, reverse, focused, and multi-link overlap."""
+    """Actual painted glyph-over-fill contrast must meet WCAG AA (>= 4.5:1) in both
+    Dark and Light themes, including forward, reverse, focused, and multi-link
+    overlap."""
     overlap_links = (
         ((0, 2), (0, 2), True),
         ((5, 8), (16, 27), True),
@@ -829,9 +830,6 @@ def test_light_settings_popover_segmented_control_is_crisp_under_dark_app_theme(
         qapp.setStyleSheet(old_sheet)
 
 
-# -- 5. 3412 rework regressions for 3411 findings (H1, M1, M2, M3) --------------------
-
-
 def _send_click(widget: QWidget, pos: QPointF) -> None:
     global_pos = QPointF(widget.mapToGlobal(pos.toPoint()))
     for kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
@@ -868,13 +866,13 @@ def _send_double_click(widget: QWidget, pos: QPointF) -> None:
 def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
     qapp: QApplication, tmp_path: Path, history_on: bool
 ) -> None:
-    """3411 H1: Standalone pill/drag Save Strip and SidePanel Adjust Strip must close
-    before reset, reject late edit/save/scroll callbacks, and leave fresh session
-    clean with 0 edits and live scroll following."""
+    """Standalone pill/drag Save Strip and SidePanel Adjust Strip must close before
+    reset, reject late edit/save/scroll callbacks, and leave fresh session clean with
+    0 edits and live scroll following."""
     rules = Retention(KeepFor.FOREVER)
     hist = (
         caption_archive(
-            lambda: SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=NOW),
+            lambda: history_archive(rules=rules),
             rules=rules,
             now=lambda: NOW,
             enabled=True,
@@ -1015,15 +1013,13 @@ def test_save_strip_and_adjust_strip_close_and_reject_stale_callbacks_on_reset(
 
 
 def test_history_session_page_retains_hover_links_in_on_hover_mode_without_audio(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    """3411 M1: Untimed History SessionPage must retain hover link spans in On hover
-    mode without painting permanent marks, while Off drops links and Arrows keeps both."""
+    """Untimed History SessionPage must retain hover link spans in On hover mode
+    without painting permanent marks, while Off drops links and Arrows keeps both."""
     import json
 
-    archive = SqliteHistory(
-        tmp_path / "history_m1.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     header = SessionHeader(
         "sess-m1",
         NOW.isoformat(),
@@ -1110,6 +1106,7 @@ def test_history_session_page_retains_hover_links_in_on_hover_mode_without_audio
                 # Edited line must never carry stale links in any mode.
                 assert line1.rows[0].links == ()
 
+                _hover_row_margin(canvas)
                 base_img = _render_image(canvas)
                 _send_hover(canvas, orig_box.center())
                 qapp.processEvents()
@@ -1175,8 +1172,8 @@ def test_history_session_page_retains_hover_links_in_on_hover_mode_without_audio
 def test_whitespace_in_linked_phrase_highlights_link_without_lookup_or_word_click(
     qapp: QApplication,
 ) -> None:
-    """3411 M2: Hovering/clicking whitespace or punctuation inside a multi-word linked
-    phrase must highlight the link without opening/pinning lookup or blocking line clicks."""
+    """Hovering/clicking whitespace or punctuation inside a multi-word linked phrase
+    must highlight the link without opening/pinning lookup or blocking line clicks."""
     learner = chinese_tools()
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
     card = windows.card
@@ -1230,6 +1227,7 @@ def test_whitespace_in_linked_phrase_highlights_link_without_lookup_or_word_clic
             .center()
         )
 
+        _hover_row_margin(canvas)
         base_img = _render_image(canvas)
         for label, pos in (("space", space_pos), ("punct", punct_pos)):
             _send_hover(canvas, pos)
@@ -1272,8 +1270,8 @@ def test_whitespace_in_linked_phrase_highlights_link_without_lookup_or_word_clic
 def test_find_fields_and_filters_clear_on_new_session_but_persist_mid_session(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3411 M3: Resetting a session must clear Find text, cached status, and model filters
-    in both TranscriptWindow (including lazily built search) and SidePanel, while
+    """Resetting a session must clear Find text, cached status, and model filters in
+    both TranscriptWindow (including lazily built search) and SidePanel, while
     preserving an active Find across mid-session source additions/switches."""
     learner = chinese_tools()
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
@@ -1377,7 +1375,7 @@ def live_session(request: pytest.FixtureRequest, tmp_path: Path) -> Iterator[_Se
     rules = Retention(KeepFor.FOREVER)
     history = (
         caption_archive(
-            lambda: SqliteHistory(tmp_path / "history.db", rules=rules, now=NOW),
+            lambda: history_archive(rules=rules),
             rules=rules,
             now=lambda: NOW,
             enabled=True,
@@ -1452,6 +1450,9 @@ def test_ended_study_cannot_adjust_a_new_session(
         panel = transcripts.side_panels.shown[windows.windows["app"]]
         panel.tabs["transcript"].click()
         _click_save(panel.canvas)
+        assert panel.save_strip is not None and panel.save_strip.isVisible()
+        assert not windows.saved_occurrences.entries
+        panel.save_strip.save_button.click()
         qapp.processEvents()
         [(vocabulary, sentence_id)] = windows.saved_occurrences.entries.values()
         saved = vocabulary.sentence(sentence_id)
@@ -1609,6 +1610,7 @@ def _check_link_pixels(
         boxes["read"] = _span(canvas, 1, 40, 44)
     host = glass or canvas
     offset = canvas.mapTo(host, QPoint())
+    _hover_row_margin(canvas)
     before = host.grab().toImage()
     for target in ("source", "library", "read") if multi else ("source", "library"):
         _send_hover(canvas, boxes[target].center())
@@ -1744,11 +1746,9 @@ def test_multi_link_contrast_with_overlays(
 @pytest.mark.parametrize("light", [False, True], ids=["dark", "light"])
 @pytest.mark.parametrize("mode", [WordLinks.ARROWS, WordLinks.HOVER])
 def test_timed_history_link_contrast_during_playback(
-    qapp: QApplication, tmp_path: Path, light: bool, mode: WordLinks
+    qapp: QApplication, light: bool, mode: WordLinks
 ) -> None:
-    archive = SqliteHistory(
-        tmp_path / "timed.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     header = SessionHeader(
         "timed",
         NOW.isoformat(),

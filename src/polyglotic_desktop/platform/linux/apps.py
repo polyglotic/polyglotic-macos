@@ -1,10 +1,10 @@
 """The apps with sound on Linux, for the app picker (the `AppList` port), and
-the streams a capture of one app records (polyglotic-hq 546, 547, 561).
+the streams a capture of one app records.
 
 The sound server lists every stream an app plays (a sink input), with the
 app it belongs to (`pulse.PlayingStream`): its executable's name, its own
 name and its process, read from the stream or else from its client (a
-native PipeWire player puts them only on its client - 547). An app often
+native PipeWire player puts them only on its client). An app often
 plays several streams at once (a browser's tabs, a call's ringing and
 voices), so streams are grouped by **the app they belong to**
 (`app_key`): its executable's name - the same in every language - or,
@@ -17,8 +17,8 @@ and go.
 An app's stream exists only while it plays or holds its sound open, so an
 app that has stopped altogether is no longer listed; a paused one
 (`corked`) is listed as not playing. Polyglotic's own streams are never an
-app to caption (polyglotic-hq 368): this process's, and any copy of the
-app by its executable's name. Nor are the system voice's (591):
+app to caption: this process's, and any copy of the
+app by its executable's name. Nor are the system voice's:
 speech-dispatcher, which the app starts to say a word, holds a stream for
 each of its voices ("speech-dispatcher-espeak-ng", and "-dummy" never
 paused) while it runs.
@@ -87,7 +87,7 @@ def is_system_voice(members: Iterable[pulse.PlayingStream]) -> bool:
     """Whether an app is speech-dispatcher's: its voices' streams, named
     "speech-dispatcher-<module>" by speech-dispatcher itself, or played by
     a module of its own (`sd_*`) - as GitHub's Ubuntu 24.04 runner showed
-    them (591's probe)."""
+    them."""
     return all(
         (s.app_name or "").startswith("speech-dispatcher")
         or (s.binary or "").startswith("sd_")
@@ -124,8 +124,7 @@ def ended(folder: Path) -> bool:
 
 def alive(process_id: int, proc: Path = Path("/proc")) -> bool:
     """Whether the process is still running: in `/proc`, and not a zombie
-    (never a signal - on Windows `os.kill` ends a process: polyglotic-hq
-    411)."""
+    (never a signal - on Windows `os.kill` ends a process)."""
     if proc == Path("/proc") and not sys.platform.startswith("linux"):
         raise OSError("Linux only")
     return bool(process_id) and not ended(proc / str(process_id))
@@ -169,9 +168,9 @@ def playing_apps(
     apps = []
     for key, members in grouped(streams).items():
         if is_polyglotic(key, members, this):
-            continue  # its own sounds: never an app to caption (368)
+            continue  # its own sounds: never an app to caption
         if is_system_voice(members):
-            continue  # the voice that says a looked-up word (591)
+            continue  # the voice that says a looked-up word
         process = process_of(members)
         own_name = shown_name(key) or next(
             (s.app_name for s in members if s.app_name), key

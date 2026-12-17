@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 170000,
   "prior_ceiling": 169982,
-  "reason": "3204: enable WAL normal sync and post-delete WAL scrubbing in SqliteHistory"
+  "reason": "enable WAL normal sync and post-delete WAL scrubbing in SqliteHistory"
 }

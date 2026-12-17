@@ -1,5 +1,5 @@
 """The lab's code checks: what a state shows, checked as a careful reviewer
-would (polyglotic-hq project 108's design, section 5; built in project 119).
+would.
 
 - **clipped_text:** a piece of text runs past the edge of what shows it -
   its widget, or the clip its widget drew it in. A caption surface's rows
@@ -7,23 +7,23 @@ would (polyglotic-hq project 108's design, section 5; built in project 119).
 - **small_text:** text under 12 px at 100 % (icon fonts and symbols aside).
 - **missing_glyph:** a character no font in the text's font list has,
   drawn as a box ("tofu") - in any language, a symbol after Chinese text
-  above all (polyglotic-hq 170: the Chinese "Save to ▾"). Found by laying
+  above all (the Chinese "Save to ▾"). Found by laying
   each run of text out again, whole, in its font: a glyph numbered 0 is
   the font's "missing" box. Whole, because a run is drawn in pieces, one
   per font, and a symbol takes the script - and the fonts tried for it -
   of the text before it; a piece alone may find the font it lacked.
 - **japanese_font:** Chinese drawn in a Japanese face (MS UI Gothic,
   Meiryo, Yu Gothic, MS Gothic...) its fonts don't name - Japan's glyph
-  shapes for a Chinese reader (polyglotic-hq 176, 198: Windows draws
+  shapes for a Chinese reader (Windows draws
   Chinese a font list has no face for in MS UI Gothic, in an English
   locale; the lab does too). Found as `missing_glyph` is, from the run
   laid out again, whole: the face each glyph came from. Text with kana is
   Japanese, and a font list naming a Japanese face meant one: neither is
   checked - nor a Japanese interface's own words (設定, 終了: Japanese
-  with no kana; polyglotic-hq 294).
+  with no kana).
 - **chinese_font:** Japanese (text with kana) whose kanji are drawn in a
   Chinese face (YaHei, JhengHei, SimSun...) - China's or Taiwan's glyph
-  shapes for a Japanese reader (polyglotic-hq 215: Han characters are one
+  shapes for a Japanese reader (Han characters are one
   script in both, so only the kana say text is Japanese). Found as
   `japanese_font` is.
 - **contrast:** text against what is behind it at least 4.5:1, or 3:1 for
@@ -31,7 +31,7 @@ would (polyglotic-hq project 108's design, section 5; built in project 119).
   symbol with no letter: "×", "⚙"); disabled controls and colour emoji
   aside (WCAG 2.2, 1.4.3 and 1.4.11). A widget (or a parent) with a
   `contrast_floor` property is held to that instead: a caption window the
-  learner turned soft (Contrast, polyglotic-hq 481), whose text is kept at
+  learner turned soft (Contrast), whose text is kept at
   3.7:1 as it's worked out and 3:1 as it's drawn.
 - **accessible_name:** every control has a name a screen reader can say -
   not empty, not an icon font's glyph.
@@ -243,7 +243,7 @@ WAIVERS: tuple[Waiver, ...] = (
         "clipped_text",
         "ui_next.w1_pinyin_in_link_colours*",
         "caption_window.0 > Canvas",
-        "the linked words drawn again in their link's colour (polyglotic-hq 395):"
+        "the linked words drawn again in their link's colour:"
         " Qt redraws the line clipped to each word, and in the newest caption"
         " those copies don't share a spot with the line drawn whole; the picture"
         " shows nothing cut",
@@ -252,8 +252,7 @@ WAIVERS: tuple[Waiver, ...] = (
         "clipped_text",
         "ui_next.w1_translation_in_link_colours",
         "caption_window.0 > Canvas",
-        "the same as 395's: the translation's linked words drawn again in their"
-        " link's colour (polyglotic-hq 431)",
+        "Qt redraws each linked word in the translation in its link's colour",
     ),
     Waiver(
         "contrast",
@@ -272,11 +271,11 @@ WAIVERS: tuple[Waiver, ...] = (
     Waiver(
         "contrast",
         "ui_next.w4_settings*",
-        "*.preview > PreviewSurface",  # Look's, and the Lab's (284)
+        "*.preview > PreviewSurface",  # Look's, and the Lab's
         "Settings' live preview draws its caption panel over a painted still, so"
         " no one colour is behind the text and the check reads the text's own as"
         " its background; each preset's contrast is checked on a caption window"
-        " (ui_next.preset_*) and in tests/ui_next/test_colour_presets.py (261)",
+        " (ui_next.preset_*) and in tests/ui_next/test_colour_presets.py",
     ),
     Waiver(
         "contrast",
@@ -285,7 +284,7 @@ WAIVERS: tuple[Waiver, ...] = (
         "Qt's own message box in the lab's style (Fusion, offscreen): at large"
         " text a button's words reach its frame, which the check reads as their"
         " background. The app draws it in Windows' own style; the state is here"
-        " for its fonts (polyglotic-hq 215)",
+        " for its fonts",
     ),
 )
 """Findings on the new interface accepted on purpose. Keep it short: each
@@ -483,7 +482,7 @@ class _TextRecorder(QPaintEngine):
             first, text, font, _ = self._run
             boxes = missing_glyphs(text, font)
             # a Japanese interface's own words with no kana (設定, 終了) are
-            # Japanese, not Chinese (polyglotic-hq 294); captions still checked
+            # Japanese, not Chinese; captions still checked
             own_japanese = _japanese_interface() and not _is_content(
                 self.pieces[first].widget
             )
@@ -703,13 +702,12 @@ def chinese_face(text: str, font: QFont) -> str:
     when it's Japanese (it has kana), laid out in `font` as drawn - or "":
     none, or it isn't Japanese. Only kanji a Japanese face has: a
     Simplified-only character (这) in a Japanese sentence - a Chinese
-    example in a Japanese interface (polyglotic-hq 294) - has no Japanese
+    example in a Japanese interface - has no Japanese
     shape to be drawn in.
 
     Each kanji's face is asked of its own runs (`glyphRuns(at, length)`):
     a run's `stringIndexes` can name the wrong character - in "聞いた文：
-    日风天水" the YaHei run drawing only 风 gave index 3, 文 (Qt 6.12;
-    polyglotic-hq 472)."""
+    日风天水" the YaHei run drawing only 风 gave index 3, 文 (Qt 6.12)."""
     if not has_han(text) or not any(_is_kana(c) for c in text):
         return ""
     layout = QTextLayout(text, font)
@@ -841,7 +839,7 @@ def _scrolls(widget: QWidget) -> bool:
 
 def _contrast_floor(widget: QWidget | None) -> float | None:
     """The contrast a widget's text is held to in place of WCAG's - its own
-    `contrast_floor` property or its nearest parent's (481) - or None."""
+    `contrast_floor` property or its nearest parent's - or None."""
     while widget is not None:
         found = widget.property("contrast_floor")
         if isinstance(found, int | float):
@@ -1124,8 +1122,8 @@ def _behind(
     """The colour most of `rect` shows: what is behind the text - but never
     the text's own `pen` while another colour shows: a short run of bold,
     dense script covers more of its box than what's behind it does (Hindi at
-    the app's Normal, 1.3 since decision 0244: "#e9ecf1 on #e9ecf1",
-    polyglotic-hq 524). Text on its own colour still shows only it."""
+    the app's Normal, 1.3 since decision 0244: "#e9ecf1 on #e9ecf1"). Text on its
+    own colour still shows only it."""
     height, width = pixels.shape[:2]
     left, top = max(0, int(rect.left())), max(0, int(rect.top()))
     right = min(width, int(np.ceil(rect.right())))
@@ -1294,7 +1292,7 @@ def _container_styled(button: QAbstractButton) -> bool:
 
 def _is_plain_clickable(button: QAbstractButton) -> bool:
     """Content that happens to be clickable, and caption-bar icons, stay plain
-    at rest (2934, 2937)."""
+    at rest."""
     if (
         button.property("kind") in _PLAIN_KINDS
         or button.property("chip")
@@ -1333,7 +1331,7 @@ def _button_has_edge(photo: QImage, rect: QRect) -> bool:
 
 
 def _unshaped_buttons(window: QWidget, photo: QImage) -> list[Finding]:
-    """Enforce the button-face rule (2934, 2937): real actions keep a visible face;
+    """Enforce the button-face rule: real actions keep a visible face;
     plain clickable content (chips, links, list rows, headings) and caption-bar
     icons stay plain at rest."""
     if photo.isNull():

@@ -1,5 +1,4 @@
-"""Saved sentences, and finding them again (polyglotic-hq 459; the user's
-design, 2026-11-14; decision 0216).
+"""Saved sentences, and finding them again (decision 0216).
 
 A saved sentence is what the learner selected in captions or a transcript
 - one clause or many, across lines, captions and speakers - kept with the
@@ -12,7 +11,7 @@ translation and the word links it had when it was saved.
   joined as the transcript joins clauses.
 - `SentenceSearch`: the sentences found by a query - "most words matched
   in the text. characters matched for chinese or words matched in english"
-  (the user, 2026-11-14) - over what was said and the translation
+  - over what was said and the translation
   together, best first; or by a saved word. A scan of text
   prepared once per sentence: a search takes about 7 ms (median; 13 ms at
   the 95th percentile) at 5,000 sentences (`tools/bench_sentences.py`).
@@ -72,7 +71,7 @@ class SavedSentence:
     export_revised_at: datetime | None = None
     """The last correction or restore, for updating the same Anki note."""
     spoken_language: str = ""
-    """Short spoken language code of the line (DECISIONS #348), or ''."""
+    """Short spoken language code of the line, or ''."""
     start_line_id: str | None = None
     start_word_index: int | None = None
     end_line_id: str | None = None
@@ -130,8 +129,7 @@ _UNSPACED_CHARS = (
     ("\uf900", "\ufaff"),  # CJK compatibility ideographs
     ("\U00020000", "\U0003ffff"),  # Han extensions
 )
-"""Scripts whose characters each count as a word of a query (the user,
-2026-11-14: "characters matched for chinese")."""
+"""Scripts whose characters each count as a word of a query."""
 _UNSPACED_RUNS = (
     ("\u0e00", "\u0eff"),  # Thai, Lao
     ("\u1000", "\u109f"),  # Myanmar

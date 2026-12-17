@@ -1,20 +1,13 @@
-"""Where every save dialog opens (`ui_next.save_folder`, polyglotic-hq 244):
-the folder saved to last, or Documents - never the install folder, which
-every install and update replaces (decision 0014), nor the folder the app
-was started in. 242's dress rehearsal found Save transcript as... and both
-Anki exports opening in the install's `current` folder: given only a file
-name, Windows' dialog opens in the working folder, and the installer starts
-the app there."""
+"""Save in the last used folder or Documents. Updating the app replaces the install
+folder (decision 0014)."""
 
 import sys
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import WindowStore, tools_for
 from tests.ui_next.made_up import EN, export_written, finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -36,36 +29,25 @@ from polyglotic_desktop.ui_next.words_page import WordsPage
 DISCORD = SourceLabel("Discord", "#4dd0e1")
 
 
-class Store:
-    """The settings port, in memory; `unreadable`: a load finds nothing,
-    as when the file is gone or locked for a moment."""
-
-    def __init__(self, values: dict[str, object] | None = None) -> None:
-        self.values = dict(values or {})
-        self.unreadable = False
-
-    def load(self) -> dict[str, object]:
-        return {} if self.unreadable else dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
-@pytest.fixture
-def places(tmp_path: Path) -> dict[str, Path]:
-    """An install folder as the installer makes it (`current` inside), the
-    user's Documents and home - each a folder of the test's own."""
+def make_places(tmp_path: Path) -> dict[str, Path]:
+    """An install folder with `current` inside, the user's Documents and home."""
     found = {
         "install": tmp_path / "Local" / "Polyglotic",
         "documents": tmp_path / "home" / "Documents",
         "home": tmp_path / "home",
         "elsewhere": tmp_path / "home" / "Study",
     }
-    for folder in found.values():
-        folder.mkdir(parents=True, exist_ok=True)
-    (found["install"] / "current").mkdir()
+    (found["install"] / "current").mkdir(parents=True)
+    found["home"].mkdir()
+    found["documents"].mkdir()
+    found["elsewhere"].mkdir()
     return found
+
+
+@pytest.fixture(scope="module")
+def places(tmp_path_factory: pytest.TempPathFactory) -> dict[str, Path]:
+    """Only for path lookups. Tests deleting folders or writing exports use private trees."""
+    return make_places(tmp_path_factory.mktemp("save-folders"))
 
 
 @pytest.fixture
@@ -81,7 +63,7 @@ def started_in_current(
     return current
 
 
-def folder_for(places: dict[str, Path], store: Store | None = None) -> SaveFolder:
+def folder_for(places: dict[str, Path], store: WindowStore | None = None) -> SaveFolder:
     return SaveFolder(
         store,
         documents=places["documents"],
@@ -108,7 +90,7 @@ def test_the_first_save_opens_in_documents_with_the_name_given(
 def test_the_next_save_opens_where_the_last_went_and_a_new_run_remembers(
     places: dict[str, Path],
 ) -> None:
-    store = Store({"theme": "glaze"})
+    store = WindowStore({"theme": "glaze"})
     found = folder_for(places, store)
     found.saved(places["elsewhere"] / "words.csv")
     assert found.folder() == places["elsewhere"]
@@ -120,7 +102,7 @@ def test_a_folder_in_the_install_folder_is_never_where_a_save_opens(
     places: dict[str, Path],
 ) -> None:
     current = places["install"] / "current"
-    store = Store({STORED_KEY: str(current)})  # kept by hand, or by an old bug
+    store = WindowStore({STORED_KEY: str(current)})  # kept by hand, or by an old bug
     found = folder_for(places, store)
     assert found.folder() == places["documents"]
     found.saved(current / "transcript.txt")  # the learner went there themself
@@ -132,7 +114,7 @@ def test_a_folder_in_the_install_folder_is_never_where_a_save_opens(
 def test_a_save_in_the_install_folder_is_not_remembered(
     places: dict[str, Path],
 ) -> None:
-    store = Store()
+    store = WindowStore()
     found = folder_for(places, store)
     found.saved(places["elsewhere"] / "a.txt")
     found.saved(places["install"] / "current" / "b.txt")
@@ -140,9 +122,8 @@ def test_a_save_in_the_install_folder_is_not_remembered(
     assert store.values == {STORED_KEY: str(places["elsewhere"])}
 
 
-def test_a_folder_gone_since_falls_back_to_documents_then_home(
-    places: dict[str, Path],
-) -> None:
+def test_a_folder_gone_since_falls_back_to_documents_then_home(tmp_path: Path) -> None:
+    places = make_places(tmp_path)
     found = folder_for(places)
     found.saved(places["elsewhere"] / "a.txt")
     places["elsewhere"].rmdir()
@@ -153,10 +134,11 @@ def test_a_folder_gone_since_falls_back_to_documents_then_home(
 
 def test_settings_unreadable_for_a_moment_are_kept_not_lost(
     places: dict[str, Path],
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    store = Store({"theme": "glaze", "transcripts": {"x": 1}})
+    store = WindowStore({"theme": "glaze", "transcripts": {"x": 1}})
     found = folder_for(places, store)
-    store.unreadable = True
+    monkeypatch.setattr(store, "load", dict)
     found.saved(places["elsewhere"] / "a.txt")
     assert store.values == {
         "theme": "glaze",
@@ -170,7 +152,7 @@ def test_a_stored_folder_that_isnt_one_is_ignored(
     places: dict[str, Path], stored: object
 ) -> None:
     assert (
-        folder_for(places, Store({STORED_KEY: stored})).folder()
+        folder_for(places, WindowStore({STORED_KEY: stored})).folder()
         == (places["documents"])
     )
 
@@ -232,16 +214,6 @@ def warnings(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return said
 
 
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
 def transcript() -> Transcript:
     found = Transcript(APP, EN, mic=MIC)
     for update in finished_updates(3):
@@ -259,8 +231,7 @@ def tools() -> LearningTools:
 def test_save_transcript_as_never_opens_in_the_install_folder(
     started_in_current: Path, places: dict[str, Path], dialog: Dialog
 ) -> None:
-    """The window as `main` makes it, with Windows' own folders: before 244
-    the dialog was given "transcript.txt" alone, and opened in `current`."""
+    """A bare filename would open the save dialog in the current directory."""
     window = TranscriptWindow("Discord.exe", transcript(), DISCORD, TranscriptChoices())
     window.save_as()
     (start,) = dialog.opened
@@ -304,11 +275,12 @@ def test_both_anki_exports_never_open_in_the_install_folder(
 
 def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
     qapp: QApplication,
-    places: dict[str, Path],
+    tmp_path: Path,
     dialog: Dialog,
     tools: LearningTools,
 ) -> None:
-    shared = folder_for(places, Store())
+    places = make_places(tmp_path)
+    shared = folder_for(places, WindowStore())
     window = TranscriptWindow(
         "Discord.exe", transcript(), DISCORD, TranscriptChoices(), save_folder=shared
     )
@@ -324,7 +296,7 @@ def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
         a for a in page.export_menu.actions() if a.objectName() == "words.export_csv"
     )
     csv_action.trigger()
-    export_written(page)  # on its own thread (273)
+    export_written(page)  # on its own thread
     assert (places["elsewhere"] / "words.csv").exists()
     assert dialog.opened == [
         str(places["documents"] / "transcript.txt"),
@@ -334,11 +306,11 @@ def test_a_save_opens_the_next_dialog_where_it_went_transcripts_and_words_alike(
 
 
 def test_a_transcript_that_cant_be_saved_says_so_in_plain_words(
-    places: dict[str, Path], dialog: Dialog, warnings: list[str]
+    tmp_path: Path, dialog: Dialog, warnings: list[str]
 ) -> None:
-    """A folder gone, read-only or a CSV open in Excel: before 244 the
-    error went uncaught (Words' exports already said so: 145)."""
-    shared = folder_for(places, Store())
+    """A missing folder, a read-only destination or an open CSV can block a save."""
+    places = make_places(tmp_path)
+    shared = folder_for(places, WindowStore())
     window = TranscriptWindow(
         "Discord.exe", transcript(), DISCORD, TranscriptChoices(), save_folder=shared
     )
@@ -351,11 +323,12 @@ def test_a_transcript_that_cant_be_saved_says_so_in_plain_words(
 
 def test_an_export_that_cant_be_written_isnt_remembered(
     qapp: QApplication,
-    places: dict[str, Path],
+    tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
     tools: LearningTools,
 ) -> None:
-    shared = folder_for(places, Store())
+    places = make_places(tmp_path)
+    shared = folder_for(places, WindowStore())
     gone = places["home"] / "gone" / "words.csv"
     monkeypatch.setattr(words_page.QFileDialog, "getSaveFileName", Dialog(gone))
     page = WordsPage(tools, shared)
@@ -376,9 +349,8 @@ def test_an_export_that_cant_be_written_isnt_remembered(
 def test_on_a_mac_the_install_folder_is_the_whole_app_bundle(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """409, 410: the packed executable is in `Polyglotic.app/Contents/MacOS`;
-    a save dialog must never start anywhere in the bundle, which an update
-    replaces whole."""
+    """The packed executable is in `Polyglotic.app/Contents/MacOS`; a save dialog must
+    never start anywhere in the bundle, which an update replaces whole."""
     bundle = tmp_path / "Applications" / "Polyglotic.app"
     executable = bundle / "Contents" / "MacOS" / "Polyglotic"
     executable.parent.mkdir(parents=True)

@@ -1,8 +1,6 @@
-"""A caption window's bar: the language chip and the source's name at
-every width, the gear menu and its folded rows, and the microphone status
-light (polyglotic-hq 593; 585's sections 3 and 6). The preset and timing
-chips went with the presets and every timing but Instant (polyglotic-hq
-DECISIONS #325)."""
+"""A caption window's bar: the language chip and the source's name at every width, the
+gear menu and its folded rows, and the microphone status light. The preset and timing
+chips went with the presets and every timing but Instant."""
 
 from collections.abc import Iterator
 
@@ -71,7 +69,7 @@ def test_labels_shorten_at_measured_widths_and_keep_all_icons_at_the_minimum(
     assert list(states) == [StripLabels.ICONS, StripLabels.SHORT, StripLabels.FULL]
     assert states[StripLabels.ICONS] == least
     window.resize(states[StripLabels.FULL], 300)
-    # the chip's full words only beside the source's whole name (1097)
+    # the chip's full words only beside the source's whole name
     assert window.tag.width() >= whole_name(window)
     assert window.chip.text() == "Detect → English  ▾"
     window.resize(states[StripLabels.SHORT], 300)
@@ -92,11 +90,10 @@ def whole_name(window: CaptionWindow) -> int:
 def test_the_source_s_whole_name_shows_at_the_default_width(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    """polyglotic-hq 1097: at a new window's width on a 1920 px screen,
-    "Everything the PC plays" was cut to "Everything the P…" while the
-    language chip kept "Detect → English". The source's name says what's
-    captioned: when room does run out, the language chip steps down to its
-    code first."""
+    """At a new window's width on a 1920 px screen, "Everything the PC plays" was cut
+    to "Everything the P…" while the language chip kept "Detect → English". The
+    source's name says what's captioned: when room does run out, the language chip
+    steps down to its code first."""
     from polyglotic_desktop.ui_next.views import placement
 
     window.set_labels(
@@ -266,9 +263,7 @@ def test_the_gear_menu_rows(qapp: QApplication, window: CaptionWindow) -> None:
 def test_the_menus_languages_row_shows_only_when_bar_chip_is_folded(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    """655: the gear menu's language row shows only when the bar has folded
-    the language chip away (635's narrow steps); otherwise the bar's chip is
-    the one place."""
+    """Show the language row in the gear menu only when the band lacks space."""
     assert window.chip.isVisible()
     window.buttons["settings"].click()
     qapp.processEvents()

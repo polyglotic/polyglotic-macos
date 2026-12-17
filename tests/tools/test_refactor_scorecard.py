@@ -81,7 +81,7 @@ def raises_tree(tmp_path: Path, raises: list[dict[str, object]]) -> Path:
 
 
 def test_render_names_a_total_raise_by_its_dimension(tmp_path: Path) -> None:
-    # The shape `size_ratchet.py --raise-total` writes (#1532, #1533): a
+    # The format written by `size_ratchet.py --raise-total` has a
     # dimension and its prior ceiling, no file.
     root = raises_tree(
         tmp_path,

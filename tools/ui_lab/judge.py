@@ -1,12 +1,11 @@
-"""The judge's kit: what an agent reads to review the new interface (project
-108's design, section 5; built in project 119; the loop is in JUDGE.md).
+"""The judge's kit: what an agent reads to review the new interface.
 
     uv run python -m tools.ui_lab judge            # build/ui-lab/judge/
 
 Runs every state of the new interface (as the gate does), then writes:
 
 - `judge.md` - start here: each surface's states, their verdicts, the
-  states 109 asks for and which the lab has, the interface's own words on
+  expected states and which the lab has, the interface's own words on
   screen (with any the glossary avoids), the checks' notes (Tab order,
   exemptions, elided text), and the checklist (`checklist.md`);
 - `sheets/<surface>.png` - a contact sheet: every state of a surface on one
@@ -14,13 +13,13 @@ Runs every state of the new interface (as the gate does), then writes:
   `judge.md`);
 - `annotated/<state>.png` - a state's picture with each finding that has a
   place drawn on it as a numbered box, and the findings listed under it
-  (polyglotic-hq 376: Impeccable's overlay, for a window);
+  (Impeccable's overlay, for a window);
 - `findings.md` - the code checks' findings; `design.md` - the design
   detector's (Impeccable's rules for Qt, `design.py`); `timings.md` - the
   timings against the budgets; `goldens.md` - the pictures against their
   goldens.
 
-Nothing here judges: it lays out what an agent (Claude or Fable) needs to.
+Nothing here judges: it lays out what an agent needs to.
 """
 
 import re
@@ -47,8 +46,7 @@ class Surface:
     key: str
     title: str
     expected: tuple[str, ...] = ()
-    """The states project 109's STRUCTURE.md draws for it, as words a lab
-    state's name would hold (read 2026-11-07)."""
+    """Expected keywords in lab state names."""
 
 
 SURFACES = {

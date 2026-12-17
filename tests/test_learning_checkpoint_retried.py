@@ -1,6 +1,5 @@
-"""The checkpoint after a delete (adapters.sqlite_learning's `_scrub`,
-polyglotic-hq 213) when another program is reading the file (polyglotic-hq
-237, from 226's Low 2, `work/p226_secure_delete.py`): SQLite answered
+"""The checkpoint after a delete (adapters.sqlite_learning's `_scrub`) when another
+program is reading the file: SQLite answered
 `busy`, nothing read the answer, and the deleted sentence stayed in the
 write-ahead log through later writes - and the checkpoint held the learning
 thread 5 s before giving up. Now it never waits, and is tried again after
@@ -129,8 +128,6 @@ def test_a_reader_still_there_at_close_is_said(
 
 
 def test_with_no_other_reader_nothing_is_owed(tmp_path: Path) -> None:
-    """213's case: the checkpoint finishes at once, and a caption's counts
-    after it don't checkpoint (the log grows, as SQLite's own)."""
     path = tmp_path / "learning.sqlite"
     store = a_store_with_the_sentence(path)
     store.delete_word("e5")

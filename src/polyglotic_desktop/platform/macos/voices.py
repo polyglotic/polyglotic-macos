@@ -1,4 +1,4 @@
-"""The Mac's own voices (polyglotic-hq 428; decision 0077's speaker, as
+"""The Mac's own voices (decision 0077's speaker, as
 `platform/windows/voices.py` is Windows'): the voices listed and a word
 made into sound by AVFoundation's `AVSpeechSynthesizer`, played by an
 `AVAudioPlayer` on macOS's default output.
@@ -292,8 +292,8 @@ def av_voice(voice: Voice) -> int | None:
     """The `AVSpeechSynthesisVoice` to say a word in `voice` with, or None if
     macOS has no voice for its language. By its id; when macOS no longer
     knows the id, the voice of the same name and language it lists now,
-    else its own voice for the language. On GitHub's Mac (2026-11-17,
-    polyglotic-hq 452) macOS's voices changed under a running process -
+    else its own voice for the language. On GitHub's Mac (2026-11-17) macOS's
+    voices changed under a running process -
     165 listed, a second later 180, and the id it had just given Samantha
     unknown by id and in the list for the next 15 s - and the card said
     nothing ("the voice isn't on this Mac now")."""
@@ -320,7 +320,7 @@ def av_voice(voice: Voice) -> int | None:
 def quality_of(av: int) -> Quality:
     """The port's `Quality` for macOS's (1 default, 2 enhanced, 3 premium):
     a default voice is a compact one, which Manage Voices can replace with
-    an enhanced or premium voice of its language (polyglotic-hq 518). A
+    an enhanced or premium voice of its language. A
     number macOS adds later counts as good."""
     return Quality(av) if av in {q.value for q in Quality} else Quality.GOOD
 

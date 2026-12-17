@@ -11,6 +11,7 @@ from threading import Event
 import numpy as np
 import pytest
 import soundfile as sf
+from tests.legacy_clips import seed_legacy_session
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.sessions import caption_archive
@@ -56,21 +57,23 @@ def _finished(source: str) -> CaptionUpdate:
 
 @pytest.mark.parametrize("record_before_caption", [True, False])
 def test_recording_started_before_the_first_caption_adopts_the_durable_history_id(
-    tmp_path: Path, record_before_caption: bool
+    tmp_path: Path, _history_schema: bytes, record_before_caption: bool
 ) -> None:
     history_path = tmp_path / "history.db"
+    history_path.write_bytes(_history_schema)
     audio = SessionAudio(tmp_path / "session-recordings")
     clips = ClipRecorder(
         ClipStore(tmp_path / "clips.db"), session_audio=audio, clock=lambda: 1.0
     )
     live = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(), now=NOW),
+        lambda: SqliteHistory(history_path, rules=Retention()),
         rules=Retention(),
         now=lambda: NOW,
         enabled=True,
         recording=clips,
     )
     assert live is not None
+    live.begin_listening(0)
 
     first = _tone(440)
     second = _tone(880)
@@ -79,9 +82,8 @@ def test_recording_started_before_the_first_caption_adopts_the_durable_history_i
         clips.start(
             "lesson",
             "Synthetic",
-            ClipMode.SESSION,
             session_id=live.session_id_for("lesson"),
-            session_origin=live.session_origin,
+            session_origin=live.clock_origin.monotonic_s,
         )
 
     try:
@@ -100,7 +102,7 @@ def test_recording_started_before_the_first_caption_adopts_the_durable_history_i
         live.close()
         clips.drain()
 
-        reopened = SqliteHistory(history_path, rules=Retention(), now=NOW)
+        reopened = SqliteHistory(history_path, rules=Retention())
         try:
             sessions = {row.source_id: row.id for row in reopened.list_sessions()}
         finally:
@@ -149,7 +151,6 @@ def test_recovered_opus_replays_the_original_history_clock(tmp_path: Path) -> No
         clips.start(
             "lesson",
             "Synthetic",
-            ClipMode.SESSION,
             session_id=history_id,
             session_origin=origin,
         )
@@ -159,7 +160,6 @@ def test_recovered_opus_replays_the_original_history_clock(tmp_path: Path) -> No
         clips.start(
             "lesson",
             "Synthetic",
-            ClipMode.SESSION,
             session_id=history_id,
             session_origin=origin,
         )
@@ -189,8 +189,10 @@ def test_recovered_opus_replays_the_original_history_clock(tmp_path: Path) -> No
         chunks.close()
 
 
-def test_clipped_sentences_share_a_local_session_across_sources(tmp_path: Path) -> None:
-    store = ClipStore(tmp_path / "clips.db")
+def test_clipped_sentences_share_a_local_session_across_sources(
+    disposable_store_dir: Path,
+) -> None:
+    store = ClipStore(disposable_store_dir / "clips.db")
     clips = ClipRecorder(store)
     clips.set_clipping(True)
 
@@ -221,23 +223,30 @@ def test_clipped_sentences_share_a_local_session_across_sources(tmp_path: Path) 
 
 def test_recording_stopped_before_a_finished_caption_leaves_no_orphan(
     tmp_path: Path,
+    history_file: Path,
 ) -> None:
     audio = SessionAudio(tmp_path / "session-recordings")
     clips = ClipRecorder(
         ClipStore(tmp_path / "clips.db"), session_audio=audio, clock=lambda: 1.0
     )
     live = caption_archive(
-        lambda: SqliteHistory(tmp_path / "history.db", rules=Retention(), now=NOW),
+        lambda: SqliteHistory(history_file, rules=Retention()),
         rules=Retention(),
         now=lambda: NOW,
         enabled=True,
         recording=clips,
     )
     assert live is not None
+    live.begin_listening(0)
     session_id = live.session_id_for("lesson")
 
     try:
-        clips.start("lesson", "Synthetic", ClipMode.SESSION, session_id=session_id)
+        clips.start(
+            "lesson",
+            "Synthetic",
+            session_id=session_id,
+            session_origin=live.clock_origin.monotonic_s,
+        )
         clips.frame("lesson", 1.0, _tone(440))
         clips.stop("lesson")
         finished = live.finish_session()
@@ -245,7 +254,7 @@ def test_recording_stopped_before_a_finished_caption_leaves_no_orphan(
 
         assert finished.complete.result(timeout=5) == {}
         assert not (audio.root / session_id).exists()
-        reopened = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=NOW)
+        reopened = SqliteHistory(history_file, rules=Retention())
         try:
             assert reopened.list_sessions() == []
         finally:
@@ -265,7 +274,7 @@ def _record_session_stretches(
     clips = ClipRecorder(store, session_audio=audio, clock=lambda: 1.0)
     for number, session_id in enumerate(session_ids):
         source = f"source-{number}"
-        clips.start(source, "Synthetic", ClipMode.SESSION, session_id=session_id)
+        clips.start(source, "Synthetic", session_id=session_id, session_origin=0)
         clips.frame(source, 1.0, _tone(440 + 220 * number))
         clips.stop(source)
     clips.drain()
@@ -275,11 +284,12 @@ def _record_session_stretches(
     return clips, store, audio
 
 
-def test_deleting_a_history_session_removes_its_session_audio(tmp_path: Path) -> None:
-    """Deleting one History session's audio removes that session's folder
-    (its .opus and .json) and leaves another session's recording alone
-    (desk desktop-fd1, PR #1537, fix 2)."""
-    clips, _store, audio = _record_session_stretches(tmp_path, "history-1", "history-2")
+def test_deleting_a_history_session_removes_its_session_audio(
+    disposable_store_dir: Path,
+) -> None:
+    clips, _store, audio = _record_session_stretches(
+        disposable_store_dir, "history-1", "history-2"
+    )
     try:
         clips.delete("history-1")
         clips.drain()
@@ -291,10 +301,10 @@ def test_deleting_a_history_session_removes_its_session_audio(tmp_path: Path) ->
 
 
 def test_audio_deletion_finishes_after_reader_and_keeps_saved_and_neighbour(
-    tmp_path: Path,
+    disposable_store_dir: Path,
 ) -> None:
-    store = ClipStore(tmp_path / "clips.db")
-    audio = SessionAudio(tmp_path / "session-recordings")
+    store = ClipStore(disposable_store_dir / "clips.db")
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     clips = ClipRecorder(store, session_audio=audio)
     target, neighbour = "target", "neighbour"
     samples = _tone(440)
@@ -341,11 +351,12 @@ def test_audio_deletion_finishes_after_reader_and_keeps_saved_and_neighbour(
         clips.close()
 
 
-def test_deleting_everything_removes_all_session_audio(tmp_path: Path) -> None:
-    """Deleting everything empties the clip store and leaves no session
-    recording on disk (desk desktop-fd1, PR #1537, fix 1: red at
-    782774636077, where both folders stayed)."""
-    clips, store, audio = _record_session_stretches(tmp_path, "history-1", "history-2")
+def test_deleting_everything_removes_all_session_audio(
+    disposable_store_dir: Path,
+) -> None:
+    clips, store, audio = _record_session_stretches(
+        disposable_store_dir, "history-1", "history-2"
+    )
     try:
         clips.delete()
         clips.drain()
@@ -357,7 +368,8 @@ def test_deleting_everything_removes_all_session_audio(tmp_path: Path) -> None:
 
 
 def _guarded_signal(frequency_hz: float) -> np.ndarray:
-    """1.5 s signal: [+0.9 guard (0..0.5s), tone (0.5..1.0s), -0.9 guard (1.0..1.5s)]."""
+    """1.5 s signal: [+0.9 guard (0..0.5s), tone (0.5..1.0s), -0.9 guard
+    (1.0..1.5s)]."""
     half = VAD_SAMPLE_RATE // 2
     t = np.arange(half, dtype=np.float32) / VAD_SAMPLE_RATE
     left_guard = np.full(half, 0.9, dtype=np.float32)
@@ -372,14 +384,14 @@ def _pcm_from_clip(store: ClipStore, key: str) -> np.ndarray:
     return np.concatenate(chunks)
 
 
-def test_owned_audio_is_one_exact_span(tmp_path: Path) -> None:
+def test_owned_audio_is_one_exact_span(disposable_store_dir: Path) -> None:
     """Two simultaneous sources with identical times and guard samples on both sides.
 
     Exercises live save+flush and post-finalisation save, rejects mismatched,
     empty and ambiguous overlapping sources, and admits zero guard samples.
     """
-    store = ClipStore(tmp_path / "clips.db")
-    audio = SessionAudio(tmp_path / "session-recordings")
+    store = ClipStore(disposable_store_dir / "clips.db")
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
     session_id = "dual-session"
     src_a_pcm = _guarded_signal(440.0)
@@ -391,14 +403,12 @@ def test_owned_audio_is_one_exact_span(tmp_path: Path) -> None:
         clips.start(
             "src-a",
             "Source A",
-            ClipMode.SESSION,
             session_id=session_id,
             session_origin=0.0,
         )
         clips.start(
             "src-b",
             "Source B",
-            ClipMode.SESSION,
             session_id=session_id,
             session_origin=0.0,
         )
@@ -489,15 +499,15 @@ def test_owned_audio_is_one_exact_span(tmp_path: Path) -> None:
         other_i16 = np.rint(np.clip(src_b_pcm, -1, 32767 / 32768) * 32768).astype(
             np.int16
         )
-        store.append(
+        seed_legacy_session(
+            store,
             Recording("leg-a", legacy_session, 0.0, ClipMode.SESSION, "src-a", 0),
             [(0, flac(legacy_i16))],
-            history_origin_frame=0,
         )
-        store.append(
+        seed_legacy_session(
+            store,
             Recording("leg-b", legacy_session, 0.0, ClipMode.SESSION, "src-b", 0),
             [(0, flac(other_i16))],
-            history_origin_frame=0,
         )
         clips.save_sentence_span(
             "legacy-owned-a", legacy_session, "src-a", 500, 1000, margin_ms=0
@@ -510,10 +520,10 @@ def test_owned_audio_is_one_exact_span(tmp_path: Path) -> None:
         assert float(np.max(np.abs(legacy_actual))) / 32768.0 < 0.7
 
         # Overlapping duplicate legacy recording with same source must be rejected.
-        store.append(
+        seed_legacy_session(
+            store,
             Recording("leg-a-dup", legacy_session, 0.0, ClipMode.SESSION, "src-a", 0),
             [(0, flac(other_i16))],
-            history_origin_frame=0,
         )
         clips.save_sentence_span(
             "legacy-ambiguous", legacy_session, "src-a", 500, 1000, margin_ms=0
@@ -548,7 +558,6 @@ def test_delete_all_releases_held_session_and_erases_all_folders(
         clips.start(
             "src-a",
             "Source A",
-            ClipMode.SESSION,
             session_id=sid_held,
             session_origin=0.0,
         )
@@ -589,12 +598,12 @@ def test_delete_all_releases_held_session_and_erases_all_folders(
 
 
 def test_pending_live_span_survives_prevent_playback_and_discard_session(
-    tmp_path: Path,
+    disposable_store_dir: Path,
 ) -> None:
     """H2: pending live sentence spans cut cleanly before session deletion even when
     prevent_playback(sid) runs first, while excluded-app discards drop them."""
-    store = ClipStore(tmp_path / "clips.sqlite")
-    audio = SessionAudio(tmp_path / "session-recordings")
+    store = ClipStore(disposable_store_dir / "clips.sqlite")
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
     half = VAD_SAMPLE_RATE // 2
     try:
@@ -613,9 +622,7 @@ def test_pending_live_span_survives_prevent_playback_and_discard_session(
             np.int16
         )
 
-        clips.start(
-            "src-a", "Source A", ClipMode.SESSION, session_id=sid1, session_origin=0.0
-        )
+        clips.start("src-a", "Source A", session_id=sid1, session_origin=0.0)
         clips.frame("src-a", 0.0, sig1)
         clips.drain()
         clips.save_sentence_span(
@@ -637,9 +644,7 @@ def test_pending_live_span_survives_prevent_playback_and_discard_session(
         # Case 2: immediate back-to-back save_sentence_span + prevent_playback + discard_session
         # without an intervening drain() (UI thread race).
         sid2 = "live-del-race"
-        clips.start(
-            "src-a", "Source A", ClipMode.SESSION, session_id=sid2, session_origin=0.0
-        )
+        clips.start("src-a", "Source A", session_id=sid2, session_origin=0.0)
         clips.frame("src-a", 0.0, _guarded_signal(752.0))
         clips.drain()
         clips.save_sentence_span(
@@ -658,9 +663,7 @@ def test_pending_live_span_survives_prevent_playback_and_discard_session(
 
         # Case 3: excluded app discard cancels pending spans and never cuts owned clip.
         sid3 = "live-del-excluded"
-        clips.start(
-            "src-a", "Source A", ClipMode.SESSION, session_id=sid3, session_origin=0.0
-        )
+        clips.start("src-a", "Source A", session_id=sid3, session_origin=0.0)
         clips.frame("src-a", 0.0, _guarded_signal(440.0))
         clips.drain()
         clips.save_sentence_span(
@@ -677,18 +680,16 @@ def test_pending_live_span_survives_prevent_playback_and_discard_session(
 
 
 def test_pending_live_span_has_matches_playback_until_finalised(
-    tmp_path: Path,
+    disposable_store_dir: Path,
 ) -> None:
     """M1: while a span waits in _pending_spans, clips.has() must not lie True while
     playback() and sentence_flac() are empty."""
-    store = ClipStore(tmp_path / "clips.sqlite")
-    audio = SessionAudio(tmp_path / "session-recordings")
+    store = ClipStore(disposable_store_dir / "clips.sqlite")
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
     sid = "live-pending-has"
     try:
-        clips.start(
-            "src-a", "Source A", ClipMode.SESSION, session_id=sid, session_origin=0.0
-        )
+        clips.start("src-a", "Source A", session_id=sid, session_origin=0.0)
         clips.frame("src-a", 0.0, _guarded_signal(440.0))
         clips.drain()
         clips.save_sentence_span("sent-live", sid, "src-a", 500, 1000, margin_ms=0)
@@ -810,7 +811,9 @@ def test_playback_honors_in_memory_removed_and_deleted_guards(
         clips.close()
 
 
-def test_owned_sentence_clips_resolves_unflushed_live_line(tmp_path: Path) -> None:
+def test_owned_sentence_clips_resolves_unflushed_live_line(
+    disposable_store_dir: Path, history_file: Path
+) -> None:
     """M2: live save before history.recorder flushes still gets fallback_span via
     CaptionArchiveSubscription.live_line_span when Clipping is OFF."""
     from types import SimpleNamespace
@@ -823,22 +826,21 @@ def test_owned_sentence_clips_resolves_unflushed_live_line(tmp_path: Path) -> No
     from polyglotic_desktop.core.listening.clip_limits import MARGIN
     from polyglotic_desktop.main.sentence_audio import OwnedSentenceClips
 
-    history_path = tmp_path / "history.sqlite"
-    archive = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW)
-    store = ClipStore(tmp_path / "clips.sqlite")
-    audio = SessionAudio(tmp_path / "session-recordings")
+    archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+    store = ClipStore(disposable_store_dir / "clips.sqlite")
+    audio = SessionAudio(disposable_store_dir / "session-recordings")
     clips = ClipRecorder(store, session_audio=audio, clock=lambda: 0.0)
     clips.set_clipping(False)
     # Slow/unflushed recorder: capture writes in a list without committing to archive.
     history = caption_archive(
-        lambda: SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW),
+        lambda: SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER)),
         rules=Retention(KeepFor.FOREVER),
         now=lambda: NOW,
         enabled=True,
         perf_clock=lambda: 0.0,
     )
     assert history is not None
-    learn_store = SqliteLearningStore(tmp_path / "learning-en.sqlite")
+    learn_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learn_store, lambda _entry, _form: None, "ecdict")
     owned = OwnedSentenceClips(
         clips,
@@ -850,9 +852,7 @@ def test_owned_sentence_clips_resolves_unflushed_live_line(tmp_path: Path) -> No
     try:
         history.begin_listening(0.0)
         sid = history.session_id_for("src-a")
-        clips.start(
-            "src-a", "Source A", ClipMode.SESSION, session_id=sid, session_origin=0.0
-        )
+        clips.start("src-a", "Source A", session_id=sid, session_origin=0.0)
         clips.frame("src-a", 0.0, _guarded_signal(440.0))
         clips.drain()
 

@@ -1,7 +1,7 @@
 """Open-beta screens, using made-up accounts, prices, codes and checkout
 links: sign-in, the allowance, Upgrade (with a code, a plan change's review
 and Lite), and a capped plan's usage ring on the caption bar at each of its
-compression steps (polyglotic-hq 660, 684)."""
+compression steps."""
 
 from collections.abc import Callable
 from dataclasses import replace

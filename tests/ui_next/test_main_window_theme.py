@@ -1,10 +1,4 @@
-"""The main window's theme on its parts, not on the window (polyglotic-hq
-355): a theme change restyles the sidebar and the page on show, and each
-other page as it's next shown - and everything looks as it did when the
-stylesheet was on the window. Qt restyles every widget under a changed
-stylesheet, shown or not: the pages not on show had made the UI lab's
-theme change 2.3 times slower in a week (33 to 77 ms, 326 to 857
-widgets)."""
+"""Restyle the sidebar and visible page immediately and defer hidden pages."""
 
 from collections.abc import Iterator
 
@@ -166,11 +160,10 @@ def test_a_page_shown_after_a_theme_change_looks_as_if_built_in_it(
 def test_a_page_has_its_stylesheet_from_its_first_show_and_looks_the_same(
     qapp: QApplication,
 ) -> None:
-    """At the start only the page on show has the stylesheet: each page
-    with one of its own, polished when the window was first shown, cost
-    the start about 30 ms (polyglotic-hq 357, decision 0149). Each other
-    page gets it when first shown, and looks as it did with it from the
-    start."""
+    """At the start only the page on show has the stylesheet: each page with one of
+    its own, polished when the window was first shown, cost the start about 30 ms
+    (decision 0149). Each other page gets it when first shown, and looks as it did
+    with it from the start."""
     style.use(LIGHT)
     late = MainWindow(QAction("Quit"))
     early = MainWindow(QAction("Quit"))
@@ -180,7 +173,7 @@ def test_a_page_has_its_stylesheet_from_its_first_show_and_looks_the_same(
             window.add_page("words", "Words", _page("words"), "top", 720)
             window.add_page("help", "Help", _page("help"), "foot", 720)
             window.resize(1100, 740)
-        for page in early.pages.values():  # as every page had it before 357
+        for page in early.pages.values():
             page.setStyleSheet(early.sheet)
         for window in (late, early):
             window.show()
@@ -203,11 +196,10 @@ def test_a_page_has_its_stylesheet_from_its_first_show_and_looks_the_same(
 def test_pages_styled_ahead_one_a_turn_and_their_first_show_restyles_nothing(
     qapp: QApplication,
 ) -> None:
-    """Decision 0158 (polyglotic-hq 367): `main` styles the pages not on show
-    a second after the start, one page per turn of the event loop. Words'
-    first show had taken 20 ms more restyling itself at 10,000 words met
-    (decision 0149's cost). Then a first show restyles nothing, and looks as
-    it did."""
+    """Decision 0158: `main` styles the pages not on show a second after the start,
+    one page per turn of the event loop. Words' first show had taken 20 ms more
+    restyling itself at 10,000 words met (decision 0149). Then a first show restyles
+    nothing, and looks as it did."""
     style.use(LIGHT)
     ahead = MainWindow(QAction("Quit"))
     late = MainWindow(QAction("Quit"))
@@ -422,9 +414,9 @@ def test_settings_dialog_and_column_follow_the_window(qapp: QApplication) -> Non
 
 
 def test_settings_first_shown_is_laid_out_at_once(qapp: QApplication) -> None:
-    """With no stylesheet on the page itself, nothing told its scroll area
-    its content had grown: the first frame had Look squashed into the
-    window's height, and nothing scrolled until a second pass (360)."""
+    """With no stylesheet on the page itself, nothing told its scroll area its content
+    had grown: the first frame had Look squashed into the window's height, and nothing
+    scrolled until a second pass."""
     window = _with_settings(
         LIGHT, expand="keyboard_shortcuts"
     )  # one pass of events after `go_to`

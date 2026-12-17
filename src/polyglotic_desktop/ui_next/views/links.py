@@ -1,6 +1,4 @@
-"""Which of a caption's word links show, by what the learner knows
-(polyglotic-hq 323; the user, 2026-11-14: "didn't want basic words to be
-linked ... estimate 3000 words known = linkage only occurs on 3000+").
+"""Which of a caption's word links show, by what the learner knows.
 
 A word link pairs words of what was said with words of its translation.
 Each row of the pair may have a say, when its language is one the learner
@@ -17,17 +15,19 @@ learns and chose how its words are linked (`RowLinks`):
   server marks them) - fewer links, honestly got;
 - **off**: it doesn't.
 
-A link shows when no row has a say (neither language is learned: as
-before 323). Else the **captioned language decides** (the user,
-2026-11-15: "it should be determined by captioned language not by
-translated language"; polyglotic-hq 338): when the learner learns the
-language heard, its row's say alone shows or hides the link; a
-translation row's say counts only when the language heard isn't learned
-(hearing Japanese, learning Chinese: the Chinese translation's words
-decide). Before, any row with a say that kept a link showed it: a learner
-of Chinese and English saw 目前 kept by "currently" at 5,000 Chinese
-words, "is" kept by 身处 on English speech, and every link of an English
-caption kept by the Chinese translation's "every word".
+Which row decides depends on the languages the learner studies.
+
+1. When the learner studies the spoken language, apply its rule alone.
+   Otherwise a translation set to "every word" would bring back links
+   the learner has filtered out of the original.
+
+2. If only the translation language is being learned, apply its rule.
+   For example, a learner of Chinese hearing Japanese can filter links
+   by the words they know in the Chinese translation.
+
+3. If neither row has a preference, show the link.
+
+These rules apply to the pair so both sides show the same links.
 
 Qt-free: the caption windows' marks draw what this says. Links "On hover"
 aren't asked: the learner pointed at the word.
@@ -58,7 +58,7 @@ class RowLinks:
 def _all_known(text: str, word: LinkedWords, known: Sequence[Span]) -> bool:
     """Whether every letter under the link's word is in a known word. A
     number has no letters: 1940 and 100 don't need their translation, and
-    were linked for every learner (polyglotic-hq 338)."""
+    were linked for every learner."""
     return all(
         any(start <= at < end for start, end in known)
         for at in range(word.start, min(word.end, len(text)))

@@ -1,34 +1,35 @@
-# 0196 Preserve Mac app identity when packaging updates
+# 0196 Keep the Mac app's identity stable across updates
 
-- **Status:** [0202](0202-the-mac-updates-itself-through-velopack.md)
-  replaced the plain zip. [0311](0311-mac-distribution.md) replaced the
-  self-signed distribution certificate. Keep the identity check.
+- **Status:** [0313](0313-mac-distribution-signing.md) replaced self-signing
+  with Developer ID. [0202](0202-the-mac-updates-itself-through-velopack.md)
+  replaced the plain zip. The identity check remains.
 - **Date:** 2026-11-16
-- **Decided by:** the user, 2026-11-16 ~23:00 ("a self-signed certificate
-  so permissions carry over between versions"; polyglotic-hq 422). Claude
-  made the certificate at 23:01.
 
 ## Situation
 
-The original [Mac bundle](0186-the-mac-app-is-a-signed-bundle-proved-on-githubs-mac-by-hand.md)
-was signed ad hoc. Its designated requirement depended on the code hash,
-which changes on every build. macOS uses the requirement for permissions
-and Keychain access. Project 422 introduced a self-signed certificate
-to keep it stable before Developer ID was available. Those early downloads
-still needed explicit approval to open.
+An [ad hoc signature](0186-the-mac-app-is-a-signed-bundle-proved-on-githubs-mac-by-hand.md)
+identifies a build by its hash. Each update can therefore cause new
+microphone and system audio prompts and lose access to a Keychain item.
+The original self-signed certificate (`Polyglotic Mac Signing`) kept a stable designated requirement
+without a paid developer account. Gatekeeper still required Open Anyway.
 
 ## Decision
 
-Preserve the designated requirement when packing a certificate-signed
-app. [The release checker](../../tools/package/macos_release.py) compares
-the app extracted from the portable zip with the build. The
-[update rehearsal](../../tools/package/macos_update_rehearsal.sh) checks
-the updated app. Verification of an ad hoc signature only demonstrates
-integrity for that build.
+Keep the release identifier `io.polyglotic.desktop` and preserve the
+bundle's designated requirement when repacking. Store
+[verified updates](../../src/polyglotic_desktop/main/releases_and_notices.py)
+outside the sealed bundle. [Check the extracted release](../../tools/package/macos_release.py)
+against the build. Verifying the signature alone could pass with only
+PyInstaller's ad hoc signature.
+
+The [update rehearsal](../../tools/package/macos_update_from_release.sh)
+also compares the updated app with the published one. A change fails
+that check for a certificate-signed build. With ad hoc signing the
+comparison is inconclusive. The rehearsal checks that a planted Keychain
+item still exists, which cannot establish whether a learner sees a prompt.
 
 ## When to revisit
 
-A change in signing identity or bundle identifier can require renewed
-permission grants. Check the transition on a real Mac before relying on
-existing grants. A matching requirement in the package test alone does
-not prove that a learner's permissions survived the update.
+A change of signing identity or bundle identifier requires testing the
+upgrade path on a Mac with permissions already granted. Budget for
+learners to grant them again if the requirement changes.

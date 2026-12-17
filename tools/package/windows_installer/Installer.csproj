@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon Condition="Exists('Setup.ico')">Setup.ico</ApplicationIcon>
+    <AssemblyTitle>$(InstallerTitle)</AssemblyTitle>
+    <Product>$(InstallerTitle)</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="InstallerId" Value="$(InstallerId)" />
+    <EmbeddedResource Include="Setup.exe" LogicalName="Setup.exe" />
+    <EmbeddedResource Include="Messages.txt" LogicalName="Messages.txt" />
+  </ItemGroup>
+</Project>

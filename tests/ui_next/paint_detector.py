@@ -8,7 +8,7 @@ rectangle.
 
 import random
 from collections import deque
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -22,16 +22,16 @@ from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 
-# -- named judgement values (RULES.md #40) ------------------------------------
+# Measurement settings
 
 BLINK_WINDOW_SEC = 0.30
-"""Seconds within which inked -> uninked -> inked counts as a blink (0.05..1.0 s; brief 1400)."""
+"""Seconds within which inked -> uninked -> inked counts as a blink."""
 
 JUMP_BACK_WINDOW_SEC = 0.30
-"""Seconds within which a reversal of vertical row motion counts as a jump-back (0.05..1.0 s; brief 1400)."""
+"""Seconds within which a reversal of vertical row motion counts as a jump-back."""
 
 JUMP_BACK_MIN_PX = 2.0
-"""Minimum vertical reversal in px to count as a jump-back (0.5..10.0 px; brief 1400)."""
+"""Minimum vertical reversal in px to count as a jump-back."""
 
 INK_CHANNEL_DELTA = 18
 """Minimum max-channel RGB difference from panel background to count a pixel as ink (8..64 sRGB units; catches >=15% faded glyphs while ignoring rounding)."""
@@ -40,7 +40,7 @@ INK_MIN_PIXELS = 4
 """Minimum non-background pixels inside a visible row rectangle to count the row as inked (1..20 px; rules out 1-2 px border noise while catching a single glyph)."""
 
 STRIP_LIMIT = 3
-"""Maximum defect frame strips saved per run (1..10 strips; brief 1400 asks for three examples)."""
+"""Maximum defect frame strips saved per run."""
 
 STRIP_HALF_WINDOW = 2
 """Frames captured before and after a defect frame in each saved strip (1..5 frames; 5 frames per strip)."""
@@ -454,7 +454,7 @@ class PaintDetector:
 
     def __init__(
         self,
-        strip_dir: Path | None = None,
+        strip_dir: Callable[[], Path],
         *,
         strip_limit: int = STRIP_LIMIT,
     ) -> None:
@@ -486,7 +486,7 @@ class PaintDetector:
         self._pending = still_pending
 
         events = self._state.step(snapshot)
-        if events and self.strip_dir is not None:
+        if events:
             for event in events:
                 if self._strip_seq >= self.strip_limit:
                     break
@@ -502,8 +502,7 @@ class PaintDetector:
                 )
 
     def _write_strip(self, pending: _PendingStrip) -> None:
-        assert self.strip_dir is not None
-        path = self.strip_dir / f"strip_{pending.index}_{pending.kind}.png"
+        path = self.strip_dir() / f"strip_{pending.index}_{pending.kind}.png"
         self.strips.append(_save_strip(path, pending.frames, pending.label))
 
     def report(self) -> PaintReport:
@@ -513,7 +512,7 @@ class PaintDetector:
         return detect_paint_defects(self.snapshots, self.strips)
 
 
-# -- founder's 2x synthetic stream (RULES.md #30) -----------------------------
+# Synthetic stream at twice normal speed
 
 _SENTENCES: tuple[tuple[str, str, tuple[tuple[str, str], ...]], ...] = (
     (
@@ -623,12 +622,10 @@ def fast_2x_caption_stream(
     width: int = 720,
     height: int = 420,
 ) -> dict[str, Any]:
-    """Build a 60-second synthetic 2x stream matching the founder's measured rates.
-
-    Inter-caption gaps are drawn uniformly from 0.8..1.9 s, each caption grows
-    through 2..5 live updates before finishing, and translations plus word
-    links arrive 0.2..0.6 s after the text (interleaving with the next caption).
-    """
+    """Build a 60-second synthetic 2x stream matching the measured rates.
+    Inter-caption gaps are drawn uniformly from 0.8..1.9 s, each caption grows through
+    2..5 live updates before finishing, and translations plus word links arrive
+    0.2..0.6 s after the text (interleaving with the next caption)."""
     rng = random.Random(seed)
     events: list[dict[str, Any]] = []
     cursor = 0.0

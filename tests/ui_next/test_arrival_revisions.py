@@ -2,7 +2,6 @@
 
 from dataclasses import replace
 from itertools import combinations, pairwise
-from pathlib import Path
 from unittest.mock import patch
 
 import pytest
@@ -32,7 +31,7 @@ def test_a_height_revision_keeps_painted_caption_rows_in_order(
     during: bool,
     grow: bool,
     revise_incoming: bool,
-    tmp_path: Path,
+    request: pytest.FixtureRequest,
 ) -> None:
     clock = Clock()
     with patch(
@@ -124,6 +123,7 @@ def test_a_height_revision_keeps_painted_caption_rows_in_order(
                             "restart", (frame, key, previous[key], first_tops[key])
                         )
                 if len(issues) > prior_issues:
+                    tmp_path = request.getfixturevalue("tmp_path")
                     assert picture.save(str(tmp_path / f"2877-frame-{frame}.png"))
                 placed.update(fully_visible)
                 previous = {key: first_tops[key] for key in placed & first_tops.keys()}

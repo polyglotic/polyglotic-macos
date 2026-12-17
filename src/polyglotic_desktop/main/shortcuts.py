@@ -51,9 +51,7 @@ def start_shortcuts(
     hotkeys_shown: object = None
 
     def follow_hotkeys() -> None:
-        """The hotkeys taken as the settings say (polyglotic-hq 567, 966) - again
-        when a key or scope changes - and shown where they're named: the tray's
-        commands and conflict notice, Settings > Hotkeys, Home and Help."""
+        """Rebind shortcuts after key or scope changes and refresh all hints."""
         nonlocal hotkeys_shown
         value = desktop.settings.value
         here = platform()
@@ -111,7 +109,7 @@ def start_shortcuts(
             alternatives=hotkeys.alternatives,
             unavailable=not hotkeys.available,
         )
-        # Help names Ctrl+Alt+L, P and H only while they're those and work (400)
+        # Show shortcut hints only when the bindings work.
         hub.help.show_hotkeys(
             [
                 letter

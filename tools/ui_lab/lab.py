@@ -4,7 +4,7 @@ the JSON and the gate.
 A state is a function that sets the interface up as it should look, times
 its actions with `Lab.time`, and returns the widget to photograph. Times
 are wall time on the interface thread for the action and everything it
-queues, as project 108's bench measured them. Once photographed, the
+queues. Once photographed, the
 state's windows go through the code checks (`checks.py`), and a new
 part's picture is compared with its golden (`goldens.py`). A new part
 that fails anything has its pictures copied to `failed/` - what CI keeps.
@@ -12,8 +12,7 @@ that fails anything has its pictures copied to `failed/` - what CI keeps.
 The garbage collector is held off while an action is timed, and a new
 part over a budget is run once more, from the start, and up to twice more
 again while the PC measures saturated (`tools.busy_pc`, decision 0040):
-the gate judges the last run, and the first is reported with it
-(polyglotic-hq projects 140 and 197). A slow moment of a busy PC passes; a
+the gate judges the last run, and the first is reported with it. A slow moment of a busy PC passes; a
 real slowdown is over in every run. An action that happens once in a
 widget's life, timed once, has no median to steady it: Words' first show
 for a big learner is timed on five fresh pages and judged on their median
@@ -74,7 +73,7 @@ LINK_FADE = "caption_window.link_fade_seconds"
 @contextmanager
 def links_at_rest() -> Iterator[None]:
     """Word links as a learner sees them once they've faded in (the 0.7 s
-    link fade, polyglotic-hq 2099): a state is photographed a pump after
+    link fade): a state is photographed a pump after
     it's built, when its links have only just started. Only for the
     photograph and its checks; a state's timed actions keep the real fade.
     Where the fade isn't declared, the extra name changes nothing."""
@@ -287,7 +286,7 @@ class Lab:
     ) -> list[float]:
         """Runs `do` `repeat` times, each timed with what it queues, the
         garbage collector held off (a collection is the process's, not the
-        action's: 91-99 ms in CI, 2026-11-07, project 115)."""
+        action's: 91-99 ms in CI)."""
         samples = []
         collecting = gc.isenabled()
         gc.disable()
@@ -340,7 +339,7 @@ class State:
 
 
 def arrived(app: QApplication) -> None:
-    """New captions sliding in (step and slide, 267) come to rest before
+    """New captions sliding in (step and slide) come to rest before
     the photograph: the checks judge them as they end up, not part way."""
     deadline = (
         time.monotonic() + 2.0
@@ -380,9 +379,8 @@ WARM_UP = "这个游戏的画面很漂亮。 This game looks beautiful, 頑張�
 def warm_fonts() -> None:
     """Draws some text once before any state is timed. The first text a
     process draws loads its fonts - about 40 ms on the user's PC
-    (2026-11-07, project 119) - and that landed in whichever state ran
-    first, as one run over the 50 ms slot budget whenever the PC was busy
-    (projects 112, 113 and 119 each saw it on `caption_window_empty`). The
+    (2026-11-07) - and that landed in whichever state ran
+    first, as one run over the 50 ms slot budget whenever the PC was busy. The
     app pays it once, at start; the gate measures the steady state."""
     image = QImage(600, 60, QImage.Format.Format_ARGB32)
     painter = QPainter(image)
@@ -405,14 +403,13 @@ WINDOWS_CHINESE_FALLBACK = "MS UI Gothic"
 an English locale: the first face with Chinese in Qt's list for a locale
 that isn't Chinese, Japanese or Korean (Arial, MS UI Gothic, Gulim,
 SimSun, PMingLiU - qwindowsfontdatabasebase.cpp, `extraTryFontsForFamily`).
-A Japanese face: Japan's glyph shapes (polyglotic-hq 176, 198)."""
+A Japanese face: Japan's glyph shapes."""
 
 
 HEADING_FACE_AT_START = False
 """Whether `application()` loads the default theme's heading face, as the
 app does as it starts. The lab command turns it on (`as_the_app_starts`),
-so every page title is in it whatever states ran before in the process
-(polyglotic-hq 1004; `pages.window_with` alone loaded it). A pytest session
+so every page title is in it whatever states ran before in the process. A pytest session
 leaves it off: Literata added there moved test_translation_size's Chinese
 line against Latin on gpubox (the 0.1.13 train, ec92a7319)."""
 
@@ -437,8 +434,8 @@ def application() -> QApplication:
 
 
 def use_windows_fonts(app: QApplication) -> None:
-    """Offscreen, the fonts as the app has them on Windows (polyglotic-hq
-    198) - once per process, and only where Windows' fonts are:
+    """Offscreen, the fonts as the app has them on Windows - once per process, and
+    only where Windows' fonts are:
     - **What names no font** is in Windows' interface font, Segoe UI 9 pt
       (`WINDOWS_UI_FONT`). Offscreen, Qt's own is "Sans Serif", which
       became the font folder's first family, Agency FB - a narrow display
@@ -500,7 +497,7 @@ def run(
     (`seen`: which strings it shows). `timed`: whether its budgets are
     judged; a run that judges only the checks and goldens (`--checks-only`,
     every other language's) takes each state once, with no wait for a calm
-    PC, no reference step and no tries again (polyglotic-hq 994)."""
+    PC, no reference step and no tries again."""
     out.mkdir(parents=True, exist_ok=True)
     failed = out / "failed"
     for stale in failed.glob("*.png") if failed.is_dir() else []:

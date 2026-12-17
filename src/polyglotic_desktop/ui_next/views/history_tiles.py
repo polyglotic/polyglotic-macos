@@ -46,7 +46,7 @@ SESSION_NEW_WORDS_LIMIT = tunable(
 
 TILE_RADIUS_PX = tunable(
     "history.tile_radius_px",
-    10,
+    8,
     "px",
     (6, 12),
     source="2882: rounded corner radius of each History session tile",

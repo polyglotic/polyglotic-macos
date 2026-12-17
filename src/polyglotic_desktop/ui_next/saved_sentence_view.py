@@ -24,14 +24,14 @@ class SentenceFilter(Combo):
     """A filter's box, as wide as its widest choice draws. Qt sizes a box
     to its contents by each choice's ink (`QFontMetrics.boundingRect`) but
     draws it by its advance, wider in Korean's Malgun Gothic: "모든 저장한
-    단어" ran 2 px past the box's text room (polyglotic-hq 472)."""
+    단어" ran 2 px past the box's text room."""
 
     def __init__(self) -> None:
         super().__init__()
         self.before_use: Callable[[], None] | None = None
         """Builds an expensive list of choices when the learner first opens
         the box or moves into it by keyboard, not when it is shown; armed
-        again whenever those choices may have changed (polyglotic-hq 1067)."""
+        again whenever those choices may have changed."""
 
     def _build(self) -> None:
         before, self.before_use = self.before_use, None
@@ -162,7 +162,7 @@ class SavedSentenceView:
         self, area: QScrollArea, row: QWidget, *, centre: bool = False
     ) -> None:
         """Reveal ``row`` once wrapping/layout has settled, if still current;
-        `centre`: in the middle of the view if it fits (1744)."""
+        `centre`: in the middle of the view if it fits."""
         self._generation += 1
         generation = self._generation
         area_ref, row_ref = ref(area), ref(row)

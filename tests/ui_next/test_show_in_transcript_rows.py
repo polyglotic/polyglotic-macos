@@ -1,4 +1,4 @@
-"""Row 11 through the live caption's Show in transcript button and Find."""
+"""Open the transcript through the live caption or Find."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -36,8 +36,7 @@ from polyglotic_desktop.ui_next.views.captions import Line, original_utterance
 from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptChoices
 
 SHOW_LINE_MS = 50
-"""Milliseconds from Show in transcript to paint (30–100 ms). Row 11 sets
-50 ms to keep the caption and its location perceptually connected."""
+"""Keep the caption and its location visually connected by painting within 50 ms."""
 
 SHORT_CAPTIONS = ("早上好。", "我喝茶。", "他看書。", "她回家。", "明天見。")
 
@@ -59,11 +58,21 @@ def attached(qapp: QApplication) -> Iterator[Attached]:
 
 
 @pytest.fixture
-def kept(attached: Attached, tmp_path: Path) -> Iterator[Attached]:
+def kept(attached: Attached) -> Iterator[Attached]:
+    yield from _kept(attached, Path(":memory:"))
+
+
+@pytest.fixture
+def timed_captions(attached: Attached, tmp_path: Path) -> Iterator[Attached]:
+    # The recorder can still be writing the captions during the timed paint.
+    yield from _kept(attached, tmp_path / "history.sqlite")
+
+
+def _kept(attached: Attached, path: Path) -> Iterator[Attached]:
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 5, tzinfo=UTC)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=now),
+        lambda: SqliteHistory(path, rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -295,16 +304,16 @@ def test_deferred_settings_control_and_popover_work_before_timer_fires(
 
 @pytest.mark.row(11)
 @pytest.mark.timing
-def test_show_in_transcript_draws_within_50_ms(kept: Attached) -> None:
+def test_show_in_transcript_draws_within_50_ms(timed_captions: Attached) -> None:
     def take() -> Sampled:
         samples = []
-        for line in kept.caption.view.lines[-5:]:
-            kept.caption.close_side_panel()
-            kept.qapp.processEvents()
-            hover(kept.caption, line)
+        for line in timed_captions.caption.view.lines[-5:]:
+            timed_captions.caption.close_side_panel()
+            timed_captions.qapp.processEvents()
+            hover(timed_captions.caption, line)
             start = perf_counter()
-            QTest.keyClick(kept.caption, Qt.Key.Key_T)
-            painted = focused(panel_of(kept.caption))
+            QTest.keyClick(timed_captions.caption, Qt.Key.Key_T)
+            painted = focused(panel_of(timed_captions.caption))
             samples.append((perf_counter() - start) * 1000)
             assert painted.caption_id == line.caption_id
         return Sampled(tuple(samples))

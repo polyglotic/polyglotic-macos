@@ -1,5 +1,5 @@
-r"""The desktop's manners on Linux (polyglotic-hq 571): the tray and its menu,
-or - where the desktop has none - the window back from the launcher.
+r"""Check the Linux tray menu or restore the window from the launcher
+on desktops without a tray.
 
     uv run --no-sync python -m tools.linux_manners_check OUT --tray yes|no
 
@@ -18,7 +18,7 @@ OS's own one-copy lock, so a second start finds it running.
 
 OUT gets `checks.json` and pictures by each window's own `grab()` - never a
 picture of the screen. Exits 0 when every check passed. GitHub's runners
-only (`.github/workflows/linux-manners.yml`).
+only (the `manners` scenario in `.github/workflows/linux.yml`).
 """
 
 from __future__ import annotations
@@ -39,6 +39,8 @@ from PySide6.QtCore import QPoint, QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox, QSystemTrayIcon
 from tests import fake_server
 
+import polyglotic_desktop.main.boot as boot_module
+import polyglotic_desktop.main.first_window as first_window_module
 from tools import app_tour as tour
 from tools.app_tour import Step, check, extra, hub, modal, pause, picture, wait
 
@@ -346,12 +348,12 @@ def main(argv: list[str] | None = None) -> int:
         tour.STATE["interface"] = real_interface(*a, **k)
         return tour.STATE["interface"]
 
-    class Recorded(tour.app.DesktopApp):
+    class Recorded(first_window_module.DesktopApp):
         def __init__(self, *a: Any, **k: Any) -> None:
             super().__init__(*a, **k)
             tour.STATE["desktop"] = self
 
-    real = tour.app.os_adapters
+    real = boot_module.os_adapters
     swapped = tour.adapters(real, audio)
 
     def os_adapters(system: str = sys.platform) -> Any:  # the real copy lock
@@ -360,10 +362,10 @@ def main(argv: list[str] | None = None) -> int:
             swapped(system), copy_lock=found.copy_lock, let_to_front=found.let_to_front
         )
 
-    tour.app.os_adapters = os_adapters
-    tour.app.QApplication = Driven  # type: ignore[misc, assignment]
+    boot_module.os_adapters = os_adapters
+    boot_module.QApplication = Driven  # type: ignore[misc, assignment]
     tour.app.new_interface = new_interface
-    tour.app.DesktopApp = Recorded  # type: ignore[misc]
+    first_window_module.DesktopApp = Recorded  # type: ignore[misc]
     try:
         tour.app.main(given)
     except SystemExit:

@@ -2,20 +2,15 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, for polyglotic-hq project 555 (the user's
-  preview-1 feedback, 2026-11-20: the Detect nudge and Fill the width
-  "remove/feature flag off"). A reversible technical choice; it settles
-  ARCHITECTURE.md's "Not placed yet: the `flags` module - decide with the
-  first flag".
 
 ## Situation
 
-polyglotic-hq ENGINEERING.md says a repo reads flags through one `flags`
+The app reads flags through one `flags`
 module, each with an owner and an expiry date and a test that fails when
 it expires. The app had none: `welcome.features` was parsed and never
-read. The first two flags are switches for everyone - code the user wants
-out of the app for now but kept (the Detect nudge; Fill the width until
-the Smooth mode fills lines itself) - not rollouts. Core's contexts are
+read. The first two flags switch features off for everyone while keeping
+the code for the Detect nudge and Fill the width until Smooth fills lines
+itself. Core's contexts are
 independent (decision 0002) and can't import `core.releases`, which
 owns flags.
 
@@ -36,7 +31,7 @@ owns flags.
 
 ## Why
 
-- One module and one call keep the swap ENGINEERING.md wants open: the
+- One module and one call allow a later swap: the
   server's table, or a flag service, behind `set_value`.
 - A local default is all the first two flags need; wiring
   `welcome.features` now would add a server change and a protocol example

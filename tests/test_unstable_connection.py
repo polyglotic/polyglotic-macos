@@ -1,4 +1,4 @@
-"""A connection that keeps dropping (core.listening.unstable, polyglotic-hq 165)."""
+"""A connection that keeps dropping (core.listening.unstable)."""
 
 from polyglotic_desktop.core.listening.unstable import (
     HELD_SEC,

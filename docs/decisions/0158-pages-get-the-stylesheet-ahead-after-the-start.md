@@ -2,11 +2,8 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** Claude, within polyglotic-hq project 367's brief (the UI
-  lab's timed steps back inside their budgets on main: make the code fast
-  again, not the budget); a reversible technical choice (polyglotic-hq
-  CLAUDE.md, "Rhythm")
-- **Amends:** 0149 (which amends 0148)
+- Amends [0149](0149-a-page-gets-the-stylesheet-when-first-shown.md) by styling hidden pages after startup. A page opened
+  before its turn still gets its stylesheet on first show.
 
 ## Situation
 
@@ -16,16 +13,16 @@ cost was each page's first show restyling the page, and its reversal
 condition was "a page's first show over the UI lab's `page_switch_cold`
 budget" (50 ms). Since it merged (#679, 2026-11-15), main's own UI lab
 runs measure:
+
 - Words' first show at 10,000 words met: 19-32 ms before, 34-43 ms after.
 - Words with two languages: 12-22 ms before (once 30), 32-44 ms after.
 
-Under CI's load, pull requests measured 50-56 ms, and 361's four pull
-requests failed on it.
+Under CI load, four pull requests failed with times of 50-56 ms.
 
 Restyling the Words page is 12-15 ms of it: Qt polishes each of its 169
 widgets under the new stylesheet. The page is polished in Qt's own style
 while it's built, so keeping it out of the window until its first show
-saves nothing. Measured in polyglotic-hq 367: no change in the first show,
+saves nothing. Measurements showed no change in the first show,
 and a later reparent cost more.
 
 ## Decision
@@ -52,13 +49,13 @@ and a later reparent cost more.
 Interleaved on this PC, 62-68 % busy, the median of six runs each,
 2026-11-15:
 
-| First show | Main | With this |
-|---|---|---|
-| Words, 10,000 met | 48 ms | 32 ms |
-| Words, two languages | 44 ms | 22 ms |
-| Words, full | 42 ms | 23 ms |
-| Learning | 19 ms | 10 ms |
-| Settings | 32 ms | 26 ms |
+| First show           | Main  | With this |
+| -------------------- | ----- | --------- |
+| Words, 10,000 met    | 48 ms | 32 ms     |
+| Words, two languages | 44 ms | 22 ms     |
+| Words, full          | 42 ms | 23 ms     |
+| Learning             | 19 ms | 10 ms     |
+| Settings             | 32 ms | 26 ms     |
 
 - A learner's first click on another page comes seconds after the start,
   not within one. The work is still done, but it's done before the click
@@ -67,9 +64,10 @@ Interleaved on this PC, 62-68 % busy, the median of six runs each,
   ms), well inside the 50 ms any one slot may take.
 
 **Not taken:**
+
 - Styling every page at the start: 0149's reason, about 30 ms of the
   start's 400.
-- Building the pages after the first paint: 312 measured it. It moved the
+- Building the pages after the first paint: this moved the
   cost to one stall after the paint.
 - Keeping a page out of the window until first shown: it's polished while
   it's built anyway.

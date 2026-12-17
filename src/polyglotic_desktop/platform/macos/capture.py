@@ -1,4 +1,4 @@
-"""Capturing audio on a Mac (polyglotic-hq 411): one app's audio, everything
+"""Capturing audio on a Mac: one app's audio, everything
 else the Mac plays, the whole system's - through Core Audio process taps
 (macOS 14.2+) - and the mic, through PortAudio: the `AudioCapture` port.
 
@@ -6,7 +6,7 @@ else the Mac plays, the whole system's - through Core Audio process taps
   aggregate device with PyObjC and runs Core Audio's real-time callback in
   a small native library of its own, handing buffers to Python on a thread
   of its own - Python never runs on Core Audio's real-time thread, where
-  the interpreter's lock would cause drop-outs (171's research). Writing
+  the interpreter's lock would cause drop-outs. Writing
   that ourselves would mean shipping our own native code; catap's is
   small, tested on macOS 15 and 26, and MIT.
 - **One app:** one mono tap of all the app's processes (`apps.grouped`:
@@ -294,7 +294,7 @@ class _Capture(CaptureThread):
     past, and reopens it when what it should capture changes - or, after a
     failure, when `Backoff` says: a failed open is tried again, and an error
     nobody foresaw starts it again, each logged by `KIND` and the error's
-    type (polyglotic-hq 557, decision 0266)."""
+    type (decision 0266)."""
 
     _permission: Permission
     KIND = "a"
@@ -423,7 +423,7 @@ class _Capture(CaptureThread):
     def _opened(self, target: Any, watch: SilenceWatch) -> tuple[Stream, str] | None:
         """`_open(target)`, with the silence watch going on meanwhile: macOS
         can hold a tap's or the mic's start until the learner answers its
-        permission prompt (polyglotic-hq 419: with the permission never
+        permission prompt (with the permission never
         asked, a tap of a playing app never opened on GitHub's Mac), and
         that wait says NOT_ALLOWED just as a tap's zeros do. None if the
         capture is stopped first; the stream, if it opens after, is closed."""

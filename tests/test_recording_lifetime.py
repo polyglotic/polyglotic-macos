@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -36,8 +37,9 @@ class FolderAudio:
     def add(self, session_id: str) -> None:
         folder = self.root / session_id
         folder.mkdir(parents=True)
-        (folder / "recording.opus").write_bytes(b"synthetic-opus")
-        (folder / "recording.json").write_text("{}")
+        # Only the names matter here. The integration cases use SessionAudio.
+        (folder / "recording.opus").touch()
+        (folder / "recording.json").touch()
 
     def delete(self, session_id: str) -> None:
         folder = self.root / session_id
@@ -45,9 +47,6 @@ class FolderAudio:
             for item in folder.iterdir():
                 item.unlink()
             folder.rmdir()
-
-    def exists(self, session_id: str) -> bool:
-        return (self.root / session_id / "recording.opus").exists()
 
 
 def add_session(history: SqliteHistory, session_id: str) -> None:
@@ -62,24 +61,37 @@ def add_session(history: SqliteHistory, session_id: str) -> None:
         "",
         False,
     )
-    history.add_session(header)
     history.add_lines(
         header, [SessionLine(session_id, 1, NOW.isoformat(), "架空", "synthetic")]
     )
 
 
+@pytest.fixture
+def history() -> Iterator[SqliteHistory]:
+    with closing(
+        SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    ) as store:
+        yield store
+
+
+@pytest.fixture
+def file_history(history_file: Path) -> Iterator[SqliteHistory]:
+    """The end-card checks read committed rows through a separate connection."""
+    with closing(
+        SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+    ) as store:
+        yield store
+
+
 def fixture(
-    tmp_path: Path, *session_ids: str
-) -> tuple[SqliteHistory, FolderAudio, ClipStore]:
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    tmp_path: Path, history: SqliteHistory, *session_ids: str
+) -> tuple[FolderAudio, ClipStore]:
     audio = FolderAudio(tmp_path / "audio")
     clips = ClipStore(tmp_path / "clips.sqlite")
     for session_id in session_ids:
         add_session(history, session_id)
         audio.add(session_id)
-    return history, audio, clips
+    return audio, clips
 
 
 def recorded(audio: FolderAudio | SessionAudio, session_id: str) -> bool:
@@ -106,13 +118,9 @@ def record(audio: SessionAudio, session_id: str) -> None:
 
 
 def real_fixture(
-    tmp_path: Path, *session_ids: str
-) -> tuple[SqliteHistory, SessionAudio, ClipStore]:
-    """The real adapters as the app composes them: SQLite History, U01's
-    `SessionAudio` and the `ClipStore`, all on `tmp_path`."""
-    history = SqliteHistory(
-        tmp_path / "history.sqlite", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    tmp_path: Path, history: SqliteHistory, *session_ids: str
+) -> tuple[SessionAudio, ClipStore]:
+    """Pair each History session with a real recording and its sidecar."""
     audio = SessionAudio(tmp_path / "session-recordings")
     clips = ClipStore(tmp_path / "clips.sqlite")
     for session_id in session_ids:
@@ -120,7 +128,7 @@ def real_fixture(
         record(audio, session_id)
         folder = audio.root / session_id
         assert sorted(p.suffix for p in folder.iterdir()) == [".json", ".opus"]
-    return history, audio, clips
+    return audio, clips
 
 
 def end_card(
@@ -169,9 +177,9 @@ def qapp() -> Iterator[QApplication]:
     yield app
 
 
-def lines_of(tmp_path: Path, session_id: str) -> int:
+def lines_of(path: Path, session_id: str) -> int:
     """History's stored lines for a session, read from the file itself."""
-    with sqlite3.connect(tmp_path / "history.sqlite") as raw:
+    with closing(sqlite3.connect(path)) as raw:
         (count,) = raw.execute(
             "SELECT count(*) FROM lines WHERE session_id=?", (session_id,)
         ).fetchone()
@@ -200,8 +208,10 @@ def playback(clips: ClipStore, key: str) -> bytes:
     return b"".join(packet for packet, _rate in clips.playback(key))
 
 
-def test_auto_save_keeps_lines_and_audio_until_deleted(tmp_path: Path) -> None:
-    history, audio, clips = fixture(tmp_path, "one")
+def test_auto_save_keeps_lines_and_audio_until_deleted(
+    tmp_path: Path, history: SqliteHistory
+) -> None:
+    audio, clips = fixture(tmp_path, history, "one")
     finish_session(
         history,
         audio,
@@ -223,9 +233,9 @@ def test_auto_save_keeps_lines_and_audio_until_deleted(tmp_path: Path) -> None:
     ids=["keep", "dont_keep", "no_answer"],
 )
 def test_ask_keep_keeps_both_and_ask_dont_keep_removes_header_lines_and_audio(
-    tmp_path: Path, answer: AskAnswer | None, kept: bool
+    tmp_path: Path, history: SqliteHistory, answer: AskAnswer | None, kept: bool
 ) -> None:
-    history, audio, clips = fixture(tmp_path, "one")
+    audio, clips = fixture(tmp_path, history, "one")
     finish_session(
         history,
         audio,
@@ -242,9 +252,10 @@ def test_ask_keep_keeps_both_and_ask_dont_keep_removes_header_lines_and_audio(
 
 
 def test_never_keeps_no_session_content_but_saved_clips_still_play(
-    tmp_path: Path,
+    disposable_store_dir: Path,
+    history: SqliteHistory,
 ) -> None:
-    history, audio, clips = real_fixture(tmp_path, "one")
+    audio, clips = real_fixture(disposable_store_dir, history, "one")
     add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
     finish_session(
         history,
@@ -264,9 +275,10 @@ def test_never_keeps_no_session_content_but_saved_clips_still_play(
 
 
 def test_explicit_discard_spares_the_neighbouring_session_and_saved_clips(
-    tmp_path: Path,
+    disposable_store_dir: Path,
+    history: SqliteHistory,
 ) -> None:
-    history, audio, clips = real_fixture(tmp_path, "one", "two")
+    audio, clips = real_fixture(disposable_store_dir, history, "one", "two")
     add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
     add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
     add_clip(clips, "session-two", "two", "session", NEIGHBOUR_PACKET)
@@ -289,8 +301,10 @@ def test_explicit_discard_spares_the_neighbouring_session_and_saved_clips(
     assert_consistent(history, audio, "one", "two")
 
 
-def test_an_empty_capture_leaves_no_header_and_no_folder(tmp_path: Path) -> None:
-    history, audio, clips = fixture(tmp_path, "one")
+def test_an_empty_capture_leaves_no_header_and_no_folder(
+    tmp_path: Path, history: SqliteHistory
+) -> None:
+    audio, clips = fixture(tmp_path, history, "one")
     finish_session(
         history,
         audio,
@@ -307,12 +321,12 @@ def test_an_empty_capture_leaves_no_header_and_no_folder(tmp_path: Path) -> None
 
 @pytest.mark.parametrize("value", ["Never ", "auto_save", "keep", "", "NEVER"])
 def test_an_unknown_recording_mode_is_refused_not_read_as_keep(
-    tmp_path: Path, value: str
+    tmp_path: Path, history: SqliteHistory, value: str
 ) -> None:
     """A mode outside the learner's three choices is refused at the
     session-end boundary - never read as keep everything - and the
     session is left as it was (desk FIX item 4)."""
-    history, audio, clips = fixture(tmp_path, "one")
+    audio, clips = fixture(tmp_path, history, "one")
     with pytest.raises(ValueError):
         finish_session(
             history,
@@ -329,20 +343,17 @@ def test_an_unknown_recording_mode_is_refused_not_read_as_keep(
 
 
 def test_listening_end_dont_keep_disposes_recording_but_saved_clip_plays(
-    parent: QWidget, tmp_path: Path
+    parent: QWidget, disposable_store_dir: Path, file_history: SqliteHistory
 ) -> None:
-    """DECISIONS #299 at the learner's click: Don't keep on the real end
-    card removes the session's History, Opus, sidecar and session clip; the
-    saved sentence's own clip still plays (#286)."""
-    history, audio, clips = real_fixture(tmp_path, "one")
+    audio, clips = real_fixture(disposable_store_dir, file_history, "one")
     add_clip(clips, "saved", "one", "sentence", SAVED_PACKET)
     add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
-    card = end_card(parent, history, audio, clips, "one")
+    card = end_card(parent, file_history, audio, clips, "one")
 
     click_dont_keep(card)
 
-    assert history.list_sessions() == []
-    assert lines_of(tmp_path, "one") == 0
+    assert file_history.list_sessions() == []
+    assert lines_of(file_history.path, "one") == 0
     assert not (audio.root / "one").exists()
     assert not clips.has("session-one")
     assert clips.has("saved")
@@ -350,21 +361,24 @@ def test_listening_end_dont_keep_disposes_recording_but_saved_clip_plays(
 
 
 def test_listening_end_discard_spares_neighbouring_session_and_clips(
-    parent: QWidget, tmp_path: Path
+    parent: QWidget, disposable_store_dir: Path, file_history: SqliteHistory
 ) -> None:
     """Don't keep on one session's end card leaves its neighbour whole."""
-    history, audio, clips = real_fixture(tmp_path, "one", "two")
+    audio, clips = real_fixture(disposable_store_dir, file_history, "one", "two")
     add_clip(clips, "session-one", "one", "session", SAVED_PACKET)
     add_clip(clips, "session-two", "two", "session", NEIGHBOUR_PACKET)
     two = sorted(p.name for p in (audio.root / "two").iterdir())
-    card = end_card(parent, history, audio, clips, "one")
+    card = end_card(parent, file_history, audio, clips, "one")
 
     click_dont_keep(card)
 
-    assert {row.id for row in history.list_sessions()} == {"two"}
-    assert lines_of(tmp_path, "one") == 0 and lines_of(tmp_path, "two") == 1
+    assert {row.id for row in file_history.list_sessions()} == {"two"}
+    assert (
+        lines_of(file_history.path, "one") == 0
+        and lines_of(file_history.path, "two") == 1
+    )
     assert not (audio.root / "one").exists()
     assert sorted(p.name for p in (audio.root / "two").iterdir()) == two
     assert not clips.has("session-one")
     assert playback(clips, "session-two") == NEIGHBOUR_PACKET.tobytes()
-    assert_consistent(history, audio, "one", "two")
+    assert_consistent(file_history, audio, "one", "two")

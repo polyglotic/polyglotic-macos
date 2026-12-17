@@ -1,0 +1,8 @@
+{
+  "by": 197,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 180629,
+  "prior_ceiling": 180432,
+  "reason": "Add module imports, direct re-exports and the local DesktopApp translation helper for the three main extractions."
+}

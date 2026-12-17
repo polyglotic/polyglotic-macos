@@ -1,31 +1,28 @@
-"""Project 2956 (2908 Unit 6): Window keys (Find, Back, Rename) and Hotkeys
-completeness (PARITY rows 51 and 54).
-
-Every test drives the real production widget/wiring path and fails without the
-corresponding fix.
-"""
+"""Find, Back, Rename and hotkey reset across caption windows."""
 
 from __future__ import annotations
 
 import sys
 from collections.abc import Iterator
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 import shiboken6
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import QEvent, Qt, QTimer
 from PySide6.QtGui import QAction, QKeyEvent
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import (
     QAbstractButton,
     QApplication,
+    QDialog,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QWidget,
 )
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import Built, MemorySettingsStore, tools_for
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_transcript_window import DISCORD, made_up
 
@@ -89,9 +86,9 @@ def _press_key_box(
         QApplication.sendEvent(box, QKeyEvent(kind, key, modifiers, 0, vk, 0))
 
 
-def _make_archive(tmp_path: Path) -> tuple[SqliteHistory, str]:
+def _make_archive() -> tuple[SqliteHistory, str]:
     started = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=started)
+    archive = history_archive(rules=Retention())
     session_id = "session-2956"
     at = started.isoformat()
     header = SessionHeader(
@@ -139,9 +136,6 @@ def _settings_in_window(
     window.go_to("settings")
     qapp.processEvents()
     return window, page
-
-
-# -- Row 51: Reset all covers global, window, line keys & line_keys_on -------------
 
 
 @pytest.mark.row(51)
@@ -274,9 +268,6 @@ def test_row51_every_key_shows_in_hotkeys_and_in_settings_search(
     assert rename_row.property("lit") is True
 
 
-# -- Row 54: WindowAction.FIND, BACK, RENAME across every window surface -----------
-
-
 @pytest.mark.row(54)
 def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_box(
     qapp: QApplication,
@@ -339,9 +330,9 @@ def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_bo
 
 @pytest.mark.row(54)
 def test_row54_history_and_session_page_follow_rebound_find_back_and_rename(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive, session_id = _make_archive(tmp_path)
+    archive, session_id = _make_archive()
     keys = LocalKeys()
     history = HistoryPage(archive, local_keys=keys)
     MADE.append(history)
@@ -499,6 +490,7 @@ def test_row54_words_page_table_and_detail_follow_find_back_and_rename(
     qapp: QApplication,
 ) -> None:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
+    tools.vocabulary.caption_finished("c1", tools.words_in("研究"), False)
     entry_id = EntryId(tools.dictionary.lookup("电脑")[0].entry_id)
     tools.vocabulary.save(
         entry_id,
@@ -538,20 +530,42 @@ def test_row54_words_page_table_and_detail_follow_find_back_and_rename(
     page.select_tab(TAB_WORDS)
     qapp.processEvents()
     page.words.setFocus()
-    page.words.show_single_selection = True
     page.words.setCurrentIndex(page.words.words.index(0, 0))
     QTest.keyClick(page.words, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
     assert not page.search.hasFocus()
     QTest.keyClick(page.words, Qt.Key.Key_F3)
     assert page.search.hasFocus()
 
-    acted: list[tuple[str, str]] = []
-    page.words.acted.connect(lambda col, eid, _r: acted.append((col, eid)))
+    def save_note() -> None:
+        dialog = qapp.activeModalWidget()
+        if isinstance(dialog, QDialog):
+            editor = dialog.findChild(QPlainTextEdit, "words.note_editor.text")
+            if editor is not None:
+                editor.setPlainText("keyboard note")
+            dialog.accept()
+
+    timer = QTimer(singleShot=True)
+    timer.timeout.connect(save_note)
     page.words.setFocus()
+    timer.start(0)
     QTest.keyClick(page.words, Qt.Key.Key_F2)
-    assert acted == []
+    assert timer.isActive()
+    assert not page.word_detail.isVisible()
     QTest.keyClick(page.words, Qt.Key.Key_F5)
-    assert len(acted) == 1 and acted[0][0] == "meaning"
+    timer.stop()
+    saved = tools.vocabulary.saved_word(entry_id)
+    assert saved is not None and saved.note == "keyboard note"
+    assert not page.word_detail.isVisible()
+
+    page.show_filter.buttons[3].click()  # All
+    row = next(i for i, item in enumerate(page.words.words.items) if not item.saved)
+    page.words.setCurrentIndex(page.words.words.index(row, 0))
+    page.words.setFocus()
+    timer.start(0)
+    QTest.keyClick(page.words, Qt.Key.Key_F5)
+    assert timer.isActive()
+    timer.stop()
+    assert not page.word_detail.isVisible()
 
     # WordDetailView: old default Back ignored, F4 returns to list.
     page.open_word(entry_id)
@@ -568,9 +582,9 @@ def test_row54_words_page_table_and_detail_follow_find_back_and_rename(
 def test_typing_into_unfocused_line_edit_does_not_trigger_window_keys(
     qapp: QApplication,
 ) -> None:
-    """2958: QTest.keyClicks / direct key delivery to a QLineEdit inside a window
-    must treat the target edit as typing so single-letter window keys (P, O)
-    never steal characters."""
+    """QTest.keyClicks / direct key delivery to a QLineEdit inside a window must treat
+    the target edit as typing so single-letter window keys (P, O) never steal
+    characters."""
     from PySide6.QtWidgets import QLineEdit, QVBoxLayout, QWidget
 
     from polyglotic_desktop.core.listening.window_actions import WindowAction
@@ -608,8 +622,8 @@ def test_typing_into_unfocused_line_edit_does_not_trigger_window_keys(
 def test_bind_window_keys_uses_owner_filter_not_app_wide_dispatcher(
     qapp: QApplication,
 ) -> None:
-    """2962: bind_window_keys must attach its filter to the owner widget rather
-    than installing an application-wide QApplication event filter."""
+    """bind_window_keys must attach its filter to the owner widget rather than
+    installing an application-wide QApplication event filter."""
     from PySide6.QtCore import QObject
     from PySide6.QtWidgets import QWidget
 
@@ -643,13 +657,13 @@ def _press_window_shortcut(
 
 
 def test_duplicate_window_keys_resolve_by_order_without_shortcut_ambiguity(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    """2966 regression: binding two WindowActions to the same key must resolve
-    in window_actions.ORDER without triggering QShortcut ambiguity — on a single
-    owner (SessionPage), dual bindings on one owner (SettingsPage), and nested
-    owners (WordsPage + WordDetail)."""
-    archive, session_id = _make_archive(tmp_path)
+    """Binding two WindowActions to the same key must resolve in window_actions.ORDER
+    without triggering QShortcut ambiguity — on a single owner (SessionPage), dual
+    bindings on one owner (SettingsPage), and nested owners (WordsPage +
+    WordDetail)."""
+    archive, session_id = _make_archive()
     try:
         # 1. Single owner with multiple actions (SessionPage: FIND + BACK + RENAME).
         keys = LocalKeys()
@@ -724,10 +738,10 @@ def test_duplicate_window_keys_resolve_by_order_without_shortcut_ambiguity(
 def test_real_shortcut_dispatch_never_steals_editing_chords_from_text_fields(
     qapp: QApplication,
 ) -> None:
-    """2966 regression: when a WindowAction is bound to an editing chord that a
-    text field does not accept in ShortcutOverride (e.g. Ctrl+Up, Alt+Backspace)
-    or a typing key, real QShortcutMap dispatch must yield via ShortcutOverride
-    so the text widget receives the KeyPress instead of having it swallowed."""
+    """When a WindowAction is bound to an editing chord that a text field does not
+    accept in ShortcutOverride (e.g. Ctrl+Up, Alt+Backspace) or a typing key, real
+    QShortcutMap dispatch must yield via ShortcutOverride so the text widget receives
+    the KeyPress instead of having it swallowed."""
     from PySide6.QtWidgets import QPlainTextEdit, QVBoxLayout
 
     from polyglotic_desktop.ui_next.line_actions import bind_window_keys
@@ -792,9 +806,9 @@ def test_real_shortcut_dispatch_never_steals_editing_chords_from_text_fields(
 def test_window_keys_shifted_punctuation_numpad_enter_and_no_hotkey_clash(
     qapp: QApplication,
 ) -> None:
-    """2966 regression: shifted punctuation (shift+slash -> Key_Question) and
-    numpad Key_Enter work via real QShortcutMap dispatch, clearing a key removes
-    its shortcut live, and app-scoped LocalHotkeys never clash ambiguously."""
+    """Shifted punctuation (shift+slash -> Key_Question) and numpad Key_Enter work via
+    real QShortcutMap dispatch, clearing a key removes its shortcut live, and
+    app-scoped LocalHotkeys never clash ambiguously."""
     from PySide6.QtWidgets import QVBoxLayout
 
     from polyglotic_desktop.core.listening.dictation_keys import DictationKey
@@ -875,8 +889,8 @@ def test_window_keys_shifted_punctuation_numpad_enter_and_no_hotkey_clash(
 
 
 def test_window_keys_work_in_caption_and_joined_windows(qapp: QApplication) -> None:
-    """2966: WindowAction.SIDE_PANEL and OPEN still work in standalone
-    CaptionWindow and JoinedWindow and follow live rebinds."""
+    """WindowAction.SIDE_PANEL and OPEN still work in standalone CaptionWindow and
+    JoinedWindow and follow live rebinds."""
     from polyglotic_desktop.ui_next.joined_window import JoinedWindow
     from polyglotic_desktop.ui_next.views.caption_window import JoinedChoices
 
@@ -922,10 +936,9 @@ def test_window_keys_work_in_caption_and_joined_windows(qapp: QApplication) -> N
 def test_row51_mac_shortcut_modifier_aliases_match_in_settings_search(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """3251 (3064 F05): On macOS, HotkeysCard renders Apple modifier symbols
-    (⌘F, ⌃[, ⌃⌘D, ⌥←, ⌘↩, etc.). Searching with ASCII modifier names,
-    plus-joined, spaced, or native symbols finds the matching hotkey without
-    falsely matching unrelated settings."""
+    """On macOS, HotkeysCard renders Apple modifier symbols (⌘F, ⌃[, ⌃⌘D, ⌥←, ⌘↩,
+    etc.). Searching with ASCII modifier names, plus-joined, spaced, or native symbols
+    finds the matching hotkey without falsely matching unrelated settings."""
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     keys = LocalKeys()
     _window, page = _settings_in_window(qapp, local_keys=keys)
@@ -1011,11 +1024,11 @@ def test_row51_mac_shortcut_modifier_aliases_match_in_settings_search(
 
 @pytest.mark.row(54)
 def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """3250 (3064): On macOS, WindowAction.BACK is ⌃[ (MetaModifier + [),
-    Option+Left (Alt+Left) never triggers Back or hijacks editing, and
-    SessionPage's Ctrl+[ (⌘[ on Mac) Previous caption shortcut stays intact."""
+    """On macOS, WindowAction.BACK is ⌃[ (MetaModifier + [), Option+Left (Alt+Left)
+    never triggers Back or hijacks editing, and SessionPage's Ctrl+[ (⌘[ on Mac)
+    Previous caption shortcut stays intact."""
     import numpy as np
 
     from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
@@ -1054,7 +1067,7 @@ def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
     assert keys.window_key_label(WindowAction.BACK) == "⌃["
 
     started = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=started)
+    archive = history_archive(rules=Retention())
     session_id = "session-mac-back"
     at = started.isoformat()
     header = SessionHeader(
@@ -1249,11 +1262,11 @@ def test_mac_window_action_back_uses_control_left_bracket_across_surfaces(
 
 @pytest.mark.row(54)
 def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfaces(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """3258: Under simulated macOS (`os_words.on_a_mac -> True`), rebinding Back
-    to F4 unbinds the Mac default ⌃[ (`MetaModifier + Key_BracketLeft`) across
-    Settings, SessionPage, SidePanel, TranscriptWindow, and WordsPage."""
+    """Under simulated macOS (`os_words.on_a_mac -> True`), rebinding Back to F4
+    unbinds the Mac default ⌃[ (`MetaModifier + Key_BracketLeft`) across Settings,
+    SessionPage, SidePanel, TranscriptWindow, and WordsPage."""
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     mac_back = (Qt.Key.Key_BracketLeft, Qt.KeyboardModifier.MetaModifier)
 
@@ -1277,7 +1290,7 @@ def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfa
     settings_win.close()
 
     # 2. SessionPage
-    archive, session_id = _make_archive(tmp_path)
+    archive, session_id = _make_archive()
     try:
         keys = LocalKeys()
         history = HistoryPage(archive, local_keys=keys)

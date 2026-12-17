@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Publishing a release: its packages and its feed, the feed signed and
-# recorded as the update storage serves it (decisions 0018-0020).
+# recorded as the update storage serves it (ADRs 0018–0020).
 #
 #   bash tools/package/publish.sh CHANNEL STORAGE RELEASES SUMS
 #
@@ -12,7 +12,7 @@
 # SUMS      where to write every file's SHA-256, as published
 #
 # With FEED_SIGNING_KEY set, the feed is signed. release.yml runs it against
-# the storage. The manual Package rehearsal runs the same script against a
+# the storage. The Windows package rehearsal runs the same script against a
 # local folder. Run it from the repo's root with the locked environment synced.
 #
 # Why this order: `vpk upload` doesn't upload the feed it was given - it

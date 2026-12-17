@@ -29,7 +29,7 @@ from polyglotic_desktop.core.releases.notes import newest_released, sections
 
 if TYPE_CHECKING:
     # imported at runtime only to read a release stamp: `protocol` brings
-    # pydantic (about 0.1 s), which the window needn't wait for (136)
+    # pydantic (about 0.1 s), which the window needn't wait for
     from polyglotic_desktop.connection.protocol import Channel, Os
 
 log = logging.getLogger(__name__)
@@ -52,7 +52,7 @@ class Release:
     built: datetime | None = None
     """When it was built (UTC): a time that has certainly passed, whatever
     the PC's clock says (connection.tls, decision 0104). None in a stamp
-    from before 313."""
+    from older versions."""
 
 
 BUILT = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ")
@@ -86,8 +86,8 @@ def read_release(text: str) -> Release:
 
 def first_channel(os: Os) -> Channel:
     """The first channel of the OS's builds (`os`: protocol.md's), for a copy
-    run from source: a Mac's is `macos-arm64-alpha` (polyglotic-hq 409), a
-    Linux PC's `linux-x64-alpha` (polyglotic-hq 550)."""
+    run from source: a Mac's is `macos-arm64-alpha`, a
+    Linux PC's `linux-x64-alpha`."""
     if os.startswith("macos-"):
         return MAC_FIRST_CHANNEL
     if os.startswith("linux-"):
@@ -128,7 +128,7 @@ class AppInfo:
     def platform(self) -> str:
         """The app's platform, `os`'s first part (`windows`): all its
         session's summary says about the PC (polyglotic-server's tracking
-        plan, 051)."""
+        plan)."""
         return self.os.split("-", 1)[0]
 
     @classmethod

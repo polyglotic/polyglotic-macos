@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 164110,
   "prior_ceiling": 163922,
-  "reason": "2954: joined-window KeptNoticeBar, dedicated Side panel glyph, and accessible focus tips"
+  "reason": "joined-window KeptNoticeBar, dedicated Side panel glyph, and accessible focus tips"
 }

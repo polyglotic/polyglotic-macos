@@ -1,0 +1,8 @@
+{
+  "by": 2,
+  "date": "2026-12-16",
+  "dimension": "files",
+  "new_ceiling": 510,
+  "prior_ceiling": 508,
+  "reason": "Separate live session setup and listening control from desktop startup."
+}

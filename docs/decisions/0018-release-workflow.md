@@ -1,4 +1,4 @@
-# 0018 Releases are built, packed and published by a tag-only workflow, and the public feed is checked daily
+# 0018 Releases are built, packed and published by a tag-only workflow
 
 - **Status:** accepted; what is recorded for the feed - the feed as
   served, not as built - replaced by [0020](0020-feed-signed-as-served.md);
@@ -7,20 +7,16 @@
   tag, repacked for each channel; one GitHub Release per tag); the
   release calling package.yml, and a publish job of its own, replaced by
   [0050](0050-one-job-builds-and-publishes-a-release.md) (one job builds
-  and publishes; nothing through GitHub's artifact storage)
+  and publishes; nothing through GitHub's artifact storage).
+  [0309](0309-windows-packaging-on-tags.md) covers packaging triggers
+  and [0311](0311-run-extra-checks-on-demand.md) replaces the daily feed check.
 - **Date:** 2026-11-05
-- **Decided by:** the release plan - a version tag builds the app on
-  GitHub (PyInstaller, then Velopack) and uploads it to Cloudflare R2
-  behind our domain - the user, 2026-11-04 (polyglotic-hq ENGINEERING.md,
-  "Releases"); its security: project 032's checklist for D5 (items 2-8),
-  recommended to the user 2026-11-05 (DECISIONS.md #13). The workflows:
-  project 035 (D5), 2026-11-05. Claude reviews them with the pull request.
 
 ## Situation
 
 Whoever can run the release workflow, hold the upload token or change the
 feed can put code on every tester's PC: the installer and feed aren't
-signed yet (DECISIONS.md #13). The domain and the update storage don't
+signed yet. The domain and the update storage don't
 exist yet, so nothing can be published - but everything else can be built
 and tried now.
 
@@ -28,9 +24,12 @@ and tried now.
 
 - **`package.yml`** builds and packs: PyInstaller (decision 0016), then
   `vpk pack` (Velopack 1.2.161, pinned in `.config/dotnet-tools.json` and
-  kept equal to the `velopack` library by a test). The
-  [manual rehearsal](0309-windows-packaging-on-tags.md) can include the
-  [install-and-update test](0045-install-test-in-the-runners-own-account.md).
+  kept equal to the `velopack` library by a test). With
+  [installation enabled](0045-install-test-in-the-runners-own-account.md),
+  it also installs the build on the runner
+  (`Setup.exe --silent`, whose first run is the self-check), and has the
+  installed copy find and download a next version from a feed packed on
+  the spot. Package and Release share the build action.
 - **`release.yml`**, started only by a `v*` tag or by hand (a run by hand
   on a branch is a dry run; only a tag publishes):
   - the tag must be `v` plus `MAJOR.MINOR.PATCH`; once
@@ -50,33 +49,32 @@ and tried now.
     after an upload, the public feed must equal what was uploaded;
   - the last release is fetched from the public feed for delta packages
     once the repository variable `UPDATE_FEED` is set.
-- **`feed-check.yml`**, daily: each channel's public feed, installer and
+- **`feed-check.yml`** runs on demand. Each channel's public feed, installer and
   full package must match the SHA-256s on that channel's latest
   (non-draft) Release (`tools/package/feed_check.py`); any difference
   fails the run, which emails the owner. It runs only once `UPDATE_FEED`
-  is set. (Per channel since 2026-11-06, polyglotic-hq project 066, Low 5:
+  is set. (Check each channel separately because
   the latest Release overall would leave the alpha's feed unchecked once a
   beta release is newest.)
-- **One build per channel**, so the release stamp's channel (decision 0015) matches the installer's: a beta release is the workflow run again
-  with the beta channel.
+- **One build per channel** originally kept the release stamp's channel
+  (decision 0015) in sync with the installer. [0044](0044-one-build-per-tag-promoted-not-rebuilt.md)
+  keeps them in sync when repacking a single build.
 
 ## Why
 
 - **Only reviewed code with the release's secrets:** pull requests never
   start it, so a dependency update or a branch can't reach the secrets.
-- **Detection while the feed is unsigned:** if the bucket, DNS or token is
-  misused, the daily check notices within a day; the Release is the record
-  to compare with and to republish from.
-- **A build that's tried as installed:** the installer, the first run and
-  the updater are exercised on every relevant pull request, so the release
-  is never the first time they run.
+- **Checking the feed** against the Release can reveal changes to the
+  published files. The Release also holds the originals to republish.
+- **A rehearsal with installation enabled** exercises the installer,
+  the first run and the updater before publishing.
 - **Alternatives not taken:** GitHub Releases as the feed (a private repo
-  would need a token in the app - project 010); publishing from the PC
-  (the PC holds everything else - project 010, 032).
+  would need a token in the app); publishing from the PC
+  (the PC holds everything else).
 
 ## What would make us reverse it
 
-- The signed feed (DECISIONS.md #13, before the beta): the workflow also
+- The signed feed (before the beta): the workflow also
   signs `releases.<channel>.json` with an Ed25519 key from the `release`
   environment, and the app checks it (decision 0017's adapter).
 - Code signing (paid launch): `vpk pack --signParams` or Artifact Signing

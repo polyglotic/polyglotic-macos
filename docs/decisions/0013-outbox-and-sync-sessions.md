@@ -2,20 +2,15 @@
 
 - **Status:** accepted; its "Where" replaced by [0014](0014-user-data-in-roaming-app-data.md) (2026-11-05)
 - **Date:** 2026-11-04
-- **Decided by:** project 028 (D3b, the connection complete), 2026-11-04 -
-  its brief asks for the offline buffer "behind a port", consent "stored
-  behind a port" and sync sessions; Claude reviews it with the pull
-  request.
 
 ## Situation
 
-protocol.md: the app keeps `learning`, `usage` and `exposures` messages
+Under `protocol.md`, the app keeps `learning`, `usage` and `exposures` messages
 until `received`, and `consent` until `received`, sends them again after
 a reconnect, and opens a short **sync session** (`hello.purpose = sync`)
 when something waits and nobody is listening. Nothing the learner did may
 be lost while the PC is offline, the server refuses a message, or the app
-is closed; nothing optional may leave without its consent (DOMAIN.md,
-"Data and privacy"). Decision 0012 put each listening session on a
+is closed. Optional data needs consent. Decision 0012 put each listening session on a
 thread of its own and named "sync sessions alongside listening" as the
 thing that might make one long-lived connection loop simpler.
 
@@ -31,8 +26,7 @@ thing that might make one long-lived connection loop simpler.
   lock. *In the app, written on a thread of its own, in order
   (`adapters/background_outbox.py`, as for the learning data): a read
   waits for the writes before it, so nothing reads it out of order, and
-  what's queued is written before the app ends - polyglotic-hq project
-  144, added 2026-11-07, after 136 found a commit took 60-84 ms on the
+  what's queued is written before the app ends. A commit took 60-84 ms on the
   interface thread while the disk was busy.* Kept apart from the learner's own data (decision 0010): this file
   holds only what may leave the PC - entry IDs, times, counts, the
   tracking plan's properties.
@@ -51,7 +45,7 @@ thing that might make one long-lived connection loop simpler.
   a thread of its own (0012 kept). A listening session stopped because
   listening moved to another device (close 4011) counts as nobody
   listening here: it stays until "Listen here", and sync sessions run
-  beside it (polyglotic-hq project 117 Low 2, added 2026-11-07).
+  beside it.
 
 ## Why
 

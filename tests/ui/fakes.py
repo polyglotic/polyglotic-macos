@@ -13,6 +13,7 @@ from tests.lexicon.sample import chinese_sample
 
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
 from polyglotic_desktop.adapters.meanings_file import MeaningsShelf
+from polyglotic_desktop.adapters.sqlite_dictionary import GuardedDictionary
 from polyglotic_desktop.core.learning.languages import (
     LearningLanguages,
     Tier,
@@ -53,6 +54,14 @@ class MemorySettingsStore:
         self.saves += 1
 
 
+class WindowStore(MemorySettingsStore):
+    """Check the merged settings document before the fake copies it into a dict."""
+
+    def save(self, values: Mapping[str, object]) -> None:
+        assert isinstance(values, dict)
+        super().save(values)
+
+
 class FakeSoundCommands:
     """Keep the Sound card idle in layout and navigation tests."""
 
@@ -86,10 +95,8 @@ def tools_for(
     ready: bool = True,
     problem: DictionaryProblem | Callable[[], DictionaryProblem | None] | None = None,
 ) -> LearningTools:
-    """`ready`: the word split's data read, as `main` has it soon after the
-    start; False for a test of what happens before (project 136).
-    `problem`: the dictionary file said to be out (polyglotic-hq 199) - or
-    what says whether it is, asked each time."""
+    """Set ready to False to simulate a pending word split. A callable problem is
+    checked on each request."""
 
     def facts(entry_id: EntryId, scheme: str) -> EntryFacts | None:
         entry = dictionary.entry(entry_id)
@@ -97,9 +104,7 @@ def tools_for(
 
     if ready and isinstance(dictionary, ChineseDictionary):
         dictionary.prepare()
-    vocabulary = Vocabulary(
-        MemoryLearningStore(), facts, scheme, Clock(), placed=dictionary.words_past
-    )
+    vocabulary = Vocabulary(MemoryLearningStore(), facts, scheme, Clock())
     told = problem if callable(problem) else (lambda: problem)
     return LearningTools(vocabulary, dictionary, dictionary_problem=told)
 
@@ -148,13 +153,11 @@ class Built:
         self.hub = Hub(self.desktop, self.windows, self.panels, self.desktop.apps, True)
 
     def close(self) -> None:
-        self.panels.save_look()  # a look still settling: saved, as at quit (273)
+        self.panels.save_look()  # Flush pending changes as on quit.
         self.hub.close()
         self.windows.close()
         self.desktop.close()
-        # the main window deleted now, its pages and their panels with it -
-        # not left to the interpreter's exit, where panels still bound to
-        # their views crashed Linux's run now and then (261)
+        # Delete the window and its child panels while their views still exist.
         if shiboken6.isValid(self.hub.window):
             shiboken6.delete(self.hub.window)
 
@@ -169,6 +172,17 @@ class RecordingTray(QSystemTrayIcon):
 
     def showMessage(self, title: str, text: str, *_: object) -> None:
         self.messages.append((title, text))
+
+
+def close_learner_dictionaries(tools: LearningTools) -> None:
+    """Close the readers main.learner_tools owns after the workers stop.
+
+    Pack readers belong to the fixture that opened them separately.
+    """
+    for learner in tools.every:
+        reader = learner.dictionary._file
+        if isinstance(reader, GuardedDictionary):
+            reader.close()
 
 
 def tools_beside(
@@ -196,7 +210,7 @@ def tools_beside(
             continue
 
         def load(language: str) -> tuple[LearningTools, BackgroundLearningStore]:
-            # the same basic packs as the main tools' (327): one dict for all
+            # Share one set of basic packs across languages.
             if tier_of(language) is Tier.FULL:
                 return learner_tools(
                     dictionaries,

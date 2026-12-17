@@ -1,9 +1,8 @@
-"""The lookup card's "say it" (polyglotic-hq 286): a pinned card's speaker
-says its word in the right voice, at its own pace every time (518); a click
-while it speaks stops it, and so does the card closing or another word; R
-does the same unless a text field has the keyboard; with no voice it says
-so and leads to Windows' speech settings; the app's own sound is handed
-to the captions' hush; a screen reader gets the state. A stand-in speaker:
+"""The lookup card's "say it": a pinned card's speaker says its word in the right
+voice, at its own pace every time; a click while it speaks stops it, and so does the
+card closing or another word; R does the same unless a text field has the keyboard;
+with no voice it says so and leads to Windows' speech settings; the app's own sound is
+handed to the captions' hush; a screen reader gets the state. A stand-in speaker:
 nothing is played."""
 
 import sys
@@ -225,7 +224,7 @@ def test_a_pinned_card_says_its_word_and_a_hover_card_has_no_button(
     finish(qapp, speaker)
     assert glyph(shown) is glyphs.Glyph.SPEAKER
     assert shown.tip("say") == "Say it (R)"
-    shown.do("say")  # every time at its own pace, never slower (518)
+    shown.do("say")  # every time at its own pace, never slower
     finish(qapp, speaker)
     shown.do("say")
     assert speaker.said == [("电脑", "zh-cn-1", 1.0)] * 3
@@ -315,7 +314,7 @@ def test_no_voice_says_so_and_leads_to_windows_speech_settings(
 def test_on_a_mac_no_voice_leads_to_spoken_content(
     qapp: QApplication, opened: Opened, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The Mac's words and its System Settings page (polyglotic-hq 428)."""
+    """The Mac's words and its System Settings page."""
     monkeypatch.setattr(sys, "platform", "darwin")
     english_only = Speaker((DAVID,))
     card = LookupCard(learner())
@@ -409,15 +408,15 @@ def test_without_speech_wired_the_card_is_as_it_was(qapp: QApplication) -> None:
 
 
 TINGTING = Voice("compact.zh-CN.Tingting", "Tingting", "zh-CN", Quality.BASIC)
-"""A Mac's compact Chinese voice (polyglotic-hq 515's Mac)."""
+"""A Mac's compact Chinese voice."""
 
 
 def test_a_basic_voice_brings_the_better_voice_notice_until_silenced(
     qapp: QApplication,
 ) -> None:
-    """518: each time the word plays in a basic voice the card says how to
-    add a better one, with "Don't show again" and Dismiss; ticked and
-    dismissed, never again for the language."""
+    """Each time the word plays in a basic voice the card says how to add a better
+    one, with "Don't show again" and Dismiss; ticked and dismissed, never again for
+    the language."""
     quiet: list[str] = []
     speaker = Speaker((TINGTING, DAVID))
     speech = WordSpeech(
@@ -454,8 +453,8 @@ def test_a_basic_voice_brings_the_better_voice_notice_until_silenced(
 
 
 def test_a_good_voice_or_a_recording_brings_no_notice(qapp: QApplication) -> None:
-    """518: Windows' voices are the best it lets apps use; a recording is
-    ours - neither brings the notice."""
+    """Windows' voices are the best it lets apps use; a recording is ours - neither
+    brings the notice."""
     speaker = Speaker((HUIHUI, DAVID))
     speech = WordSpeech(
         speaker, open_url=Opened(), better=BetterVoice(lambda: (), lambda _l: None)
@@ -496,9 +495,9 @@ def test_on_linux_no_voice_says_why_and_opens_nothing(
     voices: tuple[Voice, ...],
     why: str,
 ) -> None:
-    """591: Linux has no speech settings page - the card says why there's no
-    voice, speech-dispatcher without the language or not there at all, and
-    offers no button to Windows' settings."""
+    """Linux has no speech settings page - the card says why there's no voice,
+    speech-dispatcher without the language or not there at all, and offers no button
+    to Windows' settings."""
     monkeypatch.setattr(sys, "platform", "linux")
     speaker = Speaker(voices)
     speech = WordSpeech(speaker, open_url=opened)
@@ -525,8 +524,8 @@ def test_on_linux_no_voice_says_why_and_opens_nothing(
 def test_on_linux_the_basic_voice_says_so_and_that_recordings_are_natural(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """518's notice worded for Linux (591): speech-dispatcher's voice is the
-    system's basic one, and no better one is open to the app yet."""
+    """Speech-dispatcher's voice is the system's basic one, and no better one is open
+    to the app yet."""
     monkeypatch.setattr(sys, "platform", "linux")
     quiet: list[str] = []
     speaker = Speaker((ESPEAK_MANDARIN, DAVID))
@@ -557,8 +556,8 @@ def test_recorded_word_does_not_wake_system_voices_until_needed(
     qapp: QApplication,
     generated: bool,
 ) -> None:
-    """646: when a word has a pack recording, pinning and playing it must not
-    query the OS speaker's voices (which on Linux starts speech-dispatcher)."""
+    """When a word has a pack recording, pinning and playing it must not query the OS
+    speaker's voices (which on Linux starts speech-dispatcher)."""
     from polyglotic_desktop.ports.speaker import RECORDED
 
     recorded = Voice(f"{RECORDED}zh", "Kokoro", "zh-CN")
@@ -601,9 +600,9 @@ def test_recorded_word_does_not_wake_system_voices_until_needed(
 def test_on_demand_voice_listing_keeps_rechecking_until_listed(
     qapp: QApplication,
 ) -> None:
-    """646: on Linux, speech-dispatcher starts only when a card first asks and
-    may still be starting at the first 600 ms recheck; `_recheck` keeps
-    polling until `speaker.listed` becomes True, then flips the card to READY."""
+    """On Linux, speech-dispatcher starts only when a card first asks and may still be
+    starting at the first 600 ms recheck; `_recheck` keeps polling until
+    `speaker.listed` becomes True, then flips the card to READY."""
 
     class LazySpeaker(Speaker):
         def __init__(self) -> None:

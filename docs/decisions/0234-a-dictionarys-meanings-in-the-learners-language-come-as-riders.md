@@ -2,17 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** Claude (polyglotic-hq 510), within DECISIONS #196 (A:
-  finish the English pairs first, human-made meanings first) and the plan
-  of polyglotic-hq 448; builds on decisions 0133, 0192, 0197 and 0211
 
 ## Situation
 
 An English learner reads ECDICT's meanings in Chinese, or since 0.1.8 in
 English (decision 0211) - never in their own language. A Spanish speaker
-learning English should read Spanish. 341 designed meanings files (#650,
-#652) on a stack that never reached `main`; 418 brought only its
-recordings up.
+learning English should read Spanish. The original meanings files (#650,
+#652) never reached `main`. Only the recordings shipped.
 
 ## Decision
 
@@ -34,10 +30,9 @@ recordings up.
   else the dictionary's own (`ecdict-en.sqlite`'s English, else - an
   older build, or a Chinese interface - ECDICT's Chinese). The entry, its
   ID and rank don't change, so statuses and saved words don't.
-- **Only human-made rows are shown.** The format keeps 341's `machine`
+- **Only human-made rows are shown.** The format keeps the `machine`
   column, but this app treats a machine's row as absent: machine-made
-  meanings wait for the GPU night and the user's yes (#171 Q2) and a
-  card that labels them (#110).
+  meanings need approval and a card that labels them.
 
 ## Why
 

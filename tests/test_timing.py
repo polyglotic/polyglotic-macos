@@ -60,8 +60,8 @@ def frames(pattern: Pattern, start: float = T0) -> list[tuple[float, bool]]:
 
 
 def poc_rules(**options: Any) -> TimingRules:
-    """Timing rules with no lead-in, as the proof of concept's (project 038
-    added one): these tests' arithmetic is about their own rule."""
+    """Timing rules with no lead-in, as the proof of concept's: these tests' arithmetic
+    is about their own rule."""
     return dataclasses.replace(TimingRules(lead_in=0.0), **options)
 
 
@@ -195,7 +195,7 @@ def test_resumed_mid_speech_picks_up_where_the_speech_started() -> None:
 
 
 def test_a_source_paused_on_its_own_sends_nothing_and_the_others_carry_on() -> None:
-    """A caption window hidden too long (polyglotic-hq 335): its app's
+    """A caption window hidden too long: its app's
     speech sends nothing - live or finished - and isn't heard; the mic's is
     sent as before."""
     timing = make_timing(interval=1.5)
@@ -401,7 +401,7 @@ def test_live_updates_slow_to_the_pace_hint_and_finished_is_not_held_back() -> N
     assert finished == dataclasses.replace(unpaced, caption_id=finished.caption_id)
 
 
-# -- TimingRules: the options project 033 added (polyglotic-hq), off by default --
+# Optional timing rules are off by default.
 
 
 def make_rules_timing(interval: float | None, rules: TimingRules) -> CaptionTiming:
@@ -596,7 +596,7 @@ def test_joins_only_repair_fragments_when_asked() -> None:
     assert len(finished) == 2 and finished[0].caption_id == finished[1].caption_id
 
 
-# -- The lead-in (project 038): a soft first word isn't clipped ----------------
+# -- The lead-in: a soft first word isn't clipped ----------------
 
 FIRST_FRAME = T0 + 0.512  # the first speech frame after 0.5s of silence starts here
 
@@ -690,7 +690,7 @@ def test_a_short_sound_not_sent_doesnt_shorten_the_lead_in() -> None:
     )
 
 
-# -- Caption modes (polyglotic-hq DECISIONS.md #4, project 064) ----------------
+# -- Caption modes ----------------
 
 
 def mode_timing(mode: TimingRules, chosen: float = 1.5) -> CaptionTiming:
@@ -699,17 +699,12 @@ def mode_timing(mode: TimingRules, chosen: float = 1.5) -> CaptionTiming:
 
 @pytest.mark.parametrize("mode", [INSTANT_RULES])
 def test_each_mode_s_breath_cut_is_tuned_in_one_place(mode: TimingRules) -> None:
-    """polyglotic-hq 260: `INSTANT_BREATH` is where the breath cut is
-    tuned; the mode's rules follow it. 3/0.3/6 since 268 (243's phase 2:
-    021's 4/0.3/8 showed nothing for 8.2s at a time in continuous
-    speech) - Live updates too, since 296 (decision 0088)."""
     assert mode.breath_cut is INSTANT_BREATH
     assert BreathCut(after=3.0, pause=0.3, limit=6.0) == INSTANT_BREATH
 
 
 def test_live_updates_finish_unbroken_speech_in_pieces() -> None:
-    """polyglotic-hq 296 (the user, 2026-11-13: "We don't need to rewrite
-    words spoken 3 seconds ago right?"): Live updates' finished caption
+    """Live updates' finished caption
     redid the whole stretch - 20s of nonstop speech at once, 14 to 22
     clauses rewritten. Now it finishes in pieces of 6s at most, each a
     caption of its own, cut where the next begins; and a live
@@ -734,7 +729,7 @@ def test_live_updates_finish_unbroken_speech_in_pieces() -> None:
 
 def test_live_updates_finish_at_a_breath_once_a_caption_has_run_a_while() -> None:
     """...and at a 0.3s breath once a caption has run 3s, so most pieces
-    end between phrases, not at the limit (296)."""
+    end between phrases, not at the limit."""
     out = run(
         mode_timing(INSTANT_RULES),
         {APP: [(0.5, False), (4.0, True), (0.4, False), (3.0, True), (1.5, False)]},
@@ -758,8 +753,8 @@ def test_live_updates_are_the_proof_of_concepts_timing_at_the_chosen_interval() 
 
 @pytest.mark.parametrize("mode", [INSTANT_RULES])
 def test_every_mode_joins_only_onto_a_fragment(mode: TimingRules) -> None:
-    """Whole-run joins are gone in every mode (project 021: the biggest
-    waste): speech 1.2s after a 3s caption is a caption of its own; after
+    """Whole-run joins are gone in every mode: speech 1.2s after a 3s caption is a
+    caption of its own; after
     a 1.2s fragment it is still joined on."""
     assert mode.join_only_under == FRAGMENT_SEC
     sentence = requests(
@@ -804,7 +799,7 @@ def test_hearing_is_speech_under_way_long_enough_to_send() -> None:
     assert timing.hearing() == frozenset()
 
 
-# -- The longest wait for text (polyglotic-hq 277) ------------------------------
+# -- The longest wait for text ------------------------------
 
 NONSTOP: Pattern = [(0.5, False), (30.0, True), (1.0, False)]
 WITH_BREATHS: Pattern = [  # a talker who rarely stops: breaths, one short pause
@@ -864,10 +859,6 @@ def longest_without_text(timing: CaptionTiming, pattern: Pattern) -> float:
 def test_no_mode_runs_longer_than_the_longest_wait_without_text(
     mode: TimingRules, chosen: float, max_wait: float, pattern: Pattern
 ) -> None:
-    """The user, 2026-11-11: "I just don't want these super long extended
-    monologues causing the captioning to completely stop ... max 3s or
-    something before displaying current text." Both retained Instant
-    intervals stay within the configured maximum wait."""
     timing = waiting_timing(mode, max_wait, chosen)
     assert longest_without_text(timing, pattern) <= max_wait + FRAME_SEC
 
@@ -878,7 +869,7 @@ def test_live_updates_at_a_long_interval_still_update_within_the_wait() -> None:
         {APP: [(0.5, False), (10.0, True), (1.5, False)]},
     )
     lives = requests(out, SpeechKind.LIVE)
-    # 3s into each piece; at 6s the piece is finished instead (296)
+    # 3s into each piece; at 6s the piece is finished instead
     assert [round(live.speech_end - FIRST_FRAME) for live in lives] == [3, 9]
     pieces = requests(out, SpeechKind.FINISHED)
     assert [round(p.speech_end - FIRST_FRAME) for p in pieces] == [6, 10]
@@ -898,7 +889,7 @@ def test_the_pace_hint_stretches_the_wait_too() -> None:
 
 
 def test_after_the_first_second_live_updates_come_at_the_interval_chosen() -> None:
-    """polyglotic-hq 284 (270's triage): at 0.5 s the first live update
+    """At 0.5 s the first live update
     still waits for a second of speech (LIVE_MIN_AUDIO_SEC), and then
     they come every 0.5 s - which the Timing panel's line now says."""
     out = run(
@@ -910,7 +901,7 @@ def test_after_the_first_second_live_updates_come_at_the_interval_chosen() -> No
     assert gaps and all(g == pytest.approx(0.5, abs=FRAME_SEC) for g in gaps)
 
 
-# -- A cut while the speech goes on (polyglotic-hq 291, decision 0083) --------
+# -- A cut while the speech goes on --------
 
 LOUD, HUSH = 0.1, 0.001
 
@@ -919,7 +910,7 @@ def run_levels(
     timing: CaptionTiming, seconds: float, quiet: Sequence[tuple[float, float]] = ()
 ) -> list[Decision]:
     """Nonstop speech from T0 + 0.5 for `seconds` (speech detection never
-    hears a pause, as in a tester's fast video), each frame `LOUD` but in
+    hears a pause), each frame `LOUD` but in
     the `quiet` stretches (seconds into the speech: start, length), and
     1.5s of silence after; returns every decision."""
     timing.add_source(APP)
@@ -933,9 +924,7 @@ def run_levels(
 
 
 def test_a_cut_at_the_limit_falls_at_the_quietest_moment_before_it() -> None:
-    """A tester's fast video (291): Steady cut it at 6.02s, mid-word. The
-    quietest moment of the 1.5s before the limit - here a 0.1s dip 5.2s
-    in - is where it's cut, and the next caption starts there."""
+    """Cut at the quietest point in the last 1.5 s so the next caption starts there."""
     out = run_levels(mode_timing(INSTANT_RULES), 9.0, quiet=[(5.2, 0.1)])
     first, second = requests(out, SpeechKind.FINISHED)
     dip = FIRST_FRAME + 5.2 - 0.012  # the dip, on the frames' clock
@@ -950,7 +939,7 @@ def test_a_dip_before_the_last_1_5s_isnt_where_it_is_cut() -> None:
 
 
 def test_the_two_sides_of_a_cut_say_so_and_their_audio_doesnt_overlap() -> None:
-    """291: each piece's audio ran 0.2s past the cut each side, so 0.4s -
+    """Each piece's audio ran 0.2s past the cut each side, so 0.4s -
     a word or two of fast speech - was heard, and captioned, twice."""
     timing = mode_timing(INSTANT_RULES)
     timing.max_wait = 2.0  # the friend's longest wait for text
@@ -980,7 +969,7 @@ def test_the_two_sides_of_a_cut_say_so_and_their_audio_doesnt_overlap() -> None:
 
 def test_a_long_speech_split_is_cut_at_its_quietest_moment_too() -> None:
     # rules with no breath cut (the proof of concept's): every caption mode
-    # has one since 296, so only these reach the 20s split
+    # has one, so only these reach the 20s split
     timing = make_rules_timing(1.5, TimingRules())
     out = run_levels(timing, 24.0, quiet=[(19.0, 0.1)])
     first, second = requests(out, SpeechKind.FINISHED)
@@ -1062,7 +1051,7 @@ def busiest_minute(sent: list[tuple[float, TranscriptionRequest]]) -> float:
 
 
 def test_three_apps_talking_stay_under_the_speech_ceiling() -> None:
-    """polyglotic-hq 307: three apps in Live updates every 0.75s sent about
+    """Three apps in Live updates every 0.75s sent about
     1,000s of audio a minute against the server's 600, and it refused every
     live update for a third of each minute."""
     sent = talk(live_mode_timing(0.75), APPS, 150.0)

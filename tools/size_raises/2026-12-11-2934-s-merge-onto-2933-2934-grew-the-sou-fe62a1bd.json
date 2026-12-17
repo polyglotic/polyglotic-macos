@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 159420,
   "prior_ceiling": 159145,
-  "reason": "Merging 2934 (sentence delete and undo, plain clickable content, the ellipsis) onto 2933 lands 275 lines over the combined ceiling; 2934's growth fit under its own base's ceiling, but 2933's exact raise left none spare"
+  "reason": "Combining sentence deletion, undo and clickable content with the previous change exceeded the merged ceiling by 275 lines."
 }

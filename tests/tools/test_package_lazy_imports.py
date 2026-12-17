@@ -1,4 +1,4 @@
-"""PyInstaller must bundle every lazily imported app module (HQ 2963)."""
+"""PyInstaller must bundle every lazily imported app module."""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import pytest
+from tests.tools.text_inputs import text_input
 from tools.package import build, lazy_imports
 
 
@@ -144,16 +145,11 @@ def test_spec_derives_hidden_imports_from_the_helper(
     assert analysis_kwargs["hiddenimports"] == namespace["HIDDEN_IMPORTS"]
 
 
-def test_lazy_imports_helper_rejects_missing_or_malformed_table(
-    tmp_path: Path,
-) -> None:
-    missing = tmp_path / "missing.py"
-    missing.write_text("X = 1\n", encoding="utf-8")
+def test_lazy_imports_helper_rejects_missing_or_malformed_table() -> None:
     with pytest.raises(ValueError, match="_LAZY_EXPORTS not found"):
-        lazy_imports.hidden_imports(missing)
+        lazy_imports.hidden_imports(text_input("X = 1\n"))
 
-    malformed = tmp_path / "malformed.py"
-    malformed.write_text('_LAZY_EXPORTS = {"bad": "not-a-tuple"}\n', encoding="utf-8")
+    malformed = text_input('_LAZY_EXPORTS = {"bad": "not-a-tuple"}\n')
     with pytest.raises(ValueError, match="Unexpected _LAZY_EXPORTS entry"):
         lazy_imports.hidden_imports(malformed)
 

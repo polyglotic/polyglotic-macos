@@ -1,9 +1,5 @@
-"""A learning data file that can't be read never stops the start
-(polyglotic-hq 206; 199 found it: a folder where `learning.sqlite` should
-be stopped the app with "Polyglotic couldn't start"). It's set aside and
-kept, a new one is started, and `--check-install` names it; a newer app's
-file still stops the start (tests/ui/test_main_crashes.py). Made-up text
-and the sample dictionaries."""
+"""Start with an unreadable learning store, preserve the damaged file and allow
+recovery."""
 
 from pathlib import Path
 
@@ -11,7 +7,7 @@ import pytest
 from PySide6.QtWidgets import QApplication
 from tests.test_background_learning import damage
 from tests.test_learning_set_aside import DAMAGE, SENTENCE, contents
-from tests.ui.test_check_install import checked, sample_dictionaries
+from tests.ui.test_check_install import checked
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_learning import (
@@ -31,9 +27,9 @@ from polyglotic_desktop.ports.learning import (
 @pytest.mark.parametrize("english", [False, True])
 @pytest.mark.parametrize("damage", ["a folder", "cut off", "not SQLite"])
 def test_the_learning_tools_start_with_a_new_store(
-    tmp_path: Path, damage: str, english: bool
+    bundled_dictionaries: Path, tmp_path: Path, damage: str, english: bool
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     data.mkdir()
     name = "learning-en.sqlite" if english else "learning.sqlite"
@@ -55,7 +51,9 @@ def test_the_learning_tools_start_with_a_new_store(
 
 
 @pytest.mark.windows_only  # a whole check: the windows need the OS's adapters
-def test_check_install_names_the_files_set_aside(tmp_path: Path) -> None:
+def test_check_install_names_the_files_set_aside(
+    bundled_dictionaries: Path, tmp_path: Path
+) -> None:
     """Listed, never opened; the check passes - the app starts."""
     data = tmp_path / "data"
     data.mkdir()
@@ -66,7 +64,7 @@ def test_check_install_names_the_files_set_aside(tmp_path: Path) -> None:
     ):
         (data / name).write_bytes(b"set aside")
 
-    code, found = checked(tmp_path, data=data)
+    code, found = checked(tmp_path, bundled_dictionaries, data=data)
 
     assert code == 0 and found["ok"] is True, found
     assert found["learning_set_aside"] == [
@@ -75,10 +73,12 @@ def test_check_install_names_the_files_set_aside(tmp_path: Path) -> None:
     ]
 
 
-def test_a_new_store_is_new_and_a_whole_one_isnt(tmp_path: Path) -> None:
+def test_a_new_store_is_new_and_a_whole_one_isnt(
+    bundled_dictionaries: Path, tmp_path: Path
+) -> None:
     """What `main` tells the exchange, so it syncs from the start, and Home
     and Help, so they say so."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     assert tools.learning_data_new  # a first start
@@ -100,16 +100,12 @@ def test_a_new_store_is_new_and_a_whole_one_isnt(tmp_path: Path) -> None:
 
 
 def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
-    """The learner's words, back from their account into a new store as
-    the sync from the start brings them (`apply_from_server`, as
-    `QtExchange` applies them): every status they set, every saved word, the
-    words in the deck. What only this PC had - a saved word's sentence, the line a word went into the deck with, the level, exposure
-    counts, what was exported to Anki - is in the file set aside. The level
-    comes back from its copy beside the store (decision 0048, polyglotic-hq
-    237: it was asked again before Home said why)."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    """Sync restores saved words and statuses. The level comes from its separate local
+    copy (decision 0048)."""
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     vocabulary = tools.vocabulary
@@ -139,7 +135,6 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
     )
 
     assert changed == 3
-    # back: the statuses and saved words (2909 merged learn() into Save)
     assert vocabulary.status_of_entry(computer.entry_id).status is WordStatus.KNOWN
     assert vocabulary.status_of_entry(me.entry_id).status is WordStatus.NEW
     assert {w.entry_id: w.headword for w in vocabulary.saved_words} == {
@@ -158,11 +153,11 @@ def test_what_the_server_keeps_comes_back_and_the_rest_stays_aside(
 
 
 def test_damage_found_by_the_first_read_is_set_aside_as_at_the_start(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    bundled_dictionaries: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Damage SQLite's own check missed, found by the snapshot's read: set
     aside, and a new store started - not an empty session."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     store.close()
@@ -189,11 +184,14 @@ def test_damage_found_by_the_first_read_is_set_aside_as_at_the_start(
 
 
 def test_damage_found_later_tells_the_tools_once(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A save failing on a damaged file, from the store's thread to the
     learner's tools: nothing more is saved, and where the file went."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     seen: list[object] = []
@@ -214,7 +212,6 @@ def test_damage_found_later_tells_the_tools_once(
     aside = tools.learning_set_aside
     assert aside is not None and aside.path.exists()
     assert not (data / "learning.sqlite").exists()
-    # the session goes on, from what Learning holds (2909 normalises LEARNING to NEW)
     status = tools.vocabulary.status_of_entry(computer.entry_id).status
     assert status is WordStatus.NEW
     store.close()
@@ -222,14 +219,11 @@ def test_damage_found_later_tells_the_tools_once(
 
 @pytest.mark.parametrize("damage", ["cut off", "a folder"])
 def test_deleting_the_learning_data_forgets_the_file_set_aside_once_its_gone(
-    qapp: QApplication, tmp_path: Path, damage: str
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path, damage: str
 ) -> None:
-    """Polyglotic-hq 213 (207): "Delete learning data... also from this
-    PC" deleted the file set aside at the start, but the tools still named
-    it - so Home's banner and Help's check did - for the rest of that run.
-    A folder set aside is kept (what's in it may not be the app's), so it's
-    still named."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    """Deleting local data must also clear references to the copy set aside at
+    startup."""
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     data.mkdir()
     make, _ = DAMAGE[damage]

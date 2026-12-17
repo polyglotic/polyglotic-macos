@@ -19,7 +19,7 @@ class WindowAction(StrEnum):
     BACK = "back"
     RENAME = "rename"
     SIDE_PANEL = "side_panel"
-    """Open or close the side panel (P). 1801: a window action, never a
+    """Open or close the side panel (P). A window action, never a
     global hotkey, so 0.1.x's `hotkeys` map never meets its name."""
     OPEN = "open"
     """Open the current item in Polyglotic (O); a window action like P."""
@@ -75,11 +75,11 @@ EDITING_CHORDS = frozenset(
 Delete, Left, Right, Up, Down, Home or End, and their Shift forms; and
 Shift+Insert, Ctrl+Insert and Alt+Backspace (with Shift as well): a text
 field's own paste, copy, cut, undo, redo, select-all and word, line or
-paragraph moves, on every platform. 1801-1 (the 0.2.0 review, 1850 M9): a
+paragraph moves, on every platform. A
 window shortcut saved as one of these gives way while a text field has the
 focus, so the field's edit is never swallowed; outside a text field the
 shortcut still acts. Fixed by the platforms' text fields, not a learner's
-setting. 1976 (review 1946 F3) added Insert, Alt+Backspace, Up and Down."""
+setting."""
 
 MAC_OPTION_ARROWS = frozenset(
     DictationKey(frozenset({Modifier.ALT, *shift}), name)
@@ -89,7 +89,7 @@ MAC_OPTION_ARROWS = frozenset(
 """Option (kept as "alt") with an arrow, and its Shift form: macOS's word and
 paragraph moves, so a text field's on a Mac only. On Windows and Linux
 Alt+Left is Back's default (`_BACK_TEXT`) and no text field edits with it,
-so there it still acts (1976; Claude's ruling of 2026-12-05)."""
+so there it still acts."""
 
 _EDITING_ON = {
     Platform.WINDOWS: EDITING_CHORDS,

@@ -163,6 +163,8 @@ class PanelWords:
         active = {line.key for line in model.session_lines}
         self._cache = {k: v for k, v in self._cache.items() if k in active}
         for line in model.all_lines:
+            if line.live:
+                continue
             caption = model.caption(line.key)
             if caption is None:
                 continue
@@ -217,6 +219,8 @@ class PanelWords:
         vocabs = {learner.vocabulary}
         captions: dict[str, list[Line]] = {}
         for line in model.session_lines:
+            if line.live:
+                continue
             if (cap := model.caption(line.key)) is not None:
                 for text in {
                     cap.original,

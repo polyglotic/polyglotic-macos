@@ -35,7 +35,7 @@ def test_the_app_reads_what_the_build_stamps(tmp_path: Path) -> None:
     assert stamp.main(["v0.1.0", "--channel", "win-x64-beta", "--out", str(out)]) == 0
     release = this_release(out)
     assert (release.version, release.channel) == ("0.1.0", "win-x64-beta")
-    # when it was built, in UTC: the floor for a certificate's dates (0104)
+    # when it was built, in UTC: the floor for a certificate's dates
     assert release.built is not None
     assert before <= release.built <= datetime.now(UTC)
 

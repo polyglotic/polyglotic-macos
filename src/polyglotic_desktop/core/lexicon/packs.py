@@ -21,7 +21,7 @@ that can't read it. An app takes the riders it reads and wants
 (`riders_wanted`): the recordings, and the meanings in the learner's
 language only.
 
-A **caption face** (polyglotic-hq 482, decision 0223) has no pack either:
+A **caption face** (decision 0223) has no pack either:
 the list's `fonts` names each face its riders bring (`read_fonts`), which
 an app from before them doesn't read.
 
@@ -60,7 +60,7 @@ CODE = re.compile(r"[a-z]{2,3}")
 """A learned language's code, or a meanings language's: `ru`, `zh`, `yue`."""
 RIDER_LOCALES = frozenset({"zh_TW"})
 """The languages a meanings rider may be in beyond a bare code (`CODE`):
-Taiwan's Traditional Chinese, JMdict's drafts for it (polyglotic-hq 915)."""
+Taiwan's Traditional Chinese, JMdict's drafts for it."""
 FROM_SOURCE = "0.0.0"
 """The version an app run from source has (`connection.app`): it reads
 every pack its formats and word splits allow, whatever `min_app` says."""
@@ -73,7 +73,7 @@ RIDER_SUFFIXES: dict[str, tuple[str, ...]] = {
 }
 """Each kind of rider this code knows, and how its files' names end; a
 kind it doesn't know is left out of a pack's riders (a newer list's). A
-`font`'s are its faces and their licence text (polyglotic-hq 482)."""
+`font`'s are its faces and their licence text."""
 
 
 class PackListError(ValueError):
@@ -313,7 +313,7 @@ def read_built_in(data: bytes) -> tuple[BuiltIn, ...]:
 
 @dataclass(frozen=True)
 class FontOffer:
-    """A caption face published for download (polyglotic-hq 482, decision
+    """A caption face published for download (decision
     0223): `font` is its name in the list - the start of its files' names,
     and the app's name for it (`ui_next.fonts.PACKED`) - `family` the
     family its files hold, `credits` one line: whose face, under what

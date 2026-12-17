@@ -1,4 +1,4 @@
-"""Saved sentences for Anki (polyglotic-hq 459): a note like a word's -
+"""Saved sentences for Anki: a note like a word's -
 the front what was said with its saved words marked, the back its word
 links underlined on both sides - in the CSV and the deck file, each
 exported once when only new ones are wanted."""
@@ -6,6 +6,7 @@ exported once when only new ones are wanted."""
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -134,15 +135,14 @@ def test_sentences_are_exported_with_the_words_and_once_when_only_new() -> None:
 @pytest.mark.row(33)
 @pytest.mark.parametrize("background", [False, True])
 def test_edited_sentence_is_exportable_again_after_restart_without_other_notes(
-    tmp_path: Path, background: bool
+    learning_file: Path, background: bool
 ) -> None:
-    path = tmp_path / "learning.sqlite"
     clock = Clock()
     word = EntryId("x:market")
     with closing(
-        BackgroundLearningStore(lambda: SqliteLearningStore(path))
+        BackgroundLearningStore(lambda: SqliteLearningStore(learning_file))
         if background
-        else SqliteLearningStore(path)
+        else SqliteLearningStore(learning_file)
     ) as store:
         vocab = Vocabulary(store, lookup, "hsk-2025", clock=clock)
         vocab.save(word, "market", "", "", "shop", LookupContext(""))
@@ -174,7 +174,7 @@ def test_edited_sentence_is_exportable_again_after_restart_without_other_notes(
             sentence_key(sentence.id),
         )
 
-    with closing(SqliteLearningStore(path)) as store:
+    with closing(SqliteLearningStore(learning_file)) as store:
         again = Vocabulary(store, lookup, "hsk-2025", clock=clock)
         saved = again.sentence(sentence.id)
         assert saved is not None and saved.heard_original == "They went out."
@@ -199,7 +199,7 @@ def test_edited_sentence_is_exportable_again_after_restart_without_other_notes(
             again.mark_exported(result.entry_ids, file, snapshot=snapshot)
         again.restore_as_heard(sentence.id)
 
-    with closing(SqliteLearningStore(path)) as store:
+    with closing(SqliteLearningStore(learning_file)) as store:
         restored = Vocabulary(store, lookup, "hsk-2025", clock=clock)
         for file in AnkiFormat:
             result = restored.anki_words(True, file).export(language="en")
@@ -262,6 +262,7 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
     import soundfile as sf
     from PySide6.QtCore import QEventLoop
     from PySide6.QtWidgets import QApplication, QFileDialog
+    from tests.legacy_clips import seed_legacy_session
     from tests.test_anki_package import read_apkg
 
     from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
@@ -309,7 +310,7 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
             spoken_language="en",
         )
 
-        owned_flac = flac(_tone_i16(440.0))
+        owned_flac = flac(_tone_i16(440.0, seconds=20))
         session_flac = flac(_tone_i16(910.0))
         recent_flac = flac(_tone_i16(1100.0))
         unrelated_flac = flac(_tone_i16(1320.0))
@@ -319,10 +320,10 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
             [(0, owned_flac)],
         )
         # Session FLAC, recent clip, unrelated sentence clip and session Opus must never leak.
-        store.append(
+        seed_legacy_session(
+            store,
             Recording("sess-1-flac", "sess-1", 1.0, ClipMode.SESSION, "src", 0),
             [(0, session_flac)],
-            history_origin_frame=0,
         )
         store.append(
             Recording("recent-1", "sess-1", 1.0, ClipMode.RECENT, "src", 0),
@@ -434,9 +435,15 @@ def test_export_respects_owned_audio(tmp_path: Path) -> None:
                 return real_read(*args, **kwargs)
 
             with pytest.MonkeyPatch.context() as patch:
+                # Every entry in this allowance check references the same saved
+                # clip. Read its actual size from SQLite once, then count it in full
+                # for every copy, leaving the export and decode paths untouched.
+                size = cache(store.sentence_flac_size)
+                patch.setattr(store, "sentence_flac_size", size)
                 patch.setattr(sf, "read", fail_if_decoded)
                 with pytest.raises(OSError, match="allowance"):
                     attach_owned_clips(clips, [owned_deck] * repeat)
+            assert size(owned.id) == len(owned_flac)
             assert not read_called, "loaded BLOB bytes before checking STORE_MIB bound"
         finally:
             page.close()

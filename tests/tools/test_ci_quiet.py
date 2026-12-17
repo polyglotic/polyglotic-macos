@@ -1,4 +1,4 @@
-"""Exercise standalone timing against the real cross-job Linux locks."""
+"""Exercise quiet timing against the real cross-job Linux locks."""
 
 import sys
 from pathlib import Path
@@ -20,7 +20,7 @@ def test_timing_collects_other_measurements_despite_a_broken_module(
     (tests / "test_timed.py").write_text(
         "import pytest\n@pytest.mark.timing\ndef test_timed(): pass"
     )
-    result = run_lane(tmp_path, "timing")
+    result = run_lane(tmp_path, "timing", quiet=True)
     assert result.returncode == 1, result.stdout + result.stderr
     assert "broken module" in result.stdout
     assert "1 failed, 1 passed" in result.stdout
@@ -38,9 +38,7 @@ def locks(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     return folder
 
 
-def test_standalone_workflow_requires_a_timing_selection(
-    locks: Path, tmp_path: Path
-) -> None:
+def test_quiet_timing_requires_a_selection(locks: Path, tmp_path: Path) -> None:
     tests = tmp_path / "tests"
     tests.mkdir()
     empty = run_lane(tmp_path, "timing", quiet=True)
@@ -68,8 +66,8 @@ def test_busy_pool_keeps_admitting_work_until_the_grace_period_ends(
         assert peer.acquire() == 0
         assert quiet.acquire() == 1
         assert peer.acquire() == 0
-        with WorkerPool(1, timing=True) as release, quiet_timing_pool() as other:
-            assert release.acquire() == other.acquire() == 0
+        with WorkerPool(1, timing=True) as timing, quiet_timing_pool() as other:
+            assert timing.acquire() == other.acquire() == 0
     with WorkerPool(4) as next_job:
         assert next_job.acquire() == 4
 

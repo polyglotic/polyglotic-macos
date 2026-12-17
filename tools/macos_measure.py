@@ -1,12 +1,11 @@
-"""What a GitHub macOS machine allows, measured for Mac capture (polyglotic-hq
-410, for 411 and the project after it): reported, never failing the job.
+"""What a GitHub macOS machine allows, measured for Mac capture: reported, never failing the job.
 
     uv run --no-sync python -m tools.macos_measure OUT.json [--app dist/Polyglotic.app]
     uv run --no-sync python -m tools.macos_measure OUT.json --dry-run   # any OS: the commands
 
 1. The machine: macOS's version, the chip, System Integrity Protection.
 2. Sound devices before and after installing BlackHole (a virtual sound
-   device: the image has none of its own, 408) and restarting Core Audio
+   device: the image has none of its own) and restarting Core Audio
    (`launchctl kickstart`, never a kill by name).
 3. Whether a system-audio permission (`kTCCServiceAudioCapture`, what a
    Core Audio tap needs) can be written to the permission databases
@@ -14,7 +13,7 @@
    agent (what a program started from the job counts as) and for the
    packed app's identifier, read back after. The image writes its own
    grants that way (actions/runner-images' configure-tccdb-macos.sh);
-   whether macOS then honours one is for a tap to show (411).
+   whether macOS then honours one is for a tap to show.
 4. With `--app`: the packed app's designated requirement (what macOS keeps
    a permission under: an ad-hoc build's hash changes with every build)
    and Gatekeeper's verdict on it.
@@ -130,7 +129,7 @@ def device_names(profile: str) -> list[str]:
 
 
 def summary(steps: dict[str, dict[str, Any]]) -> dict[str, Any]:
-    """The answers 411 needs, from the steps' results."""
+    """The required answers, from the steps' results."""
 
     def written(name: str) -> bool:
         return steps.get(f"tcc_{name}", {}).get("ok", False) and SERVICE in steps.get(

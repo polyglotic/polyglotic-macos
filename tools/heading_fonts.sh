@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # How the themes' heading faces in src/polyglotic_desktop/ui/assets/fonts
-# were made (polyglotic-hq project 098, decision 0029). Not part of the
+# were made (decision 0029). Not part of the
 # build: the outputs are committed. Run from anywhere, with uv:
 #
 #   bash tools/heading_fonts.sh OUT_DIR

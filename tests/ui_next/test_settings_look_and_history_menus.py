@@ -1,12 +1,10 @@
-"""Project 2911: Settings' Look destination (row 57), Listening and Sound-card
-route (row 58), Search match highlighting and keystroke budget (row 60), and
-History's DescribedCombo menus."""
+"""Settings' Look destination, Listening and Sound-card route, Search match
+highlighting and keystroke budget, and History's DescribedCombo menus."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
 from functools import partial
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -21,11 +19,11 @@ from PySide6.QtWidgets import (
 )
 from tests.budget_judge import Sampled, sampled, within
 from tests.ui.fakes import FakeSoundCommands, MemorySettingsStore
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.settings_window import show_settings
 from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import (
     PLAYBACK_SPEEDS,
     RecordedSession,
@@ -62,7 +60,7 @@ from polyglotic_desktop.ui_next.views.sound import Sound, SoundView
 SEARCH_KEYSTROKE = Budget(
     "settings_search_keystroke", 30.0, "Settings search keystroke to results"
 )
-"""PARITY row 60: a keystroke to results within 30 ms."""
+"""Search results appear within 30 ms of a keystroke."""
 
 
 def _home_with_sound() -> tuple[Page, SoundCard]:
@@ -96,7 +94,7 @@ def _window(
 def test_look_destination_offers_three_language_label_choices_with_descriptions(
     qapp: QApplication,
 ) -> None:
-    """Row 57: Look is a named destination with On a change, Always, Never."""
+    """Look is a named destination with On a change, Always, Never."""
     _window_ref, page, _sound = _window(qapp)
     look_button = page.findChild(QAbstractButton, "settings.group.look")
     assert look_button is not None and look_button.isVisible()
@@ -129,7 +127,7 @@ def test_look_destination_offers_three_language_label_choices_with_descriptions(
 def test_caption_window_follows_all_three_language_label_choices(
     qapp: QApplication,
 ) -> None:
-    """Row 57 production path: choosing in Look updates CaptionWindow labels and saves."""
+    """Choosing in Look updates CaptionWindow labels and saves."""
     store = MemorySettingsStore({})
     settings = Settings(store)
     windows = CaptionWindows(None, MIC)
@@ -177,7 +175,7 @@ def test_caption_window_follows_all_three_language_label_choices(
 
 @pytest.mark.row(57)
 def test_stored_show_language_false_migrates_without_losing_old_key() -> None:
-    """RULES #8 add-only schema: old show_language=False reads as Never and stays on disk."""
+    """Old show_language=False reads as Never and stays on disk."""
     store = MemorySettingsStore({"show_language": False})
     settings = Settings(store)
     assert settings.value.language_label == LanguageLabel.NEVER.value
@@ -192,7 +190,7 @@ def test_stored_show_language_false_migrates_without_losing_old_key() -> None:
 def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
     qapp: QApplication,
 ) -> None:
-    """Row 58: Listening links to Home's Sound card and holds Show Mandarin in."""
+    """Listening links to Home's Sound card and holds Show Mandarin in."""
     languages = LanguagesView(SessionLanguages())
     window, page, sound = _window(qapp, session_languages=languages)
     listening = page.findChild(QAbstractButton, "settings.group.listening")
@@ -225,7 +223,8 @@ def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
 def test_search_routes_directly_to_home_sound_card_controls(
     qapp: QApplication, query: str, result_key: str, target_name: str
 ) -> None:
-    """Row 58: Search results for Speakers, Microphone and What you say land on Home's Sound card."""
+    """Search results for Speakers, Microphone and What you say land on Home's Sound
+    card."""
     window, page, sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
@@ -243,7 +242,8 @@ def test_search_routes_directly_to_home_sound_card_controls(
 def test_app_holds_no_transcript_rows_and_lab_stays_retired(
     qapp: QApplication,
 ) -> None:
-    """Row 58: App has no transcript controls, Sessions owns history/audio, Lab stays retired."""
+    """App has no transcript controls, Sessions owns history/audio, Lab stays
+    retired."""
     _win, page, _sound = _window(qapp)
     page.show_section("app_language")
     qapp.processEvents()
@@ -263,7 +263,7 @@ def test_app_holds_no_transcript_rows_and_lab_stays_retired(
 def test_search_highlights_matches_and_shows_location_and_value(
     qapp: QApplication,
 ) -> None:
-    """Row 60: Search marks the match in the name and shows where it lives and its value."""
+    """Search marks the match in the name and shows where it lives and its value."""
     _win, page, _sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
@@ -291,7 +291,7 @@ def test_search_highlights_matches_and_shows_location_and_value(
 @pytest.mark.row(60)
 @pytest.mark.timing
 def test_search_keystrokes_within_30_ms(qapp: QApplication) -> None:
-    """Row 60: each keystroke filters and highlights results within 30 ms."""
+    """Each keystroke filters and highlights results within 30 ms."""
     _win, page, _sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
@@ -318,11 +318,11 @@ def test_search_keystrokes_within_30_ms(qapp: QApplication) -> None:
 
 @pytest.mark.row(48)
 def test_history_keep_for_menu_explains_each_choice_beside_the_open_list(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """History's Keep sessions menu uses DescribedCombo, as Settings' does."""
     now = datetime(2026, 12, 11, 9, 0, tzinfo=UTC)
-    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(), now=now)
+    archive = history_archive(rules=Retention())
     archive.add_session(
         SessionHeader(
             id="s1",

@@ -40,10 +40,10 @@ def test_windows_names() -> None:
 
 
 def test_the_users_data_is_outside_the_install_folder(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch, test_profile: Path
 ) -> None:
     r"""Velopack owns `%LOCALAPPDATA%\Polyglotic`; content stays outside it."""
-    local, roaming = tmp_path / "Local", tmp_path / "Roaming"
+    local, roaming = test_profile / "Local", test_profile / "Roaming"
     monkeypatch.setenv("LOCALAPPDATA", str(local))
     monkeypatch.setenv("APPDATA", str(roaming))
     install_folder = local / "Polyglotic"
@@ -60,10 +60,10 @@ def test_the_users_data_is_outside_the_install_folder(
 def test_every_identity_keeps_content_apart_from_velopacks_tree(
     identity: BuildFlavour,
     monkeypatch: pytest.MonkeyPatch,
-    tmp_path: Path,
+    test_profile: Path,
 ) -> None:
     """A future identity-name change cannot put content in an install tree."""
-    local = tmp_path / "Local"
+    local = test_profile / "Local"
     monkeypatch.setenv("LOCALAPPDATA", str(local))
     monkeypatch.setattr(system, "current", lambda: identity)
 
@@ -95,13 +95,13 @@ def test_on_windows_main_gets_the_windows_adapters() -> None:
     assert found.system_capture is capture.SystemCapture
     assert found.mic_capture is capture.MicCapture
     assert found.hotkeys is hotkeys.GlobalHotkeys
-    assert found.sound_out is sound.PlayAloud  # the sample (176)
-    assert found.start_at_sign_in is startup.RunAtSignIn  # start with Windows (176)
+    assert found.sound_out is sound.PlayAloud  # the sample
+    assert found.start_at_sign_in is startup.RunAtSignIn  # start with Windows
     assert found.keys is keys.held
     assert found.on_top is on_top.WindowsOnTop
     assert found.foreground_watch is on_top.ForegroundWatch
     assert found.light_taskbar is taskbar.light_taskbar
-    assert found.taskbar_identity is taskbar.app_identity  # 245
+    assert found.taskbar_identity is taskbar.app_identity
     assert found.os_name is system.os_name
     assert found.os_version is system.os_version
     assert found.data_folder is system.data_folder

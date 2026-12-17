@@ -1,8 +1,7 @@
-"""A learner whose settings chose Video starts the app after Video was
-retired (polyglotic-hq 2401, 0.2.0's A10): the real app, offscreen, starts
-from a made-up 0.1.x-shaped settings file that names Video and its options,
-a caption still shows in the caption window, and no Video entry point, menu
-or drawer is left in the app's windows. Synthetic settings and captions only.
+"""A legacy Video setting must still allow captions to display.
+
+Start offscreen with synthetic settings and captions. No Video menu,
+drawer or other entry point should remain.
 """
 
 from collections.abc import Iterator
@@ -15,11 +14,11 @@ from tools.recorded_captions import clause, finished
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     new_interface,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import EVERYDAY, RETIRED_VIDEO_KEYS

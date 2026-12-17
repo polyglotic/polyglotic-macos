@@ -2,13 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 239 (brief item 3: "add a memory-over-time check to `perf/budgets.py` that CI or the lab can run in minutes (a synthetic hour at high speed), so a new leak shows the day it lands"); Claude reviews it with the pull request. The number is new, beside the time budgets the user agreed (DECISIONS.md #53, decision 0031): it changes, like them, in `perf.budgets` with a reason, through the user.
 
 ## Situation
 
-223's QA (2026-11-08) ran two apps captioned for an hour with both
+A QA test ran two apps captioned for an hour with both
 transcripts open: the app's private memory grew 247 → 284 MB, about
-0.5 MB a minute, and didn't level off. 239 found why: the caption layout
+0.5 MB a minute, and didn't level off. The cause was the caption layout
 engine kept 2,500 lines' layouts per surface, each about 15 KB of Qt's
 memory, so every line a caption window or transcript showed stayed laid
 out all evening (fixed in its first pull request). Nothing caught it:
@@ -22,7 +21,7 @@ private memory by at most **3 MB**.
 `tests/ui/test_memory_over_an_evening.py` holds it, in CI on Windows on
 every pull request: the interface as `main` builds and wires it,
 offscreen, two apps captioned and both transcripts open, the learner's
-tools on the sample dictionary; captions with text of their own at 223's
+tools on the sample dictionary; captions with text of their own at the observed
 rate (16 a minute, two live updates before each) and a lookup pinned
 each minute, fed as fast as the interface takes them. 150 synthetic
 minutes fill what is bounded (each transcript's 1,000 lines listed),
@@ -42,7 +41,7 @@ then the next 60 are judged. It takes about 9 seconds.
   the speech pipeline, a test copy of the server) takes an hour and a
   Docker copy; the synthetic one takes seconds and drives the same
   interface code with the same feed. What it doesn't drive barely grew
-  in 239's runs of the real app (recorded audio, the test copy, an hour
+  in runs of the real app (recorded audio, the test copy, an hour
   traced by tracemalloc): the speech pipeline, the audio buffers and the
   Opus encoders stayed level (about 0.6, 0.3-0.5 and 0.4 MB); the
   connection's captions are what the transcripts keep; the session's

@@ -10,31 +10,29 @@ from pathlib import Path
 
 from polyglotic_desktop.adapters.sqlite_history import history_path
 
-# Under tmp_path: absolute on the host, Windows as well as Linux - a bare
-# "/home/me" has no drive on Windows, so isn't absolute there (desk on #1699)
+# A bare "/home/me" has no drive on Windows.
+HOME = Path("home").absolute()
 
 
-def test_an_empty_xdg_data_home_is_unset(tmp_path: Path) -> None:
-    home = tmp_path / "home"
-    result = history_path(platform="linux", environ={"XDG_DATA_HOME": ""}, home=home)
-    assert result == home / ".local" / "share" / "polyglotic" / "history.db"
+def test_an_empty_xdg_data_home_is_unset() -> None:
+    result = history_path(platform="linux", environ={"XDG_DATA_HOME": ""}, home=HOME)
+    assert result == HOME / ".local" / "share" / "polyglotic" / "history.db"
     assert result.is_absolute()
 
 
-def test_a_relative_xdg_data_home_is_ignored(tmp_path: Path) -> None:
-    home = tmp_path / "home"
+def test_a_relative_xdg_data_home_is_ignored() -> None:
     result = history_path(
-        platform="linux", environ={"XDG_DATA_HOME": "data"}, home=home
+        platform="linux", environ={"XDG_DATA_HOME": "data"}, home=HOME
     )
-    assert result == home / ".local" / "share" / "polyglotic" / "history.db"
+    assert result == HOME / ".local" / "share" / "polyglotic" / "history.db"
     assert result.is_absolute()
 
 
-def test_an_absolute_xdg_data_home_is_used(tmp_path: Path) -> None:
+def test_an_absolute_xdg_data_home_is_used() -> None:
     result = history_path(
         platform="linux",
-        environ={"XDG_DATA_HOME": str(tmp_path / "data")},
-        home=tmp_path / "home",
+        environ={"XDG_DATA_HOME": str(HOME / "data")},
+        home=HOME,
     )
-    assert result == tmp_path / "data" / "polyglotic" / "history.db"
+    assert result == HOME / "data" / "polyglotic" / "history.db"
     assert result.is_absolute()

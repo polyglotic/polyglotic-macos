@@ -1,6 +1,3 @@
-"""The sweep diff (859's N6, S6 b): the same sweep twice is no difference;
-a control that no longer puts its setting back is named."""
-
 import copy
 import json
 from pathlib import Path

@@ -1,7 +1,6 @@
-"""Each caption update's timeline, from the sound to the screen (polyglotic-hq 543, decision 0255).
+"""Each caption update's timeline, from the sound to the screen (decision 0255).
 
-The user, 2026-11-20: "it will often delay and then process it all at
-once ... Can we measure end to end from client to server and render?"
+Delayed captions can arrive in a burst.
 The caption log (`core.listening.delays`) had the round trip and the
 moment a caption was applied, but not what came before the send or after
 the apply. A **trace** is one record per speech frame the timing asked
@@ -26,7 +25,7 @@ own):
 - `applied` - the caption feed applied it;
 - `windowed` - a caption window put it into its view (`held` says why it
   waited, when something held it: the Lab's gap between new captions did,
-  `gap`, until 0.2.0 removed it, 2405);
+  `gap`, until 0.2.0 removed it);
 - `painted` - a caption window painted after that.
 
 From the server (its decision 0104), echoed in the answer by the frame's
@@ -41,7 +40,7 @@ characters, enough to group a caption's updates), the speech's kind and
 section, the source's category and fixed words for outcomes. Never text,
 audio, an app's name or a source's id.
 
-**Sound without speech** (polyglotic-hq 549, decision 0256). A trace sees
+**Sound without speech** (decision 0256). A trace sees
 only what was sent, so a source that played sound speech detection never
 heard as speech - a song's band, a game's music, or speech the detector
 missed - left nothing in it, and a 28 s gap with nothing sent couldn't be
@@ -346,17 +345,6 @@ class Tracer:
                 if dropped is not None:
                     self._finish_locked(dropped, f"unanswered:{why}")
             self._sweep_locked(received)
-
-    def not_sent(self, key: SpeechKey, why: str) -> None:
-        """The session dropped the decision instead of sending it."""
-        with self._lock:
-            stages = self._pre.pop(key, None)
-            if stages is not None:
-                caption, kind, section, _ = key
-                self._finish_locked(
-                    Record(None, caption[:8], kind, section, "", 0.0, t=stages),
-                    f"not_sent:{why}",
-                )
 
     def dropped(self, seq: int | None, why: str) -> None:
         """A sent frame that won't be answered (an error, given up)."""

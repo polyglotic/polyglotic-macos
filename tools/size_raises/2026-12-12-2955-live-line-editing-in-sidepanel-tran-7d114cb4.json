@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 164775,
   "prior_ceiling": 164030,
-  "reason": "2955: live line editing in SidePanel/TranscriptWindow and SessionPage edit/Find polish (rows 97-101)"
+  "reason": "live line editing in SidePanel/TranscriptWindow and SessionPage edit/Find polish (rows 97-101)"
 }

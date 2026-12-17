@@ -1,10 +1,8 @@
-"""The caption windows above a game that is itself always on top
-(`caption_windows.keep_on_top`; polyglotic-hq project 141): once such a
-game is clicked it goes above them, and a new caption didn't bring them
-back. While one is in front they go back on top - the windows, then the
-lookup card - when the foreground changes and when a caption comes, at
-most once a second; otherwise nothing is touched. Offscreen, Windows'
-band made up."""
+"""The caption windows above a game that is itself always on top: once such a game is
+clicked it goes above them, and a new caption didn't bring them back. While one is in
+front they go back on top - the windows, then the lookup card - when the foreground
+changes and when a caption comes, at most once a second; otherwise nothing is touched.
+Offscreen, Windows' band made up."""
 
 from collections.abc import Iterator, Sequence
 
@@ -67,7 +65,7 @@ def windows(qapp: QApplication, band: Band, clock: Clock) -> Iterator[CaptionWin
         learner=chinese_tools(),
         on_top=band,
     )
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     found.set_captioned([("app", APP), ("other", OTHER_APP)])
     qapp.processEvents()
     yield found
@@ -140,8 +138,8 @@ def test_hidden_or_joined_only_what_shows(windows: CaptionWindows, band: Band) -
 def test_a_card_open_goes_back_above_a_window_shown_after_it(
     windows: CaptionWindows, band: Band
 ) -> None:
-    """141: a caption window shown after the card came up above it and
-    covered it where they overlap. With or without a game in front."""
+    """A caption window shown after the card came up above it and covered it where
+    they overlap. With or without a game in front."""
     band.game = False
     assert windows.card is not None
     windows.card.show()

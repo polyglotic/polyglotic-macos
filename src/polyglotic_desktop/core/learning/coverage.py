@@ -8,7 +8,7 @@ the learner said to ignore. Captions from the user's own mic don't count:
 coverage is about what they heard. Words the dictionary hasn't got
 (Latin letters in a Chinese line, digits) aren't tokens.
 
-What it means, and what not (polyglotic-hq project 155, section 3.3):
+What it means, and what not:
 95 % is where research on listening puts "can follow, with effort" (van
 Zeeland and Schmitt 2013) and 98 % "comfortable, guess the rest" (Hu and
 Nation 2000). Those are reference lines, not a measure of understanding:
@@ -30,7 +30,7 @@ from polyglotic_desktop.core.learning.exposures import RecentCaptionCounter
 from polyglotic_desktop.core.shared import EntryFacts, WordInLine, WordStatus
 
 MIN_TOKENS = 200
-"""A period with fewer tokens has no coverage (155: one short session
+"""A period with fewer tokens has no coverage (one short session
 swings it)."""
 
 RECENT_DAYS = 7

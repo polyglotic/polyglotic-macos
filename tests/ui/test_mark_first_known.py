@@ -1,7 +1,4 @@
-"""Learning's "Mark the most common words known", Undo and Reset, in the
-app (polyglotic-hq 342): the card offers only numbers past the line, a
-mark moves the line and offers Undo, Reset asks first with how many words
-it changes and is kept in the settings. Offscreen, the sample dictionary."""
+"""Check bulk vocabulary changes, Undo and Reset on Learning."""
 
 from collections.abc import Iterator
 

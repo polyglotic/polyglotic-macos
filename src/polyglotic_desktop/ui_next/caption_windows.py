@@ -1,109 +1,16 @@
-"""The caption windows: one per app captioned, at most 3 (polyglotic-hq
-DECISIONS.md #53; project 109's structure, sections 1.1, 2 and 8).
+"""Coordinate caption windows and their shared lookup card.
 
-`CaptionWindows` keeps a `CaptionWindow` for each captioned source `main`
-names (`set_captioned`: an app's key - its name - and its source id; or
-"system" for everything the PC plays). Only the first `LIMIT` get one: a
-4th app gets no window (the app picker that greys it out comes with Home,
-109's step 4).
+Each source keeps its choices by key across joins and splits. `main` uses
+the windows' language and microphone choices to configure capture and
+translation. Music players start on Detect because forcing a spoken
+language can turn music into spurious words.
 
-- **Captions:** every caption update goes to each window whose sources
-  it's from: its app's, and the mic's while it shows my speech. A
-  window's choices (place, text size, Panel or Strip, language or
-  Original only, Show my speech here) are saved by its key, as one
-  setting beside today's (`views.caption_window`), a moment after they
-  change - today's values moved over the first time (`views.migration`).
-- **The session:** what the windows can't decide alone they ask for -
-  lock or hide all, the caption timing, stop captioning an app, "Looks
-  wrong?" - and they follow what `main` hands them back: the look, the
-  timing, second languages, labels, paused, the connection's state,
-  notices, today's free minutes used, a busy time and the listening mark.
-- **Signed out** (109's section 7): each window says so on its notice
-  line for a moment, then the windows go - kept, with their captions,
-  places and transcripts, and back when the learner signs in.
-- **What the server needs:** each source's languages (`targets`: the
-  window's language, or none for Original only; the mic's, every
-  language of the windows showing my speech), each source's spoken
-  language (`spoken_languages`: the window's, or Detect; the mic's, the
-  one the windows showing my speech name, or Detect - polyglotic-hq 263)
-  and whether any window shows my speech - the mic is captured only then
-  (`mic_wanted`). A server that takes one spoken language for every
-  window (before 2026-11-09: `set_spoken_per_source`) hears them all as
-  the one they name, or as Detect when they differ - and a window naming
-  one then says so (`CaptionWindow.spoken_fallback`).
-- **A music player is heard on Detect** (polyglotic-hq 568; `music_player`):
-  told a language, the speech model turns music into words like "The.",
-  while on Detect it wrote nothing for any of 558's 580 pieces. So a music
-  player's window starts on Detect whatever new windows start with, Home's
-  Spoken language leaves it be, and its Detect isn't what new windows
-  copy. The learner can still name a language in its own window.
-- **Songs mode, behind the Lyrics switch** (polyglotic-hq 595, DECISIONS.md
-  #248; decision 0287): a music player's window on Detect offers a Lyrics
-  switch in its settings - the learner's one setting (`set_lyrics`, as
-  Settings > Captions > Speech has it); turned on there, `lyrics_wanted`.
-  `songs_sources` names the sources heard in songs mode
-  (`core.listening.songs.heard_as_songs`): with the switch on, each music
-  player's window on Detect - `main` hands them the speech pipeline.
-- **A window sets itself up** (polyglotic-hq 465, 449's 3A; 478): with
-  `offer_set_up` (`main`'s), a caption window that opens asks its three
-  language choices in it (`caption_set_up`) - every one, until the
-  learner chooses Use as my default in one (`StoredWindows.set_up`; a
-  window's chip brings it back, "Ask when a window opens"). A learner
-  with windows from before it came is never asked. With Use as my
-  default its answers are how new windows start: Start new windows like
-  this goes on (`StoredWindows.start_like_this`), so a spoken language
-  named there carries to the next window; any window's language chip
-  turns it off or on again. Without it, a new window hears Detect, as
-  before. A new learner's first window shows my speech too, its switch
-  in the set-up (478); Home's sample's window - a trial - neither asks
-  nor counts as the first.
-- **Joined or separate** (109's 2a): "Join windows" puts every window
-  into one (`joined_window`), a column each in the apps' order, at the
-  place and height of the window it came from, as wide as they are
-  together; "Separate windows" puts each back at its own place. Joined is
-  remembered (`JoinedChoices`) until separated: a new app adds a column,
-  and at one window left it is that app's own window. Windows start
-  joined (polyglotic-hq 554): a second app's window joins the first's
-  as it opens, until the learner separates them.
-- **The lookup:** one card for every window (`lookup_card`), given the
-  learning tools. A Learning action on it (Add to deck, Known, Save,
-  Remove) repaints only the captions holding that entry, in every window
-  (`entry_changed`); any other Learning change repaints what shows.
-- **Above a game that is itself always on top** (polyglotic-hq 141): such
-  a game goes above them once it's clicked. While one is in front, the
-  windows - then the lookup card - are put back on top (`keep_on_top`),
-  never activated: when the foreground window changes (`front_changed`,
-  from `platform` by way of `main`) and when a caption comes, at most once
-  a second (`ON_TOP_EVERY_SEC`). Windows' band is `platform`'s (`ports.system.OnTop`).
-  A lookup card open while a window shows after it goes back above it
-  (`_card_on_top`): a window shown comes up at the top of the band.
-- **Hidden too long** (polyglotic-hq 335, decision 0128): each window the
-  learner hid has its own timer (`core.listening.hidden`); past the
-  learner's limit (Settings > Captions > Behaviour: 5, 15 or 60 minutes,
-  or never) its app's listening pauses - `paused_sources`, which `main`
-  hands the speech pipeline: nothing of it is sent, as while paused, and
-  the mic's only once every window showing my speech is paused. Showing
-  the windows starts it again. While a hidden window still captions its
-  app's speech, Home and the tray say so (`sight`, `sight_changed`); a
-  learner who asked for it gets the windows back when speech starts in
-  one (`show_wanted`).
-- **Out of the way of the app's own dialogs** (polyglotic-hq 579): always
-  on top, the windows sat over Save transcript's and the Anki export's
-  save dialogs - their Name, Save and Cancel on Linux's KDE - and would
-  take clicks meant for them. So while a modal dialog of the app's is
-  open (a save or colour dialog, a message box: whatever blocks the
-  windows - Qt tells each, `WindowBlocked`, a native dialog included),
-  they step aside: hidden, as by the learner's Hide, and shown again as
-  they were once it closes (`aside`, looked at every `DIALOG_CHECK_MS`
-  until then). Hidden the same way on every OS: Windows, a Mac and X11
-  (Linux's) all show a hidden window again where it was, while lowering
-  it isn't something every desktop lets an app do. It isn't the
-  learner's Hide: no window's timer starts, Home and the tray say
-  nothing of it, and captions keep coming to the windows, there when
-  they're back. A box over one window only (window-modal: Read it's
-  better voice) blocks no caption window, and they stay.
+Keep captions above always-on-top games without activating the windows.
+A blocking dialog must stay reachable even on desktops that cannot lower
+a window, so temporarily hide the overlays. Only the learner's Hide starts
+the timers that can pause listening (decision 0128).
 
-Holds caption text through its windows: never log it.
+Never log caption text.
 """
 
 from __future__ import annotations
@@ -212,8 +119,7 @@ def _tr(text: str) -> str:
 
 log = logging.getLogger(__name__)
 """Each window shown, hidden or closed, and why - by its place in the list,
-never its app's name (polyglotic-hq 272: catching "the caption window
-will minimize")."""
+never its app's name."""
 
 
 class CaptionWindows(QObject):
@@ -225,7 +131,7 @@ class CaptionWindows(QObject):
     history_discard_failed = Signal()
     look_changed = Signal()
     """The look changed (`set_look`): transcripts follow its reading
-    lines (369)."""
+    lines."""
     labels_changed = Signal()
     """Source labels changed (`set_labels`): transcripts and side panels follow."""
     languages_changed = Signal()
@@ -235,13 +141,13 @@ class CaptionWindows(QObject):
     """Whether any window shows my speech: the mic is captured only then."""
     lock_wanted = Signal()
     unlock_wanted = Signal()
-    """A locked window's Unlock, where the mouse rested on its lock (398)."""
+    """A locked window's Unlock, where the mouse rested on its lock."""
     unlock_told = Signal()
-    """The first lock on Linux said at length how to unlock (570)."""
+    """The first lock on Linux said at length how to unlock."""
     hide_wanted = Signal()
     stop_wanted = Signal(str)
     report_wanted = Signal()
-    """A caption window's "Report a problem" (an alpha tester's, 275)."""
+    """A caption window's "Report a problem"."""
     """An app's key: stop captioning it (its window's close)."""
     transcript_wanted = Signal(str, object)
     transcript_toggle_wanted = Signal(str)
@@ -250,22 +156,22 @@ class CaptionWindows(QObject):
     all_settings_wanted = Signal()
     saved_sentences_wanted = Signal()
     saved_sentence_wanted = Signal(str, str)
-    """A window's Saved toast: Words at that sentence (language, id; 1744)."""
+    """A window's Saved toast: Words at that sentence (language, id)."""
     panel_wanted = Signal(str)
     opacity_wanted = Signal(float)
     links_wanted = Signal(bool, tuple)
-    """A window's word links button: on or off, for every window (249, F9),
-    with that window's reading lines (446)."""
+    """A window's word links button: on or off, for every window,
+    with that window's reading lines."""
     lyrics_wanted = Signal(bool)
     """A music player's window: the Lyrics switch on or off - songs mode
-    for every music player on Detect (595)."""
+    for every music player on Detect."""
     app_wanted = Signal(str, str)
     """A window's key, and an app's name: caption that app there instead
-    (its settings' Captioning list, F12, 249)."""
+    (its settings' Captioning list)."""
     second_language_wanted = Signal(str, str)
-    """A window's "Lines already in ...": a translation language, and the
+    """A window's "Lines already in...": a translation language, and the
     language its lines already in it are shown in ("": left as they are) -
-    the session's second languages, kept by language (263)."""
+    the session's second languages, kept by language."""
     joined_changed = Signal(bool)
     """The windows now show joined as one (True), or each on its own."""
     front_changed = Signal()
@@ -281,16 +187,15 @@ class CaptionWindows(QObject):
     """Speech started in a hidden window and the learner asked for the
     windows back then (the look's `show_on_speech`)."""
     set_up_done = Signal()
-    """A window's set-up went (465; 478: on every open until Use as my
-    default)."""
+    """A window's set-up went."""
     long_lines_wanted = Signal(str)
     """A window's settings popover's long lines choice (a `LongLines`' value),
     passed on from any window."""
     upgrade_wanted = Signal()
-    """Get Plus, clicked on a low or used-up allowance's notice (1893)."""
+    """Get Plus, clicked on a low or used-up allowance's notice."""
     translations_wanted = Signal()
     """A window was given a language to translate into while every window
-    showed the original only: translations show again (556)."""
+    showed the original only: translations show again."""
 
     def __init__(
         self,
@@ -309,9 +214,9 @@ class CaptionWindows(QObject):
         `learner`: the learning tools, for the windows' highlights and the
         lookup; `on_top`: Windows' always-on-top band (`keep_on_top`);
         `offer_set_up`: a window that opens asks its languages, until Use as
-        my default (465, 478); `watch_pointer`: the windows told of the
+        my default; `watch_pointer`: the windows told of the
         mouse while the app is in the background, which a Mac doesn't do
-        (`pointer_watch`, 515)."""
+        (`pointer_watch`)."""
         super().__init__(parent)
         self.offer_set_up = offer_set_up
         self.recording_available = False
@@ -359,15 +264,15 @@ class CaptionWindows(QObject):
         self.taken_off = taken_off(
             c.translate_into for c in [read.last, *read.by_key.values()]
         )
-        """Saved languages taken off the list (DECISIONS.md #40), found at
+        """Saved languages taken off the list, found at
         this start: `main` says so on Home. Saved without them at once, so
         it's said once."""
         self.stored = read.only_offered({str(c) for c in target_languages()})
         self.mic = mic
         self.windows: dict[str, CaptionWindow] = {}
         self.say_it: SelectionReading | None = None
-        self._reporting = False  # "Report a problem" on the strips (275)
-        self._usage: UsageMeter | None = None  # a capped plan's ring (684)
+        self._reporting = False  # "Report a problem" on the strips
+        self._usage: UsageMeter | None = None  # a capped plan's ring
         self.joined_window: JoinedWindow | None = None
         """The windows joined as one, while they are (two or more)."""
         self._spare_joined: JoinedWindow | None = None
@@ -384,10 +289,10 @@ class CaptionWindows(QObject):
         self.locked = False
         self.tell_how_to_unlock = False
         """The next lock says at length how to unlock (`unlock_told`): the
-        first on Linux (polyglotic-hq 570)."""
+        first on Linux."""
         self.unlock_keys = "Ctrl+Alt+L"
         self.live_keys = ""
-        """Back to live's hotkey as the OS writes it ("" none: 567)."""
+        """Back to live's hotkey as the OS writes it ("" none)."""
         """The hotkey that unlocks, as it is now ("" if another app has it)."""
         self.unlock_spot = False
         """A locked window's corner takes the mouse itself (`set_unlock_spot`)."""
@@ -397,10 +302,10 @@ class CaptionWindows(QObject):
         """Whether the app of a key is a music player (the known-apps list's,
         `main`'s): its window is heard on Detect unless the learner names a
         language in it - never the one new windows start with or Home names
-        for every window (polyglotic-hq 568)."""
+        for every window."""
         self.lyrics = False
         """The learner's Lyrics setting, as `main` last handed it
-        (`set_lyrics`; 595)."""
+        (`set_lyrics`)."""
         self.hidden = False
         self.paused = False
         self.connection: tuple[Notice | None, float | None] = (None, None)
@@ -414,8 +319,8 @@ class CaptionWindows(QObject):
         self._going = QTimer(self, singleShot=True, interval=round(NOTICE_SEC * 1000))
         self._going.timeout.connect(self._gone)
         self.aside = False
-        """Out of the way while one of the app's own modal dialogs is open
-        (579): hidden, and back when it closes."""
+        """Out of the way while one of the app's own modal dialogs is open: hidden,
+        and back when it closes."""
         self._dialog_open = QTimer(self, interval=DIALOG_CHECK_MS)
         self._dialog_open.timeout.connect(self._step_aside)
         self._areas = areas
@@ -446,16 +351,16 @@ class CaptionWindows(QObject):
         self._preset_languages: Mapping[str, Mapping[str, str]] = {}
         self._applying_preset_languages = False
         """Each window's app heard as Detect: the language it speaks
-        steadily, for the window's question (317)."""
+        steadily, for the window's question."""
         self.line_choices = LineChoices()
         """Long lines shown, as `main` last said: every window's
         (`set_line_choices`)."""
         self.original_only = False
-        """Every window shows the original only (`set_original_only`, 556)."""
+        """Every window shows the original only (`set_original_only`)."""
         self._save = QTimer(self, singleShot=True, interval=SAVE_AFTER_MS)
         self._save.timeout.connect(self.save_now)
         if (self.stored.first_use and self.stored.by_key) or self.taken_off:
-            self.save_now()  # today's values moved over, or a language taken off: once
+            self.save_now()  # Avoid repeating migration on the next launch.
 
     # -- which windows ----------------------------------------------------------------
 
@@ -551,7 +456,7 @@ class CaptionWindows(QObject):
         self.stored.first_use = False  # windows from now on are new ones
         for window in self.windows.values():
             window.windows = len(self.windows)
-            self._original(window)  # a new one: as every window shows (556)
+            self._original(window)  # a new one: as every window shows
         self._arrange()
         self._spoken_fallbacks()
         self.languages_changed.emit()
@@ -628,7 +533,7 @@ class CaptionWindows(QObject):
             window.set_up_done.connect(
                 lambda as_default: self._set_up_done(window, as_default)
             )
-            if self._asks_set_up() and source != SAMPLE:  # the sample is a trial (478)
+            if self._asks_set_up() and source != SAMPLE:  # the sample is a trial
                 window.ask_set_up()
             self._marks[key] = ListeningMark()
             if self.hidden:  # opened hidden: its timer starts now
@@ -689,7 +594,7 @@ class CaptionWindows(QObject):
         )
         window.line_speaker = self.line_speaker
         window.join_wanted.connect(lambda: self.join(window.key))
-        window.installEventFilter(self)  # a dialog blocking it (579)
+        window.installEventFilter(self)  # a dialog blocking it
         return window  # shown by _arrange: on its own, or as a column
 
     def _current_sentence_vocabulary(
@@ -728,7 +633,7 @@ class CaptionWindows(QObject):
     def join(self, key: str | None = None) -> None:
         """Every window into one, a column each in the apps' order, at the
         place and height of `key`'s window (Home: the first's), as wide as
-        they are together - clamped to the screen (109's 2a). Each window's
+        they are together - clamped to the screen. Each window's
         own place is kept, for separating."""
         ordered = self._ordered()
         if self.joined_window is not None or len(ordered) < 2:
@@ -747,7 +652,7 @@ class CaptionWindows(QObject):
 
     def separate(self) -> None:
         """Each window back at its own place - and new ones open on their
-        own, the learner's choice (554), until they join them again."""
+        own, the learner's choice, until they join them again."""
         if not self.stored.joined.on:
             return
         with spans.span("caption_windows.separate"):
@@ -764,11 +669,11 @@ class CaptionWindows(QObject):
         """Where a joined window of `ordered` goes: from `commanding`'s place
         on the screen - a column's own geometry is its place in its joined
         window, so the joined window placed again (as a second app's
-        window joins) went to the screen's top left
-        (polyglotic-hq 572). A column already: from its joined window's own
+        window joins) went to the screen's top left. A column already: from its joined
+        window's own
         place, which it keeps - centred on the first column's centre, a
         bottom centre joined window moved half its width left each time
-        and sat at the screen's left (586)."""
+        and sat at the screen's left."""
         host = commanding.host
         if host is not None:
             return host._place()
@@ -840,7 +745,7 @@ class CaptionWindows(QObject):
         joined.all_settings_wanted.connect(self.all_settings_wanted)
         joined.panel_wanted.connect(self.panel_wanted)
         joined.opacity_wanted.connect(self._set_joined_opacity)
-        joined.installEventFilter(self)  # a dialog blocking it (579)
+        joined.installEventFilter(self)  # a dialog blocking it
         return joined
 
     def _joined_moved(self, joined: JoinedWindow) -> None:
@@ -855,9 +760,9 @@ class CaptionWindows(QObject):
         before = self.stored.by_key.get(window.key)
         spoken = window.choices.spoken_language
         if before is None or before.spoken_language != spoken:
-            self.stored.spoken_named(spoken)  # first in the lists (317)
+            self.stored.spoken_named(spoken)  # first in the lists
         if self.original_only and window.choices.translate_into != ORIGINAL_ONLY:
-            self.translations_wanted.emit()  # a language picked: shown again (556)
+            self.translations_wanted.emit()  # a language picked: shown again
         choices = window.choices
         if before is not None:
             overridden = self._preset_languages.get(window.key, {})
@@ -887,7 +792,7 @@ class CaptionWindows(QObject):
         for window in self.windows.values():
             self._set_opacity(window, opacity)
 
-    # -- what is left of the presets (polyglotic-hq 556, DECISIONS #325) ----------------
+    # -- what is left of the presets ----------------
 
     def set_preset_my_speech(self, my_speech: bool | None) -> None:
         """The active preset's own-speech default for newly opened windows."""
@@ -984,9 +889,7 @@ class CaptionWindows(QObject):
         self._save.start()
 
     def _asks_set_up(self) -> bool:
-        """Whether a window opening now asks its languages: every one, until
-        the learner chose Use as my default in one (478; the first on a PC
-        alone, 465) - while no other one is asking."""
+        """Offer language setup in at most one window at a time."""
         return (
             self.offer_set_up
             and not self.stored.set_up
@@ -994,11 +897,7 @@ class CaptionWindows(QObject):
         )
 
     def _set_up_done(self, window: CaptionWindow, as_default: bool) -> None:
-        """A window's set-up went, its answers that window's. With Use as
-        my default: never asked again, and new windows start like it - its
-        spoken language too (465, 478). Without: the next window that
-        opens asks again (the user, 2026-11-18: "selecting as default on
-        start up gets rid of the screen for future opens")."""
+        """Using these choices as defaults also disables future setup prompts."""
         if as_default:
             self.stored.last = window.choices
             self._start_like_this(window, True)
@@ -1007,7 +906,7 @@ class CaptionWindows(QObject):
 
     def set_asks_set_up(self, on: bool) -> None:
         """Whether a window that opens asks its languages - a window's
-        "Ask when a window opens", or Use as my default (off) (478)."""
+        "Ask when a window opens", or Use as my default (off)."""
         self.stored.set_up = not on
         for each in self.windows.values():
             each.set_asks_set_up(self.offer_set_up and on)
@@ -1025,7 +924,7 @@ class CaptionWindows(QObject):
 
     def recent_spoken(self) -> tuple[str, ...]:
         """The spoken languages the learner named last, newest first: first
-        in every spoken-language list (polyglotic-hq 317)."""
+        in every spoken-language list."""
         return self.stored.recent_spoken
 
     def _mic_changed(self) -> None:
@@ -1050,11 +949,7 @@ class CaptionWindows(QObject):
             window.set_mic_level(level if window.choices.show_mic else None)
 
     def save_now(self) -> None:
-        """The windows' choices into the settings, beside today's."""
         self._save.stop()
-        # nothing read - the file gone or unreadable for a moment - keeps
-        # today's settings as last read rather than losing them (the rule
-        # `Settings.update` follows; polyglotic-hq 121, 127)
         self._settings.save(lambda: {STORED_KEY: self.stored.to_stored()})
 
     @property
@@ -1108,14 +1003,14 @@ class CaptionWindows(QObject):
 
     def set_reporting(self, on: bool) -> None:
         """Every caption window's strip offers "Report a problem", or none
-        does - the windows opened later too (polyglotic-hq 275)."""
+        does - the windows opened later too."""
         self._reporting = on
         for window in self.windows.values():
             window.set_reporting(on)
 
     def show_usage(self, meter: UsageMeter | None) -> None:
         """A capped plan's allowance left, on every caption window's bar and
-        the windows opened later; None on an unlimited plan (684)."""
+        the windows opened later; None on an unlimited plan."""
         self._usage = meter
         for window in self.windows.values():
             window.set_usage(meter)
@@ -1176,15 +1071,13 @@ class CaptionWindows(QObject):
             window.set_lyrics(on)
 
     def set_spoken_per_source(self, used: bool) -> None:
-        """Whether the server uses each window's spoken language - a server
-        from before 2026-11-09 takes one for every window."""
+        """Whether the server accepts a separate spoken language per window."""
         self.spoken_per_source = used
         self._spoken_fallbacks()
 
     def set_spoken_everywhere(self, code: str | None) -> None:
         """Home's Spoken language, for every window: every window's (None:
-        Detect) - but a music player's, which stays as its own window has it
-        (568)."""
+        Detect) - but a music player's, which stays as its own window has it."""
         for window in self.windows.values():
             if not self.music_player(window.key):
                 base = self.stored.by_key[window.key]
@@ -1196,7 +1089,7 @@ class CaptionWindows(QObject):
         """Each window says whether its app is heard as Detect rather than
         as the language it names: on a server that takes one spoken
         language for every window, when another window names a different
-        one (the honest fallback, polyglotic-hq 248's Q6 A)."""
+        one (the honest fallback)."""
         agreed = agreed_language(w.choices.spoken for w in self.windows.values())
         for window in self.windows.values():
             own = window.choices.spoken
@@ -1227,7 +1120,7 @@ class CaptionWindows(QObject):
     def _heard_hidden(self, update: CaptionUpdate) -> None:
         """A caption of a hidden window's own app: it's captioning while
         hidden - and, if the learner asked, the windows come back when
-        speech starts in it (335)."""
+        speech starts in it."""
         now = self.clock()
         started = False
         for key, window in self.windows.items():
@@ -1285,7 +1178,7 @@ class CaptionWindows(QObject):
         """Once on this PC, after the first lookup: a finished caption with
         Chinese or Japanese in it - said or its translation - where its
         dictionary is on this PC and its reading line is off says that
-        pinyin or furigana can go above it (369, 511)."""
+        pinyin or furigana can go above it."""
         if self.stored.reading_hinted or (
             self.card is not None and not self.stored.looked_up
         ):
@@ -1370,8 +1263,7 @@ class CaptionWindows(QObject):
 
     def heard(self, under_way: Collection[SourceId]) -> None:
         """Whose speech is under way now: the listening mark, in every
-        timing - the mic's speech and the apps' alike (polyglotic-hq 260,
-        the user's F33)."""
+        timing - the mic's speech and the apps' alike."""
         now = time.monotonic()
         for key, window in self.windows.items():
             mark = self._marks[key]
@@ -1415,7 +1307,7 @@ class CaptionWindows(QObject):
     def keep_on_top(self) -> None:
         """While a game that is itself always on top is in front: the windows
         shown, then the lookup card, back on top of it - none activated, so
-        the game keeps the keyboard (polyglotic-hq 141)."""
+        the game keeps the keyboard."""
         if self.on_top is None or not self.on_top.game_in_front():
             return
         with spans.span("caption_windows.keep_on_top"):
@@ -1435,7 +1327,7 @@ class CaptionWindows(QObject):
 
     def _card_on_top(self) -> None:
         """A lookup card open while a caption window shows after it - which
-        comes up at the top of the band - back above it (polyglotic-hq 141):
+        comes up at the top of the band - back above it:
         the card is never raised, which would activate it."""
         card = self.card
         if self.on_top is not None and card is not None and card.isVisible():
@@ -1627,7 +1519,7 @@ class CaptionWindows(QObject):
 
     def offer_upgrade(self, text: str) -> None:
         """`text`, what's left of a capped plan's allowance, with Get Plus
-        after it on every window's notice line (1893): a click on it in any
+        after it on every window's notice line: a click on it in any
         of them is `upgrade_wanted`."""
         plus = html.escape(_tr("Get Plus"))
         line = (
@@ -1639,20 +1531,20 @@ class CaptionWindows(QObject):
 
     def set_live_keys(self, keys: str) -> None:
         """Back to live's hotkey as it is now ("" none), on every window's
-        Back to live (polyglotic-hq 567)."""
+        Back to live."""
         self.live_keys = keys
         for window in self.windows.values():
             window.set_live_keys(keys)
 
     def go_live(self) -> None:
         """Every window back to its newest caption, as its Back to live does
-        (the hotkey's: polyglotic-hq 567)."""
+        (the hotkey's)."""
         for window in self.windows.values():
             window.go_live()
 
     def step_text(self, steps: int) -> None:
         """Every window's text `steps` sizes bigger (or smaller), as its
-        own A+ and A- do (the hotkeys': polyglotic-hq 567)."""
+        own A+ and A- do (the hotkeys')."""
         for window in self.windows.values():
             codes = window.size_languages()
             if codes:
@@ -1678,16 +1570,14 @@ class CaptionWindows(QObject):
     def set_unlock_spot(self, on: bool) -> None:
         """Whether a locked window's corner keeps taking the mouse, so resting
         on its lock offers Unlock where the OS can't say where the mouse is
-        over another app (Linux on a Wayland desktop: `UnlockSpot.catch`,
-        polyglotic-hq 570)."""
+        over another app (Linux on a Wayland desktop: `UnlockSpot.catch`)."""
         self.unlock_spot = on
         for window in self.windows.values():
             window.unlock_spot.catch(on)
 
     def set_unlock_keys(self, keys: str) -> None:
         """The lock's hotkey as it is now ("" if it doesn't work here): what a
-        locked window says unlocks it (F10, 249), and the lock button's tip
-        (398)."""
+        locked window says unlocks it, and the lock button's tip."""
         self.unlock_keys = keys
         for window in self.windows.values():
             window.set_unlock_keys(keys)
@@ -1697,15 +1587,15 @@ class CaptionWindows(QObject):
     def carry(self, old: str, new: str) -> None:
         """App `new` is about to be captioned in the window of `old`: it
         opens with that window's choices - its place, size, language - as
-        the window it replaces (F12)."""
+        the window it replaces."""
         found = self.stored.by_key.get(old)
         if found is not None:
             self.stored.by_key[new] = found
             self._save.start()
 
     def set_hidden(self, hidden: bool) -> None:
-        """Hidden: nothing drawn (Ctrl+Alt+H). Each window's timer starts
-        (335); shown, any listening paused starts again."""
+        """Hidden: nothing drawn (Ctrl+Alt+H). Each window's timer starts; shown, any
+        listening paused starts again."""
         self.hidden = hidden
         now = self.clock()
         for key, window in self.windows.items():
@@ -1718,7 +1608,7 @@ class CaptionWindows(QObject):
         self._show_or_hide()
         self._say_sights()
 
-    # -- hidden too long (335) ------------------------------------------------------------
+    # -- hidden too long ------------------------------------------------------------
 
     def tick(self) -> None:
         """Windows hidden past the limit pause; what Home and the tray say
@@ -1776,7 +1666,7 @@ class CaptionWindows(QObject):
         of a dialog."""
         return self.hidden or self.signed_out or self.aside
 
-    # -- out of the way of the app's own dialogs (579) ------------------------------------
+    # -- out of the way of the app's own dialogs ------------------------------------
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         """A window's events, untouched: one blocked by a modal dialog -

@@ -17,7 +17,7 @@ class Update:
     its release notes as the feed carries them (Markdown, RELEASE-NOTES.md's
     section for it), "" when the feed has none; `size`: the bytes this
     copy would download for it - its deltas' when the installer would use
-    them, else the full package's - 0 when not known (polyglotic-hq 345).
+    them, else the full package's - 0 when not known.
     Neither is part of what makes two the same release."""
 
     version: str
@@ -39,7 +39,7 @@ class DownloadFailed(Exception):
 class NotWritable(DownloadFailed):
     """The release was found, but the app's folder can't be changed by this
     user (e.g. a Linux AppImage in /opt or a read-only mount), so an update
-    can't replace it. `download` raises it (polyglotic-hq 640)."""
+    can't replace it. `download` raises it."""
 
 
 class Updater(Protocol):

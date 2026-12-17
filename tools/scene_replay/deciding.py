@@ -1,6 +1,6 @@
 """The display's deciding functions, listed from the source by a stated test.
 
-ADR-009 (polyglotic-hq project 933): the rulebook is complete only when its
+ADR-009: the rulebook is complete only when its
 rule tests cover every branch of "the listed deciding functions". This is
 the list. A function is on it when it is in one of the display's files,
 makes at least one choice, and the names it reads or writes say that the
@@ -34,7 +34,7 @@ from pathlib import Path
 PACKAGE = "src/polyglotic_desktop"
 
 FILES = (
-    # the surface and renderer files (ADR-009's context; Video went in 2401)
+    # the surface and renderer files (ADR-009's context)
     "ui_next/caption_window.py",
     "ui_next/caption/canvas.py",
     "ui_next/caption_layout.py",
@@ -64,20 +64,31 @@ FILES = (
     "ui_next/joined_window.py",
 )
 """The display's files, as ADR-009 names them: the surface files, the
-caption rows in core, the view modules and three smaller files (28 then;
-Video's went in 2401, `views/pacing.py`, `pour.py` and `reveal.py` in 2405,
-and `views/zones.py` with Steady, polyglotic-hq DECISIONS #325). Files that
-join the display later (969's `views/row_positions.py`) are in `LATER`."""
+caption rows in core, the view modules and three smaller files. Files that
+join the display later are in `LATER`."""
 
 LATER = (
-    "ui_next/views/row_positions.py",
+    "ui_next/views/scene_orchestrator.py",
+    "ui_next/line_action_pill.py",
+    "ui_next/line_bookmarks.py",
+    "ui_next/surface_playback.py",
     "ui_next/above_all.py",
     "ui_next/system_move.py",
     "ui_next/caption_paint.py",
     "ui_next/caption_notices.py",
     "ui_next/live_pill.py",
     "ui_next/caption/appearance.py",
+    "ui_next/caption/band.py",
+    "ui_next/caption/frames.py",
+    "ui_next/caption/gestures.py",
+    "ui_next/caption/interactions.py",
+    "ui_next/caption/notices.py",
+    "ui_next/caption/panel_paint.py",
     "ui_next/caption/pointer_state.py",
+    "ui_next/caption/popovers.py",
+    "ui_next/caption/presentation.py",
+    "ui_next/caption/scrolling.py",
+    "ui_next/caption/selection.py",
     "ui_next/caption/widgets.py",
     "ui_next/caption/wording.py",
 )
@@ -271,31 +282,81 @@ ASIDE: tuple[tuple[str, str, str], ...] = (
     ),
     (
         "caption_window.py",
+        r"^CaptionWindow\.(_over_band|_host_controls_width|set_unlock_keys)$",
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption/scrolling.py",
+        r"^((sync|place|step|schedule|on|hide|reveal|update)_(scroll_)?bar\w*|bar_\w+)$",
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption/interactions.py",
+        r"^style_line_actions$",
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption/frames.py",
+        r"^FrameSchedule\.(start_bar_fade|step_bar_fade|bar_idle_ms|cancel_bar_fade)$",
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption/panel_paint.py",
+        r"^whose_captions$",
+        "interface text",
+    ),
+    (
+        "caption/band.py",
         (
-            r"^CaptionWindow\.(toggle_\w+|_?(sync|place|step|schedule|on|hide|reveal|"
-            r"update)_(scroll_)?bar\w*|_bar_\w+|_\w*band\w*|_chip_\w+|"
-            r"_strip_\w+|_draw_glyphs|_sync_controls|_style_line_actions|_action|"
-            r"open_bar_controls|_on_label|_tip_text_size|set_usage|set_mic_level|"
-            r"set_unlock_keys|_show_links)$"
+            r"^Band\.(_action|_build_band|draw_glyphs|sync_controls|_strip_visibility|"
+            r"fit|buttons_width|_chip_width|chip_anchor|on_label|show|leave|tip_text_size)$"
         ),
         "window chrome: the bar, its buttons and the scroll bar",
     ),
     (
-        "caption_window.py",
+        "caption/popovers.py",
         (
-            r"^CaptionWindow\.(ask_set_up|_show_set_up|set_spoken_language|heard_language|"
-            r"_sync_size_languages|set_capture_message|set_listening|set_connection|"
-            r"set_hint|show_notice|_show_notice|_notice_place|notice_foot|"
-            r"sync_notice_foot)$"
+            r"^Popovers\.(toggle_settings|toggle_languages|open_bar_controls|"
+            r"set_usage|set_mic_level|show_links|changing_host)$"
         ),
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption/presentation.py",
+        r"^(heard_language|spoken_language|sync_size_languages)$",
         "notices, questions and set-up prompts beside the captions",
     ),
     (
         "caption_window.py",
+        r"^CaptionWindow\.set_spoken_language$",
+        "notices, questions and set-up prompts beside the captions",
+    ),
+    (
+        "caption/popovers.py",
+        r"^Popovers\.(ask_set_up|show_set_up)$",
+        "notices, questions and set-up prompts beside the captions",
+    ),
+    (
+        "caption/notices.py",
         (
-            r"^CaptionWindow\.(copy_\w+|_copy|save_line|_look_up|_offer_sentence"
-            r"(\.\w+)?|use_say_it|_said_now|_speaker|_finished_lines|_line_by_key)$"
+            r"^NoticeDisplay\.(set_capture_message|set_listening|set_connection|"
+            r"set_hint|show_notice|show|place|notice_foot|sync_notice_foot)$"
         ),
+        "notices, questions and set-up prompts beside the captions",
+    ),
+    (
+        "caption/notices.py",
+        r"^NoticeDisplay\.band_gap$",
+        "window chrome: the bar, its buttons and the scroll bar",
+    ),
+    (
+        "caption_window.py",
+        r"^CaptionWindow\.(_copy_notice|_speaker)$",
+        "actions on a line: copy, save, look up, say it",
+    ),
+    (
+        "caption/interactions.py",
+        r"^(copy_\w+|_copy|save_line|use_say_it|finished_lines|line_by_key)$",
         "actions on a line: copy, save, look up, say it",
     ),
     (

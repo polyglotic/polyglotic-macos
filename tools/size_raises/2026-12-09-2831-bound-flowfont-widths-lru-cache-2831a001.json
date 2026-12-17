@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142024,
   "prior_ceiling": 142014,
-  "reason": "2831: bound _FlowFont._widths as an LRU cache across caption windows and transcripts"
+  "reason": "bound _FlowFont._widths as an LRU cache across caption windows and transcripts"
 }

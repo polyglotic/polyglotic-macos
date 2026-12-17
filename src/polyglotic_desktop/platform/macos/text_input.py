@@ -1,6 +1,6 @@
 """Dictation's text typed into the app that has the keyboard, on a Mac
-(polyglotic-hq 429) - `platform/windows/text_input.py`'s counterpart, with
-the same design (polyglotic-hq 283, decision 0073):
+- `platform/windows/text_input.py`'s counterpart, with
+the same design (decision 0073):
 
 - each character is sent as a key event carrying the character itself
   (Quartz's `CGEventKeyboardSetUnicodeString`), not a key code, so the app
@@ -18,14 +18,12 @@ System Settings (`AXIsProcessTrustedWithOptions`); until it's given,
 nothing is typed and dictation says "Couldn't type it here".
 
 **The Mac's one file that may send input**, as the Windows file is
-Windows' (polyglotic-hq DECISIONS #116). No test types for real: tests pass
-`post`, and the test run's `_post_if_allowed` sends nothing (polyglotic-hq
-1784, `tests/conftest.py`).
+Windows'. No test types for real: tests pass
+`post`, and the test run's `_post_if_allowed` sends nothing (`tests/conftest.py`).
 
 `Permission` is the `TypingPermission` port: whether the app has it,
 asking nothing, and System Settings opened at Privacy & Security >
-Accessibility, for Settings > Dictation's "Open System Settings"
-(polyglotic-hq 438).
+Accessibility, for Settings > Dictation's "Open System Settings".
 
 `keyboard_window` is the front app's frontmost ordinary window
 (`window_list.front_window`): dictation types only into the one that had

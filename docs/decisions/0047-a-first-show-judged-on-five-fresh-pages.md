@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 234 (brief item 1: "If it's only noise, make the gate judge like the start gate: a median of several tries ... not one sample. Don't loosen the 50 ms budget itself"); Claude reviews it with the pull request. Adds to decision 0040 (more tries only while the PC is saturated) and follows decision 0046 (the start: the median of 5 starts).
 
 ## Situation
 
@@ -14,7 +13,6 @@ ms on the retry, with the PC read as 38 % busy - so no more tries
 (decision 0040) and the job failed. The change under test didn't touch
 Words.
 
-Measured for 234:
 - **CI, the 39 UI lab jobs on 2026-11-08** (read from their logs): the
   first show's median was 23.1 ms in English, 26.2 at 200 % text, 24.2 in
   Simplified and 23.7 in Traditional Chinese; longest 41.9, 40.1, 58.7 and
@@ -47,7 +45,7 @@ try over is taken again as before (decision 0040). Tested in
 
 ## Why
 
-- **The budget is unchanged** (the user's numbers, decision 0031): a first
+- **The budget is unchanged** (decision 0031): a first
   show still has to be within 50 ms, now on a typical one rather than a
   single moment.
 - **A real slowdown still fails:** it makes most of the five slow, so the
@@ -68,7 +66,7 @@ try over is taken again as before (decision 0040). Tested in
   a full list the longest: 14.3-19.0 ms, longest 43.3) and none went over
   in the 39 jobs; they can take `time_fresh` when they need it.
 - Not taken:
-  - **a smaller first show** - the time isn't the language's, and 212 and 220 have already cut it;
+  - **a smaller first show** - the time isn't the language's;
   - **more tries on a busy PC below saturation** - decision 0040 keeps them for a saturated PC on purpose;
   - **a longer budget** - not the lab's to change.
 

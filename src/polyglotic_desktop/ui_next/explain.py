@@ -1,5 +1,4 @@
-"""Explanations kept off the page until they're asked for (1013's rules, as
-1032's SETTINGS.md change 8 puts them, PARITY rows 44, 45 and 48):
+"""Explanations kept off the page until they're asked for:
 
 - **An ⓘ** beside a setting's name (`InfoButton`): its words show beside
   it while it's hovered or has the keyboard. No row has a tooltip of its
@@ -32,11 +31,9 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import Combo
 
 NOTE_MEASURE = 40
-"""An explanation's line, in average characters (30-50): 1013's "about 40
-characters a line" (PARITY row 45), the mock's tooltip `max-width: 40ch`."""
+"""Tooltip line length in average characters (30-50) for readability."""
 NOTE_GAP = 6
-"""Logical pixels (4-10) between a box and what it explains: the mock's gap
-between an open menu and its description."""
+"""Logical pixels (4-10) between an open menu and its description."""
 NOTE_TEXT = 13
 """The boxes' text, in logical pixels at 100 % text size (12-14): the
 mock's 12.5 px, rounded to a whole pixel."""
@@ -67,7 +64,7 @@ class _Note(QLabel):
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setTextFormat(Qt.TextFormat.RichText)
         self.setWordWrap(True)
-        self.setContentsMargins(10, 7, 10, 7)
+        self.setContentsMargins(10, 8, 10, 8)
 
     def say(self, text: str, title: str = "") -> None:
         """`text` (plain), after `title` in bold when there is one, sized to
@@ -75,8 +72,8 @@ class _Note(QLabel):
         theme = style.current()
         self.setStyleSheet(
             f"QLabel#explain\\.note {{ background: {theme['SURFACE_2']};"
-            f" color: {theme['TEXT_DIM']}; border: 1px solid {theme['BORDER']};"
-            f" border-radius: 8px; font-size: {style.px(NOTE_TEXT)}px; }}"
+            f" color: {theme['TEXT_DIM']}; border: none;"
+            f" border-radius: 12px; font-size: {style.px(NOTE_TEXT)}px; }}"
         )
         self.ensurePolished()
         heading = (
@@ -86,7 +83,7 @@ class _Note(QLabel):
         )
         self.setText(heading + escape(text, quote=False))
         margins = self.contentsMargins()
-        sides = margins.left() + margins.right() + 2  # and the border
+        sides = margins.left() + margins.right()
         font = QFont(self.font())
         longest = max(
             QFontMetricsF(font).horizontalAdvance(text),
@@ -231,7 +228,7 @@ class InfoButton(QAbstractButton):
 class DescribedCombo(Combo):
     """A choice menu whose open list has the highlighted choice explained in
     a box beside it - at its left, else its right, else under it: never
-    over the list (1013). Each choice's explanation comes with it
+    over the list. Each choice's explanation comes with it
     (`add_choice`); a choice without one shows no box. The box follows the
     highlight, by the mouse or the keys, and goes with the list."""
 

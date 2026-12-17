@@ -1,4 +1,4 @@
-"""A Mac updating itself (polyglotic-hq 430, decision 0202): Velopack packs the
+"""A Mac updating itself: Velopack packs the
 signed Polyglotic.app (`pack.sh`), signing it again as the build does
 (`macos_codesign.sh`); the release's packages are checked where they're
 made (`macos_release.py`); and the app keeps the signed feed outside its
@@ -26,17 +26,13 @@ REPO = PACKAGE.parents[1]
 CHANNEL = "macos-arm64-alpha"
 needs_bash = pytest.mark.skipif(
     sys.platform == "win32" or shutil.which("bash") is None,
-    reason="a bare bash on Windows is WSL's (polyglotic-hq 254)",
+    reason="a bare bash on Windows is WSL's",
 )
 
 
 def test_the_signed_feed_waits_outside_a_mac_app_and_beside_current_on_windows(
     tmp_path: Path,
 ) -> None:
-    """The bundle's signature seals everything inside it: the checked feed
-    and package written into `Contents/` would break the signature macOS
-    keeps the learner's permissions under, as `exe.parent.parent` put them
-    before 430. Windows' place is unchanged."""
     exe = tmp_path / "Polyglotic" / "current" / "Polyglotic.exe"
     assert verified_feed_folder(exe, system="win32") == (
         tmp_path / "Polyglotic" / "verified-feed"
@@ -50,7 +46,7 @@ def test_the_signed_feed_waits_outside_a_mac_app_and_beside_current_on_windows(
 
 
 def test_on_linux_the_signed_feed_waits_in_the_users_cache(tmp_path: Path) -> None:
-    """An AppImage is one read-only file while it runs (polyglotic-hq 550):
+    """An AppImage is one read-only file while it runs:
     the checked feed waits in $XDG_CACHE_HOME, else ~/.cache."""
     exe = "/tmp/.mount_Polyglx/usr/bin/Polyglotic"
     home = tmp_path / "home"
@@ -150,9 +146,6 @@ def recorder(path: Path, script: str) -> Path:
 
 @needs_bash
 def test_vpks_codesign_signs_as_the_build_does(tmp_path: Path) -> None:
-    """vpk asks for Apple's timestamp service (which refuses a self-signed
-    certificate: polyglotic-hq 422) and the hardened runtime with .NET's
-    entitlements; the build signs with neither."""
     seen = tmp_path / "seen"
     real = recorder(tmp_path / "codesign", f'printf "%s\\n" "$@" > "{seen}"\n')
     env = dict(os.environ, POLYGLOTIC_REAL_CODESIGN=str(real))

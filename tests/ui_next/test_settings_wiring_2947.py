@@ -1,9 +1,4 @@
-"""Project 2947: wire 2944's side-panel default tab and per-language link limits.
-
-Both tests drive the real production wiring (`DesktopApp` + `new_interface` +
-`wire_caption_windows` + `wire_transcripts`) through Settings' UI controls and
-verify live effect without a restart, as well as persistence across reopen.
-"""
+"""Side panel defaults and language-specific link limits."""
 
 from __future__ import annotations
 
@@ -32,12 +27,12 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     new_interface,
-    second_languages,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.settings_projection import second_languages
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
@@ -284,7 +279,7 @@ def test_per_language_link_limits_saved_and_applied_live_to_caption_window_links
         assert _linked_texts(caption, 0) == ["研究"]
         assert _linked_texts(caption, 1) == ["computer", "research"]
 
-        # Raise Chinese's limit to 5,000: 研究 (4,000) drops out too.
+        # Raise Chinese's limit to 5,000: 研究 drops out too.
         _pick_combo_data(zh_combo, 5000)
         assert _linked_texts(caption, 0) == []
         assert _linked_texts(caption, 1) == ["computer", "research"]

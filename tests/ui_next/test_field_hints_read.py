@@ -1,9 +1,8 @@
-"""A field's hint (its placeholder) reads on the field in the main window,
-in every theme, light and dark: the theme's dim text, not Qt's fainter
-one. Settings > Speech's Names and slang ("e.g. rizz, no cap, yyds...")
-was 4.36:1 on Margin's dark field, under WCAG's 4.5:1 for text - the UI
-lab's contrast check found it once Speech had a section of its own
-(polyglotic-hq 304)."""
+"""A field's hint (its placeholder) reads on the field in the main window, in every
+theme, light and dark: the theme's dim text, not Qt's fainter one. Settings > Speech's
+Names and slang ("e.g. rizz, no cap, yyds...") was 4.36:1 on Margin's dark field,
+under WCAG's 4.5:1 for text - the UI lab's contrast check found it once Speech had a
+section of its own."""
 
 from dataclasses import asdict
 

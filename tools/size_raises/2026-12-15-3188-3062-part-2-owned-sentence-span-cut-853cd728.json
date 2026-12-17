@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/platform/clip_recorder.py",
   "new_ceiling": 1005,
-  "reason": "3188/3062 Part 2: owned sentence span cutting, live finalisation queue, deletion barrier and bounded FLAC export"
+  "reason": "Part 2: owned sentence span cutting, live finalisation queue, deletion barrier and bounded FLAC export"
 }

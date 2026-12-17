@@ -1,12 +1,9 @@
-"""No positioning settings on a caption window: it's moved by hand, and
-keeps its place (the user's rehearsal feedback F8, polyglotic-hq 249,
-2026-11-08: "you don't really need positioning settings for the captioning
-window a bit redundant because you can move it manually")."""
+"""A caption window remembers where the learner dragged it."""
 
 from PySide6.QtCore import QPointF
 from PySide6.QtWidgets import QApplication, QPushButton
+from tests.ui.fakes import WindowStore
 from tests.ui_next.test_caption_window import (
-    Store,
     _release_after,
     areas,
     place,
@@ -43,7 +40,7 @@ def test_no_position_controls(qapp: QApplication) -> None:
 
 
 def test_a_window_moved_by_hand_keeps_its_place(qapp: QApplication) -> None:
-    store = Store({"targets": ["en"]})
+    store = WindowStore({"targets": ["en"]})
     first = CaptionWindows(store, MIC, areas)
     first.set_labels({s: SourceLabel(n, "#4dd0e1") for n, s in THREE}, "You")
     first.set_captioned(THREE[:1])

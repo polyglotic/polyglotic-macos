@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import sys
-from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -14,7 +13,8 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from tests.shell import recorder
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
+from tests.shell.recording_profile import OLD, OLDER_TEXT, add_old_session
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -24,10 +24,7 @@ from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 
-OLD = "older-kept-unmarked"
-OLDER_TEXT = "Older synthetic History, with its original unmarked state."
 EXCLUDED = "Excluded player.exe"
 TARGET = "Synthetic player.exe"
 NEIGHBOUR = "Neighbour player.exe"
@@ -48,10 +45,9 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
     servers: list[recorder.FakeServer] = []
     captures: list[ClipRecorder] = []
     failures: list[Exception] = []
-    identity = work / "notice-session.txt"
+    identity = sys.stdin.read() if reopening else None
     category = SourceCategory.BROWSER if action == "change" else SourceCategory.GAME
     data = work / "data"
-    old_at = datetime.now(UTC)
 
     def seed_profile(path, *, settings=None, **kwargs) -> None:
         if reopening:
@@ -69,15 +65,6 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
             },
             **kwargs,
         )
-        stamp = old_at.isoformat()
-        archive = SqliteHistory(path / "history.db", rules=Retention(), now=old_at)
-        try:
-            archive.add_lines(
-                SessionHeader(OLD, stamp, stamp, "video", "old", "en", "", "", False),
-                [SessionLine(OLD, 1, stamp, OLDER_TEXT, "")],
-            )
-        finally:
-            archive.close()
 
     def fake_apps(self) -> list[PlayingApp]:
         return [
@@ -99,6 +86,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
         assert on_exec is not None
 
         def act(app) -> None:
+            nonlocal identity
             try:
                 desktop = state["desktop"]
                 interface = state["interface"]
@@ -193,7 +181,7 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
                 assert reference is not None
                 if recording_id is not None:
                     assert reference.session_id == recording_id
-                identity.write_text(reference.session_id, encoding="utf-8")
+                identity = reference.session_id
                 _wait_for(
                     lambda: bool(visible_kept_notices()),
                     "first kept caption did not show its notice",
@@ -264,23 +252,24 @@ def probe(work: Path, action: str, *, reopening: bool) -> None:
         raise failures[0]
     assert receipt["exit_code"] == 0
 
-    session = identity.read_text(encoding="utf-8")
+    assert identity
+    send_result({"session": identity})
     settings = json.loads((data / "settings.json").read_bytes())
     expected = KeepFor.FOREVER
     assert settings["history_keep_for"] == expected.value
-    archive = SqliteHistory(
-        data / "history.db", rules=Retention(expected), now=datetime.now(UTC)
-    )
+    archive = SqliteHistory(data / "history.db", rules=Retention(expected))
     try:
         old = archive.get_session(OLD)
         assert old is not None and not old.keep
         assert archive.open_at(OLD, 0)[0].original == OLDER_TEXT
-        heard = archive.get_session(session)
+        heard = archive.get_session(identity)
         assert heard is not None and heard.app_category == category.value
     finally:
         archive.close()
 
-    store = ClipStore(data / "audio-clips.sqlite")
+    (capture,) = captures
+    store = capture.store
+    assert store.path == data / "audio-clips.sqlite"
     assert store.has("notice-session-audio")
     assert list(store.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
 
@@ -313,11 +302,14 @@ def test_expected_notice_matches_platform_wording(
 @pytest.mark.row(84)
 @pytest.mark.parametrize("action", ["change", "ok"])
 def test_first_kept_notice_stays_dismissed_and_recordings_survive_restart(
-    tmp_path: Path, action: str
+    recording_work: Path, action: str
 ) -> None:
+    add_old_session(recording_work / "data")
+    session = None
     for stage in ("first", "reopen"):
-        result = run_probe(__file__, tmp_path, action, stage)
+        result = run_probe(__file__, recording_work, action, stage, stdin=session)
         assert result.returncode == 0, result.stdout + result.stderr
+        session = read_result(result.stdout)["session"]
 
 
 if __name__ == "__main__":

@@ -1,5 +1,4 @@
-"""Calls into Qt's own libraries that don't hold Python's interpreter
-(polyglotic-hq 322, decisions 0112 and 0113).
+"""Calls into Qt's own libraries that don't hold Python's interpreter.
 
 PySide6 keeps the interpreter (the GIL) for the whole of most calls into
 Qt, so a long one made on any Python thread stops every other: measured, a

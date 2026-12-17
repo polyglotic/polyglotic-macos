@@ -1,38 +1,12 @@
-"""The transcripts: one per app captioned, each with its window on demand
-(polyglotic-hq project 109's structure, sections 3 and 8).
+"""Manage live transcripts, their windows and side panels.
 
-`Transcripts` keeps a `Transcript` (`views.transcript`) for every app its
-caption windows caption - from the moment the app is captioned, whether
-its transcript window is open or not - and opens that app's
-`TranscriptWindow` when asked: from the caption window's "Open
-transcript", the tray's Transcript menu (`menu`) and, with the new main
-window, Home's app row.
+A transcript collects captions for its source even with its window closed.
+The caption window owns the language and microphone choices, so transcript
+controls send changes there and `follow` updates the views. Starting a new
+session clears the previous transcripts and edits.
 
-- **It follows the caption windows** (`follow`, on their
-  `languages_changed` and whenever `main` changes the session's
-  settings): each transcript in its window's language (or Original
-  only), with my speech while its window shows it and its label. A
-  transcript's own controls - its strip's language,
-  and its rail's "This window" rows (a `WindowLanguageView` per app) -
-  change its caption window's language and Show my speech here through
-  that window, so the two never disagree.
-- **The rail's panels** are the session's (`panels`: the views every
-  Languages and Look panel binds to - Home's, the Look window's),
-  so a change in one shows in all.
-- **An app no longer captioned:** its transcript window closes; its lines
-  are kept for this session, and show again if the app is captioned again
-  (section 8).
-- **Remembered per app:** each transcript's text size and whether its
-  rail is open (`views.transcript.TranscriptChoices`), saved a moment
-  after they change as one setting, `transcripts`, beside today's.
-- **How far back a transcript's list goes:** the newest 1,000 lines;
-  Copy all and Save have the whole session. The length choice and its
-  question at Quit went with the flattened Settings (decision 0306):
-  `transcript_length` and `transcript_ask_at_quit` stay on disk, unread.
-  Closing a caption window asks nothing: its transcript stays for the
-  session. Nothing is ever written unless the learner saves it.
-
-Holds caption text through its transcripts: never log it.
+Window preferences share the settings file. History receives finished
+captions separately when wired in. Never log caption text.
 """
 
 from __future__ import annotations
@@ -96,7 +70,6 @@ if TYPE_CHECKING:
 _YOU_COLOUR = "#7c9cff"
 
 SAVE_AFTER_MS = 400
-RECORDING_CAPTION_REFRESH_MS = 100
 ATTACHED_KEY = "transcript_attached"
 FREE_PLACES_KEY = "transcript_free_places"
 DOCK_GAP_PX = GAP
@@ -127,8 +100,8 @@ def _trn(text: str, n: int) -> str:
 
 class Transcripts(QObject):
     opened = Signal()
-    """A transcript window was opened or brought forward (the listening
-    session's usage statistics count it; polyglotic-hq project 134)."""
+    """A transcript window was opened or brought forward (the listening session's
+    usage statistics count it)."""
     links_wanted = Signal(bool)
     """Word links toggled in a transcript window or side panel."""
     line_edited = Signal(object)
@@ -178,7 +151,7 @@ class Transcripts(QObject):
         self._had_windows = False
         self._session_ended = False
         self.live_keys = ""
-        """Back to live's hotkey as the OS writes it ("" none: 567)."""
+        """Back to live's hotkey as the OS writes it ("" none)."""
         self.say_it: SelectionReading | None = None
         self.line_speaker: LineSpeaker | None = None
         self.open_recorded_line: Callable[[LineRef, TranscriptWindow], bool] | None = (
@@ -265,7 +238,7 @@ class Transcripts(QObject):
         self.transcripts.clear()
 
     def reset_session(self) -> None:
-        """Start fresh live transcripts for a new listening session (3410)."""
+        """Start fresh live transcripts for a new listening session."""
         self._session_ended = False
         self._clear_for_new_session()
         self.follow()
@@ -380,7 +353,7 @@ class Transcripts(QObject):
 
     def set_live_keys(self, keys: str) -> None:
         """Back to live's hotkey as it is now ("" none), on every
-        transcript's Back to live (polyglotic-hq 567)."""
+        transcript's Back to live."""
         self.live_keys = keys
         for window in self.shown.values():
             window.set_live_keys(keys)
@@ -389,7 +362,7 @@ class Transcripts(QObject):
 
     def go_live(self) -> None:
         """Every open transcript back to its newest line, as its Back to
-        live does (the hotkey's: polyglotic-hq 567)."""
+        live does (the hotkey's)."""
         for window in self.shown.values():
             window.go_live()
         for panel in self.side_panels.shown.values():
@@ -397,8 +370,7 @@ class Transcripts(QObject):
 
     def is_open(self, key: str) -> bool:
         """Whether app `key`'s transcript window is open and not minimised:
-        its captions are being read there (a hidden caption window isn't
-        paused meanwhile, polyglotic-hq 335)."""
+        its captions are being read there (a hidden caption window isn't paused meanwhile)."""
         shown = self.shown.get(key)
         return shown is not None and shown.isVisible() and not shown.isMinimized()
 
@@ -433,7 +405,6 @@ class Transcripts(QObject):
             panel.learning_changed(what)
 
     def set_theme(self, theme: style.Theme) -> None:
-        """The window theme (today's, from `main`)."""
         self.theme = theme
         for shown in self.shown.values():
             shown.set_theme(theme)
@@ -522,9 +493,7 @@ class Transcripts(QObject):
         self.opened.emit()
 
     def _open(self, key: str, found: Transcript) -> TranscriptWindow:
-        """App `key`'s transcript window, made (not shown) - with no caption
-        window left for it (Quit's Save... for an app no longer captioned),
-        named as its window last was, without the rail's panels."""
+        """Defer showing the window until its attachment is set."""
         from polyglotic_desktop.ui_next.transcript_window import (
             TranscriptWindow,
             live_playback,
@@ -672,7 +641,7 @@ class Transcripts(QObject):
         areas = self._work_areas()
         found_area = area_for(near, areas) if near is not None else None
         area = found_area or (areas[0] if areas else Rect(0, 0, 1920, 1040))
-        left = self._choices(key).size  # as the learner left it (586)
+        left = self._choices(key).size  # as the learner left it
         size = (
             Size(*left)
             if left is not None
@@ -985,10 +954,7 @@ class Transcripts(QObject):
             window.set_language(code)  # its window says so: `follow`
 
     def _panels(self, key: str) -> list[Callable[[], QWidget]]:
-        """What makes the rail's panels for app `key`'s transcript: the
-        session's Languages (with its window's rows). The look's panel went
-        with the flattened Settings (decision 0306), and Timing with every
-        timing but Instant (polyglotic-hq DECISIONS #325)."""
+        """Combine the session's language settings with this window's choices."""
         views = self.panels
         if views is None:
             return []
@@ -1039,11 +1005,7 @@ class Transcripts(QObject):
         return self._labels.get(key) or SourceLabel(key, _YOU_COLOUR)
 
     def save_now(self) -> None:
-        """The transcripts' choices into the settings, beside today's."""
         self._save.stop()
-        # nothing read - the file gone or unreadable for a moment - keeps
-        # today's settings as last read rather than losing them (the rule
-        # `Settings.update` follows; polyglotic-hq 121, 127)
         self._settings.save(
             lambda: {
                 ATTACHED_KEY: self.attached,

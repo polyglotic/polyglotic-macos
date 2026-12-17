@@ -1,4 +1,4 @@
-"""The judge's kit (project 119): a contact sheet per surface, the
+"""The judge's kit: a contact sheet per surface, the
 findings, timings and goldens, and judge.md with the checklist."""
 
 from collections.abc import Iterator
@@ -117,7 +117,7 @@ def _marked(picture: QImage, x: int, y: int) -> bool:
 
 def test_a_states_findings_are_drawn_on_its_picture() -> None:
     """Each finding with a place is a numbered box on the state's picture,
-    and every finding is listed under it (polyglotic-hq 376)."""
+    and every finding is listed under it."""
     photo = QImage(300, 120, QImage.Format.Format_RGB32)
     photo.fill(QColor("#101010"))
     result = lab.Result("ui_next.w1_one", gated=True, photo=photo)

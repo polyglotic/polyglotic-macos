@@ -1,13 +1,5 @@
-"""Two caption sources interleaved - the PC's audio and the learner's own
-mic - through the real counting into a real learning file: whatever order
-captions finish, finish again (a join), replace others and are withdrawn
-in, the stored counts equal a plain recount of the captions left standing
-(933's learning-1; the learning review's R2: words counted twice or not
-at all).
-
-Within one hour at 13:30 UTC, when the learner's day (Melbourne's,
-fixed) is already the next: `first_heard` and the daily rows follow the
-UTC day, `last_heard` the learner's. Coverage isn't recounted here."""
+"""Compare persisted word counts with a full recount after interleaved captions, joins
+and withdrawals from two sources."""
 
 import random
 import sqlite3
@@ -96,11 +88,12 @@ def _recount(standing: dict) -> dict[str, tuple]:
 
 
 @pytest.mark.parametrize("seed", SEEDS)
-def test_the_stored_counts_equal_a_plain_recount(seed: int, tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
+def test_the_stored_counts_equal_a_plain_recount(
+    seed: int, learning_file: Path
+) -> None:
     facts = {f.entry_id: f for f in ENTRIES}
     now = [START]
-    store = SqliteLearningStore(path)
+    store = SqliteLearningStore(learning_file)
     vocabulary = Vocabulary(
         store,
         lambda entry_id, scheme: facts.get(entry_id),
@@ -113,7 +106,7 @@ def test_the_stored_counts_equal_a_plain_recount(seed: int, tmp_path: Path) -> N
     assert now[0].date() == UTC_DAY and learners_day(now[0]) == LEARNERS_DAY
     expected = _recount(standing)
 
-    store = SqliteLearningStore(path)  # what the file holds, read again
+    store = SqliteLearningStore(learning_file)  # what the file holds, read again
     stored = {
         e.entry_id: (
             e.heard,
@@ -130,7 +123,7 @@ def test_the_stored_counts_equal_a_plain_recount(seed: int, tmp_path: Path) -> N
     store.close()
     assert stored == expected
     assert daily == {e: counts[0] for e, counts in expected.items() if counts[0]}
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(learning_file)
     days = {day for (day,) in db.execute("SELECT DISTINCT day FROM daily_exposures")}
     db.close()
     assert days <= {UTC_DAY.isoformat()}

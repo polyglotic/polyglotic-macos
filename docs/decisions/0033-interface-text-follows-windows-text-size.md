@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-07
-- **Decided by:** the user agreed 135's proposal A (polyglotic-hq
-  DECISIONS.md #61, 2026-11-07); built in polyglotic-hq project 138.
 
 ## Situation
 
@@ -11,8 +9,7 @@ Every size the interface gave its text was fixed in pixels: 13 px in
 `ui_next.style`'s stylesheet, 11-26 px painted in the lookup card, Words'
 table and the transcript. Windows' Settings > Accessibility > Text size
 (100-225 %) changed nothing, so a low-vision learner could enlarge the
-captions (A- / A+) but not Home, Words, the lookup card or the panels
-(135, finding 5).
+captions (A- / A+) but not Home, Words, the lookup card or the panels.
 
 ## Decision
 
@@ -52,7 +49,7 @@ captions (A- / A+) but not Home, Words, the lookup card or the panels
 ## What would make us reverse it
 
 - Qt stops taking its font from Windows' message font, or Windows' text
-  size stops changing it (the user's walk at 125-150 % is the first real
+  size stops changing it (a walkthrough at 125-150 % is the first real
   test).
 - Learners want the interface's size set in the app, not in Windows.
 

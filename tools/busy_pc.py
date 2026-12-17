@@ -36,8 +36,8 @@ CALM = 0.3
 for the start (decision 0103). The start spreads over seven threads, about
 1.3 cores at once, so on this 8-core, 16-thread PC it slows from well below
 `SATURATED`: 45 ms more for each 10 % of the PC in use, over its 400 ms
-budget from about 44 % busy, and 353 ms at 26 % (polyglotic-hq 312,
-2026-11-14). From this share its tries count as taken on a busy PC."""
+budget from about 44 % busy, and 353 ms at 26 %. From this share its tries count as
+taken on a busy PC."""
 
 UI_TIMING_MAX_BUSY = CALM
 """The highest load at which UI-lab budgets are measured. Thirty percent
@@ -53,8 +53,8 @@ UI_TIMING_SAMPLE_SECONDS = SAMPLE_SECONDS
 0.2-1.0). `SAMPLE_SECONDS`, not `wait_for_calm`'s 1 s: the lab reads it
 before each of about 410 states in each of five walks, so a second each
 was 34 of the job's minutes and more than half of each walk (10.2 minutes
-for 413 states on 2026-11-27, 1.8 for 359 before 904 added the wait;
-polyglotic-hq 994). The competing CI load it looks for lasts seconds to
+for 413 states on 2026-11-27, 1.8 for 359 without the wait). The competing CI load
+it looks for lasts seconds to
 minutes, which a fifth of a second sees as well; a try over its budget is
 still taken again after a fresh wait."""
 

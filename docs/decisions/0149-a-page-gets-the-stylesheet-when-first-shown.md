@@ -2,10 +2,9 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** Claude, within polyglotic-hq project 357's brief (win the
-  start's time back under its 400 ms budget without changing it, decision
-  0103); a reversible technical choice (polyglotic-hq CLAUDE.md, "Rhythm")
-- **Amends:** 0148
+- Keeps the separate stylesheets in [0148](0148-the-main-windows-theme-is-on-its-parts.md) and defers hidden pages.
+  [0158](0158-pages-get-the-stylesheet-ahead-after-the-start.md) prepares those pages after startup. First show still applies
+  the sheet if a page opens earlier or needs a new theme.
 
 ## Situation
 
@@ -41,7 +40,7 @@ work together (#679, 857 widgets), CI's start test went over its budget:
 - What it costs: each page's first show restyles it (the UI lab's
   `page_switch_cold`, held to its budget).
 - **Not taken:** building the pages not on show after the first paint
-  (312 measured it on 2026-11-14: it moves the cost to a stall after the
+  (it moves the cost to a stall after the
   paint, which grew more than the paint gained); one stylesheet on the
   window again (0148's theme change would be slow again).
 

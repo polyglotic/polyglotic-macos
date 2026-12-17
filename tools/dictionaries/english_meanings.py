@@ -1,4 +1,4 @@
-"""An English word's meanings in English (polyglotic-hq 447, decision 0211):
+"""An English word's meanings in English (decision 0211):
 for `ecdict-en.sqlite`, the English dictionary with ECDICT's entries,
 inflections and ranks but meanings an English reader can read.
 

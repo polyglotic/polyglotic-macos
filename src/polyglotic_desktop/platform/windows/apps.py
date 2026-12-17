@@ -281,7 +281,7 @@ def is_polyglotic(
     """Whether the app at `process_id` (a top process) is Polyglotic: this
     copy (`this`, its own process - from source, Python), or any other copy
     of it, by its executable. Its own sounds - the sample, a word's - are
-    never an app to caption (polyglotic-hq 368)."""
+    never an app to caption."""
     if process_id == top_process(this, processes):
         return True
     return processes[process_id][1].lower() == APP_EXE
@@ -303,7 +303,7 @@ class WindowsAppList:
             if pid not in processes:
                 continue  # exited since
             if is_polyglotic(pid, processes, this):
-                continue  # its own sounds: never an app to caption (368)
+                continue  # its own sounds: never an app to caption
             exe = processes[pid][1]
             path = _path(pid)
             category = category_of(exe, path)

@@ -63,7 +63,7 @@ def test_settings_explanation_is_readable_at_small_text_size(tmp_path: Path) -> 
 
 
 def test_caption_rest_reading_line_meets_small_text_floor(tmp_path: Path) -> None:
-    """2977: default 21 px captions with reading lines keep readings at least 12 px."""
+    """Default 21 px captions with reading lines keep readings at least 12 px."""
     state = next(state for state in visual_states() if state.name == "ui_next.w1_rest")
     (result,) = lab.run([state], tmp_path, timed=False)
 

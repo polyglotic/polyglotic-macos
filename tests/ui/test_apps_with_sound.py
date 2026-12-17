@@ -47,13 +47,8 @@ def until_found(apps: AppsWithSound) -> None:
 def test_even_the_first_answer_is_found_off_the_interface_thread(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 291: on a tester's Windows 10 PC with four output
-    devices, the first list - asked there and then on the interface thread,
-    while Home opened - held it 1.2s (Windows' audio devices, the first time
-    they're asked). Now the first ask starts a look on its thread and
-    answers none until it's found (`found`: the hub and the sources follow
-    it again). The first look waits for the start - `main` asks for it
-    after the window's first paint - so it doesn't slow the start."""
+    """Device enumeration can block. Start it after first paint and return an empty list
+    until the worker signals that results are ready."""
     listed = CountingAppList(PLAYER)
     apps = AppsWithSound(listed)
     assert apps.playing_apps() == []  # nothing yet
@@ -91,7 +86,7 @@ def test_a_failed_look_keeps_the_last_list(qapp: QApplication) -> None:
 
 
 def test_every_look_runs_on_one_thread_kept_between_looks(qapp: QApplication) -> None:
-    """117 Low 12: not a new thread (and a new join to COM) every few seconds."""
+    """Reuse the worker and its COM initialization across polls."""
     listed = CountingAppList(PLAYER)
     apps = AppsWithSound(listed)
     for _ in range(3):
@@ -133,7 +128,7 @@ def test_the_app_pickers_poll_lists_nothing_on_the_interface_thread(
     listed.apps.append(BROWSER)
     hub.home._looking.timeout.emit()  # Home's poll
     until_found(desktop.apps)
-    assert here not in listed.threads  # not even the first time (291)
+    assert here not in listed.threads
     assert len(hub.picker.value.available) == 2  # filled when found
     thread = listed.ran_on[-1]
     hub.close()

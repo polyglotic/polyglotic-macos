@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 482,
   "prior_ceiling": 481,
-  "reason": "3542: split CaptionLineCanvas from transcript_window.py"
+  "reason": "split CaptionLineCanvas from transcript_window.py"
 }

@@ -4,7 +4,7 @@
 
 Every rule the caption display applies, one entry each: what you see, when, where, a picture, what it conflicts with, what was said about it before, and a recommendation. Each rule is held by a named test that fails when the rule is broken on purpose. Mark each one keep, change or drop; a change is recorded in your words.
 
-**So far:** 35 rules, 11 of them marked by you. The 7 families follow, one at a time:
+**So far:** 35 rules, 10 of them marked by you. The 7 families follow, one at a time:
 
 | Family | Rules written |
 |---|---:|
@@ -38,16 +38,16 @@ drawn in the same colour, each underlined in it.
 
 **What was said before.**
 
-- The founder, 2026-11-16 ~23:55: "Ideally if you have a toggle option to colour pinyin, caption, translation as same colour as word link colour."
-- The founder, 2026-11-17 08:18: "default this setting to be on, a first time user selecting the word linkage nav bar icon should see all coloured linked words / pinyin etc."
-- The founder, 2026-11-25 ~22:12, on the transcript: "the same style as the real time captions. colors, word links".
+- Allow the original, translation and pinyin to share their word link's colour.
+- Use link colours by default when word links are first enabled.
+- The transcript should use the same colours and word links as live captions.
 
 **Recommendation.** Keep. Seven of the replay's 27 streams carry word links. It holds in every run of
 them in the Instant caption windows and the joined window, at both widths. A caption's links
 take the colours in turn, numbered across the whole caption, so links side
 by side differ; past eight links (the Classic look keeps eight of the ten
 colours) they come round again. The transcript draws
-no word links at all; you asked for them there, and that is planned. The
+no word links. The
 replay draws links as Colours: Arrows adds curves between the rows, which
 it does not read.
 
@@ -60,7 +60,7 @@ it does not read.
 - Decided in `core/listening/display.py::numbered_links` (outside the paint) - links numbered in reading order across the whole caption
 - Decided in `ui_next/caption_layout.py::_coloured_words` (outside the paint) - the linked words in their link's colour
 - Decided in `ui_next/caption_layout.py::_underlines` (outside the paint) - the underline, below the descenders
-- Shaped by: 151 and F14: underlines below the descenders; 340 (decision 0132): numbered across the whole caption, so no two links of a caption share a colour; 395 and 431: the linked words themselves in their link's colour, what was said and the translation each switched on its own
+- Shaped by: underlines below the descenders; decision 0132: numbered across the whole caption, so no two links of a caption share a colour; the linked words themselves in their link's colour, what was said and the translation each switched on its own
 - Test: `tests/ui_next/rules/test_ink.py::test_a_link_is_one_colour_at_both_ends`
 - Test: `tests/ui_next/rules/test_ink.py::test_the_transcript_draws_no_word_links`
 - Planted break: `tests/ui_next/rules/test_ink.py::test_a_translation_linked_in_another_colour_is_seen`
@@ -96,13 +96,11 @@ keeps its kind's colour, whatever the window.
 
 **What was said before.**
 
-- The founder, 2026-11-25 ~22:12: "can the transcript have the same style as the real time captions. colors, word links, try to achieve relative feature parity with transcript too."
+- The transcript should use the same colours and word links as live captions.
 
 **Recommendation.** Keep. It holds on every Instant caption window and the joined window. The transcript
-is the one place it does not: its translation is the interface's grey. You asked
-for the transcript to take the live captions' colours, and that is already
-planned (the transcript family); I would keep this rule and let the
-transcript join it then.
+uses the interface grey for translations. The transcript rules recommend
+matching live caption colours.
 
 **Your mark.** keep, 2026-11-28 - "marked by Claude under the founder's hand-off (2026-11-28 15:48)"
 
@@ -112,7 +110,7 @@ transcript join it then.
 - Decided in `ui_next/caption/appearance.py::toned` (outside the paint) - the colours moved to the contrast and vibrance sliders
 - Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (inside the paint) - picks each row's colour by its kind as it draws it
 - Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - the transcript's own ink: the interface's text and grey
-- Shaped by: the proof of concept's overlay: "white is what was said, yellow is always a translation" (`caption_layout.Ink`); 481: the contrast and vibrance sliders
+- Shaped by: white for the original and yellow for the translation in caption_layout.Ink; the contrast and vibrance sliders
 - Test: `tests/ui_next/rules/test_ink.py::test_the_replays_colours_are_the_looks_own`
 - Test: `tests/ui_next/rules/test_ink.py::test_each_row_is_in_its_own_colour`
 - Test: `tests/ui_next/rules/test_ink.py::test_the_transcript_is_where_rows_take_the_interfaces_colours`
@@ -126,8 +124,8 @@ transcript join it then.
 their resting places at once. The display does not try to glide through motion
 that the learner could not follow.
 
-**When.** One arrival displaces the whole page, or the distance still to glide becomes
-taller than the caption window.
+**When.** Several captions arrive within a frame and together displace more than the
+height of the caption window.
 
 **Where.** In caption windows (Everyday, Conversation, Learning), the joined window. Not in the transcript window: a new line moves the page in one step.
 
@@ -137,7 +135,7 @@ taller than the caption window.
 
 **What was said before.**
 
-- Decision 0068's bound, retained by 830: a burst of long captions past the window's height is caught up with at once.
+- Decision 0068 limits the glide to bursts that fit within the window height.
 
 **Recommendation.** Keep. Trying to animate more than a whole window of travel would leave the display
 behind the arriving speech. This is the deliberate exception to the approved
@@ -148,68 +146,15 @@ glide, and the made-up burst replay proves that the exception is reached.
 <details><summary>For engineers</summary>
 
 - Rule id: `movement.a-burst-settles-at-once`
-- Decided in `ui_next/caption/canvas.py::Canvas.note_arrivals` (outside the paint) - recognises an arrival that displaced the whole page or left more than a window's height to travel
-- Decided in `ui_next/caption/canvas.py::Canvas._settle_burst` (outside the paint) - stops the glide and puts every row at rest
-- Shaped by: Decision 0068: catch up at once when a burst is too much to follow; 830: the motion replay's made-up burst
+- Decided in `ui_next/caption/canvas.py::Canvas._prepare_page` (outside the paint) - retains departing captions during a long glide
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - stops the glide and puts every row at rest
+- Shaped by: Decision 0068: catch up at once when a burst is too much to follow; the motion replay's made-up burst
 - Test: `tests/ui_next/rules/test_movement.py::test_a_burst_too_tall_to_follow_settles_at_once`
 - Planted break: `tests/ui_next/rules/test_movement.py::test_a_burst_left_unsettled_is_seen`
 
 </details>
 
-## 4. A new row waits, then fades in where it stays
-
-**What you see.** Every new row, whatever brings it, never appears on top of other text: a
-caption carrying on to another line, or a caption's next part. If its place
-is still taken, it waits until the text there has moved away, then fades in
-where it will stay; if its place is free, it shows at once. A translation
-never shows before its own text.
-
-![A new row waits, then fades in where it stays](pictures/movement.a-new-row-waits-then-fades-in.png)
-
-*A caption carries on to a second line. Its first row and its translation move apart first (second frame); only then does the new row fade in, in the place where it stays (third and fourth frames). In this replay the new words are not seen for 0.95 s after they arrive.*
-
-**When.** A caption carries on to a second line (a narrow window, Long lines: Grouped);
-a live caption finishes as more than one part; a revision carries words onto
-a new line.
-
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window.
-
-**Conflicts with.**
-
-- *Words never fall*: On the made-up stream of rapid revisions, a row held low so that its words do not fall still lies where a new caption, or words moved to another row, come in; in narrow windows a new row can also start to fade in and then move. **Which wins:** Words never fall wins: two texts touch for a few frames. Seen in 8 of 216 caption-window replays and 8 of 216 joined-window replays, all on that one stream; none on the recorded captions.
-
-  ![both firing](pictures/movement.a-new-row-waits-then-fades-in.overlap.png)
-
-  *The made-up stream of rapid revisions: a new caption slides in (middle frame) while the row above it is still held low, and the two touch until that row has moved up (bottom).*
-
-**What was said before.**
-
-- The founder, 2026-11-25 ~17:35 (959's brief): "for multi line captions (grouped), the 2nd lines will slide in and overlap with existing text".
-- The founder, 2026-11-25 ~22:07 (969's brief): "See if you can polish narrow width overflow second line slide in also (this overlaps text briefly and feels unpolished)."
-
-**Recommendation.** Keep. It now holds for every new row in the captions you see: a second line in a
-narrow window, and a live caption that finishes as two parts in the ordinary
-wide window, where the second part used to be drawn over the first for about
-a fifth of a second. A new row whose place is already free still shows at
-once. What is left is on a made-up stream of rapid revisions (below).
-
-**Your mark.** change, 2026-11-27 - "Yes sounds good with display rules"
-
-<details><summary>For engineers</summary>
-
-- Rule id: `movement.a-new-row-waits-then-fades-in`
-- Decided in `ui_next/caption/canvas.py::Canvas._reveal_wraps` (inside the paint) - holds the new row back while anything is in its place or still to pass through it, and a translation while its text is held; then fades it in
-- Decided in `ui_next/caption/canvas.py::Canvas.note_arrivals` (outside the paint) - marks which new rows wait: a carried-on line in Grouped, and any new row that would not rise into place (a new part, words carried to a new line)
-- Shaped by: desktop #1237 (969, commit 5c853b3d9); 959 (reverted): the same moment, tried as a slide from the right; 984: every new row that appears where it stays waits for its place
-- Test: `tests/ui_next/rules/test_movement.py::test_a_second_line_waits_then_fades_in_where_it_stays`
-- Test: `tests/ui_next/rules/test_movement.py::test_a_captions_second_part_waits_too`
-- Test: `tests/ui_next/rules/test_movement.py::test_a_new_part_waits_in_every_arrangement`
-- Planted break: `tests/ui_next/rules/test_movement.py::test_a_second_line_drawn_at_once_is_seen`
-- Planted break: `tests/ui_next/rules/test_movement.py::test_a_second_part_drawn_at_once_is_seen`
-
-</details>
-
-## 5. The approved glide
+## 4. The approved glide
 
 **What you see.** When captions move up to make room, they glide. They never move faster than
 300 px a second, and never jump (more than 6 px in a single frame). A change
@@ -225,19 +170,16 @@ that comes while they are gliding joins the same glide.
 
 **Conflicts with.**
 
-- *Words never fall*: In a narrow window, when a revision moves a word to the next row, that row is put in a new place in a single frame: a jump of 28 to 84 px. The picture is under Words never fall. **Which wins:** Words never fall wins: the row jumps instead of gliding.
 - *A burst too tall to follow settles at once*: When more arrives together than the window is tall, the captions are put in their places in one frame instead of gliding. **Which wins:** The burst wins: no glide. Seen only on the made-up stream that sends a burst.
-- *A new row waits, then fades in where it stays*: At large text sizes, fast live arrivals can leave already available rows waiting several seconds for their places to clear at the ordinary glide speed. **Which wins:** The glide accelerates if its current pace would hold a row beyond the 1.5-second paint deadline. Rows retain their reading order.
+- *New rows enter in reading order*: At large text sizes, fast live arrivals can leave already available rows waiting several seconds for their places to clear at the ordinary glide speed. **Which wins:** The glide accelerates if its current pace would hold a row beyond the 1.5-second paint deadline. Rows retain their reading order.
 
 **What was said before.**
 
-- 827's SPEC, rule 6: "One motion rule. The stack only grows, by whole pairs. Every growth, whatever its cause, is one glide ... never faster than 300 px/s, keeping its speed when another change comes mid-glide."
-- 346's thresholds, kept by 827's replay: a jump is more than 6 px in a frame at more than 360 px a second.
+- "One motion rule. The stack only grows, by whole pairs. Every growth, whatever its cause, is one glide ... never faster than 300 px/s, keeping its speed when another change comes mid-glide."
+- The replay counts a jump above 6 px in a frame at more than 360 px a second.
 
-**Recommendation.** Keep. It holds in 427 of 432 Instant replays of a caption window and the joined
-window. The five that jump are narrow windows where a word moves to another
-row (the conflict with Words never fall). The transcript moves in its own way
-today (see Where).
+**Recommendation.** Keep. A single glide carries the captions through successive revisions, including
+changes to line breaks in narrow windows.
 
 **Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
 
@@ -245,10 +187,10 @@ today (see Where).
 
 - Rule id: `movement.the-approved-glide`
 - Decided in `ui_next/views/cards.py::Glide.push` (outside the paint) - the spring, and its top speed
-- Decided in `ui_next/caption/canvas.py::Canvas.note_arrivals` (outside the paint) - turns a change in the rows into a glide
+- Decided in `ui_next/caption/canvas.py::Canvas._prepare_page` (outside the paint) - turns a change in the rows into a glide
 - Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - reads how far the glide has got on every paint
-- Decided in `ui_next/caption/canvas.py::Canvas._settle_burst` (outside the paint) - more than the window's height at once: put in place with no glide
-- Shaped by: 552 and 583: the glide and its top speed; 830: the glide for every growth, and the motion replay; desktop #1237 (969)
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - more than the window's height at once: put in place with no glide
+- Shaped by: the glide and its top speed; the glide for every growth, and the motion replay
 - Test: `tests/ui_next/rules/test_movement.py::test_the_glides_top_speed_is_the_one_the_rulebook_states`
 - Test: `tests/ui_next/rules/test_movement.py::test_rows_glide_and_never_jump`
 - Test: `tests/ui_next/rules/test_movement.py::test_rows_glide_when_a_word_moves_to_the_next_row`
@@ -256,61 +198,7 @@ today (see Where).
 
 </details>
 
-## 6. Words never fall
-
-**What you see.** Text that is on screen never moves down. When unsure text is revised to
-something shorter, or taken away, the space it held stays as a gap. New text
-fills the gap first; otherwise everything moves up to make room. The gap
-closes only when more text arrives, or when you scroll, resize the window or
-change the text size.
-
-![Words never fall](pictures/movement.words-never-fall.png)
-
-*A long live caption is arriving (top) when it is revised to one word. The word stays where it was, and the space under it is left as a gap with the translation still below it (second and third frames). When the next caption arrives, the translation moves up to close the gap (bottom). Nothing moved down.*
-
-**When.** A live caption is revised to fewer words; a draft caption is replaced by a
-shorter finished one; a caption is withdrawn; a translation is revised
-shorter or arrives late; readings appear or go; two captions are joined or
-one is split.
-
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
-
-**Conflicts with.**
-
-- *unwritten: a live caption's line breaks follow its newest text (the wrapping family)*: A live caption is revised and a word that ended the first row now starts the second. The word may not fall, so the whole second row is put where the word was: it is drawn over the first row, and its own place is left empty. **Which wins:** Words never fall wins, and two rows are drawn over each other until the next change (0.6 s in the replay). A row is pulled to a new place like this in 5 of 432 caption-window and joined-window replays, all in a narrow window, 4 of them with Long lines: Display new lines. In 0.1.12, before the fix, the word fell 66 px instead.
-
-  ![both firing](pictures/movement.words-never-fall.overlap.png)
-
-  *A narrow window, Long lines: Display new lines. After a revision (bottom) the second row of the caption is drawn over the first, and the place under it is empty.*
-
-**What was said before.**
-
-- The founder, 2026-11-25 ~22:07 (969's brief): "Words never fall - hard rule, this occurs when text renders but is unsure / unestablished captions / translations, leave that gap there and allow new content to fill it / push it up. Cover all edge cases."
-- 827's SPEC, rule 5 (frozen breaks): "Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place." Written, not applied: the windows do not pass the frozen breaks.
-
-**Recommendation.** Keep. It is your hard rule and it holds on every Instant caption window, the joined
-window and the transcript. One thing needs your eye. The fix that made it hold
-(969) pulls a row up over the row above when a word moves to the next line in
-a narrow window, mostly with Long lines set to Display new lines. I would keep
-the rule, and settle that conflict by not moving a word that is already shown
-to another line.
-
-**Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
-
-<details><summary>For engineers</summary>
-
-- Rule id: `movement.words-never-fall`
-- Decided in `ui_next/views/row_positions.py::row_tops` (outside the paint) - fits new rows into the gap; a kept row never gets a lower top
-- Decided in `ui_next/caption/canvas.py::Canvas._place_rows` (inside the paint) - applies it to the page on every paint; remembers the last tops on the canvas
-- Decided in `ui_next/caption/canvas.py::Canvas._follow_words` (inside the paint) - carries a surviving word's bound across a new line break
-- Shaped by: desktop #1237 (969, commit 5c853b3d9): the rule, in six new fields on the canvas; 809 (commit 5b38f1efe): room for the translation from the first slide-in; DECISIONS #230: lines only grow
-- Test: `tests/ui_next/rules/test_movement.py::test_words_never_fall`
-- Planted break: `tests/ui_next/rules/test_movement.py::test_a_one_frame_fall_is_seen`
-- Planted break: `tests/ui_next/rules/test_pointing.py::test_joined_narrow_replay_isolated_from_preceding_test_state`
-
-</details>
-
-## 7. Hover lights one word
+## 5. Hover lights one word
 
 **What you see.** The word under the resting pointer lights, together with its linked word on
 the other side of the caption. Moving into a gap clears that word immediately;
@@ -336,13 +224,13 @@ moving off the window clears it too. Hover never pins a lookup.
 
 - Rule id: `pointing.hover-lights-one-word`
 - Decided in `ui_next/caption_window.py::CaptionWindow._hover` (outside the paint) - changes the one marked word under the pointer
-- Shaped by: 109 and 395: hover lookup and linked counterparts; 950: caption-block hover remains separate from word hover
+- Shaped by: hover lookup and linked counterparts; caption-block hover remains separate from word hover
 - Test: `tests/ui_next/rules/test_pointing.py::test_hover_lights_exactly_the_word_under_the_pointer`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_hover_that_keeps_the_previous_word_is_seen`
 
 </details>
 
-## 8. Only a character is a word
+## 6. Only a character is a word
 
 **What you see.** A point hits a word only when it is over one of that word's painted
 characters. Space between words, the spare part of a row, the edge of a row,
@@ -370,13 +258,13 @@ directly under that reading.
 - Rule id: `pointing.only-ink-is-a-word`
 - Decided in `ui_next/caption_layout.py::char_under` (outside the paint) - maps painted character and reading bounds to the character index, and rejects every gap
 - Decided in `ui_next/caption/canvas.py::Canvas.hit` (outside the paint) - searches only rows actually placed in the visible canvas
-- Shaped by: 369: a point on a reading belongs to its base character; 340: one composed layout supplies painting and hit-testing
+- Shaped by: a point on a reading belongs to its base character; one composed layout supplies painting and hit-testing
 - Test: `tests/ui_next/rules/test_pointing.py::test_a_word_hits_but_the_gap_beside_it_does_not`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_wordless_hit_test_is_seen`
 
 </details>
 
-## 9. The transcript uses interface colours
+## 7. The transcript uses interface colours
 
 **What you see.** What was said uses the interface text colour and its translation uses the
 interface's dim colour. Headings use the faint interface colour.
@@ -391,7 +279,7 @@ interface's dim colour. Headings use the faint interface colour.
 
 **What was said before.**
 
-- The founder, 2026-11-25 ~22:12, asked for the transcript to have the same colours as real-time captions.
+- The transcript should use the same colours and word links as live captions.
 
 **Recommendation.** Change. This is decided inside paint and contradicts the kept own-colours rule. Give the
 scene semantic original and translation ink and let both windows consume it;
@@ -409,7 +297,7 @@ headings may remain interface-faint because live captions have no headings.
 
 </details>
 
-## 10. The transcript draws no word links
+## 8. The transcript draws no word links
 
 **What you see.** The transcript does not draw the coloured word-link underlines or recolour
 linked counterparts. Its marks are saved-word colours and search matches only.
@@ -425,11 +313,10 @@ links are enabled for its caption window.
 
 **What was said before.**
 
-- The founder, 2026-11-25 ~22:12, asked for word links and relative feature parity in the transcript.
+- The transcript should use the same colours and word links as live captions.
 
-**Recommendation.** Change. There is no written product reason for losing links in the transcript and the
-founder explicitly asked for them. Change it to consume the scene's links;
-lookup and selection can remain per-window interaction state.
+**Recommendation.** Change. Use the scene's word links in the transcript so learners can follow the
+same links in both windows. Keep lookup and selection local to each window.
 
 **Your mark.** [ ] keep [ ] change [ ] drop
 
@@ -444,48 +331,7 @@ lookup and selection can remain per-window interaction state.
 
 </details>
 
-## 11. A live caption's breaks follow its newest text
-
-**What you see.** While a live caption is still changing, its words are fitted again from its
-newest text. A word may move from the end of one row to the start of the next.
-Breaks that were already shown are not frozen.
-
-![A live caption's breaks follow its newest text](pictures/wrapping.live-breaks-follow-the-newest-text.png)
-
-*A live caption one frame apart: after its newest text is fitted again, a surviving character moves from the first row to the start of the second.*
-
-**When.** The words or translation of a live caption are revised while it is on screen.
-
-**Where.** In caption windows (Everyday, Conversation, Learning), the joined window.
-
-**Conflicts with.**
-
-- *Words never fall*: A revision can move a surviving word from the first row to the second. Following the newest break would make it fall, so the movement rule instead pulls the second row up over the first. **Which wins:** Words never fall wins today. The newly broken row is drawn over the first row until the next change; the movement family's overlap picture shows both rules firing.
-
-**What was said before.**
-
-- 827's SPEC, rule 5: "Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place." The composer can do this, but caption windows deliberately pass no frozen breaks.
-
-**Recommendation.** Change. Change this to 827's frozen breaks. Refitting the newest text is consistent and
-holds in the replay, but it conflicts with the hard rule that words never fall:
-the display currently pulls a newly broken row over another row to avoid the
-fall. Keeping breaks already seen would remove that conflict and keep corrections
-in place. The transcript is separate: its older layout wraps each row itself.
-
-**Your mark.** [ ] keep [ ] change [ ] drop
-
-<details><summary>For engineers</summary>
-
-- Rule id: `wrapping.live-breaks-follow-the-newest-text`
-- Decided in `ui_next/caption_layout.py::CaptionLayout._composed` (outside the paint) - asks the composer to fit the whole newest caption again, explicitly without frozen breaks
-- Decided in `ui_next/views/flow.py::Flow.compose` (outside the paint) - fits the newest units into rows; it can preserve supplied breaks, but the windows do not supply them
-- Shaped by: 340 (decision 0132): the one layout, the composer; 827's frozen-break specification and its unused implementation in Flow.compose
-- Test: `tests/ui_next/rules/test_wrapping.py::test_a_live_captions_breaks_follow_its_newest_text`
-- Planted break: `tests/ui_next/rules/test_wrapping.py::test_frozen_live_breaks_are_seen`
-
-</details>
-
-## 12. The newest caption brightest, older ones a step back
+## 9. The newest caption brightest, older ones a step back
 
 **What you see.** The newest caption is drawn in full ink. Each caption before it keeps a
 little less of its contrast, a step at a time, down to 85 % of it five
@@ -503,23 +349,16 @@ captions back. A caption stays in full ink for its first 3 seconds.
 
 **What was said before.**
 
-- The founder, 2026-11-08 ~20:20 (242's FEEDBACK-2026-11-08.md, F21): "I feel like new lines show fade in slightly or old lines fade out slowly. Not actually fade in and fade out but visibly obvious from a subtle contrast different. this way you can see what a new line is and what an old line is"
-- The founder, 2026-11-13 (305): "Lab option for gradual text colour change".
+- Make the newest caption easy to spot by fading older captions slightly.
+- Allow a gradual change in text colour.
 
 **Recommendation.** Change. It holds in every run of an Instant caption window and the joined window, but
 the step is too small to see on the Classic look: the caption
 before the newest is #fcfcfc against the newest's #ffffff, and the one
-before that #f8f8f9 (the picture). You asked for a difference that is
-subtle but visibly obvious. I would make the first step the visible one:
-the caption before the newest at once at the contrast it reaches five
-captions back today, the older ones staying there. The transcript has no
-newest caption.
-
-Marked change on 2026-11-28 by Claude under the founder's hand-off
-(2026-11-28 15:48): the step must be visible on every theme (your
-"visibly obvious", 2026-11-08) and must stay light (805: older captions
-stay readable, a light fade, not a dark one). The look change itself is a
-later display unit, and you see it in a preview before it ships.
+before that #f8f8f9 (the picture). Make the first step visible on every
+theme while keeping older captions readable. The previous caption could
+use the contrast currently reached five captions back, with all older
+captions staying at that level. The transcript has no newest caption.
 
 **Your mark.** change, 2026-11-28 - "marked by Claude under the founder's hand-off (2026-11-28 15:48)"
 
@@ -530,14 +369,14 @@ later display unit, and you see it in a preview before it ships.
 - Decided in `ui_next/views/arrivals.py::older_alphas` (outside the paint) - how much contrast older captions keep: 85 %; none taken with Windows' high contrast or while you have scrolled back
 - Decided in `ui_next/views/lab.py::by_place` (outside the paint) - a step for each place back, over five captions
 - Decided in `ui_next/views/lab.py::newness` (outside the paint) - new for 3 seconds
-- Shaped by: 249 and 253 (F21): the newest line brighter, older lines a step back; 305: step by step rather than all at once; 584: the contrast kept, not the paint's opacity
+- Shaped by: the newest line brighter, older lines a step back; step by step rather than all at once; the contrast kept, not the paint's opacity
 - Test: `tests/ui_next/rules/test_ink.py::test_a_caption_is_new_for_the_time_the_rulebook_allows`
 - Test: `tests/ui_next/rules/test_ink.py::test_older_captions_step_back`
 - Planted break: `tests/ui_next/rules/test_ink.py::test_older_captions_as_bright_as_the_newest_are_seen`
 
 </details>
 
-## 13. Newness repaints only the row whose ink changed
+## 10. Newness repaints only the row whose ink changed
 
 **What you see.** When a caption's newness ink changes, only that caption's painted rectangle is
 invalidated. Newness must never repaint the whole canvas on every animation tick.
@@ -550,7 +389,7 @@ invalidated. Newness must never repaint the whole canvas on every animation tick
 
 **What was said before.**
 
-- 821 recorded that a hovered word's paint arrived as the whole canvas because New for repainted everything each tick.
+- Hovering a word repainted the whole canvas because New for invalidated it on every tick.
 
 **Recommendation.** Keep. A local ink fade has a local damage region. The whole-canvas fallback remains necessary only when the former line rectangle can no longer be found, so stale ink is never left behind.
 
@@ -559,14 +398,14 @@ invalidated. Newness must never repaint the whole canvas on every animation tick
 <details><summary>For engineers</summary>
 
 - Rule id: `pacing.newness-repaints-only-its-row`
-- Decided in `ui_next/caption_window.py::CaptionWindow._newness` (outside the paint) - compares the last drawn newness per line and invalidates each changed line area; a missing old area falls back to one whole-canvas repaint
-- Shaped by: 821: replace the Lab's whole-canvas New for repaint on every tick with line-region invalidation
+- Decided in `ui_next/caption/frames.py::FrameSchedule._newness` (outside the paint) - compares the last drawn newness per line and invalidates each changed line area; a missing old area falls back to one whole-canvas repaint
+- Shaped by: replace the Lab's whole-canvas New for repaint on every tick with line-region invalidation
 - Test: `tests/ui_next/rules/test_pacing.py::test_newness_repaints_only_the_changed_row`
 - Planted break: `tests/ui_next/rules/test_pacing.py::test_a_whole_canvas_newness_repaint_is_seen`
 
 </details>
 
-## 14. A drag selects across rows
+## 11. A drag selects across rows
 
 **What you see.** A drag that starts on caption text selects exactly the characters passed over,
 in visual reading order, across wrapped rows and captions and on both sides.
@@ -590,14 +429,14 @@ text.
 <details><summary>For engineers</summary>
 
 - Rule id: `pointing.a-drag-selects-across-rows`
-- Decided in `ui_next/caption_window.py::CaptionWindow._select_to` (outside the paint) - extends the marked range through laid rows in reading order
-- Shaped by: 358: select across captions; 459: a one-clause phrase can be saved as a sentence; 369: readings point to base characters
+- Decided in `ui_next/caption/selection.py::CaptionSelection.extend` (outside the paint) - extends the marked range through laid rows in reading order
+- Shaped by: select across captions; a one-clause phrase can be saved as a sentence; readings point to base characters
 - Test: `tests/ui_next/rules/test_pointing.py::test_a_drag_selects_in_reading_order_across_caption_rows`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_click_instead_of_a_drag_is_seen`
 
 </details>
 
-## 15. A pointer move cannot continue a lost drag
+## 12. A pointer move cannot continue a lost drag
 
 **What you see.** If the window sees a pointer move with no primary button held while it still
 remembers a move, resize or selection press, that gesture ends at once. The
@@ -621,13 +460,13 @@ pointer's own background moves can never move or resize the caption window.
 
 - Rule id: `pointing.a-pointer-move-cannot-continue-a-lost-drag`
 - Decided in `ui_next/caption_window.py::CaptionWindow.mouseMoveEvent` (outside the paint) - synthesises the missing release before considering movement
-- Shaped by: 515: macOS lost a release; the pointer watch moves independently while the app is in the background
+- Shaped by: macOS lost a release; the pointer watch moves independently while the app is in the background
 - Test: `tests/ui_next/rules/test_pointing.py::test_a_pointer_move_with_no_button_ends_a_lost_drag`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_the_old_lost_drag_fault_is_seen`
 
 </details>
 
-## 16. Blank space moves; the edge resizes
+## 13. Blank space moves; the edge resizes
 
 **What you see.** With the caption window unlocked, a primary-button drag on blank panel moves
 the window. A drag beginning in any edge or corner resizes it instead. Text,
@@ -652,13 +491,13 @@ the window move.
 
 - Rule id: `pointing.blank-moves-edge-resizes`
 - Decided in `ui_next/caption_window.py::CaptionWindow.mousePressEvent` (outside the paint) - gives words, dividers and edges priority before creating a window drag
-- Shaped by: 398: every corner takes the mouse; the caption window has no title bar, so its panel is its move handle
+- Shaped by: every corner takes the mouse; the caption window has no title bar, so its panel is its move handle
 - Test: `tests/ui_next/rules/test_pointing.py::test_blank_space_moves_the_window_and_its_edge_resizes_it`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_locked_window_takes_neither_drag`
 
 </details>
 
-## 17. A finished gesture restores the pointer
+## 14. A finished gesture restores the pointer
 
 **What you see.** Immediately after any click, selection, move or resize ends, hover follows the
 character under the pointer and the resize cursor appears only at an edge.
@@ -672,7 +511,7 @@ The next blank-space move or edge resize starts normally.
 
 **What was said before.**
 
-- The preview.11 report says hover and the resize cursor land in the wrong places after a drag.
+- After a drag, hover and the resize cursor could remain at the old position.
 
 **Recommendation.** Keep. A completed gesture must not leave stale hit testing or prevent the next window gesture.
 
@@ -682,13 +521,13 @@ The next blank-space move or edge resize starts normally.
 
 - Rule id: `pointing.completed-gestures-restore-the-pointer`
 - Decided in `ui_next/caption_window.py::CaptionWindow._restore_pointer_after_gesture` (outside the paint) - clears gesture ownership and re-tests hover and the cursor at the release point
-- Shaped by: 1524: a completed text drag left hover and the resize cursor at their previous positions
+- Shaped by: a completed text drag left hover and the resize cursor at their previous positions
 - Test: `tests/ui_next/rules/test_pointing.py::test_every_gesture_restores_pointer_hit_testing`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_stale_release_cursor_is_seen`
 
 </details>
 
-## 18. Hover does not replace an underline
+## 15. Hover does not replace an underline
 
 **What you see.** Hover tints the pointed word and its counterpart behind the text. Any solid
 link bar, unfamiliar dots or deck dashes already belonging to the word remain
@@ -714,13 +553,13 @@ unchanged; hover adds no fourth underline.
 - Decided in `ui_next/caption/canvas.py::Canvas._paint_marked` (inside the paint) - chooses the hover tint and linked words
 - Decided in `ui_next/caption_paint.py::paint_marked_pill` (outside the paint) - paints a separate background behind the word and its reading
 - Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (outside the paint) - then paints the word's existing marks
-- Shaped by: 323: On hover links; 369: the hover band also covers a reading
+- Shaped by: On hover links; the hover band also covers a reading
 - Test: `tests/ui_next/rules/test_readings.py::test_hover_does_not_replace_a_words_underline`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_hover_replacing_the_words_mark_is_seen`
 
 </details>
 
-## 19. Linked words have a solid underline
+## 16. Linked words have a solid underline
 
 **What you see.** Each linked word on both sides has one solid rounded underline in that link's
 colour, below its descenders. Every-word and past-what-I-know links use the same
@@ -745,13 +584,13 @@ mark; On hover keeps the hovered word and counterpart's own link mark.
 - Rule id: `readings.linked-words-are-underlined`
 - Decided in `ui_next/caption_marks.py::CaptionMarks._format` (outside the paint) - makes a solid link mark and stores its link number
 - Decided in `ui_next/caption_layout.py::_underlines` (outside the paint) - draws the rounded bar below descenders
-- Shaped by: 151 and F14: link bars below descenders; 323: every-word, past-known and hover link choices
+- Shaped by: link bars below descenders; every-word, past-known and hover link choices
 - Test: `tests/ui_next/rules/test_readings.py::test_link_underlines_are_solid_and_carry_their_link_number`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_link_without_its_underline_is_seen`
 
 </details>
 
-## 20. New and deck words have different underlines
+## 17. New and deck words have different underlines
 
 **What you see.** On a finished caption in a learned language, an unfamiliar word has amber dots
 and a word already in the deck has green dashes. Live and provisional captions
@@ -776,13 +615,13 @@ do not show either. Learning load replaces both with knownness text colours.
 - Rule id: `readings.new-and-deck-words-have-different-underlines`
 - Decided in `ui_next/caption_marks.py::CaptionMarks._learning` (outside the paint) - chooses unfamiliar dots, deck dashes, or knownness colours
 - Decided in `ui_next/caption_marks.py::CaptionMarks._format` (outside the paint) - makes the two underline shapes and colours
-- Shaped by: 135: deck dashes differ by shape for colour-blind learners; 489: Learning load uses knownness colours instead
+- Shaped by: deck dashes differ by shape for colour-blind learners; Learning load uses knownness colours instead
 - Test: `tests/ui_next/rules/test_readings.py::test_new_words_are_dotted_and_deck_words_dashed`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_two_identical_learning_underlines_are_seen`
 
 </details>
 
-## 21. Joined sources are columns in one window
+## 18. Joined sources are columns in one window
 
 **What you see.** Each captioned source keeps its own caption window as one full-height column.
 Columns fill the joined width in source order and no column becomes narrower
@@ -796,7 +635,7 @@ than the caption-window minimum.
 
 **What was said before.**
 
-- The user, 2026-11-07: caption windows could be joined into a unified window where they display three side by side.
+- A joined window can show three caption windows side by side.
 
 **Recommendation.** Keep. Keeping the actual windows preserves captions, labels, language, lookup and
 scroll-back across joining and separation. One layout rule also makes resizing
@@ -809,13 +648,13 @@ predictable and testable; keep it.
 - Rule id: `transcript.joined-columns-share-one-window`
 - Decided in `ui_next/joined_window.py::JoinedWindow.set_columns` (outside the paint) - keeps the source windows themselves, in source order, and widens for their minimum
 - Decided in `ui_next/views/placement.py::columns` (outside the paint) - turns equal or saved shares into full-width column rectangles
-- Shaped by: project 109: up to three apps' caption windows side by side; project 284: learner-dragged dividers
+- Shaped by: up to three apps' caption windows side by side; learner-dragged dividers
 - Test: `tests/ui_next/rules/test_transcript.py::test_joined_columns_fill_the_window_and_keep_their_minimum`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_a_column_missing_from_the_joined_width_is_seen`
 
 </details>
 
-## 22. A joined window has one hover band
+## 19. A joined window has one hover band
 
 **What you see.** Hovering anywhere in a joined window reveals every column's strip and the
 joined controls together; leaving hides them together. A locked joined window
@@ -838,13 +677,13 @@ selection remain owned by the individual source window; only chrome is shared.
 - Rule id: `transcript.joined-hover-band-is-shared`
 - Decided in `ui_next/joined_window.py::JoinedWindow.show_bands` (outside the paint) - sets one band state, the joined controls and every column strip
 - Decided in `ui_next/joined_window.py::JoinedWindow._band_left` (outside the paint) - keeps the family visible for an open popover, otherwise hides it together
-- Shaped by: project 109: the hover band is one band across every column
+- Shaped by: the hover band is one band across every column
 - Test: `tests/ui_next/rules/test_transcript.py::test_joined_hover_shows_or_hides_every_strip_together`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_one_strip_left_hidden_is_seen`
 
 </details>
 
-## 23. Divider widths belong to that source count
+## 20. Divider widths belong to that source count
 
 **What you see.** Dragged column-width shares are reused only while the joined window has the
 same number of sources. If the number changes, its columns return to equal
@@ -867,13 +706,13 @@ departed source's width to a neighbour.
 - Rule id: `transcript.joined-shares-match-the-sources`
 - Decided in `ui_next/joined_window.py::JoinedWindow._shares` (outside the paint) - rejects saved shares whose count differs from the current columns
 - Decided in `ui_next/views/placement.py::columns` (outside the paint) - uses equal shares when none valid are supplied
-- Shaped by: project 284: remembered dividers between joined columns
+- Shaped by: remembered dividers between joined columns
 - Test: `tests/ui_next/rules/test_transcript.py::test_saved_dividers_apply_only_to_the_same_number_of_sources`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_stale_three_source_dividers_on_two_sources_are_seen`
 
 </details>
 
-## 24. The transcript is a reading page
+## 21. The transcript is a reading page
 
 **What you see.** Transcript lines use regular 16 px type, with a heading and a small gap.
 The shared composer continues a long clause in new single-line rows.
@@ -886,7 +725,7 @@ The shared composer continues a long clause in new single-line rows.
 
 **What was said before.**
 
-- The founder, 2026-11-25 ~22:12, asked for the transcript to have the same style as real-time captions.
+- The transcript should use the same colours and word links as live captions.
 
 **Recommendation.** Keep. The reading page keeps its headings and spacing and uses the same caption row composition.
 
@@ -897,13 +736,13 @@ The shared composer continues a long clause in new single-line rows.
 - Rule id: `transcript.reading-page-style`
 - Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas.__init__` (outside the paint) - creates the common layout engine with the Transcript page style
 - Decided in `ui_next/transcript_canvas.py::CaptionLineCanvas._paint` (inside the paint) - lays out and draws each visible transcript line at its current width
-- Shaped by: project 116: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
+- Shaped by: the transcript has its own type, width and layout cache; the current transcript implementation: STYLE is 16 px regular with a 2 px row gap
 - Test: `tests/ui_next/rules/test_transcript.py::test_the_transcript_uses_its_quiet_reading_style`
 - Planted break: `tests/ui_next/rules/test_transcript.py::test_caption_overlay_type_is_seen_as_the_wrong_transcript_style`
 
 </details>
 
-## 25. Text still being spoken is fainter
+## 22. Text still being spoken is fainter
 
 **What you see.** A caption still being spoken is drawn fainter than a finished one. The
 moment it is finished it is drawn in full ink.
@@ -929,13 +768,13 @@ finished.
 - Rule id: `ink.fainter-while-spoken`
 - Decided in `ui_next/caption_layout.py::_line_alpha` (outside the paint) - a live line at the live share
 - Decided in `ui_next/caption_layout.py::CaptionLayout.paint` (inside the paint) - the words already settled keep their final ink
-- Shaped by: 284: the Lab's choice of how text still being spoken looks; 494 (decision 0228): words already settled keep their final ink
+- Shaped by: the Lab's choice of how text still being spoken looks; decision 0228: words already settled keep their final ink
 - Test: `tests/ui_next/rules/test_ink.py::test_text_still_being_spoken_is_fainter`
 - Planted break: `tests/ui_next/rules/test_ink.py::test_a_live_caption_in_full_ink_is_seen`
 
 </details>
 
-## 26. A link's colour never looks like the text's
+## 23. A link's colour never looks like the text's
 
 **What you see.** No word link is drawn in a colour that looks like its rows' own text. A link
 colour too near the text colour or the translation colour is skipped, and
@@ -954,10 +793,10 @@ the gold translation.
 
 **What was said before.**
 
-- The founder, 2026-11-17 (446's brief): "orange colour linkage is not that distinguishable from the brown one especially the word colouring."
-- The founder, 2026-11-20 ~19:45 (554's brief): "issue with word linkage matching font colours at times, need to make the font colours slightly more dynamic to not take same or similar colours to font colour".
+- Orange and brown links can be hard to tell apart.
+- Keep link colours distinct from the text colours.
 
-**Recommendation.** Keep. You asked for it, and it holds in every run of the seven streams that carry
+**Recommendation.** Keep. This holds in every run of the seven streams that carry
 word links. It is checked on the Classic look only: the replay does not yet
 try the other looks.
 
@@ -967,7 +806,7 @@ try the other looks.
 
 - Rule id: `ink.links-clear-of-the-text`
 - Decided in `ui_next/caption_marks.py::_link_colours` (outside the paint) - drops each colour less than 22 apart (CIEDE2000) from either row's colour
-- Shaped by: 446: three colours changed so every two read apart; 554 (desktop #983): link colours at least 22 CIEDE2000 from the text
+- Shaped by: three colours changed so every two read apart; link colours at least 22 CIEDE2000 from the text
 - Test: `tests/ui_next/rules/test_ink.py::test_plain_rows_and_arrow_links_read_in_both_themes`
 - Test: `tests/ui_next/rules/test_ink.py::test_link_bars_read_after_their_fade_in_both_themes`
 - Test: `tests/ui_next/rules/test_ink.py::test_the_distance_kept_from_the_text_is_the_one_the_rulebook_states`
@@ -976,7 +815,7 @@ try the other looks.
 
 </details>
 
-## 27. No word links on words still being spoken
+## 24. No word links on words still being spoken
 
 **What you see.** The clause still being spoken has no word links. Its links come when it is
 finished, or when the next clause begins; clauses of the same caption that
@@ -1008,7 +847,50 @@ spoken keep theirs, so a long caption is not bare while it lasts.
 
 </details>
 
-## 28. No sideways slide
+## 25. New rows enter in reading order
+
+**What you see.** Every new row enters in reading order. At the foot, rows fade in one at a
+time as they glide up. An insertion between visible rows waits for clear
+space. New rows never cover other ink or pass an earlier waiting row.
+A revision keeps visible rows on screen.
+
+![New rows enter in reading order](pictures/movement.a-new-row-waits-then-fades-in.png)
+
+*The new line between the original and its translation fades in once the two have moved apart.*
+
+**When.** A caption carries on to a second line (a narrow window, Long lines: Grouped);
+a live caption finishes as more than one part; a revision carries words onto
+a new line.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- Every new row, whatever brings it, never appears on top of other text: a caption carrying on to another line, or a caption's next part. If its place is still taken, it waits until the text there has moved away, then fades in where it will stay; if its place is free, it shows at once. A translation never shows before its own text.
+
+**Recommendation.** Keep. Readers see the next row as the previous row rises. A tall caption
+can enter a compact window without a blank space or a sudden jump.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `movement.a-new-row-waits-then-fades-in`
+- Decided in `ui_next/caption/canvas.py::Canvas._reveal_wraps` (inside the paint) - draws the visible rows at their scheduled opacity
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._schedule` (outside the paint) - sets reveal times in reading order when the layout changes
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._prepare_slots` (outside the paint) - measures room for insertions and the entry gap
+- Shaped by: the risk of overlap when a row slides in from the right; each arriving row moves the tape as it appears
+- Test: `tests/ui_next/rules/test_movement.py::test_a_second_line_waits_then_fades_in_where_it_stays`
+- Test: `tests/ui_next/rules/test_movement.py::test_a_captions_second_part_waits_too`
+- Test: `tests/ui_next/rules/test_movement.py::test_a_new_part_waits_in_every_arrangement`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_a_second_line_drawn_at_once_is_seen`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_a_second_part_drawn_at_once_is_seen`
+
+</details>
+
+## 26. No sideways slide
 
 **What you see.** Text never slides in from the side. A new row appears in its own place, and
 rows already on screen do not travel left or right.
@@ -1025,10 +907,9 @@ rows already on screen do not travel left or right.
 
 **What was said before.**
 
-- The founder, 2026-11-25 ~18:20, after trying preview 8g: "can you revert this slide right changes. It is so bad".
+- New rows should appear in place.
 
-**Recommendation.** Keep. You tried the alternative and rejected it. The rule holds across the Instant
-replays.
+**Recommendation.** Keep. The rule holds across the Instant replays.
 
 **Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
 
@@ -1036,13 +917,58 @@ replays.
 
 - Rule id: `movement.no-sideways-slide`
 - Decided in `ui_next/caption/canvas.py::Canvas._paint_panel` (inside the paint) - every row is drawn from the same left edge; nothing moves a row sideways
-- Shaped by: 959 (commit 14007500b): a new row slid in from the right, like a wedge; the revert (commit 5fd0c545a), 2026-11-25 ~18:20, at the founder's word
+- Shaped by: a new row sliding in from the right
 - Test: `tests/ui_next/rules/test_movement.py::test_no_row_slides_sideways`
 - Planted break: `tests/ui_next/rules/test_movement.py::test_a_row_sliding_in_from_the_right_is_seen`
 
 </details>
 
-## 29. Click looks up; drag selects
+## 27. Words never fall
+
+**What you see.** Text that is on screen never moves down. When unsure text is revised to
+something shorter, or taken away, the space it held stays as a gap. New text
+fills the gap first; otherwise everything moves up to make room. The gap
+closes only when more text arrives, or when you scroll, resize the window or
+change the text size.
+
+![Words never fall](pictures/movement.words-never-fall.png)
+
+*A long live caption is arriving (top) when it is revised to one word. The word stays where it was, and the space under it is left as a gap with the translation still below it (second and third frames). When the next caption arrives, the translation moves up to close the gap (bottom). Nothing moved down.*
+
+**When.** A live caption is revised to fewer words; a draft caption is replaced by a
+shorter finished one; a caption is withdrawn; a translation is revised
+shorter or arrives late; readings appear or go; two captions are joined or
+one is split.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- When a caption or translation is uncertain, leave a gap so new text can fill it or push existing text up.
+- "Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place."
+
+**Recommendation.** Keep. A shorter revision leaves room below the caption. Later arrivals use that
+room before the captions above have to move. A revised break can give a
+word a new row, which waits for room before it appears.
+
+**Your mark.** keep, 2026-11-27 - "Yes sounds good with display rules"
+
+<details><summary>For engineers</summary>
+
+- Rule id: `movement.words-never-fall`
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions` (outside the paint) - reserves each slot from the bottom up and keeps the previous text baseline on shrink
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge` (outside the paint) - keeps a joined caption in the earliest replaced slot
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.snapshot` (inside the paint) - places the ordered blocks at the current camera offset
+- Shaped by: the canvas tracks row positions; room for the translation from the first slide-in; lines only grow
+- Test: `tests/ui_next/rules/test_movement.py::test_words_never_fall`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_a_one_frame_fall_is_seen`
+- Planted break: `tests/ui_next/rules/test_pointing.py::test_joined_narrow_replay_isolated_from_preceding_test_state`
+
+</details>
+
+## 28. Click looks up; drag selects
 
 **What you see.** Pressing and releasing on the same word pins one lookup for that word. Moving
 far enough before release changes the gesture into phrase selection and does
@@ -1067,13 +993,13 @@ not perform the click's lookup. A double-click is still one lookup, not two.
 - Rule id: `pointing.click-looks-up-drag-selects`
 - Decided in `ui_next/caption_window.py::CaptionWindow.mouseReleaseEvent` (outside the paint) - separates a click from the selection accumulated during a drag
 - Decided in `ui_next/caption_window.py::CaptionWindow.mouseDoubleClickEvent` (outside the paint) - does not repeat the lookup already made by the click
-- Shaped by: 397 and 400: a double-click must not toggle a word twice; 459: dragging a phrase pins the phrase card
+- Shaped by: a double-click must not toggle a word twice; dragging a phrase pins the phrase card
 - Test: `tests/ui_next/rules/test_pointing.py::test_click_looks_up_the_word_while_drag_selects_the_phrase`
 - Planted break: `tests/ui_next/rules/test_pointing.py::test_a_planted_missing_release_does_not_look_up`
 
 </details>
 
-## 30. Known words may lose their readings
+## 29. Known words may lose their readings
 
 **What you see.** With Show over every word, known and new words both keep readings. With Show
 past what I know, a word loses its reading when marked Known and regains it if
@@ -1098,13 +1024,13 @@ marked New; other words keep theirs.
 - Rule id: `readings.known-words-may-lose-readings`
 - Decided in `ui_next/reading_lines.py::past_only` (outside the paint) - filters reading units by vocabulary knowledge
 - Decided in `ui_next/caption_layout.py::CaptionLayout._ruby` (outside the paint) - lays out the filtered reading row
-- Shaped by: 395: readings past what the learner knows
+- Shaped by: readings past what the learner knows
 - Test: `tests/ui_next/rules/test_readings.py::test_past_what_i_know_is_an_explicit_choice`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_the_known_word_filter_being_ignored_is_seen`
 
 </details>
 
-## 31. Only chosen languages carry readings
+## 30. Only chosen languages carry readings
 
 **What you see.** A reading row is absent until the learner switches it on for that language.
 Mandarin in Simplified or Traditional Chinese has pinyin or zhuyin; Japanese
@@ -1130,13 +1056,13 @@ today, so switching Chinese or Japanese readings on does not mark them.
 - Rule id: `readings.only-chosen-languages`
 - Decided in `ui_next/caption/appearance.py::caption_style` (outside the paint) - copies the saved language switches into every live layout
 - Decided in `ui_next/caption_layout.py::CaptionLayout._ruby` (outside the paint) - asks for a reading only for a switched-on row language
-- Shaped by: 369 and decision 0155: reading lines are a per-language switch; 395 and 427: readings also belong on translations
+- Shaped by: decision 0155: reading lines are a per-language switch; readings also belong on translations
 - Test: `tests/ui_next/rules/test_readings.py::test_readings_are_off_until_their_language_is_chosen`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_an_unchosen_language_becoming_chosen_is_seen`
 
 </details>
 
-## 32. A reading has its chosen colour
+## 31. A reading has its chosen colour
 
 **What you see.** A reading uses muted grey by default, or the learner may choose its row's
 colour, its linked word's colour, or a custom colour. It keeps the same
@@ -1150,7 +1076,7 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 
 **What was said before.**
 
-- Preview feedback asked for pinyin to match a word link and for its default to be greyish.
+- Pinyin should default to grey and optionally match its word link.
 
 **Recommendation.** Keep. The default separates pronunciation help from caption ink while the alternatives support link tracing and personal contrast needs.
 
@@ -1160,13 +1086,13 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 
 - Rule id: `readings.reading-colour`
 - Decided in `ui_next/caption_layout.py::_reading_colours` (outside the paint) - chooses and tones the colour for every placed reading
-- Shaped by: 395, 431 and 532: custom, link and muted-grey reading colours
+- Shaped by: custom, link and muted-grey reading colours
 - Test: `tests/ui_next/rules/test_readings.py::test_a_reading_can_follow_its_row_link_or_custom_colour`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_custom_reading_forced_to_its_rows_colour_is_seen`
 
 </details>
 
-## 33. A reading travels and wraps with its word
+## 32. A reading travels and wraps with its word
 
 **What you see.** Each reading is centred on its own characters and keeps those characters when
 the caption wraps. It is never cut off at an edge and neighbouring readings do
@@ -1191,13 +1117,13 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 - Rule id: `readings.travel-with-their-word`
 - Decided in `ui_next/reading_lines.py::placed` (outside the paint) - centres each reading over its indexed characters
 - Decided in `ui_next/caption_layout.py::_laid_text` (outside the paint) - reserves reading room while wrapping
-- Shaped by: 364 and 369: readings reserve room and sit above their characters
+- Shaped by: readings reserve room and sit above their characters
 - Test: `tests/ui_next/rules/test_readings.py::test_a_reading_keeps_the_character_index_it_rides_with`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_a_reading_attached_to_the_next_character_is_seen`
 
 </details>
 
-## 34. Readings have two smaller sizes
+## 33. Readings have two smaller sizes
 
 **What you see.** Readings are Small or Medium. Both are smaller than their word, and Medium is larger than Small.
 
@@ -1219,13 +1145,13 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 
 - Rule id: `readings.two-sizes`
 - Decided in `ui_next/reading_lines.py::reading_font` (outside the paint) - derives the reading font from the row font and chosen size
-- Shaped by: 369: one saved reading-size choice
+- Shaped by: one saved reading-size choice
 - Test: `tests/ui_next/rules/test_readings.py::test_reading_sizes_have_two_distinct_scales`
 - Planted break: `tests/ui_next/rules/test_readings.py::test_equal_reading_sizes_are_seen`
 
 </details>
 
-## 35. Every row is a single line
+## 34. Every row is a single line
 
 **What you see.** Each row of a caption is one line of text. A caption too long for the window
 carries on in a new row of its own, under the first. A row is never wrapped
@@ -1243,8 +1169,8 @@ inside itself.
 
 **What was said before.**
 
-- 827's SPEC, rule 4: "Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself."
-- The founder, 2026-11-25 22:12, on the transcript: it should have "the same style as the real time captions".
+- "Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself."
+- Transcript rows should match the style of live captions.
 
 **Recommendation.** Keep. Caption and Transcript paint the same one-line rows. The composer decides
 where a long source or translation continues, preserving source offsets.
@@ -1257,10 +1183,45 @@ where a long source or translation continues, preserving source offsets.
 - Decided in `ui_next/caption_layout.py::_single_line_rows` (outside the paint) - cuts a composed row into one item per line
 - Decided in `ui_next/caption_layout.py::CaptionLayout._flowed` (outside the paint) - the shared rows for Caption and Transcript
 - Decided in `ui_next/caption_layout.py::CaptionLayout._lay_out` (outside the paint) - which layout path a line takes
-- Shaped by: 832 (commit 75b0de437): no line wraps; long translations become new rows; 340 (decision 0132): the one layout, the composer
+- Shaped by: no line wraps; long translations become new rows; decision 0132: the one layout, the composer
 - Test: `tests/ui_next/rules/test_wrapping.py::test_every_row_is_a_single_line`
 - Test: `tests/ui_next/rules/test_wrapping.py::test_a_long_caption_carries_on_in_rows_of_its_own`
 - Test: `tests/ui_next/rules/test_wrapping.py::test_the_transcript_is_where_a_row_does_wrap`
 - Planted break: `tests/ui_next/rules/test_wrapping.py::test_a_row_left_wrapped_is_seen`
+
+</details>
+
+## 35. Closed rows stay together during live revisions
+
+**What you see.** A live caption keeps the breaks of its completed pairs while the last pair
+grows. Corrections follow the surviving words. Changes to the available
+width, type size or style let the text fit the new space.
+
+![Closed rows stay together during live revisions](pictures/wrapping.live-breaks-follow-the-newest-text.png)
+
+*The live caption keeps the words on its closed row as the next row grows.*
+
+**When.** The words or translation of a live caption are revised while it is on screen.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- "Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place."
+
+**Recommendation.** Keep. Readers can continue from the same word as more speech arrives.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `wrapping.live-breaks-follow-the-newest-text`
+- Decided in `ui_next/caption_layout.py::CaptionLayout._composed` (outside the paint) - passes the preceding breaks for this caption and layout
+- Decided in `ui_next/views/flow.py::Flow.compose` (outside the paint) - maps closed pairs onto the revised words and fits the growing pair
+- Shaped by: decision 0132: the one layout, the composer; optional frozen breaks in Flow.compose
+- Test: `tests/ui_next/rules/test_wrapping.py::test_a_live_captions_breaks_follow_its_newest_text`
+- Planted break: `tests/ui_next/rules/test_wrapping.py::test_frozen_live_breaks_are_seen`
 
 </details>

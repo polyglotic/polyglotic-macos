@@ -2,14 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** Claude, for polyglotic-hq project 325 (the user,
-  2026-11-14: "maybe start with vietnamese and russian additions"; a
-  tester watching Vietnamese asked for marks on rarer words only). A
-  technical choice, reversible. Which frequency source may ship was the
-  user's call (polyglotic-hq DECISIONS #146): on 2026-11-14 the user
-  took the risk of counting OPUS's subtitles ("Ill take the vietnamese
-  risk", option A). The pack reaches testers only once it is published
-  in the signed list (decision 0122).
 
 ## Situation
 
@@ -47,7 +39,7 @@ split into words. Two problems follow:
   Vietnamese words in the Latin script, of one or more syllables, with
   English meanings and IPA, in one file: no `-zh` copy. Meanings in
   other languages are to come as files of their own per dictionary and
-  app language (polyglotic-hq 326, DECISIONS #143); until then the list
+  app language; until then the list
   has only its English file, which every app gets whatever meanings it
   asks for (`core.lexicon.packs.best_offer`), and a PC opens it so
   (`main.PackDelivery.start`). Hán Nôm characters are left out. Another spelling
@@ -60,7 +52,7 @@ split into words. Two problems follow:
 
 ## Why
 
-325 measured each choice (its report has the detail):
+Measurements for each choice
 
 - **The split:** on 60 hand-checked lines (the app's own captions of
   FLEURS, Tatoeba, subtitles), 97.9 % of words were right with the pack's
@@ -78,8 +70,7 @@ split into words. Two problems follow:
 
 ## What would make us reverse it
 
-- The legal reading of counting OPUS's subtitles changes (325's report
-  sets it out). The next choice is Tatoeba's counts, from a mirrored copy.
+- If the licence no longer permits counting OPUS subtitles, use Tatoeba counts from a mirrored copy.
 - A learner or native reader finds the split wrong often in real
   captions. pyvi or underthesea would go behind the same `WordSplit`
   port.

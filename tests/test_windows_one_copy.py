@@ -1,8 +1,3 @@
-"""The lock the one copy holds, as Windows keeps it (`platform/windows/
-one_copy.py`, polyglotic-hq 310, decision 0101): a named mutex. Held in
-another process - the copy that runs, here a small stand-in - it's never
-stale: ended, crashed or killed, that process leaves nothing behind."""
-
 import os
 import subprocess
 import sys

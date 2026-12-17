@@ -11,9 +11,8 @@ CLIPPING_DEFAULT = tunable(
     "choice",
     ("on", "off"),
     source=(
-        "DECISIONS #350 (the founder, 2026-12-10): a live Save keeps its"
-        " sentence's clip unless the learner turns Clipping off; it applies to"
-        " new settings and to older ones, whose recording mode it replaces"
+        "A live Save keeps the sentence's clip unless the learner turns Clipping off."
+        " This default also replaces the recording mode in older settings."
     ),
 )
 MARGIN = tunable(
@@ -22,13 +21,6 @@ MARGIN = tunable(
     "seconds",
     (0, 1),
     source="Keep the consonants just outside a finished caption's speech boundaries",
-)
-BLOCK_SECONDS = tunable(
-    "audio_clips.block_seconds",
-    4,
-    "seconds",
-    (1, 10),
-    source="Commit whole-session FLAC in short, independently playable blocks",
 )
 BACKLOG_BYTES = tunable(
     "audio_clips.backlog_bytes",
@@ -87,12 +79,12 @@ SKIP_SILENCE_AFTER_SECONDS = tunable(
     2.0,
     "seconds",
     (0.5, 30.0),
-    source="2970: skip stretches with no caption line longer than 2 s during playback",
+    source="Skip stretches with no caption line longer than 2 s during playback",
 )
 SKIP_SILENCE_LEAD_IN_SECONDS = tunable(
     "playback.skip_silence_lead_in_seconds",
     0.3,
     "seconds",
     (0.0, 1.0),
-    source="2970: keep a short lead-in before the next caption when skipping silence",
+    source="Keep a short lead-in before the next caption when skipping silence",
 )

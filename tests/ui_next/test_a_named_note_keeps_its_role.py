@@ -1,11 +1,8 @@
-"""A note given a name of its own stays the note it was.
-
-`label(text, "Dim")` names the label "Dim" for the stylesheet; a later
-`setObjectName("picker.my_speech")` - for a test or the lab to find it -
-used to take the role with it, and the note drew at the full text colour
-(and a faint one at the full size too): Home's "My speech: ..." line and
-"0 of 3", Words' summary line, the load card's notes (polyglotic-hq 403).
-"""
+"""A note given a name of its own stays the note it was. `label(text, "Dim")` names
+the label "Dim" for the stylesheet; a later `setObjectName("picker.my_speech")` - for
+a test or the lab to find it - used to take the role with it, and the note drew at the
+full text colour (and a faint one at the full size too): Home's "My speech: ..." line
+and "0 of 3", Words' summary line, the load card's notes."""
 
 from collections.abc import Iterator
 

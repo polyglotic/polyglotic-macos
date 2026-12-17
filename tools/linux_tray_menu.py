@@ -1,4 +1,4 @@
-"""The tray's menu as a Linux desktop's tray gets it (polyglotic-hq 571): over
+"""The tray's menu as a Linux desktop's tray gets it: over
 D-Bus, from another process, as KDE's tray and GNOME's AppIndicator read it.
 
     uv run --no-sync python -m tools.linux_tray_menu OUT.json [--pid PID] [--click LABEL]

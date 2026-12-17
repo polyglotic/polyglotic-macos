@@ -2,21 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** the user (polyglotic-hq 484, 2026-11-18 ~05:35: "Make
-  the first time launch easier, everything the PC plays should be [the
-  default]"), changing polyglotic-hq DECISIONS.md #25 ("nothing is
-  captured until the learner chooses"); Claude chose how it reaches new
-  learners only and what the app says about it. Replaces 0220's "left
-  off" for which apps are captioned.
 
 ## Situation
 
 Since the first alpha a new learner met Home's picker after the code and
-captured nothing until they added an app or chose Everything the PC plays
-(DECISIONS.md #25). That was one more step - and a decision a newcomer
-can't yet make well - between the install and a caption. 478 turned every
-other feature on for a new learner and left this one off for the user's
-call.
+captured nothing until they added an app or chose Everything the PC plays.
+That extra step required a decision newcomers couldn't yet make well.
+Whole-system audio replaces the initial silence in [0220](0220-every-feature-on-for-a-new-learner.md).
+Its change tracking and first-window microphone rule still apply.
 
 ## Decision
 
@@ -27,7 +20,7 @@ call.
   is on (0220).
 - **What's captioned is one choice.** Apps picked by a learner who never
   chose everything (`apps` set, `whole_system` not in the record - a
-  record begun under 478's default, or a file without the key) are
+  record begun under the previous default, or a file without the key) are
   captioned, not everything (`AppSettings.from_stored`).
 - **Existing users keep their choice:** a file from 0.1.7 or before holds
   `whole_system`, so it counts as chosen and stays as it was.
@@ -45,7 +38,7 @@ call.
 
 ## Why
 
-- The user asked for it, to make the first launch easier: the shortest
+- The shortest
   path from install to a caption is the two screens the law and the alpha
   need (Your data with the yes, and the code), then captions of whatever
   is playing.

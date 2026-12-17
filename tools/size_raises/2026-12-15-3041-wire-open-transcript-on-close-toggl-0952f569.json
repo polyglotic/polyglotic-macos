@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/settings_page.py",
   "new_ceiling": 1541,
-  "reason": "3041: wire open_transcript_on_close toggle and search entry in Settings > Sessions"
+  "reason": "wire open_transcript_on_close toggle and search entry in Settings > Sessions"
 }

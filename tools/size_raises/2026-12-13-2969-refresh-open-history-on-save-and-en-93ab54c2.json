@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 169068,
   "prior_ceiling": 168839,
-  "reason": "2969 - Refresh open History on save and end, label audio, and number groups in the existing archive and Undo transactions."
+  "reason": "Refresh open History on save and end, label audio, and number groups in the existing archive and Undo transactions."
 }

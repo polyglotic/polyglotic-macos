@@ -1,6 +1,6 @@
 """A read-only SQLite file read from several threads at once: a connection
 per thread, and none closed while a query is under way on it (the pack and
-meanings files; polyglotic-hq 220, 995)."""
+meanings files)."""
 
 from __future__ import annotations
 
@@ -38,13 +38,13 @@ class ReadConnections:
 
     Each thread reads through a connection of its own: two threads sharing
     one got each other's rows, rows of None and "bad parameter or other API
-    misuse" (polyglotic-hq 220).
+    misuse".
 
     And a connection is closed only while no query is under way on it.
     Closing one on another thread mid-query ends the whole process with an
     access violation (0xC0000005) in Python's sqlite3: the query goes on to
     read the connection's handle, which the close has just cleared
-    (polyglotic-hq 995, on CPython 3.12.10 and SQLite 3.49.1). A replaced
+    (on CPython 3.12.10 and SQLite 3.49.1). A replaced
     pack is closed 2 s after the swap (`main.PACK_OLD_CLOSED_AFTER_MS`),
     and the app's quit closes every pack, while other threads may still be
     reading them. So `close` closes the idle connections at once and leaves

@@ -26,12 +26,11 @@ from tests.shell import recorder
 from tests.shell.test_record_pause_resume import _frequencies, _tone
 from tests.shell.test_recording_retention_quit import _wait_for
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.made_up import EN, finished_updates
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.main import (
     Panels,
@@ -473,7 +472,7 @@ def test_the_transcript_opens_attached_beside_the_caption_window(
 @pytest.mark.row(115)
 @pytest.mark.parametrize("switched", [{"transcript_attached": True}], indirect=True)
 def test_replaying_the_selected_recording_survives_popping_out_and_attaching(
-    switched: tuple[DesktopApp, Transcripts], qapp: QApplication, tmp_path
+    switched: tuple[DesktopApp, Transcripts], qapp: QApplication
 ) -> None:
     desktop, transcripts = switched
     caption = transcripts.windows.windows[KEY]
@@ -481,9 +480,8 @@ def test_replaying_the_selected_recording_survives_popping_out_and_attaching(
     updates = finished_updates(20, source=APP_1)
     for update in updates:
         desktop.feed.apply(update)
-    now = datetime.now(UTC)
-    stamp = now.isoformat()
-    archive = SqliteHistory(tmp_path / "recorded.db", rules=Retention(), now=now)
+    stamp = datetime.now(UTC).isoformat()
+    archive = history_archive()
     selected = SessionHeader(
         "selected", stamp, stamp, "video", APP_1, "en", KEY, "", True
     )
@@ -1178,7 +1176,6 @@ def test_the_tray_has_a_transcript_per_app_captioned(
     desktop, transcripts = switched
     menu = desktop.tray_menu
     entries = [a.menu() for a in menu.actions() if a.menu() is not None]
-    # the tray's only menu: dictation's language menu is retired (1871)
     assert entries == [transcripts.menu]
     names = [a.text() for a in transcripts.menu.actions()]
     assert names == [KEY]
@@ -1191,10 +1188,7 @@ def test_the_tray_has_a_transcript_per_app_captioned(
 def test_the_tray_and_a_transcript_take_the_apps_name_once_its_source_is_found(
     switched: tuple[DesktopApp, Transcripts],
 ) -> None:
-    """At every start the windows open before capture finds the apps: the
-    caption windows took the app's name then (141), but the tray's
-    Transcript menu kept the file name ("vlc.exe") until a setting changed
-    (polyglotic-hq 184)."""
+    """Refresh window labels when app discovery completes after startup."""
     desktop, transcripts = switched
     transcripts.show(KEY)
     desktop.set_app_sources({APP_1: (KEY, "Browser")})
@@ -1316,7 +1310,7 @@ def test_its_commands_are_today_s(
     transcripts.show(KEY)
     shown = transcripts.shown[KEY]
     follow_transcripts(transcripts)
-    assert "timing" not in shown.buttons  # Instant only (DECISIONS #325)
+    assert "timing" not in shown.buttons
     desktop.pause.setChecked(True)
     assert shown.notice.text() == "Paused"
     desktop.pause.setChecked(False)
@@ -1333,7 +1327,7 @@ def test_its_rail_shows_the_session_s_panels(
     shown = transcripts.shown[KEY]
     shown.animate = False
     shown.toggle_rail()
-    (languages,) = shown.rail.panels  # the look's and Timing went (0306, #325)
+    (languages,) = shown.rail.panels  # No Look panel (decision 0306).
     assert isinstance(languages, LanguagesPanel)
     languages.spoken.choose("zh")  # a change in the rail: today's setting
     assert desktop.settings.value.spoken_language == "zh"

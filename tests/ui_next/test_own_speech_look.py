@@ -1,9 +1,4 @@
-"""Your own speech's look, on Settings' own-speech row - the Lab's, until
-0.2.0 retired the rest of it (2405) - (polyglotic-hq 305; the user,
-2026-11-13: "Your own speech should be formatted differently. (perhaps
-right aligned? I'm not sure another lab setting / default some other
-identifier)"): on the right with a bar at its side, no tint and its standard "You" label. Offscreen, made-up captions; painted
-into images, never the screen."""
+"""Appearance settings for the learner's own speech."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -93,12 +88,9 @@ def near(found: QColor, wanted: str, within: int = 60) -> bool:
 def test_your_speech_is_on_the_right_by_default_and_the_rest_as_before(
     lines: tuple[Line, Line],
 ) -> None:
-    """B, the default (the user, 2026-11-14, DECISIONS #133: "pick a
-    reasonable default"): your speech on the right, like a chat; the tint,
-    the bar and the label are fixed for mixed sources."""
+    """By default the learner's speech appears on the right."""
     grouped = CaptionStyle(flow=FlowOptions())
-    # a look's Japanese default is Both (polyglotic-hq 1010); the layout's own
-    # default stays Kana
+    # a look's Japanese default is Both; the layout's own default stays Kana
     assert caption_style(CaptionLook()) == replace(
         grouped,
         own_right=True,

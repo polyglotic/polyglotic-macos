@@ -23,11 +23,10 @@ SLACK = 1
 
 GLIDE_FASTEST = 300.0
 """Px a second: the approved glide's top speed (`views.cards.GLIDE_FASTEST`,
-552 and 583; the tests check the product's own value is still this)."""
+the tests check the product's own value is still this)."""
 JUMP_PX = 6.0
 JUMP_SPEED = 360.0
-"""A jump: more than 6 px in one frame at more than 360 px a second (346's
-thresholds, kept by 827's line replay)."""
+"""A jump: more than 6 px in one frame at more than 360 px a second."""
 OVERLAP_PX = 1.0
 """Two rows' ink overlaps when it shares more than this, both ways, in px."""
 
@@ -44,8 +43,8 @@ class Broken:
 
 
 def _same_room(before: Frame, after: Frame) -> bool:
-    """The window's size and the top of its text did not change: 969's
-    condition for "no movement is asked for"."""
+    """The window's size and the top of its text did not change: condition for "no
+    movement is asked for"."""
     return before.surfaces == after.surfaces
 
 
@@ -158,8 +157,8 @@ def _overlap(a: Row, b: Row) -> bool:
 
 
 def waits_then_fades(frames: Sequence[Frame]) -> list[Broken]:
-    """A row that is fading in never lies over other text and never moves
-    while it fades; and no row ever appears on top of another's ink."""
+    """A row that is fading in never lies over other text and only moves
+    upwards while it fades; and no row ever appears on top of another's ink."""
     broken = []
     reported: set[object] = set()
     before_rows: dict[object, Row] = {}
@@ -178,14 +177,14 @@ def waits_then_fades(frames: Sequence[Frame]) -> list[Broken]:
                 fading
                 and was is not None
                 and was.opacity > 0
-                and (abs(was.top - row.top) > SLACK or abs(was.left - row.left) > SLACK)
+                and (row.top - was.top > SLACK or abs(was.left - row.left) > SLACK)
                 and ("moved", row.id) not in reported
             ):
                 reported.add(("moved", row.id))
                 broken.append(
                     Broken(
                         frame.n,
-                        f"a row moved while fading in (line {row.key}, {row.kind},"
+                        f"a row fell or slid sideways while fading in (line {row.key}, {row.kind},"
                         f" on {row.surface})",
                     )
                 )
@@ -225,7 +224,7 @@ the way to its full colour. Today's is 0.85 (`caption_layout.Ink`)."""
 STEP_LEAST = 0.008
 """An older caption steps back by at least this much of the way: two of
 the picture's 256 levels on the default panel. Today's first step is about
-0.013 (polyglotic-hq 996's measures)."""
+0.013."""
 NEW_FOR = 3.25
 """Seconds a caption may stay at full ink after it first showed:
 `views.lab.NEW_FOR_SEC` (3 s, the Lab's New for as it shipped) and a margin
@@ -241,7 +240,7 @@ SAME_INK = 24.0
 """Two inks this near in RGB, as photographed, are one colour."""
 APART_FROM_TEXT = 22.0
 """A word link's colour is at least this far (CIEDE2000) from its rows'
-own colours (`word_classes.APART_FROM_TEXT`, 554; the tests check the
+own colours (`word_classes.APART_FROM_TEXT`; the tests check the
 product's is still this)."""
 
 

@@ -5,7 +5,9 @@ import gc
 import os
 import weakref
 from collections.abc import Callable, Iterable, Iterator
+from contextlib import closing
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
@@ -15,9 +17,36 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent, QPoint
 from PySide6.QtGui import QCursor
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.learning_fixtures import cantonese_pack, memory_learning_data  # noqa: F401 - shared fixtures
 from tests.window_sweep import sweep_test_windows
 
 from polyglotic_desktop.ui.interface_language import install
+
+if TYPE_CHECKING:
+    from polyglotic_desktop.platform.clip_store import ClipStore
+
+
+@pytest.fixture(scope="session")
+def _clip_schema(tmp_path_factory: pytest.TempPathFactory) -> bytes:
+    from polyglotic_desktop.platform.clip_store import ClipStore
+
+    path = tmp_path_factory.mktemp("clip-schema") / "clips.sqlite"
+    # Let ClipStore establish FULL auto-vacuum first. Compact pages then
+    # reduce the journal and index writes for tiny synthetic recordings.
+    with closing(ClipStore(path)._open()) as db:
+        db.execute("PRAGMA page_size=512")
+        db.execute("VACUUM")
+    return path.read_bytes()
+
+
+@pytest.fixture
+def clip_store(_store_dir: Path, _clip_schema: bytes) -> "ClipStore":
+    """Each operation reopens the file, so a private copy must outlive the worker."""
+    from polyglotic_desktop.platform.clip_store import ClipStore
+
+    path = _store_dir / "clips.sqlite"
+    path.write_bytes(_clip_schema)
+    return ClipStore(path)
 
 
 @pytest.fixture(scope="session")
@@ -39,11 +68,11 @@ def japanese_reading_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
     from tests.sudachi import stage_sudachi_for_reading
     from tests.ui.test_dictionary_fallbacks import pack
 
-    from polyglotic_desktop import main
+    from polyglotic_desktop.main.pack_start import JAPANESE_DICTIONARY
     from polyglotic_desktop.ports.dictionary import EntryRecord
 
     folder = tmp_path_factory.mktemp("japanese-readings")
-    stage_sudachi_for_reading(folder / main.JAPANESE_DICTIONARY)
+    stage_sudachi_for_reading(folder / JAPANESE_DICTIONARY)
     entries = FakeDictionaryFile(
         [
             EntryRecord("jmdict:1", "友達", "", "ともだち", ("friend",), 300),

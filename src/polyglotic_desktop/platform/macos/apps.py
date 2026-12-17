@@ -1,5 +1,5 @@
 """The apps with sound on a Mac, for the app picker (the `AppList` port), and
-the processes a capture of one app taps (polyglotic-hq 411).
+the processes a capture of one app taps.
 
 Core Audio keeps a process object for each process using audio (macOS
 14.2+; read through catap): its PID, bundle ID and whether it plays now.
@@ -13,7 +13,7 @@ outside their bundle (WebKit's media process plays Safari's sound:
 the same in every language - and captured as one tap of all its processes
 (`capture.AppCapture`), which follows helpers as they come and go.
 
-Polyglotic's own processes are never an app to caption (polyglotic-hq 368):
+Polyglotic's own processes are never an app to caption:
 this process, and any copy of the app by its executable's name.
 """
 
@@ -38,8 +38,8 @@ from polyglotic_desktop.platform.macos.categories import (
 from polyglotic_desktop.ports.capture import PlayingApp
 
 APP_EXECUTABLE = "polyglotic"
-"""Every packed copy's executable, inside `Polyglotic.app/Contents/MacOS/`
-(polyglotic-hq 410's spec), the installed app and a preview alike."""
+"""Every packed copy's executable, inside `Polyglotic.app/Contents/MacOS/`, the
+installed app and a preview alike."""
 SNAPSHOT_SEC = 0.5
 """How long one look at Core Audio's processes serves every capture: four
 captures checking each second share it."""
@@ -158,7 +158,7 @@ def playing_apps(
     apps = []
     for key, members in grouped(processes, info).items():
         if is_polyglotic(members, this):
-            continue  # its own sounds: never an app to caption (368)
+            continue  # its own sounds: never an app to caption
         playing = any(p.playing for p in members)
         main = main_process(key, members)
         app = outer_app(main.path)

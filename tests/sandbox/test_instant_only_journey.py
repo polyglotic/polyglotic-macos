@@ -1,16 +1,8 @@
-"""2301 (A9)'s journey: 0.2.0 keeps Instant only, and no presets
-(polyglotic-hq DECISIONS #325).
+"""Start in Instant mode with a legacy Steady setting and a personal preset.
 
-A learner's 0.1.x file named a personal preset and Steady. The real
-interface starts from it offscreen, on Everyday's look as the learner last
-saved it, on Instant (the founder, 2026-12-06: "Basically just want
-everyday mode left over on instant"). Captions show as Instant shows them:
-a live update at once, then its finished caption in its place. No preset
-or timing control is anywhere: not on the main window, the Settings page
-or a caption window's settings. A save keeps every retired key as it was
-filed, the presets' maps whole, for a rollback (1663's DELETION-MAP
-section 1), with Everyday as the preset. All of it is made up: no
-learner's file or audio.
+The app uses the saved Everyday appearance. A live update appears immediately
+and the finished caption replaces it. Preset and timing controls stay hidden.
+Saving selects Everyday and preserves the legacy preset maps for rollback.
 """
 
 import os
@@ -31,12 +23,8 @@ from tests.ui_next.made_up import finished_updates, live_update
 from tools.settings_corpus.corpus import corpus_cases
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
-from polyglotic_desktop.main import (
-    follow_settings,
-    listening_settings,
-    new_interface,
-    wire_caption_windows,
-)
+from polyglotic_desktop.main import follow_settings, new_interface, wire_caption_windows
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.interface_language import install
 from polyglotic_desktop.ui.settings import RETIRED
@@ -78,7 +66,7 @@ OLD_FILE: dict[str, object] = {
     "steady_newest_word": True,
     "steady_words_ahead": "none",
     "video_timing_explained": {"words": "live"},
-    # Video's, retired by 2401
+    # Legacy Video settings
     "subtitles": False,
     "subtitle_size": 0.05,
     "subtitle_width": 0.75,
@@ -239,8 +227,7 @@ def test_an_old_preset_and_steady_start_as_instant_and_are_kept_on_disk(
         window.canvas.repaint()  # and its paint, now
         qapp.processEvents()
         assert not failed, failed
-        # drawn on Everyday's look: its word links (the panel's opacity is
-        # fixed since Settings was flattened, decision 0306)
+        # Word links reflect Everyday's saved appearance.
         assert window.look.word_links.value == "hover"
 
         # no preset or timing control anywhere

@@ -1,20 +1,12 @@
-"""The window theme: colours and the heading face, for the main window,
-the transcripts and today's dialogs (each window's stylesheet is the new
-interface's own, from these colours: `main.window_theme`).
+"""Window colours and heading face for the main window, transcripts and dialogs.
 
-The window's theme is Margin (polyglotic-hq project 091, 098; decision
-0029), light and dark, and the learner's choice of light, dark or like
-Windows (project 054) applies within it. Glaze and Signal went with the
-flattened Settings (decision 0306): their names draw Margin. A theme is its colours and its heading face, used
-for page titles only; interface text stays on Windows' own fonts. Margin's
-rule: buttons are ink, and pink only ever marks - the focus ring, a
-selection. Caption windows default to near-black glass and can follow
-the app theme or stay light (3042).
+Margin uses the heading face only for page titles. Buttons use ink and
+pink marks focus and selection. Captions default to near-black glass
+and can follow the app theme or stay light.
 
-`use(mode, name)` selects the window's colours. Code that draws reads
-`current_palette()` for its colours (BG, TEXT, ...); `apply(choice, name)`
-also loads the theme's heading face. No stylesheet is set on the whole
-app (decision 0031)."""
+`use` selects the palette and `apply` also loads the heading face.
+Each window owns its stylesheet.
+"""
 
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -52,9 +44,8 @@ class Palette:
     NAV_ACCOUNT: str  # sidebar Account hue (violet; >=3:1 on SIDEBAR)
 
 
-# Sidebar section hues (polyglotic-hq 964, 1017): desaturated so they sit
-# quietly in both themes while clearing WCAG 1.4.11 (>= 3:1) against SIDEBAR at
-# rest (alpha 0.80), hover (0.92), and selected (1.0), and >= 4.5:1 at full.
+# Sidebar icons must contrast with SIDEBAR by at least 3:1 (WCAG 1.4.11)
+# at rest (alpha 0.80), hover (0.92) and selected (1.0), and 4.5:1 at full.
 # Contrast against Margin's SIDEBAR (#eceef2 light / #141922 dark):
 #   light (full / rest): Home 5.56 / 3.75, Words 4.93 / 3.44,
 #                        Learning 5.30 / 3.63, History 5.36 / 3.67,
@@ -91,8 +82,6 @@ class Theme:
     heading_file: str
 
 
-# Project 091's palettes (its brand page's light and dark values), with the
-# steps it didn't give (SURFACE_2, TEXT_FAINT, ACCENT_HOVER) made to fit.
 # Every text pair is at least 4.5:1 (tests/ui/test_window_theme.py).
 MARGIN = Theme(
     "Margin",  # ink on paper and a pink marker: the learner's notebook
@@ -140,10 +129,8 @@ MARGIN = Theme(
     heading_file="Literata-SemiBold.ttf",
 )
 THEMES = {"margin": MARGIN, "glaze": MARGIN, "signal": MARGIN}
-"""Margin is the window's one theme (decision 0306). Glaze and Signal,
-retired with the Look editors, stay accepted names that draw Margin, so a
-file that chose one keeps its value (the settings' check never narrows)."""
-DEFAULT_THEME = "margin"  # the user, 2026-11-06 (polyglotic-hq project 098)
+"""Accept retired theme names so older settings retain their values."""
+DEFAULT_THEME = "margin"
 WINDOW_THEMES = ("system", "light", "dark")  # the learner's choice of mode
 
 FONTS = Path(str(files("polyglotic_desktop.ui") / "assets" / "fonts"))
@@ -169,9 +156,8 @@ SOURCE_COLORS = (
 
 
 os_mode: Callable[[], str | None] | None = None
-"""The OS's own light or dark where Qt doesn't read it - Linux's settings
-portal (polyglotic-hq 571: Qt said light on a GNOME that prefers dark) -
-"light", "dark" or None (no preference: Qt's). `main` sets it; None: Qt's."""
+"""Optional system preference supplied by `main`. The Linux portal can
+report dark mode when Qt reports light. Fall back to Qt if unspecified."""
 
 
 def system_theme() -> str:

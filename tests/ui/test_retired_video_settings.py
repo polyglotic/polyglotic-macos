@@ -1,10 +1,4 @@
-"""A settings file from before Video was retired (polyglotic-hq 2401) loads
-without error: Video's choice reads as Everyday with Everyday's values as
-saved, its Scrolling timing as Instant, and every one of its settings, the
-presets' maps among them, stays on disk as filed (polyglotic-hq 2301).
-
-Made-up values only, shaped like a 0.1.x file that had Video chosen.
-"""
+"""Load settings containing the retired Video option without losing the saved choice."""
 
 from tests.ui.fakes import MemorySettingsStore
 

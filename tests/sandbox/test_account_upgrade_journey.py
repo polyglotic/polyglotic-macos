@@ -2,12 +2,8 @@
 
 from __future__ import annotations
 
-import contextlib
 import io
 import json
-import os
-import subprocess
-import sys
 import urllib.error
 from pathlib import Path
 from threading import Event
@@ -17,8 +13,10 @@ from unittest.mock import patch
 import pytest
 from PySide6.QtCore import QDate, QLocale, Qt, QTimer
 from PySide6.QtGui import QDesktopServices
-from PySide6.QtWidgets import QApplication, QLabel
+from PySide6.QtWidgets import QApplication, QLabel, QPushButton
 from tests.shell import recorder
+from tests.shell.offscreen import OffscreenApp, run_journey
+from tests.shell.probe import send_result
 from tests.test_open_beta import (
     ANNUAL,
     CHANGED,
@@ -34,24 +32,14 @@ from tests.test_open_beta import (
 from tests.ui.test_main_updates import wait_for
 
 
-def _drive(
-    work_dir: str, out: str, purchase: bool = False, row_tax: bool = False
-) -> None:
-    """Start the real app with synthetic account and checkout responses."""
-    from polyglotic_desktop.connection import open_beta, tls
+def _account_app(work_dir: str, purchase: bool) -> OffscreenApp:
+    import polyglotic_desktop.main.account_status as polling
 
-    work = Path(work_dir)
-    main_mod = recorder.load_main_module(None, work)
-    main_mod.BETA_ACCOUNT_REFRESH_MS = 10**9
-    log = recorder.EventLog()
-    state: dict[str, Any] = {}
-    data = work / "data"
-    dictionaries = recorder.make_sample_dictionaries(work / "dictionaries")
-    updates = work / "updates"
-    updates.mkdir(parents=True)
-    recorder.seed_data_folder(
-        data,
-        settings={
+    # Only explicit requests should refresh the plan.
+    polling.BETA_ACCOUNT_REFRESH_MS = 10**9
+    return OffscreenApp(
+        work_dir,
+        {
             "learning": "zh",
             "whole_system": False,
             "apps": [],
@@ -59,6 +47,28 @@ def _drive(
             **({"interface_language": "en"} if purchase else {}),
         },
     )
+
+
+def _open_upgrade(hub: Any, desktop: Any) -> tuple[QPushButton, Any]:
+    from polyglotic_desktop.ui.app import ConnectionState
+
+    upgrade = hub.home.state.upgrade
+    hub.window.nav_buttons["home"].click()
+    desktop.set_connection(ConnectionState.ALLOWANCE_EXHAUSTED)
+    wait_for(upgrade.isVisible)
+    upgrade.click()
+    page = hub.window.pages["upgrade"]
+    wait_for(lambda: page.has_prices and page.pay_here.isEnabled())
+    return upgrade, page
+
+
+def _drive(work_dir: str, purchase: bool = False, row_tax: bool = False) -> None:
+    """Start the real app with synthetic account and checkout responses."""
+    from polyglotic_desktop.connection import open_beta, tls
+    from polyglotic_desktop.ui.sign_in import AccountWork
+
+    journey = _account_app(work_dir, purchase)
+    state = journey.state
     checkout_calls: list[str] = []
     seen: dict[str, object] = {}
     account_requests = 0
@@ -66,14 +76,12 @@ def _drive(
     posts: list[dict[str, str]] = []
     accepted: list[str] = []
     resume = Event()
-    run_request = main_mod.AccountWork.run
+    run_request = AccountWork.run
 
-    def record_request(worker: object, work: Any, receive: Any) -> None:
+    def record_request(worker: AccountWork, work: Any, receive: Any) -> None:
         nonlocal account_requests
         account_requests += 1
         run_request(worker, work, receive)
-
-    main_mod.AccountWork.run = record_request
 
     def answer(request: Any, *_args: object, **_kwargs: object) -> object:
         url = request.full_url
@@ -164,13 +172,7 @@ def _drive(
         locale = QLocale("en_US")
         QLocale.setDefault(locale)
         local = locale.toString(QDate(2028, 2, 28), QLocale.FormatType.ShortFormat)
-        upgrade = hub.home.state.upgrade
-        hub.window.nav_buttons["home"].click()
-        state["desktop"].set_connection(main_mod.ConnectionState.ALLOWANCE_EXHAUSTED)
-        wait_for(upgrade.isVisible)
-        upgrade.click()
-        page = hub.window.pages["upgrade"]
-        wait_for(lambda: page.has_prices and page.pay_here.isEnabled())
+        upgrade, page = _open_upgrade(hub, state["desktop"])
 
         def terms(note: str, *, monthly: bool = False) -> None:
             title, gross, due = "Yearly", "US$59.99", local
@@ -340,60 +342,17 @@ def _drive(
 
         account_ready()
 
-    server = recorder.FakeServer()
-    try:
-        fake_os = recorder._make_os_adapters(
-            main_mod, log, data, os_name="linux-6", lock_held=False, signed_in=True
-        )
-        main_mod.os_adapters = lambda system=sys.platform: fake_os
-        recorder._install_main_wrappers(
-            main_mod,
-            log,
-            state,
-            fake_updater=recorder._FakeUpdater(log, available=None, installed=False),
-            on_linux_override=False,
-            tray_available=True,
-            on_exec=run,
-            hang=None,
-            work_dir=work,
-        )
-        recorder._install_run_health_wrappers(
-            main_mod, log, state, work, short_freeze=False, crash_before_paint=False
-        )
-        argv = [
-            "--data",
-            str(data),
-            "--dictionaries",
-            str(dictionaries),
-            "--server",
-            server.url,
-            "--updates",
-            str(updates),
-        ]
-        with contextlib.suppress(SystemExit):
-            main_mod.main(argv)
-    finally:
-        server.stop()
-    Path(out).write_text(json.dumps(seen), encoding="utf-8")
+    with patch.object(AccountWork, "run", record_request):
+        journey.run(run, signed_in=True)
+    send_result(seen)
 
 
 def _journey(tmp_path: Path, purchase: bool, row_tax: bool = False) -> dict[str, Any]:
-    out = tmp_path / "account-upgrade.json"
     code = (
         "import sys; from tests.sandbox.test_account_upgrade_journey import _drive; "
-        f"_drive(sys.argv[1], sys.argv[2], {purchase}, {row_tax})"
+        f"_drive(sys.argv[1], {purchase}, {row_tax})"
     )
-    done = subprocess.run(
-        [sys.executable, "-c", code, str(tmp_path / "run"), str(out)],
-        cwd=Path(__file__).resolve().parents[2],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert done.returncode == 0 and out.is_file(), done.stderr[-3000:]
-    return json.loads(out.read_text(encoding="utf-8"))
+    return run_journey(tmp_path, code)
 
 
 @pytest.mark.parametrize("row_tax", [False, True], ids=["legacy", "signed-tax"])
@@ -401,30 +360,13 @@ def test_upgrade_requires_new_confirmation(tmp_path: Path, row_tax: bool) -> Non
     assert _journey(tmp_path, True, row_tax) == {"confirmed": True}
 
 
-def _drive_later_renewal(work_dir: str, out: str) -> None:
+def _drive_later_renewal(work_dir: str) -> None:
     """Drive the real app with a multi-cycle finite discount + tax variants +
     unsupported row isolation and verify full disclosure & choice atomicity."""
     from polyglotic_desktop.connection import open_beta, tls
 
-    work = Path(work_dir)
-    main_mod = recorder.load_main_module(None, work)
-    main_mod.BETA_ACCOUNT_REFRESH_MS = 10**9
-    log = recorder.EventLog()
-    state: dict[str, Any] = {}
-    data = work / "data"
-    dictionaries = recorder.make_sample_dictionaries(work / "dictionaries")
-    updates = work / "updates"
-    updates.mkdir(parents=True)
-    recorder.seed_data_folder(
-        data,
-        settings={
-            "learning": "zh",
-            "whole_system": False,
-            "apps": [],
-            "first_run_step": "done",
-            "interface_language": "en",
-        },
-    )
+    journey = _account_app(work_dir, purchase=True)
+    state = journey.state
     seen: dict[str, object] = {}
     posts: list[dict[str, str]] = []
 
@@ -503,15 +445,7 @@ def _drive_later_renewal(work_dir: str, out: str) -> None:
                 d1 = locale.toString(QDate(2028, 2, 28), QLocale.FormatType.ShortFormat)
                 d2 = locale.toString(QDate(2029, 2, 28), QLocale.FormatType.ShortFormat)
                 d3 = locale.toString(QDate(2029, 3, 1), QLocale.FormatType.ShortFormat)
-                upgrade = hub.home.state.upgrade
-                hub.window.nav_buttons["home"].click()
-                state["desktop"].set_connection(
-                    main_mod.ConnectionState.ALLOWANCE_EXHAUSTED
-                )
-                wait_for(upgrade.isVisible)
-                upgrade.click()
-                page = hub.window.pages["upgrade"]
-                wait_for(lambda: page.has_prices and page.pay_here.isEnabled())
+                _, page = _open_upgrade(hub, state["desktop"])
 
                 # Unsupported row must not appear; only month and year cards exist.
                 assert len(page._offers) == 2
@@ -558,62 +492,18 @@ def _drive_later_renewal(work_dir: str, out: str) -> None:
 
         ready()
 
-    server = recorder.FakeServer()
-    try:
-        fake_os = recorder._make_os_adapters(
-            main_mod, log, data, os_name="linux-6", lock_held=False, signed_in=True
-        )
-        main_mod.os_adapters = lambda system=sys.platform: fake_os
-        recorder._install_main_wrappers(
-            main_mod,
-            log,
-            state,
-            fake_updater=recorder._FakeUpdater(log, available=None, installed=False),
-            on_linux_override=False,
-            tray_available=True,
-            on_exec=run,
-            hang=None,
-            work_dir=work,
-        )
-        recorder._install_run_health_wrappers(
-            main_mod, log, state, work, short_freeze=False, crash_before_paint=False
-        )
-        argv = [
-            "--data",
-            str(data),
-            "--dictionaries",
-            str(dictionaries),
-            "--server",
-            server.url,
-            "--updates",
-            str(updates),
-        ]
-        with contextlib.suppress(SystemExit):
-            main_mod.main(argv)
-    finally:
-        server.stop()
-    Path(out).write_text(json.dumps(seen), encoding="utf-8")
+    journey.run(run, signed_in=True)
+    send_result(seen)
 
 
 def test_upgrade_discloses_later_full_price_renewal_and_tax_variants(
     tmp_path: Path,
 ) -> None:
-    out = tmp_path / "later-renewal.json"
     code = (
         "import sys; from tests.sandbox.test_account_upgrade_journey import "
-        "_drive_later_renewal; _drive_later_renewal(sys.argv[1], sys.argv[2])"
+        "_drive_later_renewal; _drive_later_renewal(sys.argv[1])"
     )
-    done = subprocess.run(
-        [sys.executable, "-c", code, str(tmp_path / "run"), str(out)],
-        cwd=Path(__file__).resolve().parents[2],
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert done.returncode == 0 and out.is_file(), done.stderr[-3000:]
-    assert json.loads(out.read_text(encoding="utf-8")) == {"ok": True}
+    assert run_journey(tmp_path, code) == {"ok": True}
 
 
 def test_accounts_upgrade_action_enters_and_cancels_confirmation(

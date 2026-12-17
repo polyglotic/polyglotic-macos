@@ -1,8 +1,4 @@
-"""Word links' Arrows is back: a curve from each linked word of what was
-said down to its counterpart in the translation, in the link's colour (the
-user's rehearsal feedback F7, polyglotic-hq 249, 2026-11-08: "The word
-links doesn't have arrow settings anymore (I like this option)"). 151 had
-retired it while a window drew Arrows as Colours."""
+"""Arrows connect linked words across caption rows in the link's colour."""
 
 from dataclasses import replace
 
@@ -35,8 +31,6 @@ def test_arrows_make_room_and_colours_don_t(qapp: QApplication) -> None:
 def test_a_curve_crosses_from_each_word_to_its_counterpart(
     qapp: QApplication, translation_size: float
 ) -> None:
-    """With the translation at half and twice what was said too
-    (polyglotic-hq 305)."""
     for words in TEXT:
         line = _line(*words)
         for text_size in (1.0, 2.0):
@@ -56,8 +50,6 @@ def test_a_curve_crosses_from_each_word_to_its_counterpart(
             assert top > white[0][1]  # the curve starts below the upper row
             reach = max(b[1] for b in red if b[0] <= red[0][1] + 4 * text_size)
             assert reach - top > 10 * text_size, (words[1], text_size, red)
-            # to the lower row's top - its line's top, above its glyphs by
-            # its font's own leading: twice as far for a translation twice
-            # the size (305)
+            # The endpoint follows the top of the line, including the font's leading.
             lower = text_size * max(1.0, translation_size)
             assert reach >= white[1][0] - 8 * lower

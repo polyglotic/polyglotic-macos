@@ -98,9 +98,11 @@ SMART_BACK_THRESHOLD_MS = 750
 def caption_activity_segments(
     caption_ranges: Sequence[tuple[int, int]],
     recorded_ranges: Sequence[tuple[float, float]],
+    *,
+    merge: bool = True,
 ) -> tuple[tuple[float, float], ...]:
-    """Return merged caption intervals clipped to recorded audio stretches."""
-    captions = merge_caption_ranges(caption_ranges)
+    """Clip to recorded stretches, preserving individual captions for density maps."""
+    captions = merge_caption_ranges(caption_ranges) if merge else sorted(caption_ranges)
     if not captions or not recorded_ranges:
         return ()
     recorded = sorted((max(0.0, s), e) for s, e in recorded_ranges if e > max(0.0, s))

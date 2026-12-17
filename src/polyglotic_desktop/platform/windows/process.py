@@ -1,7 +1,6 @@
 """When Windows started this process: how long the app took from its
 launch to its window, the interpreter's own start and the imports included
-- what the start budget counts (perf.budgets.START_FROM_SOURCE; project
-136). `--check-install` reports it."""
+- what the start budget counts (perf.budgets.START_FROM_SOURCE). `--check-install` reports it."""
 
 import ctypes
 from ctypes import wintypes

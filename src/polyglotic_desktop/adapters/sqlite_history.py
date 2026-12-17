@@ -11,7 +11,6 @@ import threading
 from collections.abc import Callable, Collection, Iterable, Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, replace
-from datetime import datetime
 from itertools import chain
 from pathlib import Path
 from typing import Any, Literal
@@ -48,7 +47,7 @@ SCHEMA_VERSION = 5
 SEARCH_INDEX_CHUNK_LINES = 1_000
 HEARD_IN_MOST = 10
 """Most kept lines remembered per saved word for Words' "Heard in": 10
-(range 1-50), newest kept (DECISIONS #348), so the table stays small however
+(range 1-50), newest kept, so the table stays small however
 long History keeps sessions."""
 """Lines indexed in one idle transaction: 1,000 (range 100-10,000), bounding
 each background turn while amortising SQLite commit overhead."""
@@ -134,9 +133,7 @@ CREATE INDEX sessions_newest ON sessions(started_at DESC);
 CREATE INDEX heard_in_newest ON heard_in(word_id, heard_at DESC);
 """
     + _LINE_SEARCH_TABLE
-    + """"""
     + _LINE_EDIT_SEARCH
-    + """"""
     + _LINE_SEARCH_TRIGGERS
     + """PRAGMA user_version=5;
 COMMIT;
@@ -144,19 +141,14 @@ COMMIT;
 )
 
 _OPENING = threading.Lock()
-"""Held while a store reads the file's version and makes or migrates its
-tables. The archive's worker and the interface thread both open the file at
-the start: on a new file, one read version 0 while the other was making the
-tables, and failed ("table sessions already exists"; the train's Linux
-checks, 2026-12-01). The new file's tables are one transaction, so a stop
-part-way leaves none."""
+"""Serialize version checks and migrations across the worker and UI threads.
+Otherwise both can see version 0 and try to create the same tables."""
 
 _MIGRATE_V1_TO_V2 = (
     """
 BEGIN;
 """
     + _LINE_SEARCH_TABLE
-    + """"""
     + _LINE_SEARCH_TRIGGERS
     + """PRAGMA user_version=2;
 COMMIT;
@@ -168,7 +160,6 @@ _MIGRATE_V2_TO_V3 = (
 BEGIN;
 """
     + _LINE_EDIT_TABLE
-    + """"""
     + _LINE_EDIT_SEARCH
     + """PRAGMA user_version=3;
 COMMIT;
@@ -257,15 +248,18 @@ class _NumberedDeletion(DeletedSession):
 class SqliteHistory:
     """History store owned by the thread which constructs it."""
 
-    def __init__(
-        self, path: Path, *, rules: Retention, now: datetime, existing: bool = False
-    ) -> None:
+    def __init__(self, path: Path, *, rules: Retention, existing: bool = False) -> None:
         self.path, self.rules, self._owner = path, rules, threading.get_ident()
-        self.opened_existing = path.is_file()
+        # A file URI would turn SQLite's private database name into a real path.
+        memory = str(path) == ":memory:"
+        self.opened_existing = not memory and path.is_file()
         if existing:
+            if memory:
+                raise sqlite3.OperationalError("cannot reopen :memory:")
             self._db = sqlite3.connect(path.absolute().as_uri() + "?mode=rw", uri=True)
         else:
-            path.parent.mkdir(parents=True, exist_ok=True)
+            if not memory:
+                path.parent.mkdir(parents=True, exist_ok=True)
             self._db = sqlite3.connect(path)
         try:
             self._db.create_function("casefold", 1, str.casefold, deterministic=True)
@@ -1013,14 +1007,10 @@ class SqliteHistory:
             for at, title, source, *cols in rows
         ]
 
-    def set_retention(
-        self, rules: Retention, now: datetime, *, delete_existing: bool = False
-    ) -> None:
+    def set_retention(self, rules: Retention) -> None:
         """Apply the capture choice. Older sessions require explicit deletion."""
         self._thread()
         self.rules = rules
-        if delete_existing and rules.keep_for.value == 0:
-            self.delete_unkept_sessions()
 
     def request_audio_deletion(self, session_id: str) -> bool:
         self._thread()
@@ -1410,14 +1400,14 @@ class SqliteHistory:
 
 
 def forget_heard_if_exists(
-    path: Path, rules: Retention, word_ids: Iterable[str], *, now: datetime
+    path: Path, rules: Retention, word_ids: Iterable[str]
 ) -> None:
     """Delete `heard_in` links from an existing archive without creating one."""
     ids = tuple(word_ids)
-    if not ids or not path.is_file():
+    if not ids or str(path) == ":memory:" or not path.is_file():
         return
     try:
-        existing = SqliteHistory(path, rules=rules, now=now, existing=True)
+        existing = SqliteHistory(path, rules=rules, existing=True)
     except (OSError, sqlite3.Error, UnsupportedHistorySchema):
         return
     try:

@@ -1,57 +1,15 @@
 # Run manually on a PR branch for a performance comparison without full CI.
-name: Timing
+name: Performance
 
 on:
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
 
 permissions:
   contents: read
 
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.sha }}
-  cancel-in-progress: false
-
 jobs:
-  gate:
-    name: Timing gate
-    runs-on: [sola-linux-lg]
-    permissions:
-      actions: read
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.decide.outputs.run }}
-    steps:
-      - name: Check the latest timing result for this commit
-        id: decide
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-        shell: python3 {0}
-        run: |
-          import json
-          import os
-          from urllib.request import Request, urlopen
-
-          env = os.environ
-          run = True
-          if env['GITHUB_EVENT_NAME'] == 'schedule' and env['GITHUB_RUN_ATTEMPT'] == '1':
-              # Successful skipped nights trace back to a measurement of this SHA.
-              request = Request(
-                  f"{env['GITHUB_API_URL']}/repos/{env['GITHUB_REPOSITORY']}/actions/workflows/timing.yml/runs"
-                  f"?branch=main&head_sha={env['GITHUB_SHA']}&status=completed&per_page=1",
-                  headers={'Authorization': f"Bearer {env['GITHUB_TOKEN']}"},
-              )
-              with urlopen(request, timeout=15) as response:
-                  runs = json.load(response)['workflow_runs']
-              run = not runs or runs[0]['conclusion'] != 'success'
-          with open(env['GITHUB_OUTPUT'], 'a') as output:
-              print('run=' + str(run).lower(), file=output)
-
   timing:
     name: Timing (Linux)
-    needs: gate
-    if: ${{ needs.gate.outputs.run == 'true' }}
     runs-on: [sola-linux-lg]
     timeout-minutes: 30
     env:

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import json
 import math
 import sqlite3
@@ -18,7 +19,7 @@ import soundfile as sf
 from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QMessageBox
 from tests.shell import recorder
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
 from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
 
 from polyglotic_desktop.core.listening.clip_limits import MARGIN
@@ -527,7 +528,9 @@ def _run_shell_case(
         )
         patch.setattr(recorder._FakeSpeaker, "speak", observe_speak, raising=False)
         patch.setattr(clip_recorder.ClipRecorder, "__init__", observe_recorder)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario(
+            "normal_tray_quit", work, persistent_stores=True
+        )
         if failures:
             traceback.print_exception(failures[0])
             raise failures[0]
@@ -536,7 +539,8 @@ def _run_shell_case(
 
 def _probe_case(work: Path, case: str, stage: str) -> None:
     data = work / "data"
-    oracle_file = work / "oracles.json"
+    # The parent carries independent expectations across real app restarts.
+    info = json.load(sys.stdin)
 
     if case == "survives":
         if stage == "save":
@@ -644,18 +648,18 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 )
                 capture.drain()
 
-                # Persist independent oracles for the restarted process to check.
-                (work / "oracle_live.pcm").write_bytes(oracle_live.tobytes())
-                (work / "oracle_post.pcm").write_bytes(oracle_post.tobytes())
-                oracle_file.write_text(
-                    json.dumps({"session_id": session_id}), encoding="utf-8"
+                send_result(
+                    {
+                        "session_id": session_id,
+                        "live": base64.b64encode(oracle_live.tobytes()).decode("ascii"),
+                        "post": base64.b64encode(oracle_post.tobytes()).decode("ascii"),
+                    }
                 )
 
             _run_shell_case(work, seed=True, exercise_fn=exercise)
         else:
 
             def verify(app, state, capture, server, played, spoken) -> None:
-                info = json.loads(oracle_file.read_text(encoding="utf-8"))
                 session_id = info["session_id"]
                 assert not (data / "session-recordings" / session_id).exists()
                 rows_in_db = _clip_rows(data)
@@ -674,8 +678,8 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
 
                 by_text = {r.sentence.original: r for r in rows}
                 expected_by_text = {
-                    "Live saved interval.": (work / "oracle_live.pcm").read_bytes(),
-                    "History saved interval.": (work / "oracle_post.pcm").read_bytes(),
+                    "Live saved interval.": base64.b64decode(info["live"]),
+                    "History saved interval.": base64.b64decode(info["post"]),
                 }
                 spoken.clear()
                 for text, expected_bytes in expected_by_text.items():
@@ -739,7 +743,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 capture.end_session()
                 capture.drain()
                 assert history.recorder.flush()
-                oracle_file.write_text(json.dumps({"ids": sent_ids}), encoding="utf-8")
+                send_result({"ids": sent_ids})
 
             _run_shell_case(work, seed=True, exercise_fn=exercise)
         else:
@@ -758,7 +762,6 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
             }
 
             def verify(app, state, capture, server, played, spoken) -> None:
-                info = json.loads(oracle_file.read_text(encoding="utf-8"))
                 sent_ids = info["ids"]
                 _wait_for(
                     lambda: any(
@@ -904,9 +907,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 ]
                 assert len(initial_rows) == 1
                 sentence_id = initial_rows[0][1]
-                oracle_file.write_text(
-                    json.dumps({"sentence_id": sentence_id}), encoding="utf-8"
-                )
+                send_result({"sentence_id": sentence_id})
 
                 # (a) Unticked Account -> Delete learning data preserves local owned clips.
                 before_deletes = sum(
@@ -1001,7 +1002,6 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
         else:
             # Reopen offline, then resync: zero owned bytes or entries remain.
             def verify(app, state, capture, server, played, spoken) -> None:
-                info = json.loads(oracle_file.read_text(encoding="utf-8"))
                 sentence_id = info["sentence_id"]
                 if stage == "resync":
                     _wait_for(
@@ -1080,9 +1080,7 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
                 )
                 capture.drain()
                 assert history.recorder.flush()
-                oracle_file.write_text(
-                    json.dumps({"session_id": session_id}), encoding="utf-8"
-                )
+                send_result({"session_id": session_id})
 
             _run_shell_case(
                 work,
@@ -1093,7 +1091,6 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
         else:
 
             def verify(app, state, capture, server, played, spoken) -> None:
-                info = json.loads(oracle_file.read_text(encoding="utf-8"))
                 session_id = info["session_id"]
                 assert not (data / "session-recordings" / session_id).exists()
                 rows_in_db = [r for r in _clip_rows(data) if r[4] == ClipMode.SENTENCE]
@@ -1120,20 +1117,23 @@ def _probe_case(work: Path, case: str, stage: str) -> None:
             _run_shell_case(work, seed=False, exercise_fn=verify)
 
 
-def _run_subprocess(work: Path, *extra: str) -> None:
-    result = run_probe(__file__, work, *extra, timeout=90)
+def _run_subprocess(work: Path, case: str, stage: str, expected: str = "{}") -> str:
+    result = run_probe(__file__, work, case, stage, timeout=90, stdin=expected)
     assert result.returncode == 0, result.stdout + result.stderr
+    if stage in {"save", "delete", "erase"}:
+        return json.dumps(read_result(result.stdout))
+    return expected
 
 
 def test_saved_span_survives_recording_delete(tmp_path: Path) -> None:
-    _run_subprocess(tmp_path, "survives", "save")
-    _run_subprocess(tmp_path, "survives", "verify")
+    expected = _run_subprocess(tmp_path, "survives", "save")
+    _run_subprocess(tmp_path, "survives", "verify", expected)
 
 
 def test_deleted_sentence_stays_silent_after_resync(tmp_path: Path) -> None:
-    _run_subprocess(tmp_path, "deleted_resync", "delete")
-    _run_subprocess(tmp_path, "deleted_resync", "restart-1")
-    _run_subprocess(tmp_path, "deleted_resync", "restart-2")
+    expected = _run_subprocess(tmp_path, "deleted_resync", "delete")
+    _run_subprocess(tmp_path, "deleted_resync", "restart-1", expected)
+    _run_subprocess(tmp_path, "deleted_resync", "restart-2", expected)
 
 
 def test_recording_undo_keeps_owned_file(tmp_path: Path) -> None:
@@ -1143,16 +1143,16 @@ def test_recording_undo_keeps_owned_file(tmp_path: Path) -> None:
 def test_learning_data_deletion_respects_owned_audio(tmp_path: Path) -> None:
     _run_subprocess(tmp_path / "signout", "erasure", "signout_keeps")
     erasure_work = tmp_path / "erase"
-    _run_subprocess(erasure_work, "erasure", "erase")
-    _run_subprocess(erasure_work, "erasure", "offline")
-    _run_subprocess(erasure_work, "erasure", "resync")
+    expected = _run_subprocess(erasure_work, "erasure", "erase")
+    _run_subprocess(erasure_work, "erasure", "offline", expected)
+    _run_subprocess(erasure_work, "erasure", "resync", expected)
 
 
 def test_live_unflushed_save_with_clipping_off_survives_recording_delete_and_plays(
     tmp_path: Path,
 ) -> None:
-    _run_subprocess(tmp_path, "live_clipping_off", "save")
-    _run_subprocess(tmp_path, "live_clipping_off", "verify")
+    expected = _run_subprocess(tmp_path, "live_clipping_off", "save")
+    _run_subprocess(tmp_path, "live_clipping_off", "verify", expected)
 
 
 if __name__ == "__main__":

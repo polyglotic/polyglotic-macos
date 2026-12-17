@@ -1,24 +1,17 @@
-"""History's cost on a live update (polyglotic-hq 1027), measured
-offscreen and judged through `tests/budget_judge.py`.
-
-A live update is what `main` does with each caption update: the caption
-feed applies it, and the caption windows and transcripts take it
-(`wire_caption_windows`, `wire_transcripts`). Each is timed as
-`budget_judge` times an action (with what it queues, the collector held
-off), in interleaved pairs: the same kind of finished caption with
-History's subscription off, then on, in alternating order. History is a
-real recorder and SQLite archive on its own thread, already holding a
-three-hour session (4,000 lines), and is ticked between pairs - a write
-per caption, more often than `main`'s tick - so the worker's writes run
-beside the timed updates.
-
-- The updates with History on are judged against the new-caption budget
-  (`budgets.NEW_CAPTION`) by `budget_judge.within`.
-- The overhead is the median of the pairs' differences over the median
-  without History: at most `OVERHEAD`, retried while over, as `within`
-  retries a timing (up to `busy_pc.MOST_TRIES`), and noted in the run's
-  summary (`budget_judge.NOTES`).
-"""
+"""History's cost on a live update, measured offscreen and judged through
+`tests/budget_judge.py`. A live update is what `main` does with each caption update:
+the caption feed applies it, and the caption windows and transcripts take it
+(`wire_caption_windows`, `wire_transcripts`). Each is timed as `budget_judge` times an
+action (with what it queues, the collector held off), in interleaved pairs: the same
+kind of finished caption with History's subscription off, then on, in alternating
+order. History is a real recorder and SQLite archive on its own thread, already
+holding a three-hour session, and is ticked between pairs - a write per caption, more
+often than `main`'s tick - so the worker's writes run beside the timed updates. - The
+updates with History on are judged against the new-caption budget
+(`budgets.NEW_CAPTION`) by `budget_judge.within`. - The overhead is the median of the
+pairs' differences over the median without History: at most `OVERHEAD`, retried while
+over, as `within` retries a timing (up to `busy_pc.MOST_TRIES`), and noted in the
+run's summary (`budget_judge.NOTES`)."""
 
 import gc
 import statistics
@@ -64,12 +57,11 @@ OVERHEAD = 0.10
 The last try took 1.704 ms with History on (median). Allow 10 % overhead
 while still enforcing the 4 ms new-caption budget."""
 PAIRS = 100
-"""Pairs a try: at 40, five tries on GitHub's Linux machine ranged -2.3 % to
-+7.7 % around -1.0 % (2026-11-28); 100 narrow that noise."""
+"""More pairs reduce noise in the measured ratio."""
 WARM_PAIRS = 5
 KEPT = 4_000
-"""The session History already holds: a three-hour lecture's lines, a
-caption every 2.7 s (polyglotic-hq 334)."""
+"""The session History already holds: a three-hour lecture's lines, a caption every
+2.7 s."""
 EVERY = timedelta(seconds=3)
 APP = SourceId("app")
 EN, ZH = Language("en"), Language("zh")
@@ -100,7 +92,7 @@ class Live:
         self.windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
         self.now = datetime(2026, 11, 28, 9, 0, tzinfo=UTC)
         found = caption_archive(
-            lambda: SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=self.now),
+            lambda: SqliteHistory(path, rules=Retention(KeepFor.FOREVER)),
             rules=Retention(KeepFor.FOREVER),
             now=lambda: self.now,
             enabled=True,

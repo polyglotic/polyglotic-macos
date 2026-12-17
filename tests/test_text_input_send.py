@@ -1,5 +1,5 @@
-"""The real paste and typing path runs under test (polyglotic-hq 1784, from
-1722 F6): each platform's `text_input` sends through the OS unless it's
+"""The real paste and typing path runs under test: each platform's `text_input` sends
+through the OS unless it's
 handed a stand-in, and behaves the same in a test run as in the app - no
 `PYTEST_CURRENT_TEST` check left in them. These hand each one a stand-in
 for the OS call and see it reached; `tests/conftest.py`'s

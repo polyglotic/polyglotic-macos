@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 169104,
   "prior_ceiling": 169102,
-  "reason": "1748 U04: retain the ordinary-caption resize fallback after merging placements"
+  "reason": "U04: retain the ordinary-caption resize fallback after merging placements"
 }

@@ -1,5 +1,5 @@
 """A transcript's own state, without Qt (`ui_next.views.transcript`):
-finished captions only, my speech while its window shows it, Original
+live and finished captions, my speech while its window shows it, Original
 only, search, following or scrolled back, what it remembers, and where it
 opens."""
 
@@ -8,7 +8,7 @@ from dataclasses import replace
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
 from tools.recorded_captions import APP, MIC
 
-from polyglotic_desktop.core.listening.captions import CaptionKind, Language
+from polyglotic_desktop.core.listening.captions import CaptionKind, Clause, Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_WINDOW_LINES,
@@ -48,15 +48,48 @@ def height(line: object) -> float:
 
 
 def test_only_finished_captions_make_lines() -> None:
+    """Live captions stream in place, but only finished captions count and export."""
     found = filled(3)
+    before = found.captions_kept()
+    draft = replace(live_update("live-1"), clauses=(Clause("Draft"),))
     revision = found.revision
-    assert not found.apply(live_update("live-1"))  # being spoken: no line
-    assert len(found.lines) == 3
-    assert found.revision == revision  # nothing to draw again
-    finished = replace(live_update("live-1"), kind=CaptionKind.FINISHED)
-    assert found.apply(finished)
-    assert len(found.lines) == 4
+    assert found.apply(draft) and found.revision > revision
+    key = found.lines[-1].key
+    assert found.lines[-1].live and len(found.lines) == 4
+    assert found.foot().listed == found.foot().count == found.kept == 3
+    found.scroll.scroll_by(80, found.lines, height, 60, 5)
+    anchor = found.scroll.anchor
+    assert anchor is not None
+    for n in range(10):
+        update = replace(draft, clauses=(Clause(f"Draft {n}"),))
+        assert found.apply(update)
+        assert found.lines[-1].key == key and found.lines[-1].live
+        assert found.lines[-1].rows[0].text.startswith(f"Draft {n}")
+        assert found.captions_kept() == before
+        assert found.foot().new == 0 and found.scroll.anchor == anchor
+    found.search("Draft")
+    assert not found.lines and not found.captions_kept()
+    found.search("")
+    found.foot()
+    found.scroll.scroll_by(80, found.lines, height, 60, 5)
+    assert found.apply(replace(draft, kind=CaptionKind.FINISHED))
+    assert found.foot().new == 1
+    assert found.lines[-1].key == key and not found.lines[-1].live
+    assert len(found.lines) == found.kept == len(found.captions_kept()) == 4
     assert all(line.model is not None for line in found.lines)
+    found.search("Draft")
+    assert [line.key for line in found.lines] == [key]
+
+
+def test_evicted_drafts_never_enter_the_export_backlog() -> None:
+    found = filled(1)
+    found.captions.set_limits(1)
+    before = found.captions_kept()
+    for key in ("first", "second"):
+        found.apply(live_update(key))
+    assert list(found.captions.earlier) == found.captions_kept()
+    assert [c.caption_id for c in found.captions_kept()] == [before[0].caption_id]
+    assert found.kept == 1
 
 
 def test_a_caption_window_s_lines_still_show_live_captions() -> None:
@@ -72,9 +105,25 @@ def test_my_speech_shows_only_while_its_window_shows_it() -> None:
     found.set_show_mic(True)
     assert found.apply(finished_updates(1, MIC, start=51)[0])
     assert found.lines[-1].by_you
-    found.set_show_mic(False)  # lines already kept stay
+    assert found.apply(replace(mine, kind=CaptionKind.LIVE))
+    found.set_show_mic(False)  # finished lines stay, drafts stop here
     assert not found.apply(finished_updates(1, MIC, start=52)[0])
     assert sum(line.by_you for line in found.lines) == 1
+
+
+def test_mic_caption_finishes_after_hiding_and_showing_my_speech() -> None:
+    found = filled(2, show_mic=True)
+    draft = live_update("mic-5", MIC)
+    assert found.apply(draft)
+    assert found.lines[-1].caption_id == draft.caption_id and found.lines[-1].live
+    found.set_show_mic(False)
+    assert all(line.caption_id != draft.caption_id for line in found.lines)
+    assert found.kept == 2
+    found.set_show_mic(True)
+    assert found.apply(replace(draft, kind=CaptionKind.FINISHED))
+    assert found.lines[-1].caption_id == draft.caption_id and not found.lines[-1].live
+    assert found.kept == 3
+    assert found.captions_kept()[-1].caption_id == draft.caption_id
 
 
 def test_original_only_has_no_translation_rows() -> None:
@@ -251,8 +300,7 @@ def test_with_no_room_beside_it_opens_centred() -> None:
 
 
 def test_never_exactly_over_another_open_transcript() -> None:
-    """polyglotic-hq 184: on a 1280 x 720 screen every transcript opened
-    centred - a second exactly over the first."""
+    """On a small screen, two transcripts must not open directly over each other."""
     laptop = Rect(0, 0, 1280, 672)
     first = beside(None, DEFAULT_SIZE, laptop)
     assert clear_of(first, [], laptop) == first

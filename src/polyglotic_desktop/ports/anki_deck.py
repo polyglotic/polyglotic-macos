@@ -1,4 +1,4 @@
-"""AnkiDeckWriter: a deck file Anki opens with one double-click (project 099).
+"""AnkiDeckWriter: a deck file Anki opens with one double-click.
 
 Core decides what each word's note holds (`core.learning.anki`); the
 adapter that implements this port puts the notes into a `.apkg` file with
@@ -34,7 +34,7 @@ class DeckNote:
 
 @dataclass(frozen=True)
 class DeckSentence:
-    """A saved sentence as an Anki note (polyglotic-hq 459): `front` is
+    """A saved sentence as an Anki note: `front` is
     what was said with its saved words in <b>; `original` and
     `translation` have their linked words underlined (HTML, escaped);
     `speakers` who said it. `language` - the language it was spoken in -

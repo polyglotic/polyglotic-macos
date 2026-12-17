@@ -1,9 +1,10 @@
-"""Two raising pull requests merge without a conflict (2062).
+"""Two raising pull requests merge without a conflict.
 
 The ratchet's ledger keeps one file per raise in `tools/size_raises/`. In a
 git checkout the total ceiling is the source measured at the base revision
 plus the `by` of each raise file added since; without one it is the anchor
-in `tools/size_total.json` plus each raise's `by`. Each test runs a byte-for-byte copy of `tools/size_ratchet.py` on a
+in `tools/size_total.json` plus each raise's `by`. Each test runs a byte-for-byte copy
+of `tools/size_ratchet.py` on a
 tree of its own (the tool works on the tree above its file), as
 `test_size_raises_log.py` does.
 """
@@ -16,9 +17,15 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+from tests.tools.git_repo import GIT, isolate_git
+
 ROOT = Path(__file__).resolve().parents[2]
-GIT = ["git", "-c", "user.name=test", "-c", "user.email=test@example.invalid"]
-GIT += ["-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null"]
+
+
+@pytest.fixture(autouse=True)
+def _isolate_ratchet_git(monkeypatch: pytest.MonkeyPatch) -> None:
+    isolate_git(monkeypatch)
 
 
 def write(path: Path, value: object) -> None:
@@ -26,7 +33,7 @@ def write(path: Path, value: object) -> None:
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n", "utf-8")
 
 
-def ledger(root: Path) -> None:
+def ledger(root: Path, *, physical_lines: int = 1) -> None:
     """A tree with the ratchet, one source file, and an opted-in ledger."""
     (root / "tools/size_raises").mkdir(parents=True)
     shutil.copyfile(ROOT / "tools/size_ratchet.py", root / "tools/size_ratchet.py")
@@ -34,19 +41,26 @@ def ledger(root: Path) -> None:
     (root / "src/pkg").mkdir(parents=True)
     (root / "src/pkg/a.py").write_text("a = 1\n", encoding="utf-8")
     write(root / "tools/size_baseline.json", {})
-    write(root / "tools/size_total.json", {"files": 1, "physical_lines": 1})
+    write(
+        root / "tools/size_total.json", {"files": 1, "physical_lines": physical_lines}
+    )
     write(
         root / "tools/size_raises.json",
         [
-            {"date": "2026-12-01", "dimension": d, "new_ceiling": 1, "reason": "x"}
-            for d in ("files", "physical_lines")
+            {
+                "date": "2026-12-01",
+                "dimension": d,
+                "new_ceiling": ceiling,
+                "reason": "x",
+            }
+            for d, ceiling in (("files", 1), ("physical_lines", physical_lines))
         ],
     )
 
 
 def ratchet(root: Path, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [sys.executable, "-I", "tools/size_ratchet.py", *args],
+        [sys.executable, "-I", "-B", "tools/size_ratchet.py", *args],
         cwd=root,
         capture_output=True,
         text=True,
@@ -71,13 +85,15 @@ def merge_two(root: Path, *, shared_import: bool) -> None:
     a 3-line `c.py`, each raising both totals with a reason and passing
     alone; then both merge into `base` without a conflict. With
     `shared_import`, both branches also add the same import to `a.py`."""
-    assert git(root, "init", "-q", "-b", "base").returncode == 0
-    git(root, "add", "-A")
+    assert git(root, "init", "-q", "--template=", "-b", "base").returncode == 0
+    # The tool reads only source and per-raise files from Git. The script
+    # and fallback ledger stay on disk across both branch switches.
+    assert git(root, "add", "src", "tools/size_raises").returncode == 0
     assert git(root, "commit", "-q", "-m", "base").returncode == 0
     assert ratchet(root).returncode == 0
 
     for branch, name, lines in (("one", "b.py", 2), ("two", "c.py", 3)):
-        git(root, "switch", "-q", "-c", branch, "base")
+        assert git(root, "switch", "-q", "-c", branch, "base").returncode == 0
         if shared_import:
             a = root / "src/pkg/a.py"
             a.write_text("import os\n" + a.read_text("utf-8"), "utf-8")
@@ -85,14 +101,16 @@ def merge_two(root: Path, *, shared_import: bool) -> None:
         raise_both(root, f"pull request {branch}")
         alone = ratchet(root)
         assert alone.returncode == 0, alone.stdout
-        git(root, "add", "-A")
+        assert git(root, "add", "src", "tools/size_raises").returncode == 0
         assert git(root, "commit", "-q", "-m", branch).returncode == 0
 
-    git(root, "switch", "-q", "base")
+    assert git(root, "switch", "-q", "base").returncode == 0
     assert git(root, "merge", "-q", "--no-edit", "one").returncode == 0
     merged = git(root, "merge", "--no-edit", "two")
     assert merged.returncode == 0, merged.stdout + merged.stderr
-    assert git(root, "diff", "--name-only", "--diff-filter=U").stdout == ""
+    conflicts = git(root, "diff", "--name-only", "--diff-filter=U")
+    assert conflicts.returncode == 0, conflicts.stderr
+    assert conflicts.stdout == ""
 
 
 def test_two_raising_pull_requests_merge_and_unexplained_growth_still_fails(
@@ -199,12 +217,7 @@ def test_two_raises_from_spare_capacity_cover_both_changes(tmp_path: Path) -> No
     """The base's ceiling (2) is above its source (1 line). Each pull request
     raises to its own measure; after the merge all 6 explained lines pass
     (desk FIX at 828be58e17d5)."""
-    ledger(tmp_path)
-    write(tmp_path / "tools/size_total.json", {"files": 1, "physical_lines": 2})
-    log = tmp_path / "tools/size_raises.json"
-    entries = json.loads(log.read_text("utf-8"))
-    next(e for e in entries if e["dimension"] == "physical_lines")["new_ceiling"] = 2
-    write(log, entries)
+    ledger(tmp_path, physical_lines=2)
     merge_two(tmp_path, shared_import=False)
     passed = ratchet(tmp_path)
     assert passed.returncode == 0, passed.stdout

@@ -1,4 +1,4 @@
-"""Feedback (project 053): reports kept on the PC until sent, sent to a stand-in for
+"""Feedback: reports kept on the PC until sent, sent to a stand-in for
 `POST /v1/feedback`, and the log as a report attaches it.
 
 Made-up reports and log lines only.
@@ -94,8 +94,8 @@ def test_the_log_attached_is_the_newest_part_from_a_whole_line(tmp_path: Path) -
     assert len(tail) <= 50 and tail.startswith(("older line", "newer line"))
 
 
-def test_no_log_file_is_no_log(tmp_path: Path) -> None:
-    assert read_log(tmp_path / "logs") is None
+def test_no_log_file_is_no_log(test_profile: Path) -> None:
+    assert read_log(test_profile / "logs") is None
 
 
 @pytest.mark.windows_only  # Windows' paths
@@ -117,7 +117,7 @@ def test_the_users_folder_is_hidden_in_the_log(tmp_path: Path) -> None:
 def test_the_users_folder_is_hidden_where_velopack_escapes_it(tmp_path: Path) -> None:
     """Velopack's own log line at every update check writes the verified
     feed's path with each backslash doubled - the user's name went into a
-    report's log there (polyglotic-hq 336)."""
+    report's log there."""
     home = Path("C:/Users/Tester")
     line = (
         "INFO velopack.sources.file: Reading releases from file: "

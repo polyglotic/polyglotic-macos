@@ -1,11 +1,11 @@
 """Who this copy is to Windows, macOS, Velopack and the server: its build
-flavour (933 platform-5, polyglotic-hq 1045).
+flavour.
 
 One build, stamped: the release, a preview and a rehearsal are the same
 code, and the build's stamp (`release.json`'s `flavour`) says which one a
 packed copy is. A preview or a rehearsal never reads anything that is the
 release's own - its feed, feed keys, data folder, credential, Run value,
-pack ID or bundle ID (polyglotic-hq RULES #7) - so a copy of each can sit
+pack ID or bundle ID - so a copy of each can sit
 beside the installed app without touching it.
 
 Plain literals, no Qt: `tools/release_check.py` reads the addresses from
@@ -101,7 +101,7 @@ FLAVOURS = {
         feed_keys=FEED_KEYS,
         global_hotkeys=True,
     ),
-    # Beside the installed app on the founder's PC (polyglotic-hq 990):
+    # Beside the installed app:
     # real captions and the real dictionary packs, its own everything else.
     "preview": BuildFlavour(
         stamp="preview",
@@ -120,7 +120,7 @@ FLAVOURS = {
         feed_keys=(),
         global_hotkeys=False,
     ),
-    # The proof on the private desktop (RULES #7): nothing listens on its
+    # The proof on the private desktop: nothing listens on its
     # server's or packs' port, so it sends nothing anywhere.
     "rehearsal": BuildFlavour(
         stamp="rehearsal",
@@ -179,7 +179,7 @@ def from_stamp(fields: Mapping[str, object]) -> BuildFlavour:
 def current() -> BuildFlavour:
     """This copy's identity, from its stamp; a copy run from source has
     none and is the release. A stamp that can't be read is refused, never
-    taken as the release's (RULES #7): the build checks it first."""
+    taken as the release's: the build checks it first."""
     stamp = files("polyglotic_desktop") / STAMP
     if not stamp.is_file():
         return flavour("release")

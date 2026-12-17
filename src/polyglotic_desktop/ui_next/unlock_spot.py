@@ -1,6 +1,5 @@
 """Unlocking a locked caption window from the window itself, with no
-hotkey (polyglotic-hq 398; the user, 2026-11-16: "ctrl alt l doesn't seem
-to work on my current instance and i can't unlock the caption window").
+hotkey.
 
 A locked window passes every click through, so nothing on it can be
 clicked - but where the mouse is can still be read. While a window is
@@ -18,8 +17,8 @@ there when the window locked (a game holding the cursor still) never
 then shows. Home's Lock all and the tray's menu unlock too, and the
 hotkey where it works.
 
-**Where the OS can't say where the mouse is** (Linux on a Wayland desktop,
-polyglotic-hq 547, 570; DECISIONS #243 item 6): the app is an X11 program
+**Where the OS can't say where the mouse is** (Linux on a Wayland desktop): the app is
+an X11 program
 there, and the X server knows nothing of the mouse while it is over another
 app's window - and a locked window lets it through to that window. So the
 lock's corner, at least `CATCH_AT_LEAST`, keeps taking the mouse itself
@@ -29,8 +28,8 @@ rest of the window still lets every click through. Behind a setting
 
 There the mouse can be seen arriving - the corner hears it come, and move -
 but not leaving: on GNOME 46's XWayland the corner was still "under the
-mouse", at the place it last had, with the mouse over the app beneath
-(570's run on GitHub's runner). So a rest can't be timed and a leaving
+mouse", at the place it last had, with the mouse over the app beneath. So a rest can't
+be timed and a leaving
 can't be seen: Unlock shows as the mouse arrives on the corner (or clicks
 it), and goes `CAUGHT_SHOW_SEC` after the corner or Unlock last heard it,
 unless clicked - never left showing over a game.

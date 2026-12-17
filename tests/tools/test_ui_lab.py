@@ -1,10 +1,4 @@
-"""The UI lab: a PNG and a timing JSON per state, and the gate - a new
-part over budget fails the run; a state not gated is recorded only. A new
-part over budget is run once more - up to twice more again while the PC
-measures saturated - and judged on the last, with the first shown: a slow
-moment passes, a real slowdown doesn't (projects 140 and 197, decision
-0040). An action that happens once in a widget's life is judged on five
-fresh ones (decision 0047). The PC's load is set here, never read."""
+"""UI lab state capture, timing and budget checks."""
 
 import contextlib
 import gc
@@ -56,7 +50,7 @@ def slow_state(lab_: lab.Lab) -> QWidget:
 
 
 def test_first_window_state_forgets_languages_from_earlier_states(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The set-up golden has a new learner's language order in every run."""
     monkeypatch.setattr(
@@ -64,7 +58,7 @@ def test_first_window_state_forgets_languages_from_earlier_states(
         "stored_windows",
         lambda _stored: StoredWindows(recent_spoken=("zh", "vi")),
     )
-    state_lab = lab.Lab(lab.application(), tmp_path)
+    state_lab = lab.Lab(lab.application(), test_profile)
     windows, _ = caption_window._first_window(state_lab)
     try:
         assert windows.recent_spoken() == ()
@@ -102,9 +96,11 @@ def test_caption_scenes_have_readable_content_in_every_window(
     )
 
 
-def test_home_state_does_not_picture_its_joined_caption_window(tmp_path: Path) -> None:
+def test_home_state_does_not_picture_its_joined_caption_window(
+    test_profile: Path,
+) -> None:
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = home.wide(state_lab)
     try:
         assert [shown.objectName() for shown in lab.checks.shown_windows(window)] == [
@@ -115,15 +111,10 @@ def test_home_state_does_not_picture_its_joined_caption_window(tmp_path: Path) -
 
 
 def test_page_switches_times_first_shows_after_the_pages_are_styled_ahead(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Decision 0158: `main` styles each page ahead a second after the start,
-    so a learner's first click restyles nothing, and `pages.window_with` times
-    first shows after it. The page-switch state (2026-11-07) predates 0158
-    and timed a restyle no learner meets (the train's lab, 2026-12-01: up to
-    26 ms of Settings' first show)."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     styled: set[int] = set()
     first_shows: dict[str, bool] = {}
     style_ahead, go_to = MainWindow.style_ahead, MainWindow.go_to
@@ -149,10 +140,12 @@ def test_page_switches_times_first_shows_after_the_pages_are_styled_ahead(
         lab._close(app, state_lab, window)
 
 
-def test_words_full_finishes_on_progress_without_a_word_filter(tmp_path: Path) -> None:
-    """1251: its lookup timing must not leak Heard in into text-size variants."""
+def test_words_full_finishes_on_progress_without_a_word_filter(
+    test_profile: Path,
+) -> None:
+    """Its lookup timing must not leak Heard in into text-size variants."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = pages.words_full(state_lab)
     try:
         assert isinstance(window, MainWindow)
@@ -168,12 +161,12 @@ def test_words_full_finishes_on_progress_without_a_word_filter(tmp_path: Path) -
         lab._close(app, state_lab, window)
 
 
-def test_words_tab_saved_returns_once_export_is_shown(tmp_path: Path) -> None:
+def test_words_tab_saved_returns_once_export_is_shown(test_profile: Path) -> None:
     """The Saved tab's picture is its settled state: Export, shown a turn
     after the tab, is in it (the train's lab at 53356cdca caught it either
     way, by how long one pump took)."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = pages.words_tab_saved(state_lab)
     assert isinstance(window, MainWindow)
     page = window.pages["words"]
@@ -185,13 +178,13 @@ def test_words_tab_saved_returns_once_export_is_shown(tmp_path: Path) -> None:
 
 
 def test_a_state_waits_for_a_search_s_clear_button_to_finish_fading(
-    tmp_path: Path,
+    test_profile: Path,
 ) -> None:
     """The train's lab at 6bce61fac caught w4_words_met_30000's clear button
     part-way through fading out, after the state cleared its search: the
     state now waits for it (`clear_button_settled`), in and out."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     field = QLineEdit()
     field.setClearButtonEnabled(True)
     field.show()
@@ -210,10 +203,10 @@ def test_a_state_waits_for_a_search_s_clear_button_to_finish_fading(
         field.deleteLater()
 
 
-def test_words_minimum_waits_for_cold_progress_detail(tmp_path: Path) -> None:
-    """1258: the minimum state returns only once both deferred cards are shown."""
+def test_words_minimum_waits_for_cold_progress_detail(test_profile: Path) -> None:
+    """The minimum state returns only once both deferred cards are shown."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = pages.words_minimum(state_lab)
     assert isinstance(window, MainWindow)
     page = window.pages["words"]
@@ -227,10 +220,10 @@ def test_words_minimum_waits_for_cold_progress_detail(tmp_path: Path) -> None:
 
 @pytest.mark.parametrize(("note", "shown"), [(True, "Use this"), (False, "")])
 def test_word_note_states_open_saved_words_on_the_named_row(
-    tmp_path: Path, note: bool, shown: str
+    test_profile: Path, note: bool, shown: str
 ) -> None:
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = pages.word_note(state_lab, note=note)
     try:
         assert isinstance(window, MainWindow)
@@ -248,10 +241,10 @@ def test_word_note_states_open_saved_words_on_the_named_row(
         lab._close(app, state_lab, window)
 
 
-def test_word_note_scroll_range_stays_settled_for_500_ms(tmp_path: Path) -> None:
-    """1340: the Saved words picture waits for its deferred height changes."""
+def test_word_note_scroll_range_stays_settled_for_500_ms(test_profile: Path) -> None:
+    """The Saved words picture waits for its deferred height changes."""
     app = lab.application()
-    state_lab = lab.Lab(app, tmp_path)
+    state_lab = lab.Lab(app, test_profile)
     window = pages.word_note(state_lab, note=True)
     try:
         assert isinstance(window, MainWindow)
@@ -323,7 +316,7 @@ def test_learner_caption_actions_reach_the_timing_gate(tmp_path: Path) -> None:
         result for result in results if result.state == "ui_next.w1_learner_resize_drag"
     )
     action = resize.actions["resize_drag_step"]
-    # Project 590's preview 2 median was 23.1 ms. It must fail the median
+    # A 23.1 ms median must fail the median
     # budget even if every sample is under the 50 ms slot ceiling.
     action.samples[:] = [23.1] * len(action.samples)
     assert resize.over_budget() == ["resize_drag_step"]
@@ -376,7 +369,7 @@ def test_each_wait_for_a_calm_pc_reads_the_load_briefly(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Read before every gated state of five walks: a second's reading
-    each was most of a walk's time (polyglotic-hq 994)."""
+    each was most of a walk's time."""
     asked: list[tuple[object, ...]] = []
 
     def wait_for_calm(*args: object) -> float:
@@ -397,8 +390,8 @@ def test_a_run_of_the_checks_alone_never_waits_for_a_calm_pc(
 ) -> None:
     """`--checks-only` (every other language's runs, four at once) judges
     no budget: no wait for a calm PC, no reference step, no try again - a
-    second's wait before each of their states made them 17-26 minutes
-    (polyglotic-hq 994). Its checks still fail it."""
+    second's wait before each of their states made them 17-26 minutes. Its checks
+    still fail it."""
     lab_load[0] = 0.9
     waits: list[object] = []
     monkeypatch.setattr(busy_pc, "wait_for_calm", lambda *a: waits.append(a))
@@ -433,7 +426,7 @@ def test_all_busy_is_a_warning_except_on_the_mandatory_measurement_run(
     monkeypatch.setattr(cli.goldens, "GOLDENS", None)
     monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "records"))
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
-    args = [  # the budgets judged, as CI's walks are (not --checks-only: 994)
+    args = [  # Judge budgets as in CI.
         "--gate",
         "--language",
         "es",
@@ -590,13 +583,12 @@ def _words_first_show(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, every_page: bool = False
 ) -> lab.Result:
     """`w4_words_met_1000` in the lab, each try's first page's first show
-    slowed by 60 ms - every page's, with `every_page` - and its first show (the five fresh pages'
+    slowed by 60 ms - every page's, with `every_page` - and its first show (the five
+    fresh pages'
     median, decision 0047) judged as `budget_judge` judges every budget
     test: on a busy runner tried again; over, but not slower than main's
     record, passed on a PR; and over, said in the words GitHub's
-    machines list and don't fail (polyglotic-hq 565, 578: the bare
-    assertion failed GitHub's slower Windows machines 3 times, 552, 557,
-    572). The last run's result."""
+    machines list and don't fail. The last run's result."""
     learner = pages.met_learner_tools
     tried: list[lab.Result] = []
 
@@ -630,10 +622,6 @@ def _words_first_show(
 def test_words_first_show_passes_a_slow_moment_in_each_try(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """234: in desktop #350's CI, `w4_words_met_10000`'s first show - 22-26
-    ms in most runs - took 51.0 ms, then 58.7 ms on the retry, while the
-    runner was busy, and failed the job. Timed once, a slow moment in each
-    try fails; judged on five fresh pages (decision 0047), it passes."""
     result = _words_first_show(tmp_path, monkeypatch)
     assert max(result.actions["page_switch_cold_each"].samples) >= 60
 
@@ -642,7 +630,7 @@ def test_words_first_show_passes_a_slow_moment_in_each_try(
 def test_words_first_show_slow_every_time_is_a_budgets_verdict(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 578: a first show over its budget on most of the five
+    """A first show over its budget on most of the five
     pages triggers the budget diagnostic so the report names the timing
     limit that was exceeded."""
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")
@@ -684,7 +672,7 @@ def test_fonts_are_warmed_before_the_first_state_is_timed(
     lab.warm_fonts()  # and the real one runs offscreen
 
 
-# -- the app's own text size (polyglotic-hq 292) ----------------------------------------
+# -- the app's own text size ----------------------------------------
 
 
 def test_the_goldens_are_approved_only_at_the_apps_normal_text_size(
@@ -777,7 +765,7 @@ def test_a_pull_request_over_budget_fails_only_if_slower_than_main(
     main_ms: float,
     fails: int,
 ) -> None:
-    """Decision 0136 (polyglotic-hq 344): main's theme change crept from 29
+    """Decision 0136: main's theme change crept from 29
     to 76 ms of its 100 and failed pull requests that hadn't touched it. A
     click at 60 ms (its budget: 30) on a pull request: as main's record has
     it, over its budget as main is - said, not failed; main's at 30 ms, the
@@ -831,7 +819,7 @@ def test_main_is_held_to_the_budget_alone_and_keeps_its_record(
 def test_a_gate_run_in_a_test_never_keeps_this_pcs_record(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """Polyglotic-hq 367: CI's Checks on a push to main run these tests with
+    """CI's Checks on a push to main run these tests with
     the push's own environment, and a test's gate kept its made-up timings
     (none, or one click) as main's record on the PC, over the UI lab's own.
     Every pull request's lab after that was judged against it: with nothing
@@ -861,10 +849,7 @@ def test_without_a_record_a_pull_request_is_held_to_the_budget(
 def test_the_lab_command_runs_holding_the_shared_qt_lock(
     monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    """`python -m tools.ui_lab` waits for the shared Qt lock and 3.0 GB free
-    on the user's PC, and holds the lock while it runs (polyglotic-hq 563,
-    `tools/qt_lock.py`): it lived only in the agents' wrappers, and a lab
-    run started without one held nothing (551)."""
+    """The UI lab must acquire the shared Qt lock and wait for 3 GB of free memory."""
     seen: list[str] = []
     holding: list[str] = []
 
@@ -906,8 +891,6 @@ def test_language_worker_waits_logs_then_starts_at_memory_floor(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """Regression for 1023's 0.35 GB incident: the process cannot start on
-    a low reading; each wait is visible, and it starts at the worker floor (3.5 GB)."""
     readings = iter((2.8, 3.2, 3.5))
     now = [0.0]
     started_at: list[float] = []
@@ -962,7 +945,7 @@ def test_language_worker_times_out_without_starting(
 def test_two_workers_asking_at_once_start_one_at_a_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """1023: two workers that both read 3.6 GB free would both pass the
+    """Two workers that both read 3.6 GB free would both pass the
     3.5 GB gate and start about 3 GB at once. One lock covers the check and
     the start, and is held while the started worker settles, so the second
     reads 2.1 GB (3.6 less the first worker's 1.5) and waits; it never
@@ -1031,7 +1014,7 @@ def test_worker_settle_tunable_has_metadata_and_range_check() -> None:
 
 
 def test_no_state_shows_a_retired_timing_or_preset() -> None:
-    """0.2.0 keeps Instant only and no presets (polyglotic-hq DECISIONS #325):
+    """0.2.0 keeps Instant only and no presets:
     the lab photographs neither the Timing panel nor a preset or timing
     dropdown."""
     retired = (

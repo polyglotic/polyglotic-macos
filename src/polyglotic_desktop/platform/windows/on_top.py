@@ -3,7 +3,7 @@
 Windows keeps always-on-top windows in a band above the rest, ordered
 among themselves by which came up last. A borderless full-screen game that
 is itself always on top goes above the caption windows the moment it is
-clicked, and stays there (polyglotic-hq project 141). The caption windows
+clicked, and stays there. The caption windows
 never take the focus, so they can't come back by being activated; they are
 put back at the top of the band instead, without activating them, so the
 game keeps the keyboard (`WindowsOnTop.put_on_top`) - when it matters:
@@ -38,6 +38,7 @@ Box = tuple[int, int, int, int]
 HWND_TOPMOST = wintypes.HWND(-1)
 SWP_NOSIZE, SWP_NOMOVE, SWP_NOACTIVATE = 0x0001, 0x0002, 0x0010
 GWL_EXSTYLE, WS_EX_TOPMOST = -20, 0x00000008
+GWL_STYLE, WS_VISIBLE, WS_CHILD = -16, 0x10000000, 0x40000000
 MONITOR_DEFAULTTONEAREST = 2
 EVENT_SYSTEM_FOREGROUND = 0x0003
 WINEVENT_OUTOFCONTEXT, WINEVENT_SKIPOWNPROCESS = 0x0000, 0x0002
@@ -219,6 +220,9 @@ class WindowsOnTop:
         or resized. A window's own windows (a caption window's settings
         popover) come with it."""
         for hwnd in (*windows, *lifted):
+            style = _user32.GetWindowLongW(hwnd, GWL_STYLE)
+            if not style & WS_VISIBLE or style & WS_CHILD:
+                continue
             _user32.SetWindowPos(
                 hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
             )

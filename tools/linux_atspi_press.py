@@ -1,5 +1,5 @@
-r"""A button of the packed app pressed as a screen reader presses it
-(polyglotic-hq 574): through the desktop's accessibility bus (AT-SPI), from
+r"""A button of the packed app pressed as a screen reader presses it: through the
+desktop's accessibility bus (AT-SPI), from
 another process - the app's own widgets, found by their names, with nothing
 of the tour inside the app. Qt serves AT-SPI when the app is started with
 `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`.
@@ -140,7 +140,7 @@ def walk(node: Any, depth: int = 0) -> list[Any]:
 
 def main() -> int:
     if os.environ.get("GITHUB_ACTIONS") != "true":
-        sys.exit("574: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
     atspi = importlib.import_module("pyatspi")
     failed = False
     for step in sys.argv[1:]:

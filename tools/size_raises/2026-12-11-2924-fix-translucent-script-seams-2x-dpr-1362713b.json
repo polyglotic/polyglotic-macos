@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 151226,
   "prior_ceiling": 150942,
-  "reason": "2924: fix translucent script seams, 2x DPR CJK thrash, and cache edge cases"
+  "reason": "fix translucent script seams, 2x DPR CJK thrash, and cache edge cases"
 }

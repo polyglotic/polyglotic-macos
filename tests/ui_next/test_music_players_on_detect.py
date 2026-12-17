@@ -1,15 +1,10 @@
-"""A music player is heard on Detect (polyglotic-hq 568, from 558): told a
-language, live's speech model turned music into "The.", "Music." and the
-like for 544 of 580 pieces, while on Detect it wrote nothing for any of
-them. So a music player's window starts on Detect whatever new windows
-start with, Home's Spoken language leaves it be, and its Detect isn't what
-new windows copy - unless the learner names a language in its own window."""
+"""Music can be mistaken for speech when a language is forced."""
 
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, WindowStore
 from tests.ui_next.made_up import EN, ZH
 from tools.recorded_captions import APP, MIC
 
@@ -36,25 +31,13 @@ def areas() -> list[Rect]:
     return [Rect(0, 0, 1920, 1040)]
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
+@pytest.fixture
+def caption_store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})
 
 
 @pytest.fixture
-def caption_store() -> Store:
-    return Store({"targets": ["en"]})
-
-
-@pytest.fixture
-def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, caption_store: WindowStore) -> Iterator[CaptionWindows]:
     """The learner names English for new windows ("Start new windows like
     this"); Spotify is the music player."""
     found = CaptionWindows(caption_store, MIC, areas)
@@ -83,7 +66,7 @@ def test_homes_spoken_language_leaves_a_music_player_be(
 
 def test_a_language_named_in_the_music_players_own_window_is_kept(
     windows: CaptionWindows,
-    caption_store: Store,
+    caption_store: WindowStore,
 ) -> None:
     windows.set_captioned([(DISCORD, APP), (SPOTIFY, MUSIC)])
     windows.windows[SPOTIFY].set_spoken_language("ja")  # Japanese songs

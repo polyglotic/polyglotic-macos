@@ -39,7 +39,7 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True, slots=True)
 class DockedGlassPalette:
-    """Option A 'one piece of glass' tokens derived from CaptionLook (3043)."""
+    """Option A 'one piece of glass' tokens derived from CaptionLook."""
 
     background: str
     opacity: float
@@ -132,7 +132,8 @@ class RecordingCaptions:
         refs = {
             ref: line
             for line in lines
-            if (ref := line_for(line.caption_id)) is not None
+            if not line.live
+            and (ref := line_for(line.caption_id)) is not None
             and sessions.get(line.source) == ref.session_id
         }
         missing = [ref for ref in refs if ref not in self._rows]
@@ -227,7 +228,7 @@ class RecordingCaptions:
 def _with_change_only_labels(
     lines: list[Line], names: dict[SourceId, str]
 ) -> tuple[Line, ...]:
-    """Name a line's source only when the source changes (0.2.0 row 90)."""
+    """Name a line's source only when the source changes."""
     previous: SourceId | None = None
     result: list[Line] = []
     for line in lines:
@@ -251,11 +252,11 @@ class PanelTranscript:
         self._versions: tuple[tuple[SourceId, SourceLabel, Transcript, int], ...] = ()
         self._all: tuple[Line, ...] = ()
         self._by_source: dict[SourceId, tuple[Line, ...]] = {}
-        self._raw_by_key: dict[int, Line] = {}
+        self._projected: dict[tuple[Transcript, int], tuple[Line, Line]] = {}
         self._origins: dict[int, tuple[Transcript, int]] = {}
         self._by_caption: dict[CaptionId, Line] = {}
         self._matching: tuple[int, tuple[Line, ...], bool, bool] | None = None
-        self._seen = -1
+        self._seen: set[int] = set()
 
     def reset(self) -> None:
         """Clear all merged lines, source filters, and caches for a new session."""
@@ -264,12 +265,12 @@ class PanelTranscript:
         self._versions = ()
         self._all = ()
         self._by_source.clear()
-        self._raw_by_key.clear()
+        self._projected.clear()
         self._origins.clear()
         self._by_caption.clear()
         self.search_pattern = None
         self._matching = None
-        self._seen = -1
+        self._seen.clear()
         self.scroll.follow()
         self.revision += 1
 
@@ -281,11 +282,10 @@ class PanelTranscript:
         if versions == self._versions:
             return False
         self._versions = versions
-        previous = {origin: key >> 64 for key, origin in self._origins.items()}
+        previous, self._projected = self._projected, {}
         merged: list[Line] = []
         names = {source: label.name for source, (label, _) in self.sources.items()}
         self._origins.clear()
-        self._raw_by_key.clear()
         self._by_source.clear()
         for rank, (source, label, view, _) in enumerate(versions):
             block: list[Line] = []
@@ -295,20 +295,36 @@ class PanelTranscript:
                 # A wall-clock step must not reorder one source. Keep adjusted
                 # keys even after the preceding line leaves the transcript.
                 origin = view, original.key
-                micros = previous.get(origin)
-                if micros is None:
-                    micros = round(original.started_at.timestamp() * 1_000_000)
+                cached = previous.get(origin)
+                micros = (
+                    cached[1].key >> 64
+                    if cached is not None
+                    else round(original.started_at.timestamp() * 1_000_000)
+                )
                 if block:
                     micros = max(micros, block[-1].key >> 64)
                 key = (micros << 64) + (rank << 48) + original.key
-                raw = replace(original, key=key, label="", label_color=label.color)
-                self._raw_by_key[key] = raw
+                if (
+                    cached is not None
+                    and cached[0] is original
+                    and cached[1].key == key
+                    and cached[1].label_color == label.color
+                ):
+                    raw = cached[1]
+                else:
+                    raw = replace(original, key=key, label="", label_color=label.color)
+                self._projected[origin] = original, raw
                 self._origins[key] = origin
                 line = raw
-                skey = saved_key(raw)
-                edit = view.edits.get(skey)
-                if edit is not None and edit.applied and skey not in view.showing_heard:
-                    line = edit.shown(raw, view.target)
+                if view.edits and not raw.live:
+                    skey = saved_key(raw)
+                    edit = view.edits.get(skey)
+                    if (
+                        edit is not None
+                        and edit.applied
+                        and skey not in view.showing_heard
+                    ):
+                        line = edit.shown(raw, view.target)
                 block.append(line)
             self._by_source[source] = _with_change_only_labels(block, names)
             merged.extend(block)
@@ -321,7 +337,8 @@ class PanelTranscript:
         return True
 
     def raw_line(self, key: int) -> Line | None:
-        return self._raw_by_key.get(key)
+        origin = self._origins.get(key)
+        return self._projected[origin][1] if origin is not None else None
 
     def origin_transcript(self, key: int) -> Transcript | None:
         origin = self._origins.get(key)
@@ -377,18 +394,18 @@ class PanelTranscript:
         return pair[0] if pair is not None else None
 
     def sync_seen(self) -> None:
-        """Remember the newest visible line key while following live."""
+        """Remember finished lines, including when speakers finish out of order."""
         lines = self.lines
         if self.scroll.following or not lines:
-            self._seen = lines[-1].key if lines else -1
+            self._seen = {line.key for line in lines if not line.live}
 
     def new_count(self) -> int:
         """Lines arrived since the learner scrolled back (0 while following)."""
         lines = self.lines
         if self.scroll.following or not lines:
-            self._seen = lines[-1].key if lines else -1
+            self.sync_seen()
             return 0
-        return sum(1 for line in lines if line.key > self._seen)
+        return sum(1 for line in lines if not line.live and line.key not in self._seen)
 
     @property
     def session_lines(self) -> tuple[Line, ...]:
@@ -410,7 +427,7 @@ class PanelTranscript:
         heard_match = False
         edited_match = False
         for line in self.all_lines:
-            raw = self._raw_by_key.get(line.key, line)
+            raw = self.raw_line(line.key) or line
             edit = self.edit_for(line)
             matched, heard_only, edited_only = match_edit(raw, edit, pattern)
             if matched:

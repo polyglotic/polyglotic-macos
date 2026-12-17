@@ -1,4 +1,4 @@
-"""JMdict's search-only kanji (polyglotic-hq 461): the particle の is listed
+"""JMdict's search-only kanji: the particle の is listed
 with 乃 and 之, both kept only so a search finds them. Its entry was headed
 乃 and ranked by it, so の - Japanese's commonest word - opened on 幅
 ("cloth breadth") and 野 ("field") before the particle."""

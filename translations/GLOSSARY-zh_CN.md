@@ -1,11 +1,7 @@
 # Our Simplified Chinese words
 
 The app's own terms in Simplified Chinese, so every string says them the
-same way. First drafted in project 156 (2026-11-07); **rewritten in
-polyglotic-hq 842 (2026-11-24)** after a native Mandarin speaker read the
-Home page and found it "没有逻辑": "为……加字幕" said nothing a Chinese-only
-reader could follow, and "安静" isn't what a sound app says. Correct a term
-here first, then every string using it.
+same way. Correct a term here first, then every string using it.
 
 **The test for every string:** someone who reads only Chinese understands
 it at a glance, and it reads as a well-known Chinese app would say it.
@@ -23,7 +19,7 @@ Chinese (预设).
   where English leaves them bare; the quoted words are exactly the label's
   own translation.
 - English's " - " between two parts becomes "：" or "，", or "——" before
-  an aside or a next step - never an ASCII " - " (a test checks, 235);
+  an aside or a next step - never an ASCII " - ";
   "…" stays "…".
 - "你" throughout, never "您" (friendly, as the English is and as WeChat
   says it); "我" for the learner's own speech and choices ("我说的话").
@@ -39,7 +35,7 @@ Chinese (预设).
 - Brand and product names stay as they are: Polyglotic, Anki, Discord,
   Windows, HSK, and the plans Lite, Plus, Premium.
 
-## Categorical fixes (842)
+## Categorical fixes
 
 Words the first draft used for a product term everywhere, and what
 replaced them. Never bring the left-hand ones back.

@@ -6,7 +6,7 @@ python -m tools.i18n sheet de review.csv --most-seen 60   # the 60 seen most
 python -m tools.i18n apply zh_CN review.csv   # the corrections back in
 
 `--most-seen 60` is the sheet a friend who speaks the language reads in
-ten minutes (polyglotic-hq 294): the 60 strings the interface shows most,
+ten minutes: the 60 strings the interface shows most,
 most first, each once - the order `python -m tools.ui_lab seen` found
 (`build/ui-lab/seen.tsv`; run it first).
 

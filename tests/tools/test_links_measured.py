@@ -1,13 +1,4 @@
-"""Word links "past what you know", measured on real captions (polyglotic-hq
-338; `tools.links_measured`): no word a learner knows is linked.
-
-The measure itself on the sample dictionaries runs everywhere. On the real
-dictionaries - the folder POLYGLOTIC_REAL_DICTIONARIES names, as Linux
-CI builds CC-CEDICT (ECDICT where it is built too) - it runs the
-100 FLEURS sentences of each language at each line: none of the linked
-words may be placed inside the line. Before 338 the Chinese ones linked
-与, 而 and 一个 with no level set (62 % of words linked), and 美国 at
-every line."""
+"""Check word links against the learner's vocabulary size using FLEURS sentences."""
 
 import os
 from pathlib import Path

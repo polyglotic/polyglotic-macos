@@ -1,5 +1,5 @@
-"""Arabic as captions write it: without the vowel marks (polyglotic-hq 380),
-and candidate base forms for clitics and regular inflections (polyglotic-hq 989).
+"""Arabic as captions write it: without the vowel marks,
+and candidate base forms for clitics and regular inflections.
 
 Wiktionary's inflection tables mark every vowel ("الْكِتَابُ"); speech
 models and most text write none ("الكتاب"). A form is looked up, and kept
@@ -23,7 +23,7 @@ import unicodedata
 
 # Minimum stem lengths (unit: Arabic letters) guarding fallback guesses against
 # over-stripping short roots and loanwords (measured on UD_Arabic-PADT r2.17
-# and wordfreq 3.1.1; polyglotic-hq 989).
+# and wordfreq 3.1.1).
 MIN_CLITIC_STEM = 2
 """Letters remaining after a proclitic or enclitic pronoun (range 2-3; 2 keeps
 common biliteral words such as دم، يد، أب، كل)."""

@@ -1,16 +1,16 @@
-"""The samples Home offers when nothing is playing (polyglotic-hq 176): a
+"""The samples Home offers when nothing is playing: a
 few FLEURS sentences in each language a learner can learn, joined with
 short gaps, evened in volume, as 16 kHz mono FLAC in
 `platform/data/samples/` - with their credits in that folder's
 CREDITS.md and THIRD_PARTY_NOTICES.md.
 
 FLEURS (Conneau et al., 2022; google/fleurs on Hugging Face) is CC BY 4.0.
-The clips are its test split, as polyglotic-hq project 086 downloaded them
+The clips are its test split
 (`data/audio/<config>/manifest.json` beside each WAV).
 
-    uv run python -m tools.samples DIR   # DIR: 086's data/audio
+    uv run python -m tools.samples DIR   # DIR: data/audio
 
-`captions` makes each sample's caption track (polyglotic-hq 1891): the
+`captions` makes each sample's caption track: the
 sample played through the real speech pipeline and listening session
 against `--server`, each caption update written with its time from the
 sample's start - the audio position it covers, never when it arrived, so a
@@ -123,7 +123,7 @@ def made_track(
         SpeechKind,
         TranscriptionRequest,
     )
-    from polyglotic_desktop.main import listening_settings
+    from polyglotic_desktop.main.settings_projection import listening_settings
     from polyglotic_desktop.platform.replay import ReplayCapture
     from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
     from polyglotic_desktop.ports.capture import SourceCategory

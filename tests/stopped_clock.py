@@ -1,12 +1,5 @@
-"""A wall clock stopped at one instant, for tests whose words or names
-depend on the day, the hour or the time zone (polyglotic-hq 344).
-
-A test that read `datetime.now()` itself, after the code under test had
-read it, failed when the PC's midnight fell in between: the maintenance
-test named Sunday in the app and not in the test (2026-11-14, #622). Put
-`stopped_at(...)` in place of `datetime` in each module that reads the
-clock, and work out what's expected from the same instant.
-"""
+"""Replace datetime in each module that reads the clock so the test and the application
+cannot straddle midnight."""
 
 from datetime import UTC, datetime, tzinfo
 

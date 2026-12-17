@@ -3,15 +3,13 @@
 import json
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
+from tests.ui.fakes import MemorySettingsStore
 from tools.settings_corpus.reopen import (
-    PROVISION_COMMAND,
     RELEASE_WRITERS,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
 )
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -61,17 +59,6 @@ else:
 """
 
 
-@pytest.fixture(scope="module")
-def release_0117(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    ref = RELEASE_WRITERS["0.1.17"].commit
-    try:
-        return load_release_src(ref, tmp_path_factory.mktemp("release-0117"))
-    except ReleaseSourceUnavailable as error:
-        if release_writer_required():
-            pytest.fail(f"{error} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(error))
-
-
 def run_release(source: Path, profile: Path, action: str) -> str:
     result = subprocess.run(
         [
@@ -96,8 +83,12 @@ def run_release(source: Path, profile: Path, action: str) -> str:
 @pytest.mark.parametrize("enabled", [False, True])
 @pytest.mark.parametrize("older_choice", [None, KeepFor.DAYS_30.value])
 def test_ask_survives_canonical_release_writer_and_preserves_archive(
-    release_0117: Path, tmp_path: Path, enabled: bool, older_choice: int | None
+    release_source: Callable[[str], Path],
+    tmp_path: Path,
+    enabled: bool,
+    older_choice: int | None,
 ) -> None:
+    release_0117 = release_source(RELEASE_WRITERS["0.1.17"].commit)
     run_release(release_0117, tmp_path, "seed")
     archive_path = tmp_path / "history.db"
     untouched_archive = archive_path.read_bytes()
@@ -136,21 +127,15 @@ def test_ask_survives_canonical_release_writer_and_preserves_archive(
 
 
 @pytest.mark.parametrize("choice", [KeepFor.NEVER, KeepFor.FOREVER])
-def test_replacing_ask_removes_the_legacy_fallback_marker(
-    tmp_path: Path, choice: KeepFor
-) -> None:
-    path = tmp_path / "settings.json"
-    path.write_text('{"history_keep_for": -2}', encoding="utf-8")
-    store = JsonSettingsStore(path)
+def test_replacing_ask_removes_the_legacy_fallback_marker(choice: KeepFor) -> None:
+    store = MemorySettingsStore({"history_keep_for": -2})
     upgraded = Settings(store)
     assert upgraded.value.history_keep_for == KeepFor.ASK.value
     upgraded.update(interface_text_size="larger")
-    store.flush()
-    assert json.loads(path.read_bytes())["history_ask_enabled"] is False
+    assert store.values["history_ask_enabled"] is False
 
     upgraded.update(history_keep_for=choice.value)
-    store.close()
-    values = json.loads(path.read_bytes())
+    values = store.values
     assert "history_ask_enabled" not in values
     assert values["history_keep_for"] == choice.value
     assert values["history_enabled"] is False

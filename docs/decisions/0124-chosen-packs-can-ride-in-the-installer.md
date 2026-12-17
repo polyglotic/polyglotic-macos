@@ -3,17 +3,13 @@
 - **Status:** accepted
 - **Date:** 2026-11-14
 - **Amended:** 2026-11-29; Japanese's English-meanings pack rides by default.
-- **Decided by:** the user (polyglotic-hq DECISIONS.md #125, 2026-11-14:
-  "Yes go with A, 330mb is not outrageous too can be a fallback option" -
-  B, every pack in the installer, as the fallback). The switch's shape is
-  Claude's, for polyglotic-hq project 327; reversible.
 
 ## Situation
 
 Packs are downloaded when a language is learned (decision 0122). A tester
 who can't download one - a network that blocks the storage, a PC offline
-- would have no lookups in that language. The user kept "packs in the
-installer" as the fallback.
+- would have no lookups in that language. Bundling packs with the
+installer remains the fallback.
 
 ## Decision
 
@@ -32,7 +28,7 @@ installer" as the fallback.
   the data folder, as an update. Removing an installer pack records that
   choice in the learner's folder, without deleting the installer copy, so
   an app update does not opt the learner back in.
-- **Measured with Russian** (327's local build, 2026-11-14): see the pull
+- **Measured with Russian** (local build, 2026-11-14): see the pull
   request - the installer grows by Russian's two files, compressed.
 
 ## Why

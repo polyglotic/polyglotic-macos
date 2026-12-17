@@ -1,21 +1,21 @@
 """The consent screen used during first run and from Settings.
 
-One plain screen is used everywhere (project 012, agreed 2026-11-04). It
+One plain screen is used everywhere. It
 reports the data necessary to provide the service: the account, minutes
 listened, connection data, and learning data as dictionary entries and times.
 Those are explained rather than offered as choices. The learner separately
 chooses whether to share usage statistics, crash reports, word exposure counts,
 and dictionary gaps.
 
-Before continuing, the same screen asks for agreement to the tester agreement
-(polyglotic-hq 185). Both papers are a button away in the browser and are never
-copied into this screen. The papers, not the dialog, state any minimum age (the
-user, 2026-11-11). First run asks for agreement, and startup asks again when the
+Before continuing, the same screen asks for agreement to the tester agreement. Both
+papers are a button away in the browser and are never
+copied into this screen. The papers, not the dialog, state any minimum age. First run
+asks for agreement, and startup asks again when the
 agreement version changes. Continue waits for the tick; closing instead quits.
 From Settings, the screen reports when agreement was given.
 
 On a short screen, the reported necessary data and local sharing choices
-scroll, while the agreement and Continue remain visible (polyglotic-hq 203).
+scroll, while the agreement and Continue remain visible.
 The dialog only returns choices and agreement. ``main`` owns their persistence
 and sends them through the connection's consent port.
 """
@@ -58,8 +58,8 @@ WIDEST = 1100
 
 At Normal text size (1.3 since decision 0244), Linux's wider font metrics made
 the dialog scroll at its least width on a 1040 px-high screen. The fourth choice
-then made the former 680 px ceiling scroll at Windows' 110% scale too
-(polyglotic-hq 524, 1056). 1100 leaves two short wraps for CI's wider Noto
+then made the former 680 px ceiling scroll at Windows' 110% scale too. 1100 leaves two
+short wraps for CI's wider Noto
 metrics, remains readable, and is capped again at 90% of the work area.
 """
 WIDEN_STEP = 20
@@ -71,12 +71,12 @@ def _tr(text: str) -> str:
 
 
 USAGE_DEFAULT_COUNTRIES = frozenset({"AU", "NZ", "US"})
-"""Countries where content-free statistics and word gaps start on (RULES #29).
+"""Countries where content-free statistics and word gaps start on.
 
 Every other country, including the EU, EEA, UK, and Switzerland, starts off.
 Canada does too: Quebec's privacy-by-default rule asks for the most private
 settings without learner action, while the OS region identifies only the
-country (polyglotic-hq 1093, DECISIONS #271). The OS region is consulted only
+country. The OS region is consulted only
 on fresh first run; a persisted choice always wins.
 """
 
@@ -114,8 +114,8 @@ class ConsentDialog(TextDialog):
         ``current`` contains Settings choices; when absent, ``country`` selects
         the regional usage default. ``clock`` records when agreement is given.
         Alpha testers have usage and crashes fixed on; ``None`` means tester
-        status is not known yet because first run precedes sign-in
-        (polyglotic-hq 275). ``history_enabled`` controls whether locally kept
+        status is not known yet because first run precedes sign-in.
+        ``history_enabled`` controls whether locally kept
         sessions need to be explained.
         """
         super().__init__(parent)
@@ -282,7 +282,7 @@ class ConsentDialog(TextDialog):
             self.quit.setObjectName("consent.quit")
             buttons.rejected.connect(self.reject)
             self.ok.setEnabled(False)
-        self.back = add_back(self, buttons)  # at the first run: the level
+        self.back = add_back(self, buttons)
         outer.addWidget(buttons)
 
     def _agreement(
@@ -296,7 +296,7 @@ class ConsentDialog(TextDialog):
             box.setObjectName("consent.agreement")
             box.toggled.connect(self._ticked)
             # a row of its own: a check box doesn't wrap, and beside the
-            # button its words were cut off (polyglotic-hq 185's pictures)
+            # button its words were cut off
             layout.addWidget(box)
         elif current is not None and current.agreement is not None:
             given = current.agreement.at.astimezone()
@@ -356,9 +356,7 @@ class ConsentDialog(TextDialog):
         The dialog first takes the height everything needs at its current
         width. If that exceeds the work area, it widens up to ``WIDEST`` and
         90% of the work area. Only when even that does not fit does the body
-        scroll, leaving agreement and Continue visible (polyglotic-hq 203: at
-        150% on a 1920 x 1080 laptop, the old 721 px dialog put Continue below
-        the 672 px-high work area).
+        scroll, leaving agreement and Continue visible.
         """
         screen = self.screen()
         layout = self.layout()
@@ -385,8 +383,7 @@ class ConsentDialog(TextDialog):
             natural = self._natural(max(width, self.width()), bar)
             # a scroll bar only on a screen too short for it all: shown "as
             # needed" it flashed over the text, cutting its words and last
-            # line, until a later layout pass took it away (polyglotic-hq
-            # 269, 278: seen on real windows at the first paint)
+            # line, until a later layout pass took it away
             set_scrolls(self.scroll_area, natural > room - rest)
             self.scroll_area.setFixedHeight(max(MIN_SCROLL, min(natural, room - rest)))
             layout.invalidate()
@@ -420,7 +417,7 @@ class ConsentDialog(TextDialog):
     def accept(self) -> None:
         """Record agreement only when Continue accepts the dialog.
 
-        Ticking and then choosing Back records nothing (polyglotic-hq 250).
+        Ticking and then choosing Back records nothing.
         """
         if self.agree is not None and self.agree.isChecked():
             self._agreed = Agreement(TESTER_AGREEMENT_VERSION, self._clock())

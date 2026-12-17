@@ -1,6 +1,5 @@
 r"""A window's icon as Windows has it - the one its title bar, the taskbar's
-button and Alt-Tab draw - read from outside its process, as a picture
-(polyglotic-hq 245).
+button and Alt-Tab draw - read from outside its process, as a picture.
 
 Windows asks a window for its icon (`WM_GETICON`: the one the program set
 with `WM_SETICON`) and falls back to its window class's (`GetClassLongPtr`).

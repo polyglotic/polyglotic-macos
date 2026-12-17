@@ -1,5 +1,5 @@
 """The app's own text size (Settings > App: Smaller, Normal, Larger,
-Largest - polyglotic-hq 292, decision 0084) on the main surfaces: the
+Largest) on the main surfaces: the
 lookup card's explanations first, Settings > App, Words, Help, a
 transcript, a caption window's settings and the tray's menu.
 

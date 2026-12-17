@@ -1,4 +1,4 @@
-"""Zhuyin from the dictionary's tone-marked pinyin (polyglotic-hq 395):
+"""Zhuyin from the dictionary's tone-marked pinyin:
 the standard table, and tones as zhuyin marks them."""
 
 import pytest

@@ -1,8 +1,8 @@
 {
  "made_with": {
-  "fonts": "547 files, 31273397fba45bd5",
-  "pyside6": "6.12.0",
-  "qt": "6.12.0"
+  "fonts": "553 files, 559a6f35982ad02e",
+  "pyside6": "6.12.1",
+  "qt": "6.12.1"
  },
  "recipes": {
   "ink.a-link-is-one-colour.png": "5f1765b193f24564",
@@ -12,11 +12,9 @@
   "ink.own-colours.links.png": "095e0f330b391e00",
   "ink.own-colours.png": "1949eedb8be7144d",
   "ink.own-colours.transcript.png": "012bb2e719ed5baf",
-  "movement.a-new-row-waits-then-fades-in.overlap.png": "bf7c43a9e07978b5",
   "movement.a-new-row-waits-then-fades-in.png": "e0e5f6bdd722bf16",
   "movement.no-sideways-slide.png": "ec53d3f312209adf",
   "movement.the-approved-glide.png": "7c144a51f9ef9d9a",
-  "movement.words-never-fall.overlap.png": "49fc16596ce63255",
   "movement.words-never-fall.png": "d8a7f7ff3550482f",
   "wrapping.every-row-is-a-single-line.png": "564fa19e5acb2157",
   "wrapping.live-breaks-follow-the-newest-text.png": "13663c394e390802"

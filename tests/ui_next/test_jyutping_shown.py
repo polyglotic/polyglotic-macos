@@ -1,8 +1,6 @@
-"""Jyutping above Cantonese (polyglotic-hq 450, decision 0160; the user,
-2026-11-17: "a script assistance similar level to english phonology / zhu
-yin / pinyin"): its own switch in Settings > Look's Readings, drawn over
-what was said in Cantonese and over a translation into Cantonese, from the
-Cantonese pack once it's here, learned or not (1010) - with pinyin's size, words and
+"""Jyutping above Cantonese (decision 0160): its own switch in Settings > Look's
+Readings, drawn over what was said in Cantonese and over a translation into Cantonese,
+from the Cantonese pack once it's here, learned or not - with pinyin's size, words and
 colour. Offscreen, made-up captions and a made-up pack."""
 
 from collections.abc import Iterator
@@ -37,15 +35,19 @@ JYUTPING = CaptionLook(reading_lines=("yue",))
 
 
 @pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def learner(
+    qapp: QApplication, cantonese_pack: Path, memory_learning_data: Path
+) -> Iterator[LearningTools]:
     """English main; Chinese and Cantonese learned, Cantonese's pack here."""
-    yield from tools_with(tmp_path, ("zh", "yue"))
+    yield from tools_with(cantonese_pack, memory_learning_data, ("zh", "yue"))
 
 
 @pytest.fixture
-def looker(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def looker(
+    qapp: QApplication, cantonese_pack: Path, memory_learning_data: Path
+) -> Iterator[LearningTools]:
     """Cantonese's pack here, but only Chinese learned."""
-    yield from tools_with(tmp_path, ("zh",))
+    yield from tools_with(cantonese_pack, memory_learning_data, ("zh",))
 
 
 def said_in_cantonese(shown: CaptionWindow) -> None:
@@ -82,10 +84,8 @@ def test_jyutping_over_a_translation_into_cantonese(learner: LearningTools) -> N
 
 
 def test_the_pack_alone_reads_cantonese_not_learned(looker: LearningTools) -> None:
-    """Cantonese not learned, its pack here (a lookup only): its line
-    still has its Jyutping (polyglotic-hq 1010: a line detected as
-    Cantonese mid-stream showed none). Until then the pack alone read
-    nothing."""
+    """Cantonese not learned, its pack here (a lookup only): its line still has its
+    Jyutping. Until then the pack alone read nothing."""
     assert reading_lines.reader(looker, "yue") is not None
     shown = window(looker, JYUTPING)
     said_in_cantonese(shown)
@@ -98,8 +98,8 @@ def test_each_language_has_its_own_switch_and_the_rest_are_shared(
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
     kept_widgets.append(panel)
-    # Japanese is on by default (Both, polyglotic-hq 1010); the shared size,
-    # place and colour are fixed since their rows went (decision 0306)
+    # Japanese is on by default; the shared size, place and colour are fixed since
+    # their rows went (decision 0306)
     assert panel.japanese.value() is JapaneseReading.BOTH
     panel.cantonese.click()
     assert view.value.reading_lines == ("yue",)

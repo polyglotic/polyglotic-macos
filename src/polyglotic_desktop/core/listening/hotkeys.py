@@ -1,8 +1,6 @@
 """The app's hotkeys: what each does, its key, its scope, and free alternatives.
 
-polyglotic-hq 567, decision 0273, and polyglotic-hq 966 (the user, 2026-11-25:
-"I want to be able to assign things like space to it without holding from usage
-in other apps. basically every key should be a valid hotkey, not just f keys").
+See decision 0273.
 
 - **Every key is valid:** letters, digits, punctuation, Space, Enter, Tab,
   Backspace, arrows, editing keys, F-keys, Pause, Insert, media keys — alone or
@@ -40,7 +38,7 @@ ALTERNATIVE_COUNT = tunable(
     2,
     "alternatives",
     (1, 5),
-    source="966: free hotkey alternatives tested and offered when another program holds a chosen hotkey",
+    source="Free hotkey alternatives tested and offered when another program holds a chosen hotkey",
 )
 
 CONFLICT_NOTIFY_MS = tunable(
@@ -48,7 +46,7 @@ CONFLICT_NOTIFY_MS = tunable(
     10_000,
     "ms",
     (2_000, 30_000),
-    source="966: duration of the tray notification shown when another program holds a hotkey",
+    source="Duration of the tray notification shown when another program holds a hotkey",
 )
 
 
@@ -74,7 +72,7 @@ class Hotkey(StrEnum):
 
 
 class HotkeyScope(StrEnum):
-    """Where a hotkey acts (polyglotic-hq 966)."""
+    """Where a hotkey acts."""
 
     APP = "app"
     """Only while one of Polyglotic's own windows is active."""
@@ -85,8 +83,8 @@ class HotkeyScope(StrEnum):
 ORDER = tuple(Hotkey)
 """The hotkeys in the order Settings lists them."""
 RETIRED = frozenset({"preset"})
-"""Hotkeys' names that went (Next preset, with the presets: polyglotic-hq
-DECISIONS #325). A file that binds one still reads, and keeps it on disk
+"""Hotkeys' names that went (Next preset, with the presets). A file that binds one
+still reads, and keeps it on disk
 for an older version; nothing here binds it."""
 DICTATE = "dictate"
 """Dictation's key's name beside the hotkeys' (`holder`, `clashes`): a
@@ -125,10 +123,10 @@ class Platform(StrEnum):
 
 OWN_MODIFIERS = {
     Platform.WINDOWS: frozenset((Modifier.CTRL, Modifier.ALT)),
-    # Control + Command: Qt's Meta ("win") and Ctrl there (polyglotic-hq 428)
+    # Control + Command: Qt's Meta ("win") and Ctrl there
     Platform.MAC: frozenset((Modifier.CTRL, Modifier.WIN)),
     # Shift too: Ctrl+Alt+L locks the screen on Cinnamon, MATE and Xfce
-    # (polyglotic-hq 570's survey of each desktop's own defaults, decision 0293)
+    # (decision 0293)
     Platform.LINUX: frozenset((Modifier.CTRL, Modifier.ALT, Modifier.SHIFT)),
 }
 """The modifiers of the app's own hotkeys on each platform, with the letter."""
@@ -216,7 +214,7 @@ def refusal(
     *,
     hotkey: Hotkey | None = None,
 ) -> Refusal | None:
-    """Why `key` can't be a hotkey's, if it can't (polyglotic-hq 966): every
+    """Why `key` can't be a hotkey's, if it can't: every
     non-modifier key alone or with modifiers is valid; only a modifier alone
     (`HELD_ALONE`) or a key another of the app's hotkeys/hold keys already has
     (`APP_HOTKEY`) is refused."""

@@ -1,4 +1,7 @@
-"""Caption window hints, lock instructions and language labels."""
+"""Caption window hints, lock instructions and language labels.
+
+Keep the shortcut hints consistent with the hotkeys available on
+the current platform."""
 
 from collections.abc import Sequence
 from enum import StrEnum
@@ -35,14 +38,13 @@ def spoken_in(heard: Sequence[str]) -> str:
     spoken`). One function, not a new lambda each time: labels made again
     from an unchanged look compare equal, and the view keeps its lines - a
     new lambda each time rebuilt every caption's line on each step of a
-    look drag (polyglotic-hq 367)."""
+    look drag."""
     return spoken_names(str(language) for language in heard)
 
 
 def reading_hint(language: str = "zh") -> str:
     """Said once, on a finished caption with Chinese or Japanese in it, to
-    a learner with its dictionary and its reading line off (369, decision
-    0155; 511) - under Readings, its own section since 470."""
+    a learner with its dictionary and its reading line off (decision 0155)."""
     if rules(language).reading is ReadingLine.FURIGANA:
         return _tr("Furigana above Japanese: turn it on in Settings, under Readings")
     return _tr("Pinyin above Chinese: turn it on in Settings, under Readings")
@@ -58,8 +60,7 @@ READING_HINT_SEC = 10.0
 
 def word_hint() -> str:
     """Said once, on the first finished caption a window shows, until the
-    learner's first lookup (polyglotic-hq 160: people didn't find that the
-    words are clickable; 176)."""
+    learner's first lookup."""
     return _tr("Click any word to look it up")
 
 
@@ -70,19 +71,18 @@ def panel_hint() -> str:
 def locked_text(keys: str) -> str:
     """What a window says when it's locked: how to unlock it - with the
     hotkey as it is now, or where else to, if the hotkey doesn't work here
-    (another app has it, or none was registered: the user's rehearsal
-    feedback F10, 249; polyglotic-hq 398)."""
+    (another app has it or none was registered)."""
     if keys:
         return _tr("Locked - {keys} to unlock").format(keys=keys)
     return pc_mac_or_linux(
         _tr("Locked - unlock on Home or from the tray"),
         _tr("Locked - unlock on Home or from the menu bar"),
-        _tr("Locked - unlock on Home"),  # Linux: Home is always there (571)
+        _tr("Locked - unlock on Home"),  # Linux: Home is always there
     )
 
 
 def first_locked_text(keys: str) -> str:
-    """What the first lock on Linux says (polyglotic-hq 546, 570): how to
+    """What the first lock on Linux says: how to
     unlock again, at more length - the lock in the corner, where resting
     the mouse offers Unlock, and the hotkey where it works; or Home, which
     the app launcher always opens (some Linux desktops have no tray)."""
@@ -100,7 +100,7 @@ def first_locked_text(keys: str) -> str:
 def lock_tip(keys: str) -> str:
     """The strip's lock button's tip (a caption window's and a joined
     window's): its hotkey, Ctrl+Alt+L, while that works; without it, how
-    to unlock again - read before locking (polyglotic-hq 398)."""
+    to unlock again - read before locking."""
     if keys:
         return _tr("Lock - clicks pass through to what's underneath, {keys}").format(
             keys=hotkeys_here(keys)
@@ -131,7 +131,7 @@ def preset_name(preset: Preset) -> str:
 
 
 def language_chip_label(spoken: str | None, target: Language | None) -> str:
-    """The bar's language chip (465): what its app speaks - Detect, or
+    """The bar's language chip: what its app speaks - Detect, or
     the language named - and what it's translated into."""
     #: Short, on a caption window's bar: the language heard (or "Detect")
     #: and the one its captions are translated into

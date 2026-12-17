@@ -43,4 +43,4 @@ def test_words_shows_each_feature_window(
         assert card.coverage.title.text() == "COVERAGE, LAST 1 DAY"
     finally:
         card.deleteLater()
-    # the known map's week and why lines went with it (1872, DECISIONS #301)
+    # the known map's week and why lines went with it

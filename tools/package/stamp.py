@@ -6,8 +6,8 @@ Writes `{"version": "0.1.0", "channel": "win-x64-alpha", "built":
 "2026-11-14T05:12:00Z"}` - `built`, when it was built in UTC, is the app's
 floor for a certificate's dates (decision 0104). A preview's or a
 rehearsal's also names its `flavour` and, if its build gave them, its
-private `feed` folder and `global_hotkeys` (`core.releases.identity`,
-polyglotic-hq 1045). Refuses a tag that isn't `v` plus protocol.md's
+private `feed` folder and `global_hotkeys` (`core.releases.identity`). Refuses a
+tag that isn't `v` plus protocol.md's
 `MAJOR.MINOR.PATCH`, a channel protocol.md doesn't know and an identity the
 app wouldn't take - checked by the same readers the app uses
 (`connection.app.read_release`, `identity.from_stamp`), so the build can't
@@ -30,13 +30,13 @@ from polyglotic_desktop.core.releases import identity
 FLAVOUR_ENV = "POLYGLOTIC_BUILD_FLAVOUR"
 """The build's environment names its flavour (`core.releases.identity`):
 release when unset. A build asked for another is refused, so a preview is
-never built where a release is, nor the other way (polyglotic-hq 1045)."""
+never built where a release is, nor the other way."""
 FEED_ENV = "POLYGLOTIC_BUILD_FEED"
 """A preview's or rehearsal's private feed folder, stamped into it: a build
 input, never a literal, and never a release's."""
 HOTKEYS_ENV = "POLYGLOTIC_BUILD_GLOBAL_HOTKEYS"
 """`1`: a preview's or rehearsal's Everywhere hotkeys act everywhere, for
-trying one with a real key press (polyglotic-hq 990); never a release's."""
+trying one with a real key press; never a release's."""
 
 
 class Identity(TypedDict, total=False):

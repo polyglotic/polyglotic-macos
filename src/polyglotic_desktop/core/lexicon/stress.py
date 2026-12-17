@@ -1,6 +1,5 @@
 """Stress marks over Russian: the reading line's acute over each word's
-stressed vowel (молоко́), from the Russian pack (polyglotic-hq 370 and
-511).
+stressed vowel (молоко́), from the Russian pack.
 
 Russian text doesn't mark its stress, and the stress moves as a word
 inflects (рука́, ру́ку), so learners' books mark it. The Russian pack has
@@ -12,7 +11,7 @@ the acute follows, or the ё a reading writes where the caption writes е
 - a word of one vowel, or one written with ё, which is always stressed;
 - a word the pack has stressed two ways - a form two words share (ру́ки,
   "hands", and руки́, "of the hand") or a word said either way: about 7 %
-  of Russian words (370). The card shows both; above running text one
+  of Russian words. The card shows both; above running text one
   would often be wrong;
 - a word the pack hasn't got.
 

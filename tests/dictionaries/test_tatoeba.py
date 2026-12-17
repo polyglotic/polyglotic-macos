@@ -1,15 +1,22 @@
 import csv
-import shutil
+import os
 import sqlite3
 import time
 import tracemalloc
+from functools import partial
+from io import StringIO
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from typing import TextIO
 
 import pytest
 from pytest import MonkeyPatch
 from tests.packs_storage import Bucket, tree_hash
+from tests.sqlite_files import disposable_directory
 from tests.tools.test_packs import sources
-from tools.dictionaries import packs
+from tests.tools.text_inputs import text_inputs
+from tools.dictionaries import packs, tatoeba
 from tools.dictionaries.tatoeba import (
     LICENCE_CC0,
     LICENCE_CC_BY,
@@ -31,6 +38,7 @@ from polyglotic_desktop.adapters.sqlite_dictionary import (
 from polyglotic_desktop.ports.dictionary import EntryRecord
 
 FIXTURE = Path(__file__).parent / "fixtures" / "tatoeba"
+UNO = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
 SCALE_SMALL_SENTENCES = 20_000
 SCALE_LARGE_SENTENCES = 80_000
 """Sentence counts: a 4x ratio makes retained-memory growth visible in a fast PR."""
@@ -39,7 +47,9 @@ TIME_LIMIT_SECONDS = 10.0
 """PR timing budget: 50,000 rows must select within 10 seconds on Cloud Linux."""
 
 
-def _generated_export(folder: Path, count: int, *, compact: bool = False) -> None:
+def _write_export(
+    sentences: TextIO, links: TextIO, count: int, *, compact: bool
+) -> None:
     # The memory test scales row counts. Keep four source tokens and a
     # distinct translation ID for each row without repeating long fields.
     source = (
@@ -48,16 +58,34 @@ def _generated_export(folder: Path, count: int, *, compact: bool = False) -> Non
     target = (
         "I study at home\tB" if compact else "I study common words today\ttranslator"
     )
+    for number in range(1, count + 1):
+        sentences.write(f"{number}\tspa\t{source}\t\t\n")
+        sentences.write(f"{count + number}\teng\t{target}\t\t\n")
+        links.write(f"{number}\t{count + number}\n")
+
+
+def _generated_export(folder: Path, count: int) -> None:
     folder.mkdir()
-    with (folder / "sentences_detailed.csv").open("w", encoding="utf-8") as file:
-        for number in range(1, count + 1):
-            file.write(f"{number}\tspa\t{source}\t\t\n")
-            file.write(f"{count + number}\teng\t{target}\t\t\n")
-    with (folder / "links.csv").open("w", encoding="utf-8") as file:
-        file.writelines(
-            f"{number}\t{count + number}\n" for number in range(1, count + 1)
-        )
+    with (
+        (folder / "sentences_detailed.csv").open("w", encoding="utf-8") as sentences,
+        (folder / "links.csv").open("w", encoding="utf-8") as links,
+    ):
+        _write_export(sentences, links, count, compact=False)
     (folder / "sentences_CC0.csv").write_text("", encoding="utf-8")
+
+
+def _export_bytes(count: int, *, compact: bool) -> dict[str, bytes]:
+    # Build the immutable inputs before measuring the selection's memory.
+    with (
+        StringIO(newline=os.linesep) as sentences,
+        StringIO(newline=os.linesep) as links,
+    ):
+        _write_export(sentences, links, count, compact=compact)
+        return {
+            "sentences_detailed.csv": sentences.getvalue().encode(),
+            "links.csv": links.getvalue().encode(),
+            "sentences_CC0.csv": b"",
+        }
 
 
 def _generated_selection_peak(folder: Path) -> tuple[list[Pick], int, float]:
@@ -79,12 +107,12 @@ def _generated_selection_peak(folder: Path) -> tuple[list[Pick], int, float]:
 
 
 @pytest.mark.parametrize("ending", [b"\n", b"\r\n", b"\textra\n", b"\textra\r\n"])
-def test_select_preserves_both_credits_in_either_direction(
-    tmp_path: Path, ending: bytes
-) -> None:
-    export = shutil.copytree(FIXTURE, tmp_path / "export")
-    cc0 = export / "sentences_CC0.csv"
-    cc0.write_bytes(b"".join(row + ending for row in cc0.read_bytes().splitlines()))
+def test_select_preserves_both_credits_in_either_direction(ending: bytes) -> None:
+    files = {path.name: path.read_bytes() for path in FIXTURE.glob("*.csv")}
+    files["sentences_CC0.csv"] = b"".join(
+        row + ending for row in files["sentences_CC0.csv"].splitlines()
+    )
+    export = text_inputs(files)
     chinese = (1, "author-cmn", LICENCE_CC0)
     english = (1001, "translator", LICENCE_CC_BY)
     for language, target, word, source, translation in (
@@ -121,17 +149,16 @@ def test_picks_ranked_direct_translations_using_forms_and_lemmas() -> None:
 
 def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
     path = tmp_path / "pack.sqlite"
-    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
-    write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
+    write_dictionary(path, {}, [UNO], {"uno": [UNO.entry_id]})
     old_size = path.stat().st_size
     old = SqliteDictionary(path)
-    assert old.examples(record.entry_id) == []
+    assert old.examples(UNO.entry_id) == []
     old.close()
     add_to_pack(
         path,
         [
             Pick(
-                record.entry_id,
+                UNO.entry_id,
                 "Un texto corto.",
                 "A short text.",
                 7,
@@ -146,7 +173,7 @@ def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
     with sqlite3.connect(path) as db:
         assert db.execute("PRAGMA index_list(examples)").fetchone() is not None
     new = SqliteDictionary(path)
-    assert new.examples(record.entry_id) == [
+    assert new.examples(UNO.entry_id) == [
         Example(
             "Un texto corto.",
             "A short text.",
@@ -163,17 +190,23 @@ def test_examples_are_additive_and_indexed(tmp_path: Path) -> None:
     assert old_size < path.stat().st_size
 
 
-def test_pack_with_examples_has_unchanged_existing_lookups(tmp_path: Path) -> None:
-    without = tmp_path / "without.sqlite"
+@pytest.fixture(scope="module")
+def without_examples(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    path = tmp_path_factory.mktemp("uno") / "without.sqlite"
+    write_dictionary(path, {}, [UNO], {"uno": [UNO.entry_id]})
+    return path
+
+
+def test_pack_with_examples_has_unchanged_existing_lookups(
+    tmp_path: Path, without_examples: Path
+) -> None:
     with_examples = tmp_path / "with.sqlite"
-    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
-    for path in (without, with_examples):
-        write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
+    write_dictionary(with_examples, {}, [UNO], {"uno": [UNO.entry_id]})
     add_to_pack(
         with_examples,
         [
             Pick(
-                record.entry_id,
+                UNO.entry_id,
                 "Uno es suficiente.",
                 "One is enough.",
                 8,
@@ -185,20 +218,17 @@ def test_pack_with_examples_has_unchanged_existing_lookups(tmp_path: Path) -> No
             )
         ],
     )
-    old = SqliteDictionary(without)
+    old = SqliteDictionary(without_examples)
     new = SqliteDictionary(with_examples)
     assert new.records("uno") == old.records("uno")
-    assert new.record(record.entry_id) == old.record(record.entry_id)
+    assert new.record(UNO.entry_id) == old.record(UNO.entry_id)
     new.close()
     old.close()
 
 
-def test_pack_without_examples_returns_no_examples(tmp_path: Path) -> None:
-    path = tmp_path / "without.sqlite"
-    record = EntryRecord("es:uno", "uno", "", "", ("one",), 1)
-    write_dictionary(path, {}, [record], {"uno": [record.entry_id]})
-    dictionary = SqliteDictionary(path)
-    assert dictionary.examples(record.entry_id) == []
+def test_pack_without_examples_returns_no_examples(without_examples: Path) -> None:
+    dictionary = SqliteDictionary(without_examples)
+    assert dictionary.examples(UNO.entry_id) == []
     dictionary.close()
 
 
@@ -252,17 +282,14 @@ def test_built_fixture_pack_carries_notice_and_complete_credits(tmp_path: Path) 
     assert examples[0].translation_licence in {LICENCE_CC_BY, LICENCE_CC0}
 
 
-def test_missing_export_authors_use_tatoeba_credit(tmp_path: Path) -> None:
-    export = tmp_path / "export"
-    _generated_export(export, 3)
-    detailed = export / "sentences_detailed.csv"
-    detailed.write_text(
-        detailed.read_text(encoding="utf-8")
-        .replace("\tauthor\t", "\t\t")
-        .replace("\ttranslator\t", "\t\t"),
-        encoding="utf-8",
+def test_missing_export_authors_use_tatoeba_credit() -> None:
+    files = _export_bytes(3, compact=False)
+    files["sentences_detailed.csv"] = (
+        files["sentences_detailed.csv"]
+        .replace(b"\tauthor\t", b"\t\t")
+        .replace(b"\ttranslator\t", b"\t\t")
     )
-    picks, _, _ = _generated_selection_peak(export)
+    picks, _, _ = _generated_selection_peak(text_inputs(files))
     assert picks
     assert all(pick.author == "Tatoeba" for pick in picks)
     assert all(pick.translation_author == "Tatoeba" for pick in picks)
@@ -278,13 +305,23 @@ def test_select_50000_sentences_is_fast(tmp_path: Path) -> None:
     assert peak > 0
 
 
-def test_source_language_size_does_not_scale_peak_memory(tmp_path: Path) -> None:
-    small = tmp_path / "small"
-    large = tmp_path / "large"
-    _generated_export(small, SCALE_SMALL_SENTENCES, compact=True)
-    _generated_export(large, SCALE_LARGE_SENTENCES, compact=True)
-    small_picks, small_peak, _ = _generated_selection_peak(small)
-    large_picks, large_peak, _ = _generated_selection_peak(large)
+def test_source_language_size_does_not_scale_peak_memory() -> None:
+    # Keep select's real file-backed pair index. Only its scratch parent changes.
+    with (
+        disposable_directory(expected_bytes=16 * 1024**2) as folder,
+        MonkeyPatch.context() as patch,
+    ):
+        patch.setattr(
+            tatoeba,
+            "tempfile",
+            SimpleNamespace(TemporaryDirectory=partial(TemporaryDirectory, dir=folder)),
+        )
+        small_picks, small_peak, _ = _generated_selection_peak(
+            text_inputs(_export_bytes(SCALE_SMALL_SENTENCES, compact=True))
+        )
+        large_picks, large_peak, _ = _generated_selection_peak(
+            text_inputs(_export_bytes(SCALE_LARGE_SENTENCES, compact=True))
+        )
     for picks in (small_picks, large_picks):
         assert [pick.sentence_id for pick in picks] == [1, 2, 3]
     assert large_peak <= small_peak * 1.3
@@ -342,7 +379,7 @@ def spanish_packs(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
     released one (the fixture sources of tests/tools/test_packs.py), with
     examples and without; one registry, so both carry the same IDs."""
     root = tmp_path_factory.mktemp("spanish")
-    paths = sources(root / "upstream")
+    paths = sources(root / "upstream", "es")
     with MonkeyPatch.context() as patch:
         patch.setattr(packs, "REGISTRY", root / "registry")
         packs.REGISTRY.mkdir()

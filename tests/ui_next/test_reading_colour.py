@@ -1,15 +1,6 @@
-"""Pinyin's colour, and linked words in their link's colour (polyglotic-hq
-395; the user's preview-1 feedback, 2026-11-16: "pinyin should have the
-option of matching the word link colour (maybe it should be a word link
-feature allowing all three pinyin, caption, translation to match the arrow
-link colour) ... There should be option to customise pinyin colour").
+"""Reading colours and word link colours."""
 
-Settings > Look's Pinyin group: "Pinyin colour: Same as its line / Its
-word link's colour / Custom"; the Word links group: "Colour the linked
-words too". Each saved; drawn in the link's colour, readable on every
-preset's panel. Offscreen, made-up captions and the sample CC-CEDICT."""
-
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from itertools import cycle
 from pathlib import Path
@@ -38,10 +29,6 @@ from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
-    PROVISION_COMMAND,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
     reopen_batch,
 )
 
@@ -120,10 +107,7 @@ def _is_grey(colour: QColor) -> bool:
 
 
 def test_grey_where_no_link_joins_it_and_its_links_colour_where_one_does() -> None:
-    """Polyglotic-hq 532 (the user, 2026-11-19: "the default pinyin/
-    alternate reading font colour ... (maybe even arrowlink default)
-    should be greyish"): 游戏 linked in orange, 的 not linked - its
-    reading grey, under the gold of its line, not the line's gold."""
+    """Use a muted default colour for readings."""
     ink = Ink(reading_colour=ReadingColour.GREY, panel="#0a0c10")
     row = QColor("#ffd76e")
     found = _reading_colours(placed(0, 1, 2), [(0, 2, ORANGE, 0)], ink, row)
@@ -187,9 +171,7 @@ def test_linked_words_take_their_links_colour() -> None:
 LAYOUTS = {
     "rows": CaptionStyle(),
 }
-"""Each way the one layout composes (runs on and lined-up parts went with
-the Lab in 0.2.0, 2405; the stacked and paired shapes with Steady,
-2301)."""
+"""Exercise each supported layout."""
 AT = QPointF(10.0, 10.0)
 
 
@@ -278,13 +260,7 @@ def side_by_side(
 def test_linked_words_side_by_side_are_each_in_their_links_colour(
     qapp: QApplication, layout: str, width: int, pinyin: bool
 ) -> None:
-    """Every word linked (Chinese has no spaces between them): 研究, 电脑,
-    游戏 and 足球 side by side, each in its own link's colour, in every
-    layout. Qt skipped a coloured range touching one drawn already, so with
-    pinyin above (the characters spread out to fit it) a word after a
-    linked word was drawn plain - 摄影师 after 撞倒 in 395's own picture of
-    real captions - until each range was drawn whole (#796's
-    `drawn_whole`)."""
+    """Adjacent linked Chinese words have no spaces separating their colours."""
     image, row = side_by_side(layout, width, pinyin)
     for word, colour in zip(WORDS, COLOURS, strict=True):
         rects = span_rects(row.layout, *SPANS[word])
@@ -296,12 +272,8 @@ def test_linked_words_side_by_side_are_each_in_their_links_colour(
 def test_coloured_words_are_drawn_once_not_a_format_range_each(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, layout: str, pinyin: bool
 ) -> None:
-    """Each glyph drawn once, in its word's colour, and the readings each
-    in theirs (437). Qt's `QTextLayout.draw` with a format range a word
-    draws the word's line again under a clip of its own, a word at a time:
-    with both sides coloured and pinyin in its links' colours, a run-on
-    live update went over a new caption's 4 ms on CI (median 6.0 ms, the
-    PC 32 % busy, 2026-11-17)."""
+    """Draw each glyph once. Drawing the whole line again for each linked word can
+    exceed the 4 ms caption budget."""
     ranges: list[int] = []
     draw = QTextLayout.draw
 
@@ -331,10 +303,9 @@ TRANSLATION_WORDS = {"studies": 0, "computer": 1}
 def test_each_side_is_coloured_on_its_own(
     qapp: QApplication, layout: str, said: bool, translation: bool
 ) -> None:
-    """Polyglotic-hq 431 (the user, 2026-11-17: "toggleable separately"):
-    what was said's linked words in their link's colour, the
-    translation's, both or neither - the other side's in its own row's
-    colour, its underline still the link's."""
+    """What was said's linked words in their link's colour, the translation's, both or
+    neither - the other side's in its own row's colour, its underline still the
+    link's."""
     text = "This person studies computer games."
     view = CaptionLines((APP,), Language("en"), keep=10)
     view.set_models(True)
@@ -393,11 +364,11 @@ def test_each_side_is_coloured_on_its_own(
 def test_every_link_colour_reads_on_every_presets_panel(
     preset: object, alpha: float
 ) -> None:
-    """Readable over a game: a link's colour as a word or its pinyin is
-    drawn in it - as faint as it's drawn (an older caption, a reading's
-    own faintness) - reaches 4.5:1 on the panel drawn solid, on Paper's
-    cream too, where the colours (picked for dark panels) are darkened.
-    The lab's contrast check found 2.9:1 on Paper before (395)."""
+    """Readable over a game: a link's colour as a word or its pinyin is drawn in it -
+    as faint as it's drawn (an older caption, a reading's own faintness) - reaches
+    4.5:1 on the panel drawn solid, on Paper's cream too, where the colours (picked
+    for dark panels) are darkened. The lab's contrast check found 2.9:1 on Paper
+    before."""
     background = preset.background  # type: ignore[attr-defined]
     ink = Ink(panel=background)
     row = QColor("#ffffff")
@@ -415,10 +386,7 @@ def test_every_link_colour_reads_on_every_presets_panel(
 def test_every_link_colour_reads_through_every_presets_panel(
     preset: object, alpha: float, video: str
 ) -> None:
-    """Polyglotic-hq 431: a linked word, or its pinyin, in its link's
-    colour reads at large text's 3:1 on its panel at the panel's own
-    opacity over a light or a black video (284's videos). On Classic's
-    72 % over a light video, #e040fb was at 2.4:1 before."""
+    """Linked words and pinyin need 3:1 contrast against the panel."""
     background = preset.background  # type: ignore[attr-defined]
     opacity = preset.opacity  # type: ignore[attr-defined]
     seen = _mix(video, background, opacity)
@@ -433,7 +401,7 @@ def test_every_link_colour_reads_through_every_presets_panel(
 
 
 def test_a_solid_panel_keeps_the_shades_it_had() -> None:
-    """At 100 % there is no video behind it: the shades are 395's."""
+    """At full opacity the video cannot affect the link colours."""
     ink = Ink(panel="#000000", panel_opacity=1.0)
     assert all(
         link_ink(QColor(c), ink, QColor("#ffffff")).name() == c for c in LINK_COLORS
@@ -502,7 +470,7 @@ def test_a_caption_windows_ink_follows_the_look(qapp: QApplication) -> None:
     ink = window.canvas.ink
     assert ink.reading_colour is ReadingColour.LINK and ink.said_in_link_colours
     assert not ink.translation_in_link_colours
-    assert ink.panel_opacity == look.opacity  # shades read through the panel (431)
+    assert ink.panel_opacity == look.opacity  # shades read through the panel
     assert ink.panel == look.background
     assert look_ink(Ink(), replace(look, reading_colour=ReadingColour.CUSTOM)).reading
 
@@ -529,9 +497,8 @@ def test_colour_readings_changes_only_the_readings_on_screen(
 
 
 def test_old_choices_stay_on_disk_and_the_window_draws_the_fixed_ones() -> None:
-    """F rows (REMOVALS.md `reading_colour` grey, `reading_custom_color`,
-    the link colours on; decision 0306): an older build's choices are kept
-    in the file, never written from the look, and not read."""
+    """F rows (decision 0306): an older build's choices are kept in the file, never
+    written from the look, and not read."""
     for said, translation in ((True, False), (False, True)):
         stored = {
             "reading_colour": "custom",
@@ -567,9 +534,11 @@ def test_old_choices_stay_on_disk_and_the_window_draws_the_fixed_ones() -> None:
         assert not {"reading_colour", "said_in_link_colours"} & set(written)
 
 
-def test_the_previews_one_switch_comes_back_as_both(tmp_path: Path) -> None:
-    """0.1.7's previews saved one switch for both sides (395): on, it's
-    both on; once either is saved, that wins in the rollback build."""
+def test_the_previews_one_switch_comes_back_as_both(
+    tmp_path: Path, release_source: Callable[[str], Path]
+) -> None:
+    """0.1.7's previews saved one switch for both sides: on, it's both on; once either
+    is saved, that wins in the rollback build."""
     had = (
         ("on", {"link_words_coloured": True}),
         ("off", {"link_words_coloured": False}),
@@ -587,12 +556,7 @@ def test_the_previews_one_switch_comes_back_as_both(tmp_path: Path) -> None:
         assert {key: store.values[key] for key in keys & store.values.keys()} == raw
         saved.append((name, store.values))
 
-    try:
-        old_src = load_release_src(LAST_RELEASE_REF, tmp_path / "rollback")
-    except ReleaseSourceUnavailable as error:
-        if release_writer_required():
-            pytest.fail(f"{error} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(error))
+    old_src = release_source(LAST_RELEASE_REF)
     on, off, chosen = reopen_batch(old_src, saved, tmp_path / "work")
     assert (
         on.reopened["said_in_link_colours"]
@@ -609,11 +573,10 @@ def test_the_previews_one_switch_comes_back_as_both(tmp_path: Path) -> None:
 
 
 def test_on_and_its_link_colour_until_chosen_and_wrong_values_are_the_default() -> None:
-    """A new install's: linked words and pinyin in their link's colour, so
-    word links turned on show a word, its pinyin and its translation alike
-    (the user, 2026-11-17, polyglotic-hq 446: "default this setting to be
-    on"); with word links off they change nothing."""
-    assert caption_look(AppSettings()).reading_colour is ReadingColour.GREY  # 532
+    """A new install's: linked words and pinyin in their link's colour, so word links
+    turned on show a word, its pinyin and its translation alike; with word links off
+    they change nothing."""
+    assert caption_look(AppSettings()).reading_colour is ReadingColour.GREY
     assert caption_look(AppSettings()).said_in_link_colours
     assert caption_look(AppSettings()).translation_in_link_colours
     found = AppSettings.from_stored(
@@ -630,11 +593,7 @@ def test_on_and_its_link_colour_until_chosen_and_wrong_values_are_the_default() 
 def test_a_live_update_with_both_sides_coloured_is_within_a_new_captions_budget(
     qapp: QApplication,
 ) -> None:
-    """431: run on, with pinyin and word links as colours, both sides'
-    linked words in their links' colours, within today's budget for a new
-    caption. Qt's format range a word cost about 1 ms more than off, and
-    went over on CI (2026-11-17); each glyph drawn once costs about 0.3 ms
-    (437: medians 1.8-2.3 ms here, 2.9-3.2 before)."""
+    """Bound the cost of painting linked words and readings together."""
     look = replace(
         PINYIN,
         word_links=WordLinks.COLOURS,
@@ -658,7 +617,7 @@ def test_a_live_update_with_both_sides_coloured_is_within_a_new_captions_budget(
         )
         for n in range(12)
     ]
-    # as many as the tries take: 24 a try, and a busy PC's third ran out (437)
+    # as many as the tries take: 24 a try, and a busy PC's third ran out
     updates = cycle(grown)
 
     def arrive() -> None:
@@ -670,9 +629,9 @@ def test_a_live_update_with_both_sides_coloured_is_within_a_new_captions_budget(
 
 
 def test_an_untouched_reading_colour_follows_the_new_grey_and_a_choice_stays() -> None:
-    """Every 0.1.8 and 0.1.9 settings file holds "link", chosen or not: one
-    whose record of changes doesn't name it takes today's default, Grey
-    (532, decision 0220); one that names it keeps the choice."""
+    """Every 0.1.8 and 0.1.9 settings file holds "link", chosen or not: one whose
+    record of changes doesn't name it takes today's default, Grey (decision 0220); one
+    that names it keeps the choice."""
     untouched = AppSettings.from_stored({"reading_colour": "link", "changed": []})
     assert untouched.reading_colour == ReadingColour.GREY.value
     chosen = AppSettings.from_stored(
@@ -681,7 +640,7 @@ def test_an_untouched_reading_colour_follows_the_new_grey_and_a_choice_stays() -
     assert chosen.reading_colour == ReadingColour.LINK.value
 
 
-# -- Grey readings drawn once a row (unit 1940; 1720's finding 1) ------------------------
+# Reading layout
 
 
 def grey_window(qapp: QApplication) -> CaptionWindow:

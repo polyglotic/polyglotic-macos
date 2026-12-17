@@ -48,7 +48,24 @@
             "Video Player": []
         },
         "source": "made-up-speaker",
-        "transcript": []
+        "transcript": [
+            {
+                "id": "speaker-1",
+                "kind": "live",
+                "rows": [
+                    {
+                        "kind": "original",
+                        "language": "zh",
+                        "text": "\u6211\u7684\u7535\u8111"
+                    },
+                    {
+                        "kind": "translation",
+                        "language": "en",
+                        "text": "my computer \u2026"
+                    }
+                ]
+            }
+        ]
     },
     {
         "caption": "player-1",
@@ -116,7 +133,24 @@
             ]
         },
         "source": "made-up-player",
-        "transcript": []
+        "transcript": [
+            {
+                "id": "player-1",
+                "kind": "live",
+                "rows": [
+                    {
+                        "kind": "original",
+                        "language": "zh",
+                        "text": "\u6253\u6e38\u620f"
+                    },
+                    {
+                        "kind": "translation",
+                        "language": "en",
+                        "text": "play games \u2026"
+                    }
+                ]
+            }
+        ]
     },
     {
         "caption": "speaker-1",

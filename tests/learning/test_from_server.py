@@ -158,7 +158,7 @@ def test_finished_days_are_handed_over_once() -> None:
 
 
 def test_daily_counts_stay_on_the_pc_8_weeks_once_handed_over() -> None:
-    """Decision 0041 (polyglotic-hq 163, DECISIONS.md #64's default): a
+    """Decision 0041: a
     finished day is handed over once, then kept - not deleted - until it's
     8 weeks old. Before, it was forgotten as it was handed over."""
     s = Setup()

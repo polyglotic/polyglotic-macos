@@ -97,20 +97,20 @@ class TextDialog(QDialog):
     Qt sizes a dialog from its widgets' size hints, and a word-wrapped label's
     hint guesses a width. A long paragraph in a dialog with a fixed minimum
     width can consequently be cut off at the bottom: the Consent explanation
-    once showed four of its nine lines (project 135, 2026-11-07). Once the
+    once showed four of its nine lines. Once the
     dialog has its width, its layout knows the height the text really needs, so
     this class grows the dialog to that height. It also stays at least as wide
-    as its widgets require (polyglotic-hq 213).
+    as its widgets require.
 
     The whole frame remains on the screen's work area, above the taskbar. Qt
     places a dialog for its first size; after wrapped text makes it taller, it
-    can extend below that area (polyglotic-hq 203). The dialog is moved up, not
+    can extend below that area. The dialog is moved up, not
     shrunk. A screen too short for a dialog is a fit-test failure, while a long
     dialog such as Consent scrolls only its designated body.
 
     ``set_least_width`` scales its nominal width with the interface text size,
     because keeping 520 px fixed made Consent scroll at Normal text size on a
-    1920 x 1080 screen (decision 0244; polyglotic-hq 524). The scaled width is
+    1920 x 1080 screen (decision 0244). The scaled width is
     still bounded by the screen work area.
     """
 
@@ -150,7 +150,7 @@ class TextDialog(QDialog):
         handled = super().event(event)
         if event.type() == QEvent.Type.LayoutRequest and self.isVisible():
             # Refit after text changes. Without this, a multiline status update
-            # can keep the height of its previous text (polyglotic-hq 269).
+            # can keep the height of its previous text.
             self._fit_height()
         return handled
 
@@ -184,7 +184,7 @@ class TextDialog(QDialog):
 
 
 class Flow(QLayout):
-    """A row that wraps (polyglotic-hq 354): its items left to right, and
+    """A row that wraps: its items left to right, and
     what doesn't fit on the next line - so a row of buttons, or a title and
     the choices beside it, fits the main window at its narrowest in every
     language and text size instead of making the page scroll sideways.
@@ -241,7 +241,7 @@ class Flow(QLayout):
     def add_layout(self, layout: QLayout, stretch: int = 0) -> QWidget:
         """`layout` as one item, in a widget of its own (returned), its
         margins none: a layout held straight in a layout written in Python
-        was deleted twice as its window closed (a crash, 354)."""
+        was deleted twice as its window closed (a crash)."""
         holder = QWidget()
         layout.setContentsMargins(0, 0, 0, 0)
         holder.setLayout(layout)
@@ -440,7 +440,7 @@ class Segmented(QFrame):
     time rule is kept here, not by an exclusive button group (which Qt
     makes a single Tab stop, reached only at its checked choice). Its
     choices wrap onto a second line where the room runs out (`Flow`), as
-    in a long language at the main window's narrowest (polyglotic-hq 354)."""
+    in a long language at the main window's narrowest."""
 
     changed = Signal(object)
 
@@ -544,10 +544,10 @@ def page_button(text: str, url: str, name: str) -> QPushButton:
     """Make a non-default button which opens one of the app's web pages.
 
     Papers open in the browser rather than being duplicated in the app, so the
-    app and site cannot present different text (polyglotic-hq 185). The button
+    app and site cannot present different text. The button
     must never become Enter's default action: Consent once opened with focus on
-    a page link, making Enter open the browser instead of continuing
-    (polyglotic-hq 203). Space and a click still activate the link.
+    a page link, making Enter open the browser instead of continuing. Space and a
+    click still activate the link.
     """
     button = QPushButton(text)
     button.setObjectName(name)

@@ -1,6 +1,5 @@
 """Bands: the words the learner has met, by how common they are or by
-level, and where they stand in each (glossary: band; polyglotic-hq
-project 155, section 5.2, mock 2).
+level, and where they stand in each (glossary: band).
 
 A band is a run of frequency ranks (the top 1,000, 1,001-2,000, 2,001-
 5,000, 5,001-10,000) or one level of the learner's level scheme (HSK 1
@@ -29,7 +28,7 @@ FREQUENCY_BANDS: tuple[tuple[int, int], ...] = (
     (2001, 5000),
     (5001, 10000),
 )
-"""The runs of frequency ranks Words shows (155's mock 2), commonest first."""
+"""The runs of frequency ranks Words shows, commonest first."""
 
 MetWord = tuple[EntryFacts, WordStatus]
 """A word the learner has met, and its status now."""
@@ -81,7 +80,7 @@ def by_frequency(
     order), and the rarer words met. One pass over the words met and one
     over their ranks, counting as it goes: Words counts them at each show,
     and a pass over every rank for each band took a fifth of its first show
-    at 30,000 words met (polyglotic-hq 1044)."""
+    at 30,000 words met."""
     best: dict[int, int] = {}  # a rank's best status, as `_BEST` ranks it
     rarer = [0, 0, 0, 0]  # by `_BEST`: new 1, deck 2, known 3
     last = FREQUENCY_BANDS[-1][1]
@@ -122,7 +121,7 @@ class BandCounts(Protocol):
 
 
 class Tally:
-    """The bands' counts kept as words met come and go (polyglotic-hq 1044):
+    """The bands' counts kept as words met come and go:
     what `by_frequency` and `by_level` count of the words met added and not
     removed, each answered without a pass over them - Words' read model
     keeps one, so a first show after a caption counts nothing again."""

@@ -5,7 +5,7 @@ No file under `src/` is touched: every component constructed by `main` is
 observed by wrapping its class/factory on `main` (and deferred modules) before
 calling `main.main(argv)` in a fresh Python process.  A temporary data folder,
 sample dictionaries, made-up credentials and a local stand-in server keep the
-run completely isolated from the PC and network (RULES #26, #30).
+run completely isolated from the PC and network.
 """
 
 from __future__ import annotations
@@ -17,7 +17,9 @@ import functools
 import io
 import json
 import logging
+import logging.handlers
 import os
+import shutil
 import signal
 import sys
 import threading
@@ -41,14 +43,19 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtNetwork import QLocalSocket
 from PySide6.QtWidgets import QApplication, QPushButton, QSystemTrayIcon
 from tests.fake_server import FakeServer
+from tests.shell.probe import read_result, send_result
 from tests.test_sqlite_dictionary import sample_dictionary_bytes
 
+import polyglotic_desktop.main.boot as boot_module
 import polyglotic_desktop.main.cli as cli_module
+import polyglotic_desktop.main.hotkeys as hotkeys_module
 import polyglotic_desktop.main.startup_logging as logging_module
+import polyglotic_desktop.main.window_wiring as wiring_module
 from polyglotic_desktop import main as real_main
 from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.adapters.run_health import CleanShutdown
+from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.adapters.sqlite_outbox import SqliteOutbox
 from polyglotic_desktop.adapters.windows_session import (
     WM_ENDSESSION,
@@ -58,6 +65,7 @@ from polyglotic_desktop.connection import sign_in, tls
 from polyglotic_desktop.connection.reconnect import StopReason
 from polyglotic_desktop.connection.session import SessionState, Status
 from polyglotic_desktop.core.shared.papers import TESTER_AGREEMENT_VERSION
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ports.capture import (
     AppCaptureSupport,
     AudioCallback,
@@ -86,6 +94,7 @@ TIMER_NAMES: dict[int, str] = {
 
 CONSENT_TEMPLATE_ENV = "POLYGLOTIC_SHELL_CONSENT_TEMPLATE"
 DICTIONARY_TEMPLATE_ENV = "POLYGLOTIC_SHELL_DICTIONARY_TEMPLATE"
+TICKS_ENV = "POLYGLOTIC_SHELL_TICKS"
 CONSENT_ID = "00000000-0000-4000-8000-000000000001"
 INSTALL_ID = "00000000-0000-4000-8000-000000000002"
 FAKE_TOKEN = "pgd_" + "a" * 43
@@ -93,8 +102,7 @@ CHECK_KEY = SigningKey(b"\x07" * 32)
 
 # Faults change real registrations in this subprocess, before the net observes them.
 FAULTS = ("swapped_close", "doubled_about_to_quit", "doubled_connection")
-# Parts that `--hang` makes never return, to prove the quit's 3 s limit
-# (polyglotic-hq 1009): the subprocess then ends by the limit's own exit.
+# Stall these operations to exercise the subprocess's three-second quit deadline.
 HANGS = ("connection.close", "app_scan.stop")
 QUIT_STARTED = "quit_started"
 """A file in the work folder: the time the one quit path began (`time.time()`)."""
@@ -173,6 +181,19 @@ def make_sample_dictionaries(folder: Path) -> Path:
     return folder
 
 
+def link_sample_dictionaries(folder: Path, templates: Path) -> None:
+    # SqliteDictionary opens built-ins with mode=ro&immutable=1. Packs still
+    # need a private sibling directory, and mutable samples use independent
+    # files from make_sample_dictionaries instead.
+    folder.mkdir(parents=True)
+    for sample in templates.glob("*.sqlite"):
+        target = folder / sample.name
+        try:
+            target.hardlink_to(sample)
+        except (OSError, NotImplementedError):
+            shutil.copyfile(sample, target)
+
+
 def seed_data_folder(
     data: Path,
     *,
@@ -198,17 +219,50 @@ def seed_data_folder(
 
 def save_seed_consent(path: Path) -> None:
     with closing(SqliteOutbox(path)) as outbox:
-        now = datetime(2026, 11, 28, 0, 0, tzinfo=UTC)
-        outbox.save_consent(
-            ConsentChoice(
-                id=CONSENT_ID,
-                at=now,
-                usage=False,
-                crashes=False,
-                exposures=False,
-                agreement=Agreement(TESTER_AGREEMENT_VERSION, now),
-            )
-        )
+        outbox.save_consent(_seed_consent())
+
+
+def _seed_consent() -> ConsentChoice:
+    now = datetime(2026, 11, 28, 0, 0, tzinfo=UTC)
+    return ConsentChoice(
+        id=CONSENT_ID,
+        at=now,
+        usage=False,
+        crashes=False,
+        exposures=False,
+        agreement=Agreement(TESTER_AGREEMENT_VERSION, now),
+    )
+
+
+def use_memory_stores(main_mod: Any) -> None:
+    """For a disposable child only. Keep both real workers and create each
+    connection on its owning thread, just as the file-backed factories do."""
+
+    def open_outbox(_path: Path) -> SqliteOutbox:
+        outbox = SqliteOutbox(":memory:")
+        outbox.save_consent(_seed_consent())
+        return outbox
+
+    main_mod.boot.open_outbox = open_outbox
+    main_mod.open_learning_store = lambda path: SqliteLearningStore(":memory:")
+
+
+def recording_outputs(patch: pytest.MonkeyPatch, *, persist_settings: bool) -> None:
+    """Only for recording probes that never inspect or report logs."""
+    # Keep the real handlers and privacy formatters, routing just their output
+    # to per-handler streams. CrashTrace still needs a real file descriptor.
+    patch.setattr(
+        logging.handlers.RotatingFileHandler, "_open", lambda self: io.StringIO()
+    )
+    if not persist_settings:
+        # Read the actual startup profile, but keep subsequent saves in the
+        # production store's memory when no later launch consumes them.
+        def open_settings(path: Path) -> JsonSettingsStore:
+            store = JsonSettingsStore(path)
+            store.preserve_file()
+            return store
+
+        patch.setattr(boot_module, "JsonSettingsStore", open_settings)
 
 
 class EventLog:
@@ -544,7 +598,7 @@ def _install_check_network_standins(main_mod: Any, log: EventLog) -> None:
     """Replace network calls used by `--check-tls` and `--check-release`."""
     from polyglotic_desktop.main import diagnostics
 
-    channel = main_mod.this_copys_release().channel
+    channel = main_mod.boot.this_copys_release().channel
     feed = json.dumps(
         {
             "Assets": [
@@ -691,29 +745,27 @@ def _install_run_health_wrappers(
     main_mod: Any,
     log: EventLog,
     state: dict[str, Any],
-    work_dir: Path,
+    work_dir: Path | None,
     *,
     short_freeze: bool,
     crash_before_paint: bool = False,
     recover_before_paint: bool = False,
 ) -> None:
-    """The running note's removal in the stop order, the quit path's start
-    time, Windows' session-end adapter, the crash offer and every report
-    sent (polyglotic-hq 1009)."""
-    orig_note_finish = main_mod.RunningNote.finish
+    """Record shutdown order, session end, crash offers and reports sent."""
+    orig_note_finish = main_mod.boot.RunningNote.finish
 
     def note_finish(self: Any) -> None:
         log.record("running_note.finish", phase="stop")  # only as a run ends
         orig_note_finish(self)
 
-    main_mod.RunningNote.finish = note_finish
+    main_mod.boot.RunningNote.finish = note_finish
 
     if crash_before_paint or recover_before_paint:
         # The interface is still being built when a callback reports an error.
         orig_new_interface = main_mod.new_interface
 
         def faulting_build(*args: Any, **kwargs: Any) -> Any:
-            if crash_before_paint:  # a fatal fault while building the window (997)
+            if crash_before_paint:
                 plant_lines("early")
                 crash_with_fatal_error()
             else:
@@ -723,15 +775,16 @@ def _install_run_health_wrappers(
 
         main_mod.new_interface = faulting_build
 
-    orig_shutdown = CleanShutdown.__call__
-
-    def timed_shutdown(self: CleanShutdown) -> None:
+    if work_dir is not None:
         started = work_dir / QUIT_STARTED
-        if not started.exists():
-            started.write_text(repr(time.time()), encoding="utf-8")
-        orig_shutdown(self)
+        orig_shutdown = CleanShutdown.__call__
 
-    CleanShutdown.__call__ = timed_shutdown  # type: ignore[method-assign]
+        def timed_shutdown(self: CleanShutdown) -> None:
+            if not started.exists():
+                started.write_text(repr(time.time()), encoding="utf-8")
+            orig_shutdown(self)
+
+        CleanShutdown.__call__ = timed_shutdown  # type: ignore[method-assign]
 
     orig_session_end = main_mod.WindowsSessionEnd
 
@@ -769,8 +822,8 @@ def _install_run_health_wrappers(
     main_mod.submit_report_dialog = seen_submit
 
     if short_freeze:
-        main_mod.start_freeze_watch = functools.partial(
-            main_mod.start_freeze_watch, **FREEZE_SHORT
+        main_mod.boot.start_freeze_watch = functools.partial(
+            main_mod.boot.start_freeze_watch, **FREEZE_SHORT
         )
 
 
@@ -788,13 +841,22 @@ def _install_main_wrappers(
 ) -> None:
     """Instrument `main_mod` so every lifecycle step is recorded in order."""
     if on_linux_override is not None:
-        main_mod.on_linux = lambda: on_linux_override
+        main_mod.boot.on_linux = main_mod.on_linux = lambda: on_linux_override
 
     QSystemTrayIcon.isSystemTrayAvailable = staticmethod(lambda: tray_available)  # type: ignore[method-assign]
 
+    if ticks := os.environ.get(TICKS_ENV):
+        from polyglotic_desktop.ui_next import style
+
+        # Qt requires files for stylesheet URLs. Reuse the parent's rendered
+        # ticks and let the child render any additional colours as usual.
+        paths = json.loads(ticks)
+        render = style.tick
+        style.tick = lambda colour: paths.get(colour) or render(colour)
+
     # Pre-window steps
     def wrap_fn(
-        attr: str, event: str, *, owner: Any = main_mod, phase: str | None = None
+        attr: str, event: str, *, owner: Any = main_mod.boot, phase: str | None = None
     ) -> None:
         orig = getattr(owner, attr)
 
@@ -815,10 +877,10 @@ def _install_main_wrappers(
     wrap_fn("use_input_methods", "use_input_methods")
     wrap_fn("use_file_dialogs", "use_file_dialogs")
     wrap_fn("start_interface_language", "start_interface_language")
-    wrap_fn("windows_deleted", "windows_deleted", phase="stop")
+    wrap_fn("windows_deleted", "windows_deleted", owner=main_mod, phase="stop")
 
     # Never invoke real Velopack hooks during tests
-    main_mod.run_installer_hooks = lambda: log.record("run_installer_hooks")
+    main_mod.boot.run_installer_hooks = lambda: log.record("run_installer_hooks")
 
     # Never spawn a real child process on relaunch
     def fake_relaunch(given_argv: Sequence[str] = ()) -> bool:
@@ -834,8 +896,8 @@ def _install_main_wrappers(
     )
 
     # CrashTrace
-    orig_ct_start = main_mod.CrashTrace.start
-    orig_ct_stop = main_mod.CrashTrace.stop
+    orig_ct_start = main_mod.boot.CrashTrace.start
+    orig_ct_stop = main_mod.boot.CrashTrace.stop
 
     def ct_start(self: Any) -> bool:
         log.record("crash_trace.start")
@@ -846,17 +908,17 @@ def _install_main_wrappers(
         log.record("crash_trace.stop", phase="stop")
         orig_ct_stop(self)
 
-    main_mod.CrashTrace.start = ct_start
-    main_mod.CrashTrace.stop = ct_stop
+    main_mod.boot.CrashTrace.start = ct_start
+    main_mod.boot.CrashTrace.stop = ct_stop
 
     # CrashLog
-    orig_cl_install = main_mod.CrashLog.install
+    orig_cl_install = main_mod.boot.CrashLog.install
 
     def cl_install(self: Any) -> None:
         log.record("crashes.install")
         orig_cl_install(self)
 
-    main_mod.CrashLog.install = cl_install
+    main_mod.boot.CrashLog.install = cl_install
 
     from polyglotic_desktop import startup_updates
 
@@ -867,7 +929,7 @@ def _install_main_wrappers(
             log.record("updater")
             return fake_updater
 
-        main_mod.updater = make_fake_updater
+        main_mod.boot.updater = make_fake_updater
     else:
         wrap_fn("updater", "updater")
 
@@ -905,7 +967,7 @@ def _install_main_wrappers(
     )
 
     # QApplication
-    orig_qapp = main_mod.QApplication
+    orig_qapp = main_mod.boot.QApplication
 
     class RecordingQApplication(orig_qapp):  # type: ignore[valid-type, misc]
         def __init__(self, argv: list[str]) -> None:
@@ -985,7 +1047,7 @@ def _install_main_wrappers(
                 QTimer.singleShot(0, lambda: on_exec(self))
             return int(super().exec())
 
-    main_mod.QApplication = RecordingQApplication
+    main_mod.boot.QApplication = RecordingQApplication
 
     class RecordingQTimer(QTimer):
         def __init__(self, *args: Any, **kwargs: Any) -> None:
@@ -1051,8 +1113,8 @@ def _install_main_wrappers(
     one_copy.SecondStarts.close = ss_close  # type: ignore[method-assign]
 
     # Watchdog
-    orig_wd_start = main_mod.Watchdog.start
-    orig_wd_stop = main_mod.Watchdog.stop
+    orig_wd_start = main_mod.boot.Watchdog.start
+    orig_wd_stop = main_mod.boot.Watchdog.stop
 
     def wd_start(self: Any) -> None:
         log.record("watchdog.start")
@@ -1062,8 +1124,8 @@ def _install_main_wrappers(
         log.record("watchdog.stop", phase="stop")
         orig_wd_stop(self)
 
-    main_mod.Watchdog.start = wd_start
-    main_mod.Watchdog.stop = wd_stop
+    main_mod.boot.Watchdog.start = wd_start
+    main_mod.boot.Watchdog.stop = wd_stop
 
     # JsonSettingsStore
     orig_store_init = JsonSettingsStore.__init__
@@ -1081,8 +1143,8 @@ def _install_main_wrappers(
     JsonSettingsStore.close = store_close  # type: ignore[method-assign]
 
     # BackgroundOutbox
-    orig_outbox_init = main_mod.BackgroundOutbox.__init__
-    orig_outbox_close = main_mod.BackgroundOutbox.close
+    orig_outbox_init = main_mod.boot.BackgroundOutbox.__init__
+    orig_outbox_close = main_mod.boot.BackgroundOutbox.close
 
     def outbox_init(self: Any, *args: Any, **kwargs: Any) -> None:
         log.record("outbox.init")
@@ -1092,8 +1154,8 @@ def _install_main_wrappers(
         log.record("outbox.close", phase="stop")
         orig_outbox_close(self)
 
-    main_mod.BackgroundOutbox.__init__ = outbox_init
-    main_mod.BackgroundOutbox.close = outbox_close
+    main_mod.boot.BackgroundOutbox.__init__ = outbox_init
+    main_mod.boot.BackgroundOutbox.close = outbox_close
 
     # BackgroundLearningStore (primary vs beside vs check_install's chinese/english)
     orig_bls_init = main_mod.BackgroundLearningStore.__init__
@@ -1120,10 +1182,10 @@ def _install_main_wrappers(
     main_mod.BackgroundLearningStore.close = bls_close
 
     # DesktopApp
-    orig_da_init = main_mod.DesktopApp.__init__
-    orig_da_show_tray = main_mod.DesktopApp.show_tray
-    orig_da_show_window = main_mod.DesktopApp.show_window
-    orig_da_close = main_mod.DesktopApp.close
+    orig_da_init = main_mod.first_window.DesktopApp.__init__
+    orig_da_show_tray = main_mod.first_window.DesktopApp.show_tray
+    orig_da_show_window = main_mod.first_window.DesktopApp.show_window
+    orig_da_close = main_mod.first_window.DesktopApp.close
 
     def da_init(self: Any, *args: Any, **kwargs: Any) -> None:
         log.record("desktop.init")
@@ -1152,20 +1214,20 @@ def _install_main_wrappers(
         log.record("desktop.close", phase="stop")
         orig_da_close(self)
 
-    main_mod.DesktopApp.__init__ = da_init
-    main_mod.DesktopApp.show_tray = da_show_tray
-    main_mod.DesktopApp.show_window = da_show_window
-    main_mod.DesktopApp.close = da_close
+    main_mod.first_window.DesktopApp.__init__ = da_init
+    main_mod.first_window.DesktopApp.show_tray = da_show_tray
+    main_mod.first_window.DesktopApp.show_window = da_show_window
+    main_mod.first_window.DesktopApp.close = da_close
 
     # AppsOneByOne
-    orig_per_app_init = main_mod.AppsOneByOne.__init__
+    orig_per_app_init = main_mod.first_window.AppsOneByOne.__init__
 
     def per_app_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_per_app_init(self, *args, **kwargs)
         state["per_app"] = self
         log.record("per_app.init")
 
-    main_mod.AppsOneByOne.__init__ = per_app_init
+    main_mod.first_window.AppsOneByOne.__init__ = per_app_init
 
     # new_interface & Interface.close (plus its 5 internal substeps)
     orig_new_interface = main_mod.new_interface
@@ -1227,16 +1289,16 @@ def _install_main_wrappers(
     main_mod.CaptionWindows.close = windows_close
 
     # QtListener & caption_connection
-    orig_listener_init = main_mod.QtListener.__init__
+    orig_listener_init = QtListener.__init__
 
     def listener_init(self: Any, *args: Any, **kwargs: Any) -> None:
         orig_listener_init(self, *args, **kwargs)
         state["listener"] = self
         log.record("listener.init")
 
-    main_mod.QtListener.__init__ = listener_init
+    QtListener.__init__ = listener_init  # type: ignore[method-assign]
 
-    orig_caption_conn = main_mod.caption_connection
+    orig_caption_conn = wiring_module.caption_connection
 
     def wrapped_caption_conn(*args: Any, **kwargs: Any) -> Any:
         log.record("connection.init")
@@ -1251,10 +1313,10 @@ def _install_main_wrappers(
                 threading.Event().wait()  # a part that never returns
             orig_conn_close()
 
-        conn.close = conn_close
+        conn.close = conn_close  # type: ignore[method-assign]
         return conn
 
-    main_mod.caption_connection = wrapped_caption_conn
+    wiring_module.caption_connection = wrapped_caption_conn
 
     # PackDelivery owns both dictionary and font delivery lanes.
     orig_packs_init = main_mod.PackDelivery.__init__
@@ -1297,8 +1359,8 @@ def _install_main_wrappers(
     main_mod.AppHotkeys.__init__ = ah_init
     main_mod.AppHotkeys.stop = ah_stop
 
-    orig_dk_init = main_mod.DictationKeyHeld.__init__
-    orig_dk_stop = main_mod.DictationKeyHeld.stop
+    orig_dk_init = hotkeys_module.DictationKeyHeld.__init__
+    orig_dk_stop = hotkeys_module.DictationKeyHeld.stop
     dk_count = [0]
 
     def dk_init(self: Any, *args: Any, **kwargs: Any) -> None:
@@ -1314,8 +1376,8 @@ def _install_main_wrappers(
             log.record(f"{label}.stop", phase="stop")
         orig_dk_stop(self)
 
-    main_mod.DictationKeyHeld.__init__ = dk_init
-    main_mod.DictationKeyHeld.stop = dk_stop
+    hotkeys_module.DictationKeyHeld.__init__ = dk_init  # type: ignore[method-assign]
+    hotkeys_module.DictationKeyHeld.stop = dk_stop  # type: ignore[method-assign]
 
     # ThreadPoolExecutor for pack learners
     import polyglotic_desktop.main.qt_exchange as exchange_module
@@ -1351,9 +1413,22 @@ def _install_main_wrappers(
     _wrap_deferred_modules(log, state)
 
 
-def recorder_command(scenario: str, work_dir: Path, out: Path) -> list[str]:
-    """Prepare fresh files here so short-lived children share the parent's build."""
-    make_sample_dictionaries(work_dir / "dictionaries")
+def prepare_dictionaries(scenario: str, work_dir: Path) -> Path:
+    """Keep installed packs and the same built-ins across a profile's restarts."""
+    dictionaries = work_dir / "dictionaries"
+    if not dictionaries.exists() and (
+        not scenario.startswith("check_") or scenario == "check_install"
+    ):
+        if templates := os.environ.get(DICTIONARY_TEMPLATE_ENV):
+            link_sample_dictionaries(dictionaries, Path(templates))
+        else:
+            make_sample_dictionaries(dictionaries)
+    return dictionaries
+
+
+def recorder_command(scenario: str, work_dir: Path) -> list[str]:
+    # Build in the parent so even callers outside tests/shell reuse its cache.
+    prepare_dictionaries(scenario, work_dir)
     return [
         sys.executable,
         "-m",
@@ -1361,9 +1436,6 @@ def recorder_command(scenario: str, work_dir: Path, out: Path) -> list[str]:
         scenario,
         "--work-dir",
         str(work_dir),
-        "--prepared-dictionaries",
-        "--out",
-        str(out),
     ]
 
 
@@ -1373,18 +1445,18 @@ def run_scenario(
     *,
     fault: str | None = None,
     hang: str | None = None,
-    prepared_dictionaries: bool = False,
+    persistent_stores: bool = False,
+    record_quit: bool = True,
+    pack_feed: str | None = None,
 ) -> dict[str, Any]:
     """Run one named shell lifecycle scenario and return its recorded trace."""
     main_mod = load_main_module(fault, work_dir)
     log = EventLog()
     state: dict[str, Any] = {}
     data = work_dir / "data"
-    dicts = work_dir / "dictionaries"
-    if not prepared_dictionaries:
-        make_sample_dictionaries(dicts)
+    dicts = prepare_dictionaries(scenario, work_dir)
+    # The fake updater receives a private feed path but never opens it.
     updates_dir = work_dir / "updates"
-    updates_dir.mkdir(parents=True, exist_ok=True)
     report_path = work_dir / "check-report.json"
 
     server: FakeServer | None = None
@@ -1426,6 +1498,9 @@ def run_scenario(
             server_url=server_url,
             work_dir=work_dir,
             hang=hang,
+            persistent_stores=persistent_stores,
+            record_quit=record_quit,
+            pack_feed=pack_feed,
         )
     finally:
         if server is not None:
@@ -1444,8 +1519,26 @@ def _dispatch_scenario(
     report_path: Path,
     server_url: str,
     work_dir: Path,
-    hang: str | None = None,
+    hang: str | None,
+    persistent_stores: bool,
+    record_quit: bool,
+    pack_feed: str | None,
 ) -> dict[str, Any]:
+    # Recording probes that reopen only History, settings and audio can still
+    # use fresh Learning and outbox connections. Keep those two stores together
+    # when checking saved words or sync because a fresh learner resets its cursor.
+    if scenario in (
+        *WORDS_RESTART_SCENARIOS,
+        *PACK_REOPEN_SCENARIOS,
+        *RUN_HEALTH_SCENARIOS,
+        "legacy_profile_restart",
+        "quit_update_restart_forced",
+        "check_install",
+    ):
+        persistent_stores = True
+    if not persistent_stores:
+        use_memory_stores(main_mod)
+
     base_settings: dict[str, object] = {
         "learning": "zh",
         "whole_system": False,
@@ -1478,8 +1571,11 @@ def _dispatch_scenario(
         str(updates_dir),
     ]
 
+    def seed() -> None:
+        seed_data_folder(data, settings=base_settings, with_consent=persistent_stores)
+
     if scenario == "normal_tray_quit":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_exec = lambda _app: state["desktop"].quit.trigger()
 
     elif scenario == "legacy_profile_restart":
@@ -1534,7 +1630,7 @@ def _dispatch_scenario(
         on_exec = inspect_profile
 
     elif scenario == "upgrade_market_refusal":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         refusing = False
 
         def account_urlopen(
@@ -1614,7 +1710,7 @@ def _dispatch_scenario(
 
     elif scenario == "linux_start_to_quit":
         base_settings["learning"] = "ja"
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_linux_override = True
         dictation = False
         from tests.packs_server import StandIn
@@ -1683,7 +1779,7 @@ def _dispatch_scenario(
 
         registered = threading.Event()
         registered_families: list[str] = []
-        add_faces = main_mod.caption_faces.add
+        add_faces = main_mod.boot.caption_faces.add
 
         def record_faces(paths: Any) -> Any:
             families = add_faces(paths)
@@ -1692,7 +1788,7 @@ def _dispatch_scenario(
                 registered.set()
             return families
 
-        main_mod.caption_faces.add = record_faces
+        main_mod.boot.caption_faces.add = record_faces
         font_language_seeded = False
         proof_deadline = time.monotonic() + 15
 
@@ -1768,9 +1864,8 @@ def _dispatch_scenario(
             seed_data_folder(
                 data, settings={**base_settings, "apps": ["app"], "source_chosen": True}
             )
-        feed = (work_dir.parent / "dictionary-fixture-url.txt").read_text(
-            encoding="utf-8"
-        )
+        assert pack_feed is not None
+        feed = pack_feed
         argv.extend(["--packs-from", feed, "--packs-key", PUBLIC])
         direct_patch = pytest.MonkeyPatch()
         on_exec, pack_endpoint = attach_pack_journey(
@@ -1778,7 +1873,7 @@ def _dispatch_scenario(
         )
 
     elif scenario == "normal_with_beside":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def wait_for_beside_then_quit(_app: QApplication) -> None:
             desktop = state["desktop"]
@@ -1790,23 +1885,23 @@ def _dispatch_scenario(
         on_exec = wait_for_beside_then_quit
 
     elif scenario == "language_relaunch":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_exec = lambda _app: state[
             "interface"
         ].hub.settings.language_restart_wanted.emit()
 
     elif scenario == "early_exit_moved_to_applications":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         with_translocation = True
-        orig_moved = main_mod.moved_to_applications
+        orig_moved = main_mod.boot.moved_to_applications
 
         def moved_auto(place: Any, settings: Any) -> bool:
             return bool(orig_moved(place, settings, offer=lambda p: p.move()))
 
-        main_mod.moved_to_applications = moved_auto
+        main_mod.boot.moved_to_applications = moved_auto
 
     elif scenario == "early_exit_restart_for_language":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def first_run_restart(
             _store: Any, learner: Any, *_args: Any, **_kwargs: Any
@@ -1814,12 +1909,12 @@ def _dispatch_scenario(
             _tools, learning_store = learner(False)
             log.enter_stop()
             learning_store.close()
-            raise main_mod.RestartForLanguage
+            raise main_mod.first_window.RestartForLanguage
 
-        main_mod.first_run = first_run_restart
+        main_mod.first_window.first_run = first_run_restart
 
     elif scenario == "early_exit_not_agreed":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def first_run_not_agreed(
             _store: Any, learner: Any, *_args: Any, **_kwargs: Any
@@ -1827,12 +1922,12 @@ def _dispatch_scenario(
             _tools, learning_store = learner(False)
             log.enter_stop()
             learning_store.close()
-            raise main_mod.NotAgreed
+            raise main_mod.first_window.NotAgreed
 
-        main_mod.first_run = first_run_not_agreed
+        main_mod.first_window.first_run = first_run_not_agreed
 
     elif scenario == "check_install":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         fake_updater = _FakeUpdater(log, available=None, installed=False)
         argv = [
             "--check-install",
@@ -1867,7 +1962,7 @@ def _dispatch_scenario(
         ]
 
     elif scenario == "quit_close_last_window_with_tray":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def close_with_tray(app: QApplication) -> None:
             hub = state["interface"].hub
@@ -1887,7 +1982,7 @@ def _dispatch_scenario(
         on_exec = close_with_tray
 
     elif scenario == "quit_close_last_window_no_tray_quit":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         tray_available = False
 
         def close_no_tray_quit(_app: QApplication) -> None:
@@ -1899,7 +1994,7 @@ def _dispatch_scenario(
         on_exec = close_no_tray_quit
 
     elif scenario == "quit_close_last_window_no_tray_keep":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         tray_available = False
 
         def close_no_tray_keep(app: QApplication) -> None:
@@ -1915,7 +2010,7 @@ def _dispatch_scenario(
         on_exec = close_no_tray_keep
 
     elif scenario == "quit_close_last_window_neither":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         tray_available = False
 
         def close_neither(app: QApplication) -> None:
@@ -1933,7 +2028,7 @@ def _dispatch_scenario(
         on_exec = close_neither
 
     elif scenario == "quit_second_copy_asks_quit":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def send_quit_over_socket(app: QApplication) -> None:
             name = one_copy.copy_name(data, one_copy.user())
@@ -1988,7 +2083,7 @@ def _dispatch_scenario(
         argv = ["--data", str(data), "--quit"]
 
     elif scenario == "quit_update_restart_windows":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_linux_override = False
         update = Update("9.9.9")
         fake_updater = _FakeUpdater(log, available=update, installed=True)
@@ -2001,7 +2096,7 @@ def _dispatch_scenario(
         on_exec = trigger_restart_win
 
     elif scenario == "quit_update_restart_linux":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_linux_override = True
         dictation = False
         update = Update("9.9.9")
@@ -2015,7 +2110,7 @@ def _dispatch_scenario(
         on_exec = trigger_restart_linux
 
     elif scenario == "quit_update_restart_forced":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         on_linux_override = False
         update = Update("9.9.9")
         fake_updater = _FakeUpdater(log, available=update, installed=True)
@@ -2038,14 +2133,15 @@ def _dispatch_scenario(
         on_exec = trigger_forced_update
 
     elif scenario == "quit_windows_session_end":
-        seed_data_folder(data, settings=base_settings)
+        seed()
         tray_available = True
 
         def end_session(app: QApplication) -> None:
-            """Windows' own order (polyglotic-hq 1009): the query, which
-            another app could still cancel; a cancelled end; then the end,
-            whose handler must have quit cleanly before it returns. Through
-            the adapter `main` gave the native filter (on Windows only)."""
+            """Exercise the native adapter in Windows message order.
+
+            A session-end query can still be cancelled by another app.
+            Actual session end must finish shutdown before returning.
+            """
             session_end = state["session_end"]
             note = data / "running.json"
             commit_receivers = app.receivers("2commitDataRequest(QSessionManager&)")
@@ -2067,7 +2163,7 @@ def _dispatch_scenario(
         on_exec = end_session
 
     elif scenario == "quit_ctrl_c":
-        seed_data_folder(data, settings=base_settings)
+        seed()
 
         def press_ctrl_c(_app: QApplication) -> None:
             log.enter_stop()
@@ -2110,7 +2206,7 @@ def _dispatch_scenario(
 
     elif scenario in RUN_HEALTH_SCENARIOS:
         if not (data / "settings.json").exists():  # the runs before kept theirs
-            seed_data_folder(data, settings=base_settings)
+            seed()
         on_exec = _run_health_action(scenario, state, log, data)
 
     else:
@@ -2127,7 +2223,7 @@ def _dispatch_scenario(
         dictation=dictation,
         list_voices_at_start=False,
     )
-    main_mod.os_adapters = lambda system=sys.platform: fake_os
+    main_mod.boot.os_adapters = lambda system=sys.platform: fake_os
 
     _install_main_wrappers(
         main_mod,
@@ -2143,8 +2239,11 @@ def _dispatch_scenario(
     if scenario == "check_install":
         from polyglotic_desktop.main import diagnostics
 
+        # The install check gets its services from the composition root.
+        main_mod.os_adapters = main_mod.boot.os_adapters
+        main_mod.updater = main_mod.boot.updater
         direct_patch = pytest.MonkeyPatch()
-        direct_patch.setattr(diagnostics, "QApplication", main_mod.QApplication)
+        direct_patch.setattr(diagnostics, "QApplication", main_mod.boot.QApplication)
     if scenario == "linux_start_to_quit":
         # This scenario deliberately replaces the general shell-net refusal
         # with its two observed local transport lanes.
@@ -2156,7 +2255,7 @@ def _dispatch_scenario(
         main_mod,
         log,
         state,
-        work_dir,
+        work_dir if record_quit else None,
         short_freeze=scenario == "freeze_traced",
         crash_before_paint=scenario == "crash_before_paint",
         recover_before_paint=scenario == "crash_recoverable_before_paint",
@@ -2211,9 +2310,8 @@ RUN_HEALTH_SCENARIOS: tuple[str, ...] = (
     "crash_offer_send",
     "crash_offer_dont_send",
 )
-"""Runs one after another in one data folder (polyglotic-hq 1009): what
-they leave is what they test, not an order, so they're outside the
-recorded orders (`ALL_SCENARIOS`)."""
+"""These scenarios share a data folder and check persisted state across runs.
+They have no recorded event order."""
 
 
 def plant_lines(run: str) -> None:
@@ -2233,13 +2331,12 @@ def block_interface_thread(seconds: float) -> None:
 
 
 def crash_with_fatal_error() -> None:
-    """A fault no Python `except` catches, as one inside Qt would be: a real
-    access violation (a NULL read), which Windows ends at once. `_sigsegv`
-    only raises the signal, and on Windows the C runtime then leaves through
-    `_exit`, running every library's detach code in a process whose other
-    threads were cut off mid-way: the app's trace was written, then it hung
-    for the test's 120 s (gpubox, twice at the 0.1.15 train's 4350eaca2, and
-    earlier on 2026-12-01)."""
+    """Trigger an access violation outside Python's exception handling.
+
+    On Windows, raising a signal can run library detach code after other
+    threads have stopped and hang during teardown. A null read lets
+    Windows end the process immediately.
+    """
     faulthandler._read_null()  # type: ignore[attr-defined]
 
 
@@ -2340,6 +2437,29 @@ ALL_SCENARIOS: tuple[str, ...] = (
 )
 
 
+SHARED_FIELDS = ("start", "stop", "connections")
+
+
+def baseline_json(recorded: dict[str, dict[str, Any]]) -> str:
+    """Keep each distinct trace or connection map at its first scenario.
+
+    A later scenario names that scenario only for fields that match exactly.
+    Single-scenario probes always carry the full observations.
+    """
+    rows: dict[str, dict[str, Any]] = {}
+    for name, result in recorded.items():
+        row = result.copy()
+        for field in SHARED_FIELDS:
+            if field not in result:
+                continue
+            for previous, other in rows.items():
+                if field in other and result[field] == other[field]:
+                    row[field] = previous
+                    break
+        rows[name] = row
+    return json.dumps(rows, indent=2) + "\n"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Record one shell lifecycle scenario.")
     parser.add_argument(
@@ -2355,8 +2475,8 @@ def main() -> None:
         ),
     )
     parser.add_argument("--work-dir", type=Path, required=True)
-    parser.add_argument("--prepared-dictionaries", action="store_true")
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
+    parser.add_argument("--pack-feed")
     parser.add_argument("--fault", choices=FAULTS, default=None)
     parser.add_argument("--hang", choices=HANGS, default=None)
     parser.add_argument("--print-b64", action="store_true")
@@ -2365,12 +2485,13 @@ def main() -> None:
         import subprocess
         import zlib
 
-        recorded: dict[str, Any] = {}
+        if parsed.out is None:
+            parser.error("all requires --out")
+        recorded: dict[str, dict[str, Any]] = {}
         for name in ALL_SCENARIOS:
             sub_dir = parsed.work_dir / name
-            sub_out = sub_dir / "result.json"
             done = subprocess.run(
-                recorder_command(name, sub_dir, sub_out),
+                recorder_command(name, sub_dir),
                 capture_output=True,
                 text=True,
                 check=False,
@@ -2381,8 +2502,8 @@ def main() -> None:
                     f"scenario {name} failed ({done.returncode}):\n"
                     f"STDOUT:\n{done.stdout[-2000:]}\nSTDERR:\n{done.stderr[-2000:]}"
                 )
-            recorded[name] = json.loads(sub_out.read_text(encoding="utf-8"))
-        payload = json.dumps(recorded, indent=2) + "\n"
+            recorded[name] = read_result(done.stdout)
+        payload = baseline_json(recorded)
         parsed.out.parent.mkdir(parents=True, exist_ok=True)
         parsed.out.write_text(payload, encoding="utf-8")
         if parsed.print_b64:
@@ -2399,8 +2520,11 @@ def main() -> None:
         parsed.work_dir,
         fault=parsed.fault,
         hang=parsed.hang,
-        prepared_dictionaries=parsed.prepared_dictionaries,
+        pack_feed=parsed.pack_feed,
     )
+    if parsed.out is None:
+        send_result(result)
+        return
     parsed.out.parent.mkdir(parents=True, exist_ok=True)
     parsed.out.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
 

@@ -1,4 +1,4 @@
-"""2472: an old pace preference cannot bring WPM back into wired windows."""
+"""An old pace preference cannot bring WPM back into wired windows."""
 
 import re
 from dataclasses import replace

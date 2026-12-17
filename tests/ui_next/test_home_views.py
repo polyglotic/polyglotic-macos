@@ -1,6 +1,5 @@
-"""Home's views without Qt (project 109's sections 5 and 7): the state
-line's rules, and the app picker - at most 3 apps, the Add list, everything
-the PC plays."""
+"""Home's views without Qt: the state line's rules, and the app picker - at most 3
+apps, the Add list, everything the PC plays."""
 
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
@@ -43,14 +42,14 @@ from polyglotic_desktop.ui_next.views.home import (
 def test_paused_comes_first() -> None:
     line = state_line(HomeState(ListeningState.WAITING, 4.0, paused=True))
     assert (line.tone, line.title) == (Tone.WAIT, Title.PAUSED)
-    # how to resume, and nothing else (109's section 7); its button Resume
+    # how to resume, and nothing else; its button Resume
     assert line.details == ((Detail.RESUME, None),)
     assert line.action is Action.PAUSE
 
 
 def test_signed_out_says_whats_needed_with_sign_in() -> None:
-    """109's section 7: "Not signed in - you need an invite code from
-    us" with Sign in in place of Pause captions."""
+    """ "Not signed in - you need an invite code from us" with Sign in in place of
+    Pause captions."""
     line = state_line(
         HomeState(ListeningState.SIGN_IN_NEEDED, chosen=True, languages=("en",))
     )
@@ -62,17 +61,16 @@ def test_signed_out_says_whats_needed_with_sign_in() -> None:
 
 
 def test_the_first_runs_last_step_is_home_picking_what_to_caption() -> None:
-    """DECISIONS.md #25: the first run ends on Home, paused until
-    something is ticked - "Pick what to caption", nothing captioned."""
+    """The first run ends on Home, paused until something is ticked - "Pick what to
+    caption", nothing captioned."""
     line = state_line(HomeState(ListeningState.NOT_CONNECTED, chosen=False))
     assert (line.tone, line.title, line.action) == (Tone.WAIT, Title.PICK, Action.NONE)
     assert line.details[0] == (Detail.NOTHING_CHOSEN, None)
 
 
 def test_no_pause_action_while_nothing_is_captioned() -> None:
-    """polyglotic-hq 629: nothing is captioned, so there is nothing to pause.
-    Pause returns once something is chosen; Sign in, Get Plus and Resume keep
-    their own buttons."""
+    """Nothing is captioned, so there is nothing to pause. Pause returns once
+    something is chosen; Sign in, Get Plus and Resume keep their own buttons."""
     for state in (
         HomeState(ListeningState.NOT_CONNECTED, chosen=False),
         HomeState(ListeningState.LISTENING, chosen=False),
@@ -129,9 +127,9 @@ def test_the_connections_state_and_its_details() -> None:
 
 
 def test_the_seconds_to_the_next_try_count_down() -> None:
-    """polyglotic-hq 133: Home said "trying again in 22s" while the
-    caption windows, at the same moment, said 13 s - Home's never moved.
-    The line is drawn from when the next try is, and the time now."""
+    """Home said "trying again in 22s" while the caption windows, at the same moment,
+    said 13 s - Home's never moved. The line is drawn from when the next try is, and
+    the time now."""
     state = HomeState(ListeningState.WAITING, retry_at=122.0, chosen=True)
     assert state_line(state, now=100.0).details[0] == (Detail.RETRY_IN, 22)
     assert state_line(state, now=109.0).details[0] == (Detail.RETRY_IN, 13)
@@ -181,7 +179,7 @@ def test_at_three_the_add_list_is_full() -> None:
 def test_the_pickers_commands() -> None:
     commands = Commands()
     view = PickerView(Picker(captioned=(_row("a"),), hidden=True), commands)  # type: ignore[arg-type]
-    view.show_window("a")  # hidden: every window shown again (335)
+    view.show_window("a")  # hidden: every window shown again
     view.set_whole_system(False)  # no change
     view.rename("a", "  Chat  ")
     view.set_translate_into("a", ORIGINAL_ONLY)
@@ -198,9 +196,8 @@ def test_the_pickers_commands() -> None:
 
 
 def test_update_needed_says_what_to_do() -> None:
-    """polyglotic-hq 133: "Update needed" said "captions in English · your
-    speech not captioned". It says what to do, by what the updater found -
-    and only that."""
+    """ "Update needed" said "captions in English · your speech not captioned". It says
+    what to do, by what the updater found - and only that."""
     needed = HomeState(ListeningState.UPDATE_NEEDED, chosen=True, languages=("en",))
     for found, detail in (
         (None, Detail.UPDATING),

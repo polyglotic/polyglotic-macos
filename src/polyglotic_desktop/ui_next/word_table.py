@@ -1,5 +1,4 @@
-"""A list of words as a table (Words, polyglotic-hq project 109's section
-7): one painted row per word - the headword over its reading, the short
+"""One painted row per word, with the headword over its reading, the short
 meaning over the row's details, and the row's actions as buttons -
 as tall as its rows, so the page scrolls and never the table. A row's
 text is looked up when it first shows (`views.words.WordRows`), so a long
@@ -10,8 +9,7 @@ Click a word (or its meaning) to look it up, an action to do it; with the
 keyboard, the arrows move between cells and Enter or Space does what a
 click would. What's clicked is said (`acted`); the page does it.
 
-**Several words at once** (polyglotic-hq 342; the user, 2026-11-15:
-"should be a faster way to multiselect known words"): Shift-click a second
+**Several words at once**: Shift-click a second
 row to pick every row between it and the last one clicked, Ctrl-click to
 add or take away one - neither does the cell's action; with the keyboard,
 Shift and the arrows, Ctrl+Space and Ctrl+A; Esc lets them go. The rows
@@ -41,7 +39,6 @@ from PySide6.QtGui import (
     QFontMetrics,
     QHelpEvent,
     QKeyEvent,
-    QMouseEvent,
     QPainter,
     QResizeEvent,
     QShowEvent,
@@ -91,7 +88,7 @@ LEAST_MEANING = 56
 LEAST_WORD = 72
 ACTION_WIDTH = 48
 """The icon columns stay fixed. At narrow widths the headword yields
-space to the meaning until it reaches LEAST_WORD (354)."""
+space to the meaning until it reaches LEAST_WORD."""
 ACTION_GLYPH_PX = tunable(
     "saved_word_action_icon_px",
     16,
@@ -547,9 +544,10 @@ class WordTable(QTableView):
     acted = Signal(str, str, QRect)
     """(the column, the entry ID, the cell on the screen)."""
     picked_changed = Signal(int)
-    """How many rows are picked now (342): a bar shows from two."""
+    """How many rows are picked now: a bar shows from two."""
     remove_wanted = Signal(object)
-    """Selected entry IDs to remove with Delete / Mac Backspace (1424)."""
+    """Selected entry IDs to remove with Delete / Mac Backspace."""
+    edit_note_wanted = Signal(object)
 
     def __init__(
         self,
@@ -560,7 +558,6 @@ class WordTable(QTableView):
         super().__init__()
         self.setObjectName("words.list")
         self._local_keys = local_keys or LocalKeys()
-        self.show_single_selection = False
         self._jump_anchor: int | None = None
         self._selected_rows_cache: list[int] | None = []
         self._selected_row_count = 0
@@ -575,7 +572,7 @@ class WordTable(QTableView):
         self.setShowGrid(False)
         self.setWordWrap(False)
         self.setFrameShape(QTableView.Shape.NoFrame)
-        # rows picked together (342): Shift and Ctrl, by mouse or keyboard
+        # rows picked together: Shift and Ctrl, by mouse or keyboard
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
         self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
 
@@ -647,7 +644,7 @@ class WordTable(QTableView):
     def set_items(self, items: list[Item]) -> None:
         """The rows. Words picked stay picked where they're still listed:
         the list is shown again as captions come in, and a learner picking
-        words shouldn't lose them to it (342)."""
+        words shouldn't lose them to it."""
         before, after = (
             [i.entry_id for i in rows] for rows in (self.words.items, items)
         )
@@ -693,24 +690,12 @@ class WordTable(QTableView):
         return QSize(max(style.px(240), width), self.height())
 
     def _clicked(self, index: QModelIndex) -> None:
-        if list_keys.table_click_acts(
-            show_single_selection=self.show_single_selection,
-            is_action=self.words.column(index) in ACTIONS,
+        if not QApplication.keyboardModifiers() & (
+            Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier
         ):
             self.act(index)
 
-    def mouseDoubleClickEvent(self, event: QMouseEvent) -> None:
-        if list_keys.handle_word_table_double_click(
-            self,
-            event,
-            show_single_selection=self.show_single_selection,
-            is_action=lambda idx: self.words.column(idx) in ACTIONS,
-            on_activate=self.act,
-        ):
-            return
-        super().mouseDoubleClickEvent(event)
-
-    # -- rows picked together (342) ---------------------------------------------------
+    # -- rows picked together ---------------------------------------------------
 
     def _sync_selection_cache(self) -> list[int]:
         rows = sorted(i.row() for i in self.selectionModel().selectedRows())
@@ -720,9 +705,7 @@ class WordTable(QTableView):
 
     def row_shaded(self, row: int) -> bool:
         """Whether `row` is painted with the theme's selection tint."""
-        return (
-            self.show_single_selection or self._selected_row_count > 1
-        ) and self.selectionModel().isRowSelected(row)
+        return self._selected_row_count > 1 and self.selectionModel().isRowSelected(row)
 
     def copy_selected(self) -> bool:
         """Copy selected words (or the current row) to the clipboard."""
@@ -752,7 +735,7 @@ class WordTable(QTableView):
         was_multi = self._selected_row_count > 1
         count = len(self._sync_selection_cache())
         now_multi = count > 1
-        if not self.show_single_selection and was_multi != now_multi:
+        if was_multi != now_multi:
             self.viewport().update()
         else:
             changed = {idx.row() for idx in new.indexes()} | {
@@ -787,7 +770,7 @@ class WordTable(QTableView):
     def _emit_edit(self) -> None:
         cur = self.currentIndex()
         if cur.isValid():
-            self.act(cur.siblingAtColumn(self.words.columns.index(Column.MEANING)))
+            self.edit_note_wanted.emit(self.words.items[cur.row()])
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         handled, self._jump_anchor = list_keys.handle_word_table_key(
@@ -796,7 +779,7 @@ class WordTable(QTableView):
             self._jump_anchor,
             on_copy=self.copy_selected,
             on_remove=self._emit_remove,
-            on_edit=self._emit_edit if self.show_single_selection else None,
+            on_edit=self._emit_edit,
             rename_key=self._local_keys.window_action(self, event)
             is WindowAction.RENAME,
             on_activate=lambda: self.act(self.currentIndex()),
@@ -827,7 +810,7 @@ class WordTable(QTableView):
 
 
 class SelectionBar(QWidget):
-    """What can be done to several words picked in a list at once (342):
+    """What can be done to several words picked in a list at once:
     how many, a button for each action, and "Clear". Hidden until two or
     more are picked; the page gives it the actions that make sense for its
     list and does them (`chosen`)."""

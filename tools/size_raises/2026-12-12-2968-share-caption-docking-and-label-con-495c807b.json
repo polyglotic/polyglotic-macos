@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 168608,
   "prior_ceiling": 168560,
-  "reason": "2968: share caption docking and label contrast, move the side panel with its host and reserve the You bar inset"
+  "reason": "share caption docking and label contrast, move the side panel with its host and reserve the You bar inset"
 }

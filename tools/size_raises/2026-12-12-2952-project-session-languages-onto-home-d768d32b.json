@@ -2,5 +2,5 @@
   "date": "2026-12-12",
   "file": "src/polyglotic_desktop/ui_next/views/home.py",
   "new_ceiling": 900,
-  "reason": "2952: project session languages onto Home LastSessionRow"
+  "reason": "project session languages onto Home LastSessionRow"
 }

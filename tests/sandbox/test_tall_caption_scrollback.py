@@ -201,8 +201,7 @@ def _run_oversized_scrollback(
             "the translation disappeared while its source was still visible",
             gaps[:5],
         )
-        # DECISIONS #379: once an ordinary pair's original scrolls past the
-        # top edge, its lower translation continues to render until clipped off.
+        # The translation remains visible after its original scrolls past the top.
         assert ordinary_pairs
         return _ScrollbackResult(
             size=size, canvas_height=canvas.height(), up_steps=up_steps

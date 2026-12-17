@@ -173,8 +173,7 @@ def keep_for_words(choice: KeepFor) -> str:
 
 
 def keep_for_note(choice: KeepFor) -> str:
-    """What Keep sessions' `choice` does, beside the open list (PARITY rows
-    44 and 48; `explain.DescribedCombo`)."""
+    """Describe the selected retention period beside the open list."""
     notes = {
         KeepFor.FOREVER: _tr(
             "Nothing expires: every session, with its audio, stays in History "
@@ -205,7 +204,7 @@ ARRIVED_LIT_SEC = tunable(
 
 
 class NoticesDialog(QDialog):
-    """The third-party notices, read-only (today's dialog)."""
+    """The third-party notices, read-only."""
 
     def __init__(self, text: str, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -237,13 +236,13 @@ class SettingsPage(Page):
     text_size_chosen = Signal(str)
     """The app's own text size: a `style.APP_TEXT_SIZES` key ("larger")."""
     start_at_sign_in_chosen = Signal(bool)
-    """Start at sign-in turned on or off (polyglotic-hq 571): `main` writes
+    """Start at sign-in turned on or off: `main` writes
     it where the OS keeps it."""
     interface_language_chosen = Signal(str)
     """An interface language's code ("zh_CN"), or "": like Windows."""
     language_restart_wanted = Signal()
     """App language's Restart now: `main` quits and relaunches into the
-    chosen interface language (polyglotic-hq 658)."""
+    chosen interface language."""
     translation_feedback_wanted = Signal()
     """"Tell us what reads wrong", beside a machine draft's language
     (decision 0087): `main` opens the feedback form."""
@@ -269,9 +268,9 @@ class SettingsPage(Page):
     through meanwhile."""
     hotkey_wanted = Signal(str, str)
     """A hotkey's name and the key the learner gave it, as kept ("" for
-    none): one nothing refuses (`HotkeysCard`, polyglotic-hq 567)."""
+    none): one nothing refuses (`HotkeysCard`)."""
     hotkey_scope_wanted = Signal(str, str)
-    """A hotkey's name and its chosen scope ("app" or "everywhere"; 966)."""
+    """A hotkey's name and its chosen scope ("app" or "everywhere")."""
     hotkeys_reset = Signal()
     """Reset all: every hotkey's key its default."""
     hotkey_listening = Signal(bool)
@@ -279,8 +278,7 @@ class SettingsPage(Page):
     must let keys through meanwhile."""
     typing_settings_wanted = Signal()
     """"Open System Settings" beside "isn't allowed to type": `main` opens
-    the OS's settings where the learner gives it (a Mac's Accessibility,
-    polyglotic-hq 438)."""
+    the OS's settings where the learner gives it (a Mac's Accessibility)."""
 
     def __init__(
         self,
@@ -304,8 +302,8 @@ class SettingsPage(Page):
         self._work_with_us = work_with_us
         self._japanese_readings = japanese_readings
         self.typing_allowed: Callable[[], bool] | None = None
-        """Whether the OS lets the app type, where it asks (a Mac's
-        Accessibility: `main` sets it, polyglotic-hq 438); None: it asks
+        """Whether the OS lets the app type, where it asks (a Mac's Accessibility:
+        `main` sets it); None: it asks
         nothing, as Windows."""
         self._notices: str | None = None
         self._running_language = ""
@@ -469,8 +467,8 @@ class SettingsPage(Page):
         return button.text() if button is not None else ""
 
     def _contrast_words(self) -> str:
-        """Caption contrast as a learner says it (2887): the slider runs
-        soft to crisp (`CONTRAST_RANGE`) round 0, today's look - so its
+        """Caption contrast as a learner says it: the slider runs
+        soft to crisp (`CONTRAST_RANGE`) round 0, the original look - so its
         middle is "Standard", never a bare "0"."""
         value = self.caption_contrast.value()
         if value < 0:
@@ -480,7 +478,7 @@ class SettingsPage(Page):
         return _tr("Standard contrast")
 
     def _app_summary(self) -> str:
-        """Theme, text size and language, each named (2887): "Like this
+        """Theme, text size and language, each named: "Like this
         PC" alone was both the theme and the language."""
         if self.window_theme.value() == "system":
             theme = pc_or_mac(_tr("Theme like this PC"), _tr("Theme like this Mac"))
@@ -731,7 +729,7 @@ class SettingsPage(Page):
         self.version.setObjectName("settings.version")
         self.version.setHidden(True)  # until `set_version`
         copy.addWidget(self.version)
-        # with the version, not under the sign-in switch (2887)
+        # with the version, not under the sign-in switch
         note = label(
             _tr("Captions and translations are made by machine and can be wrong."),
             "Dim",
@@ -765,7 +763,7 @@ class SettingsPage(Page):
         info: InfoButton | None = None,
     ) -> None:
         """Put a control beside its label, with wrapping at narrow widths,
-        and `info`'s ⓘ just after the label (1013: never a row tooltip)."""
+        and `info`'s ⓘ just after the label."""
         assert card.title is not None
         card.column.removeWidget(card.title)
         line = Flow()
@@ -825,7 +823,7 @@ class SettingsPage(Page):
         return card
 
     def _text_size_row(self) -> Card:
-        """The app's own text size: four steps, applied at once (292)."""
+        """The app's own text size: four steps, applied at once."""
         card = Card(
             _tr("App text size"),
             _tr(
@@ -891,9 +889,9 @@ class SettingsPage(Page):
         return card
 
     def _keys_row(self) -> Card:
-        """Every key in one place (polyglotic-hq 567, decision 0273): dictation
-        on or off, its key and the OS's permission to type (1680's
-        sign-off), the hotkeys, the held dictation key and the window keys."""
+        """Every key in one place (decision 0273): dictation
+        on or off, its key and the OS's permission to type, the hotkeys, the held
+        dictation key and the window keys."""
         card = Card(_tr("Keyboard shortcuts"))
         self.dictation_card = self._dictation()
         card.add(self.dictation_card)
@@ -912,7 +910,7 @@ class SettingsPage(Page):
 
     def _dictation(self) -> Card:
         """Dictation: on or off and its key, pressed in a box that listens
-        for it (polyglotic-hq 283, 289; decision 0081). A change goes out as
+        for it (decision 0081). A change goes out as
         `dictation_changes`; a key pressed, as `dictation_key_wanted`."""
         self._key_taken_shown = False
         card = Card(
@@ -961,7 +959,7 @@ class SettingsPage(Page):
                         "programs."
                     ),
                     # a Mac's keys as its menus write them (key_words); the
-                    # example is one macOS leaves free (451)
+                    # example is one macOS leaves free
                     _tr(
                         "Click, then press the key or combination you want to "
                         "hold: Right ⌘, F9, ⌃⌘E… While dictation is on, the key "
@@ -980,9 +978,7 @@ class SettingsPage(Page):
         return card
 
     def _typing_permission(self) -> QWidget:
-        """Where the OS hasn't let the app type (a Mac without the
-        Accessibility permission, polyglotic-hq 438): why nothing is typed,
-        and the way to System Settings. Hidden until then."""
+        """Explain missing typing permission and link to System Settings."""
         self.typing_not_allowed = QWidget()
         self.typing_not_allowed.setObjectName("settings.typing_not_allowed")
         rows = QVBoxLayout(self.typing_not_allowed)
@@ -1009,7 +1005,7 @@ class SettingsPage(Page):
 
     def _keep_sessions_row(self) -> Card:
         """How long kept sessions stay (`history_keep_for`), in History's
-        words; `main` takes a choice as History's own (DECISIONS #283)."""
+        words; `main` takes a choice as History's own."""
         card = Card(_tr("Keep sessions"))
         self.keep_for = DescribedCombo()
         self.keep_for.setObjectName("settings.keep_for")
@@ -1136,12 +1132,12 @@ class SettingsPage(Page):
     def _recording_row(self) -> Card:
         """Clipping (`audio_clipping`) and the saved clips: their own card.
         It hides itself when neither clipping nor previous audio is
-        available. Record's session audio is History's (2875)."""
+        available. Record's session audio is History's."""
         self.audio_clips = ClipSettings()
         return self.audio_clips
 
     def _language_line(self, card: Card, languages: Sequence[tuple[str, str]]) -> None:
-        """The app's language (polyglotic-hq 270, 284, 470), each language
+        """The app's language, each language
         by its own name, so it's found whatever language the app is in now."""
         self.language_picker = DescribedCombo()
         self.language_picker.setObjectName("settings.language_picker")
@@ -1210,7 +1206,7 @@ class SettingsPage(Page):
 
     def show_running_language(self, running: str, system_language: str) -> None:
         """The interface language this copy started in, and the one "Like this
-        PC" resolves to (polyglotic-hq 658): picking the same effective
+        PC" resolves to: picking the same effective
         language needs no restart."""
         self._running_language = running
         self._system_language = system_language
@@ -1278,7 +1274,7 @@ class SettingsPage(Page):
 
     def offer_start_at_sign_in(self, on: bool) -> None:
         """Start at sign-in offered - the OS can, for this copy - as it is
-        now (`on`), without saying it was chosen (polyglotic-hq 571)."""
+        now (`on`), without saying it was chosen."""
         self.start_at_sign_in.setHidden(False)
         self.start_at_sign_in.switch.set_quietly(on)
 
@@ -1424,9 +1420,7 @@ class SettingsPage(Page):
         return None
 
     def _light(self, row: QWidget | None) -> None:
-        """`row` lit in the theme's marker - and the last one lit, unlit -
-        so the eye finds where a result or a Change landed (PARITY row 64;
-        the mock's `.srow.flash`). A stylesheet property, as Words' `lit`."""
+        """Highlight the search or Change destination and clear the previous one."""
         for each, on in ((self._lit, False), (row, True)):
             if each is not None and shiboken6.isValid(each):
                 each.setProperty("lit", on)
@@ -1445,7 +1439,7 @@ class SettingsPage(Page):
 
     def showEvent(self, event: QShowEvent) -> None:
         self._refresh_history_storage()
-        self.show_typing_permission()  # given in System Settings meanwhile (438)
+        self.show_typing_permission()  # given in System Settings meanwhile
         self._refresh_group_summaries()
         super().showEvent(event)
         if self._landing is not None:
@@ -1534,7 +1528,7 @@ class SettingsPage(Page):
 
     def show_command(self, command: str) -> None:
         """How a desktop shortcut starts this app (`polyglotic` or the AppImage
-        path), shown when global hotkeys aren't available (647)."""
+        path), shown when global hotkeys aren't available."""
         self.hotkeys_card.set_command(command)
 
     def show_hotkeys(

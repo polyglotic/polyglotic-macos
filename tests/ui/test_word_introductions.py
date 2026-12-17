@@ -1,8 +1,4 @@
-"""Word introductions in captions and settings (polyglotic-hq 262; the user's F19 and
-F30): Off · A few per caption · Every new word, kept as two keys - the
-newer `marks_off` and "common words only" as it was - so a version that
-knows only the second still has the cap the learner chose, and turning
-introductions on again brings back a few."""
+"""Check word introduction settings and their effect on captions."""
 
 import json
 from pathlib import Path

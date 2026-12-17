@@ -1,7 +1,4 @@
-"""The language table (`core.shared.language_rules`; polyglotic-hq 2403,
-1721 section 2.7) answers as the per-language branches and lists it
-replaced did: each list below is the literal that stood in the code
-before 2403, written out here so a changed row shows."""
+"""Language-specific rules and fallback behaviour."""
 
 from pathlib import Path
 
@@ -37,7 +34,6 @@ BEFORE_FACES = {
     **dict.fromkeys(("hi", "mr", "ne"), "deva"),
     **dict.fromkeys(("ru", "uk", "be"), "cyrl"),
 }
-"""`fonts.SCRIPTS` before 2403; every other language's faces were Latin."""
 
 BEFORE_WRITTEN = {
     "汉": {"zh", "ja", "yue"},
@@ -50,8 +46,6 @@ BEFORE_WRITTEN = {
     "λόγος": {"el"},
     "किताब": {"hi", "mr", "ne"},
 }
-"""`lexicon.scripts.SCRIPTS`' languages written in each script, by a word in
-it, before 2403."""
 
 
 def test_the_reading_lines_languages_are_as_they_were_and_in_order() -> None:

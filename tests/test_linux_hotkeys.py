@@ -1,4 +1,4 @@
-"""Linux's hotkeys (polyglotic-hq 546's slice 3, 570): X11's key grab where
+"""Linux's hotkeys: X11's key grab where
 the session hands it every key, through a fake X server."""
 
 import os
@@ -254,7 +254,7 @@ def test_keys_must_be_kept_combinations() -> None:
 
 @needs_select
 def test_a_kept_combination_is_grabbed_as_it_says() -> None:
-    """The hotkeys the learner sets (polyglotic-hq 567): "ctrl+alt+j", "f9",
+    """The hotkeys the learner sets: "ctrl+alt+j", "f9",
     "shift+win+p" - each its own modifiers, beside Linux's own."""
     x = FakeX()
     f9_code = 8 + 67  # the kernel's KEY_F9

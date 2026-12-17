@@ -1,6 +1,6 @@
 """Measuring the interface: its budgets, and how its time is spent.
 
-The budgets the user agreed (polyglotic-hq DECISIONS.md #53, project 108)
+Interface budgets
 are in `budgets`; tests and the UI lab check timings against them.
 
 Sits between the interface and core (decision 0031): `ui`, `ui_next` and

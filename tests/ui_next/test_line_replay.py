@@ -6,7 +6,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field, replace
 from functools import cache
 from itertools import pairwise
-from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
@@ -30,13 +29,14 @@ from tools.scene_replay import drive, properties, streams
 from tools.scene_replay.streams import line_update
 from tools.ui_lab import goldens
 
+from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.display import LongLines, RowKind
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.arrivals import WRAP_WAIT_MOST_SEC
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST
-from polyglotic_desktop.ui_next.views.row_positions import run_on_stack
+from polyglotic_desktop.ui_next.views.scene_orchestrator import run_on_stack
 
 CASES = [*string.ascii_lowercase[:14], "motion"]
 
@@ -131,9 +131,9 @@ def test_shared_contract_is_input_only_and_has_a_to_n_plus_ten_moments() -> None
 
 @pytest.mark.parametrize("case", CASES)
 def test_real_window_has_no_line_discontinuity(qapp: QApplication, case: str) -> None:
-    # DECISIONS #379 (supersedes 151/W3 & 2464 at-rest top-snapping): partial top
-    # rows/translations remain naturally clipped at rest, so `result.orphaned` is
-    # no longer an error while jump, vanished, peak_speed and bursts still hold.
+    # partial top rows/translations remain naturally clipped at rest, so
+    # `result.orphaned` is no longer an error while jump, vanished, peak_speed and
+    # bursts still hold.
     result = measure(load(FIXTURES / f"{case}.json"), qapp)
     assert result.jump == result.vanished == 0, result
     assert result.peak_speed <= GLIDE_FASTEST.value + 1e-6, result
@@ -159,12 +159,17 @@ def test_ink_count_clips_rows_and_checks_both_edges_of_each_channel() -> None:
     assert _ink_pixel_count(pixels, (128, 128, 128), -1, -1, 5, 2) == 3
 
 
+@pytest.fixture
+def detector(request: pytest.FixtureRequest) -> PaintDetector:
+    # Only a detected defect needs a directory for its diagnostic frames.
+    return PaintDetector(strip_dir=lambda: request.getfixturevalue("tmp_path"))
+
+
 def test_real_window_2x_stream_has_no_blink_vanish_or_jump_back(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
-    """Sixty seconds at the founder's 2x rates, checked pixel-by-pixel on every paint."""
+    """Check each paint over sixty seconds at double speed."""
     stream = fast_2x_caption_stream(seed=1400, duration=60.0)
-    detector = PaintDetector(strip_dir=tmp_path / "strips_2x")
     result = measure(stream, qapp, observe=detector.observe)
     report = detector.report()
     assert report.frames >= 59 * 60
@@ -177,11 +182,10 @@ def test_real_window_2x_stream_has_no_blink_vanish_or_jump_back(
 
 
 def test_detector_rejects_one_hidden_row_frame(
-    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, detector: PaintDetector
 ) -> None:
     """Control: hiding one visible row for one frame in the real window fails the detector."""
     stream = fast_2x_caption_stream(seed=1400, duration=6.0)
-    detector = PaintDetector(strip_dir=tmp_path / "strips_control")
     target: RowTrackKey | None = None
     planted_frame: int | None = None
     planted_done = False
@@ -255,7 +259,7 @@ def test_detector_rejects_one_hidden_row_frame(
 
 
 def test_fading_wrapped_row_is_not_rehidden_when_next_caption_arrives(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
     """Cause 1: a wrapped row already fading in must never re-hide on a fast arrival."""
     long_line = (
@@ -264,7 +268,6 @@ def test_fading_wrapped_row_is_not_rehidden_when_next_caption_arrives(
     )
     look = CaptionLook()
     window = window_of(qapp, captions=0, look=look, show_mic=True)
-    detector = PaintDetector(strip_dir=tmp_path / "strips_wrap_fade")
     try:
         window.resize(460, 460)
         qapp.processEvents()
@@ -484,7 +487,7 @@ def test_a_waiting_wrapped_row_is_released_once_nothing_moves(
         arranged_overlap = False
 
         def with_one_pixel_overlap(
-            page: Any, rest: Any, *, moving: bool | None = None
+            page: Any, scene: Any, *, moving: bool | None = None
         ) -> Any:
             nonlocal saw_moving_hold, arranged_overlap
             if moving is None:
@@ -507,7 +510,7 @@ def test_a_waiting_wrapped_row_is_released_once_nothing_moves(
                 None,
             )
             if target_row is None:
-                return real_reveal(page, rest, moving=moving)
+                return real_reveal(page, scene, moving=moving)
             target_box = _row_ink_bounds(*target_row)
 
             def overlap(items: Any) -> Any:
@@ -534,8 +537,7 @@ def test_a_waiting_wrapped_row_is_released_once_nothing_moves(
                     changed.append((line, replace(laid, rows=tuple(rows)), y))
                 return changed
 
-            shifted_page, shifted_rest = overlap(page), overlap(rest)
-            result = real_reveal(shifted_page, shifted_rest, moving=moving)
+            result = real_reveal(overlap(page), scene, moving=moving)
             if moving and target in window.canvas._wrap_fades:
                 saw_moving_hold = True
             return result
@@ -562,10 +564,9 @@ def test_a_waiting_wrapped_row_is_released_once_nothing_moves(
 
 
 def test_dismissed_top_row_does_not_flash_back_when_next_glide_starts(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
-    """DECISIONS #379 (supersedes 151/W3 & 2464 at-rest top-snapping):
-    partially clipped top rows stay rendered across rest and subsequent glides
+    """Partially clipped top rows stay rendered across rest and subsequent glides
     without blinking, vanishing, or flashing back."""
     lines = [
         (
@@ -597,7 +598,6 @@ def test_dismissed_top_row_does_not_flash_back_when_next_glide_starts(
         "window": {"width": 640, "height": 220, "arrows": False},
         "events": events,
     }
-    detector = PaintDetector(strip_dir=tmp_path / "strips_top_dismiss")
     saw_straddling_at_rest = False
 
     def observe(window: CaptionWindow, now: float) -> None:
@@ -625,7 +625,7 @@ def test_dismissed_top_row_does_not_flash_back_when_next_glide_starts(
 
 
 def test_settled_live_caption_growth_does_not_jump_translation_slot(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
     """Cause 4: growing an at-rest untranslated live caption must glide, never jump."""
     said = (
@@ -647,7 +647,6 @@ def test_settled_live_caption_growth_does_not_jump_translation_slot(
         _event(3.2, 3, said, live=False, translation=trans),
     ]
     stream = {"window": {"width": 720, "height": 420, "arrows": True}, "events": events}
-    detector = PaintDetector(strip_dir=tmp_path / "strips_slot_growth")
     result = measure(stream, qapp, observe=detector.observe)
     report = detector.report()
     assert result.bursts == 0, result
@@ -657,7 +656,7 @@ def test_settled_live_caption_growth_does_not_jump_translation_slot(
 
 
 def test_glide_distance_bounds_row_travel_share_to_one(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
     """Cause 5: glide distance uses max row travel so settle cannot amplify a snap."""
     events = [
@@ -677,35 +676,81 @@ def test_glide_distance_bounds_row_travel_share_to_one(
         ),
     ]
     stream = {"window": {"width": 720, "height": 420, "arrows": True}, "events": events}
-    detector = PaintDetector(strip_dir=tmp_path / "strips_travel_share")
     max_share = 0.0
 
     def observe(window: CaptionWindow, now: float) -> None:
         nonlocal max_share
         detector.observe(window, now)
-        shares = [
-            abs(window.canvas._stack_travel),
-            *(abs(s) for s in window.canvas._row_travel.values()),
-        ]
-        max_share = max(max_share, *shares)
+        canvas = window.canvas
+        scene = canvas._scene.snapshot(now)
+        if scene.camera_y:
+            drawn = canvas._rows_of(
+                [(ln, laid, rect.top()) for ln, laid, rect in canvas.placed]
+            )
+            for key in drawn.keys() & canvas.at_rest.keys():
+                max_share = max(
+                    max_share, abs(drawn[key] - canvas.at_rest[key]) / scene.camera_y
+                )
 
     result = measure(stream, qapp, observe=observe)
     report = detector.report()
-    assert max_share <= 1.0 + 1e-9, f"row travel share exceeded 1.0: {max_share}"
+    assert 0 < max_share <= 1.0 + 1e-9, f"row travel share exceeded 1.0: {max_share}"
     assert report.ok, report
     assert result.vanished == result.jump == 0, result
 
 
+def test_withdrawn_preview_leaves_no_ceiling_for_the_next_speaker(
+    qapp: QApplication,
+) -> None:
+    window = window_of(qapp, captions=0, look=CaptionLook(preview=True), show_mic=True)
+    now = 0.0
+    window.clock = lambda: now
+
+    def settle() -> None:
+        nonlocal now
+        for _ in range(150):
+            now += FRAME
+            window._tick()
+            window.canvas.repaint()
+        assert not window.arriving
+
+    try:
+        window.view.set_settle_after(120)
+        window.resize(420, 640)
+        qapp.processEvents()
+        with patch(
+            "polyglotic_desktop.ui_next.caption_window.reduced_motion",
+            return_value=False,
+        ):
+            short = _event(now, 1, "Hola.", live=True)
+            assert window.receive(line_update(short))
+            settle()
+            assert window.view.lines[0].provisional
+            baseline = window.canvas.placed[0][2].top()
+            long = line_update(_event(now, 1, "Hola. " * 11, live=True))
+            assert window.receive(long)
+            settle()
+            assert window.canvas.placed[0][2].top() < baseline
+            assert window.receive(replace(long, kind=CaptionKind.WITHDRAWN, clauses=()))
+            window.canvas.repaint()
+            assert not window.canvas.placed
+            assert window.receive(line_update(dict(short, key=2, source="you", t=now)))
+            settle()
+            assert window.canvas.placed[0][2].top() == pytest.approx(baseline)
+    finally:
+        window.close()
+        shiboken6.delete(window)
+
+
 def test_mid_glide_arrival_preserves_run_on_row_positions(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
     """Cause 3: rest_rows during a glide must keep departing run-on rows in at_rest."""
-    assert run_on_stack({1: 80.0}, {1: 120.0}, 30.0, {1: 1.0}, 1.0) == 70.0
-    assert run_on_stack({2: 80.0}, {1: 120.0}, 30.0, {}, 1.0) == 0.0
+    assert run_on_stack({1: 80.0}, {1: 120.0}, 30.0) == 70.0
+    assert run_on_stack({2: 80.0}, {1: 120.0}, 30.0) == 0.0
 
     look = CaptionLook()
     window = window_of(qapp, captions=0, look=look, show_mic=True)
-    detector = PaintDetector(strip_dir=tmp_path / "strips_run_on")
     try:
         window.resize(600, 320)
         qapp.processEvents()
@@ -761,7 +806,7 @@ def test_mid_glide_arrival_preserves_run_on_row_positions(
 
 
 def test_late_translation_and_links_never_blink_or_reverse_shown_rows(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, detector: PaintDetector
 ) -> None:
     """Late translations and word links arriving mid-stream never hide or reverse rows."""
     pairs = [
@@ -789,7 +834,6 @@ def test_late_translation_and_links_never_blink_or_reverse_shown_rows(
         )
     events.sort(key=lambda e: (e["t"], e["key"]))
     stream = {"window": {"width": 720, "height": 420, "arrows": True}, "events": events}
-    detector = PaintDetector(strip_dir=tmp_path / "strips_late_trans")
     result = measure(stream, qapp, observe=detector.observe)
     report = detector.report()
     assert report.ok, report
@@ -812,8 +856,8 @@ def test_shown_characters_keep_their_horizontal_place(qapp: QApplication) -> Non
 
 
 def test_a_final_split_keeps_shown_characters_on_their_line(qapp: QApplication) -> None:
-    """A strict xfail until 984: a new row now waits where it stays, so a
-    final split no longer moves shown characters to another line."""
+    """After a split, a new row waits in place so visible characters stay on their
+    original line."""
     assert measure(load(FIXTURES / "a.json"), qapp).rewrap == 0
 
 
@@ -895,6 +939,7 @@ class Joins:
     frames: int = 0
     waited: int = 0
     """Paints with a row in view laid out but not drawn."""
+    queued_gliding: int = 0
     waited_gliding: int = 0
     accelerated: bool = False
     bursts: int = 0
@@ -926,9 +971,9 @@ def _joins(replay: dict[str, Any], qapp: QApplication) -> Joins:
         if not watching:
             watching.append(window)
 
-            def laid_out(page: Any, rest: Any, *, moving: bool) -> Any:
-                pages.append((page, rest))
-                return type(canvas)._reveal_wraps(canvas, page, rest, moving=moving)
+            def laid_out(page: Any, scene: Any, *, moving: bool) -> Any:
+                pages.append((page, canvas._rest_page))
+                return type(canvas)._reveal_wraps(canvas, page, scene, moving=moving)
 
             canvas._reveal_wraps = laid_out  # type: ignore[method-assign]
             return
@@ -941,8 +986,8 @@ def _joins(replay: dict[str, Any], qapp: QApplication) -> Joins:
         drawn = {_row_id(ln, row) for ln, laid, _ in canvas.placed for row in laid.rows}
         top_edge, foot = canvas.clear_top, PAD + canvas._view_height()
         in_view = []
-        # reading order is where a row comes to rest (1950's desk); the page
-        # loses rows clipped at the top after `_reveal_wraps`, so match by key
+        # reading order is where a row comes to rest; the page loses rows clipped at
+        # the top after `_reveal_wraps`, so match by key
         resting = {
             _row_id(line, row): (at, row)
             for line, laid, at in rest
@@ -963,6 +1008,14 @@ def _joins(replay: dict[str, Any], qapp: QApplication) -> Joins:
                         )
                         in_view.append((place, key in drawn, arrived, key))
         undrawn = [seen for seen in in_view if not seen[1]]
+        joins.queued_gliding += bool(
+            canvas.glide.px
+            and any(
+                not r.opacity
+                for b in canvas._scene.snapshot(now).blocks
+                for r in b.rows
+            )
+        )
         joins.waited += bool(undrawn)
         joins.waited_gliding += bool(undrawn) and window.canvas.glide.px != 0.0
         joins.accelerated |= abs(window.canvas.glide.speed) > GLIDE_FASTEST.value
@@ -998,9 +1051,7 @@ def gliding_joins(qapp: QApplication) -> Callable[[str], Joins]:
 def test_a_2x_caption_paints_its_rows_top_down_while_gliding(
     gliding_joins: Callable[[str], Joins], stream: str
 ) -> None:
-    """The founder's 2x report (1950): rows lower in a caption, or in a later
-    one, were drawn while a row above them waited. No row is drawn below one
-    that came with it or before it and isn't drawn yet."""
+    """At double speed, a lower row must wait until the row above appears."""
     joins = gliding_joins(stream)
     assert joins.waited_gliding, f"no row waited while gliding: {joins}"
     assert joins.out_of_order == 0, joins.first
@@ -1011,8 +1062,8 @@ def test_a_waiting_2x_row_is_drawn_within_its_wait_while_gliding(
     gliding_joins: Callable[[str], Joins], stream: str
 ) -> None:
     """However long the captions glide, a row in view is drawn at most
-    `WRAP_WAIT_MOST_SEC` after it came, plus the rest of the glide at its
-    top speed: never more than the window's height (1950)."""
+    `WRAP_WAIT_MOST_SEC` after it came, plus the rest of the glide at its top speed:
+    never more than the window's height."""
     joins = gliding_joins(stream)
     assert joins.waited_gliding, f"no row waited while gliding: {joins}"
     finish = joins.tallest / GLIDE_FASTEST.value
@@ -1020,16 +1071,17 @@ def test_a_waiting_2x_row_is_drawn_within_its_wait_while_gliding(
 
 
 @pytest.mark.parametrize("stream", sorted(JOIN_STREAMS))
+@pytest.mark.parametrize("height", [320, 1000])
 def test_tall_zoomed_live_captions_catch_up_to_fast_bilingual_text(
-    qapp: QApplication, stream: str
+    qapp: QApplication, stream: str, height: int
 ) -> None:
     replay = JOIN_STREAMS[stream]()
-    replay["window"].update(width=830, height=1000, text_scale=2.0)
+    replay["window"].update(width=830, height=height, text_scale=2.0)
     replay["events"] = [
         dict(event, t=event["t"] * 0.65 + 0.2) for event in replay["events"]
     ]
     joins = _joins(replay, qapp)
-    assert joins.waited_gliding and joins.accelerated, joins
+    assert joins.queued_gliding and joins.accelerated, joins
     assert joins.bursts == 0, joins
     assert joins.longest <= 1.5 + FRAME, joins
     assert joins.out_of_order == 0, joins.first
@@ -1042,9 +1094,8 @@ JOIN_SETUPS = {"hanzi+pinyin": "panel+readings", "spanish": "panel"}
 def test_a_2x_row_that_stops_waiting_is_never_drawn_over_another_rows_ink(
     qapp: QApplication, stream: str
 ) -> None:
-    """At 2x the glide hardly stops: a row that has waited its most is
-    still never drawn over the text passing its place (984's rule, judged
-    as `test_movement` judges it), in any frame (1950's desk)."""
+    """Even after the maximum wait, a new row must not overlap text still gliding past
+    it."""
     frames = list(
         drive.play(
             streams._lines(stream, JOIN_STREAMS[stream]()),
@@ -1059,9 +1110,8 @@ def test_a_2x_row_that_stops_waiting_is_never_drawn_over_another_rows_ink(
 def test_a_new_clauses_original_is_drawn_while_its_translation_waits(
     qapp: QApplication,
 ) -> None:
-    """Reading order is where rows come to rest: a new clause's translation
-    waiting at its place never hides the clause's own text, still gliding
-    up from below it (lines/b, 1950's desk)."""
+    """Reading order is where rows come to rest: a new clause's translation waiting at
+    its place never hides the clause's own text, still gliding up from below it."""
     seen: list[float] = []
 
     def observe(window: CaptionWindow, now: float) -> None:
@@ -1170,3 +1220,131 @@ def test_rapid_live_caption_keeps_content_near_the_foot(
     finally:
         window.close()
         shiboken6.delete(window)
+
+
+def test_compact_window_releases_bilingual_rows_as_they_enter(
+    qapp: QApplication,
+) -> None:
+    window = window_of(qapp, captions=0, show_mic=True)
+    try:
+        window.resize(480, 320)
+        qapp.processEvents()
+        now = 0.0
+        window.clock = lambda: now
+        window.set_listening(True)
+        canvas = window.canvas
+        first: dict[tuple[int, int, int], int] = {}
+        with patch(
+            "polyglotic_desktop.ui_next.caption_window.reduced_motion",
+            return_value=False,
+        ):
+            window.receive(
+                line_update(_event(0, 1, "Hola.", live=False, translation="Hello."))
+            )
+            for i in range(180):
+                now = i * 0.016
+                if i == 60:
+                    window.receive(
+                        line_update(
+                            _event(
+                                now,
+                                2,
+                                "Cuando llega la primavera, salimos a pasear por la avenida y miramos los barcos en el puerto.",
+                                live=False,
+                                translation="When spring arrives, we walk along the avenue and watch the boats in the harbour.",
+                            )
+                        )
+                    )
+                window._tick()
+                canvas.repaint()
+                if i < 60:
+                    continue
+                expected = [
+                    _row_id(line, r)
+                    for line, laid, _ in canvas._rest_page
+                    if str(line.caption_id) == "2"
+                    for r in laid.rows
+                ]
+                foot = PAD + canvas._view_height()
+                boxes = []
+                for line, laid, rect in canvas.placed:
+                    for r in laid.rows:
+                        box = _row_ink_bounds(r, rect.y())
+                        if box.top() < foot:
+                            boxes.append(box)
+                            if str(line.caption_id) == "2":
+                                first.setdefault(_row_id(line, r), i * 16)
+                assert list(first) == expected[: len(first)]
+                assert boxes and foot - max(b.bottom() for b in boxes) < max(
+                    b.height() for b in boxes
+                )
+                assert all(a.bottom() <= b.top() + 1 / 32 for a, b in pairwise(boxes))
+                assert canvas.bursts == 0
+        assert 4 <= len(first) == len(expected) <= 6
+        assert min(b - a for a, b in pairwise(first.values())) >= 64
+    finally:
+        window.close()
+
+
+def test_compact_live_revision_above_you_keeps_established_ink(
+    qapp: QApplication,
+) -> None:
+    window = window_of(qapp, captions=0, show_mic=True)
+    try:
+        window.resize(480, 340)
+        qapp.processEvents()
+        now = 0.0
+        window.clock = lambda: now
+        window.set_listening(True)
+        text = "Por la mañana salimos a caminar junto al mar y vimos un barco."
+        events = {
+            0: replace(line_update(_event(0, 1, text, live=True)), established=8),
+            60: line_update(
+                dict(
+                    _event(0.96, 2, "Sí.", live=False, translation="Yes."), source="you"
+                )
+            ),
+            96: replace(
+                line_update(_event(1.536, 1, text + " Era azul.", live=True)),
+                established=9,
+            ),
+            100: line_update(
+                _event(
+                    1.6,
+                    1,
+                    text + " Era azul.",
+                    live=False,
+                    translation="We saw a blue boat.",
+                )
+            ),
+        }
+        previous: dict[tuple[int, int, int], float] = {}
+        with patch(
+            "polyglotic_desktop.ui_next.caption_window.reduced_motion",
+            return_value=False,
+        ):
+            for i in range(200):
+                now = i * 0.016
+                if i in events:
+                    assert window.receive(events[i])
+                window._tick()
+                window.canvas.repaint()
+                if i < 90:
+                    continue
+                drawn = {
+                    _row_id(line, r): _row_ink_bounds(r, rect.y())
+                    for line, laid, rect in window.canvas.placed
+                    for r in laid.rows
+                    if r.opacity
+                }
+                assert (1, 0, 0) in drawn and (1, 0, 1) in drawn and (2, 0, 0) in drawn
+                for key, box in drawn.items():
+                    if key in previous:
+                        assert box.top() <= previous[key] + 1 / 32
+                    previous[key] = box.top()
+                assert all(
+                    a.bottom() <= b.top() + 1 / 32 for a, b in pairwise(drawn.values())
+                )
+        assert (1, 1, 0) in drawn and not window.arriving and window.canvas.bursts == 0
+    finally:
+        window.close()

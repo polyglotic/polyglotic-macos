@@ -1,7 +1,5 @@
-"""A locked caption window says how to unlock it - with the hotkey as it is
-now - for a few seconds on locking, then faintly in its corner (the user's
-rehearsal feedback F10, polyglotic-hq 249, 2026-11-08: "if you press the
-lock button there should be directive to know how to unlock")."""
+"""Show the active unlock shortcut on locking, then keep a faint reminder in the
+corner."""
 
 import sys
 from collections.abc import Iterator
@@ -26,25 +24,24 @@ from polyglotic_desktop.ui_next.unlock_spot import REST_LOOKS, UnlockSpot
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 LOCK_KEYS = "⌥⌘L" if sys.platform == "darwin" else "Ctrl+Alt+L"
-"""Qt's Ctrl+Alt+L as the OS writes it: on a Mac Qt's Ctrl is Command,
-written ⌥⌘L there (polyglotic-hq 420: the first Mac run of the suite)."""
+"""Qt's Ctrl+Alt+L as the OS writes it: on a Mac Qt's Ctrl is Command, written ⌥⌘L
+there."""
 APP_LOCK_KEYS = "⌃⌘L" if sys.platform == "darwin" else "Ctrl+Alt+L"
-"""The app's own lock hotkey as the OS writes it: on a Mac Control+Command
-(`DesktopApp`, polyglotic-hq 428)."""
+"""The app's own lock hotkey as the OS writes it: on a Mac Control+Command."""
 APP_HOTKEYS = (
     "Meta+Ctrl+L, Meta+Ctrl+P, Meta+Ctrl+H, Space"
     if sys.platform == "darwin"
     else "Ctrl+Alt+L, Ctrl+Alt+P, Ctrl+Alt+H, Space"
 )
-"""The app's hotkeys as the log names them (Qt's portable text): those
-with a key - Back to live's too (polyglotic-hq 567)."""
-if sys.platform.startswith("linux"):  # Ctrl+Alt+Shift there (570)
+"""The app's hotkeys as the log names them (Qt's portable text): those with a key -
+Back to live's too."""
+if sys.platform.startswith("linux"):  # Ctrl+Alt+Shift there
     APP_LOCK_KEYS = "Ctrl+Alt+Shift+L"
     APP_HOTKEYS = ", ".join(f"Ctrl+Alt+Shift+{key}" for key in "LPH") + ", Space"
 LOCKED_SAID = pc_mac_or_linux(
     "Locked - unlock on Home or from the tray",
     "Locked - unlock on Home or from the menu bar",
-    "Locked - unlock on Home",  # GNOME has no tray without an extension (571)
+    "Locked - unlock on Home",  # GNOME has no tray without an extension
 )
 """Where else a locked window unlocks: where the app's icon is, on each OS."""
 
@@ -121,14 +118,11 @@ def test_a_shortcut_as_the_os_writes_it(qapp: QApplication) -> None:
     assert shortcut_text(action) == LOCK_KEYS
 
 
-# -- with no hotkey at all, and from the window itself (polyglotic-hq 398) -------------
+# -- with no hotkey at all, and from the window itself -------------
 
 
 def test_hotkeys_never_registered_don_t_work_and_taken_ones_don_t_either() -> None:
-    """A preview build registers none (its installed copy has them): before
-    398 a locked window still said "Ctrl+Alt+L to unlock", which did
-    nothing (the user, 2026-11-16: "ctrl alt l doesn't seem to work on my
-    current instance and i can't unlock the caption window")."""
+    """When shortcuts are unavailable, the lock notice must not suggest one."""
     assert not_working(["L", "P", "H"], {}, []) == ["L", "P", "H"]
     assert not_working(["L", "P", "H"], {"L": 1, "P": 2, "H": 3}, ["P"]) == ["P"]
     assert not_working(["L", "P", "H"], {"L": 1, "P": 2, "H": 3}, []) == []

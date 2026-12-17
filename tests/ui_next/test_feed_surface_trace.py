@@ -1,4 +1,4 @@
-"""The deterministic listener-to-surfaces-and-Learning trace (display-1b)."""
+"""A deterministic trace from listening to display and learning."""
 
 from __future__ import annotations
 

@@ -1,5 +1,5 @@
-"""A learner's words met for the tests of what Words reads (polyglotic-hq
-project 212): words heard, one only given a status and one only saved, on
+"""A learner's words met for the tests of what Words reads: words heard, one only
+given a status and one only saved, on
 a made-up dictionary whose reads are counted."""
 
 from datetime import UTC, datetime

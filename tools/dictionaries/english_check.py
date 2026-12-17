@@ -1,5 +1,5 @@
-"""The English dictionary's English meanings checked (polyglotic-hq 447,
-decision 0211): how many running words an English learner's card explains.
+"""The English dictionary's English meanings checked (decision 0211): how many
+running words an English learner's card explains.
 
     uv run python -m tools.dictionaries.english_check [--top 200]
 

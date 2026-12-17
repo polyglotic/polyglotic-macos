@@ -1,9 +1,9 @@
-"""A pack's ranks checked for junk before the pack is used (polyglotic-hq 374).
+"""A pack's ranks checked for junk before the pack is used.
 
-Ranks are the one "known" line in every language (polyglotic-hq DECISIONS
-#176): a learner who says "I know about 1,000 words" is assumed to know the
-pack's top 1,000, so junk there marks real words wrongly. polyglotic-hq 325
-found each kind below in a built pack; `packs.frequencies` now keeps most of
+Ranks are the one "known" line in every language: a learner who says "I know about
+1,000 words" is assumed to know the
+pack's top 1,000, so junk there marks real words wrongly. Checks found each kind
+below in a built pack; `packs.frequencies` now keeps most of
 it out, and this check refuses a pack where any comes back - from a new
 language's list, a new source or a change to the builder:
 
@@ -37,8 +37,7 @@ NAMES = 40
 """At most this many of the top 1,000 words may be names (a count, so a
 small pack is held to the same line). Built packs on
 2026-11-16: Russian 9 of 1,000 (Россия, Москва, США...), Vietnamese 0,
-French (polyglotic-hq 341's) 15 (polyglotic-hq 374). Raised from 30 by
-polyglotic-hq 380: Hindi's (wordfreq's small, news-heavy list) has 31,
+French 15. Allow for Hindi names. Hindi's (wordfreq's small, news-heavy list) has 31,
 every one a real name - India, Delhi, Pakistan, Gandhi, its states and
 parties - none spelled like a common word."""
 LATIN_WORDS = 10
@@ -46,7 +45,7 @@ LATIN_WORDS = 10
 written in it."""
 SPACED_SHARE = 0.05
 """At least this share of the top words must have a space, in a language
-that writes a word's syllables apart. Vietnamese's pack has 32.9 % (374)."""
+that writes a word's syllables apart. Vietnamese's pack has 32.9 %."""
 
 WRITTEN_IN_LATIN = frozenset(
     [

@@ -2,10 +2,10 @@
 row of choices, a switch, a status dot and a button that
 opens one of our web pages in the browser.
 
-Like today's `ui.widgets` (which this package can't import - decision
-0031), with the same object names, so a window's stylesheet
-(`style.stylesheet`) dresses them; nothing has a fixed width, so a card
-fits a 320 px popover and a 720 px column alike (109's 10.5). The switch
+Match the object names in `ui.widgets` without importing it (decision
+0031) so the window stylesheet applies to both sets of controls.
+Nothing has a fixed width, so a card
+fits a 320 px popover and a 720 px column alike. The switch
 and the dot paint themselves in the theme's colours at paint time.
 """
 
@@ -201,7 +201,7 @@ class _Wraps:
 
 class WrapButton(_Wraps, QPushButton):
     """A push button whose words wrap onto more lines when it's narrower
-    than them (polyglotic-hq 354): a whole sentence on a switch, a help
+    than them: a whole sentence on a switch, a help
     topic - never cut, never pushing the page wider than the window."""
 
     def __init__(self, text: str = "", parent: QWidget | None = None) -> None:
@@ -227,7 +227,7 @@ class WrapCheckBox(_Wraps, QCheckBox):
 
 def right_row(*buttons: QWidget) -> Flow:
     """`buttons` at a row's right - and onto more lines, still at the
-    right, where the room runs out (polyglotic-hq 354)."""
+    right, where the room runs out."""
     row = Flow(right=True)
     for button in buttons:
         row.addWidget(button)
@@ -238,11 +238,11 @@ def label(
     text: str = "", role: str | None = None, wrap: bool = False, copyable: bool = True
 ) -> Measured:
     """A label; `role` is its object name for the stylesheet (`Dim`,
-    `Faint`, `CardTitle`, ...) - and its `role` property, which the
+    `Faint`, `CardTitle`,...) - and its `role` property, which the
     stylesheet reads too for the quieter roles (`style.QUIET_ROLES`), so a
     note given a name of its own afterwards (`setObjectName`, for a test or
     the lab) stays the note it was: eleven such notes drew at the full
-    text colour and size (polyglotic-hq 403). Its words can be selected and copied
+    text colour and size. Its words can be selected and copied
     (`copying.Text`) - `copyable=False` only for a label inside
     something a click anywhere on works, such as Home's rows of apps to
     add, where a selectable label would take the click; and not for a
@@ -251,7 +251,7 @@ def label(
     its lines keep to a readable length (`copying.Measured`)."""
     found = Text(text) if copyable else Measured(text)
     if isinstance(found, Text):
-        found.ink_links()  # a link in the text: readable on the theme (377)
+        found.ink_links()  # a link in the text: readable on the theme
     if role:
         found.setObjectName(role)
         found.setProperty("role", role)
@@ -261,20 +261,15 @@ def label(
 
 @contextmanager
 def focus_kept(within: QWidget) -> Iterator[None]:
-    """Rows inside `within` made again with the keyboard where it was: on the same
-    control of the row made again (or the same one, not made again), found
-    by its object name and which of its parts had the keyboard (a
-    `Segmented`'s choice); with none, on nothing. Wrap the making again in
-    it; each old row is hidden as it goes.
+    """Keep focus on the same control when rebuilding rows.
 
-    Qt hands the keyboard of a widget that hides to the next control along,
-    and a page scrolls that one into view: as each old card hid in turn,
-    Learning ran down to about its middle at every setting changed
-    (polyglotic-hq 480). Taken from the old control before its row hides,
-    the keyboard is handed to nothing; given to the new one, nothing
-    scrolls - the page stays where it was. The window's keyboard, active or
-    not: one made again behind a dialog (Change your level's) has it back
-    on the same control when the dialog closes."""
+    Clear focus before hiding the old row. Otherwise Qt transfers it
+    to the next control and scrolls that control into view. Match the
+    replacement by object name and, for a segmented control, by choice.
+
+    Use the window's focus widget so a page rebuilt behind a dialog
+    regains focus in the right place when the dialog closes.
+    """
     focused = within.window().focusWidget()
     place = _place(focused, within) if focused is not None else None
     if focused is None or place is None:
@@ -364,8 +359,7 @@ class Row(QWidget):
     """One setting: its title and what it does, with its control under them
     (`beside`: at their right), so the row fits any width. Its words start
     at INSET, as a `SwitchRow`'s do. `tip`: what it does when the title
-    says enough to use it - on hover and to a screen reader, not under it
-    (151's P2, 176: one sentence at most under a control)."""
+    says enough to use it - on hover and to a screen reader, not under it."""
 
     def __init__(
         self,
@@ -458,8 +452,8 @@ class TickButton(QPushButton):
 class Combo(QComboBox):
     """A box that opens a list of choices, marked as the chips are - `DROP`
     at its right, in its text's colour - where Qt's own style draws a
-    bevelled arrow box that pokes past the field's rounded border
-    (polyglotic-hq 376, 403). The stylesheet leaves the arrow's room empty
+    bevelled arrow box that pokes past the field's rounded border. The stylesheet
+    leaves the arrow's room empty
     (`QComboBox[drop="own"]`); this draws the mark in it, and elides a label
     that is wider than its field."""
 
@@ -532,15 +526,15 @@ class GlyphButton(QToolButton):
     (`glyphs`), in the theme's colours at paint time: dim, the accent while
     checked, faint while off to clicks. Home's "show my speech in this
     window" was the 🎤 emoji as the button's text - Windows' colour emoji
-    font in one place, a drawn mic on the caption window in another
-    (polyglotic-hq 403). `ink`: (dim, accent, faint) - the theme's if not
+    font in one place, a drawn mic on the caption window in another. `ink`: (dim,
+    accent, faint) - the theme's if not
     given."""
 
     GLYPH = 14
     """The icon's square (at 100 % text size)."""
     TARGET = 24
     """Its least height, a target WCAG 2.5.8 accepts: a Mac's smaller font
-    made it 23 px (polyglotic-hq 421)."""
+    made it 23 px."""
 
     def __init__(
         self,
@@ -654,8 +648,7 @@ def explain_on_hover(row: QWidget, control: QWidget, tip: str, shown: str) -> No
 
 def described(control: QWidget, text: str) -> None:
     """`text` read by a screen reader on `control` (`_focus_takers`), not
-    shown on hover: for a line already on the screen under its name (1013:
-    no tooltip repeats what's shown)."""
+    shown on hover: for a line already on the screen under its name."""
     for each in _focus_takers(control):
         if not each.accessibleDescription():
             each.setAccessibleDescription(text)

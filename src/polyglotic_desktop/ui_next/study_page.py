@@ -118,6 +118,7 @@ class _LiveDot(QWidget):
 
 class StudyPage(QWidget):
     stop_wanted = Signal()
+    panel_changed = Signal(object)
 
     def __init__(
         self, settings: SettingsSection, can_float: Callable[[], bool]
@@ -176,7 +177,9 @@ class StudyPage(QWidget):
         body_layout = QVBoxLayout(body)
         body_layout.setContentsMargins(12, 10, 12, 12)
         body_layout.setSpacing(6)
-        body_layout.addLayout(self._layout_bar())
+        self._controls_bar = QWidget()
+        self._controls_bar.setLayout(self._layout_bar())
+        body_layout.addWidget(self._controls_bar)
         self.split = QSplitter(Qt.Orientation.Horizontal)
         self.split.setObjectName("study.divider")
         self.split.setChildrenCollapsible(False)
@@ -200,6 +203,11 @@ class StudyPage(QWidget):
         self.split.setStretchFactor(1, 1)
         if self._swapped:
             self.split.insertWidget(0, self._side)
+
+    def use_sheet(self, sheet: str) -> None:
+        for part in (self.header, self._controls_bar, self.split.handle(1)):
+            if part is not None and part.styleSheet() != sheet:
+                part.setStyleSheet(sheet)
 
     def _layout_bar(self) -> QHBoxLayout:
         row = QHBoxLayout()
@@ -289,6 +297,7 @@ class StudyPage(QWidget):
             self.host, self._panel = host, panel
             self._attached_before = not panel.isHidden()
             host.close_side_panel()
+            panel.hide()
             self._side_layout.addWidget(panel, 1)
             panel.set_in_study(True)
             panel.show()
@@ -306,10 +315,12 @@ class StudyPage(QWidget):
         self.host, self._panel = None, None
         if host is not None and host.in_study:
             host.leave_study()
+            self.panel_changed.emit(host)
         self._clear_ended_panel()
         self._ended = True
         self._ended_panel = panel
         if panel.parentWidget() is not self._side:
+            panel.hide()
             self._side_layout.addWidget(panel, 1)
         panel.set_in_study(True)
         panel.show()
@@ -327,20 +338,22 @@ class StudyPage(QWidget):
             host.leave_study()
             _refit_host_notice(host)
         panel.hide()
-        panel.set_in_study(False)
         panel.setParent(host)
+        panel.set_in_study(False)
         if restore and host.isWindow() and self._can_float():
             if self._attached_before:
                 host.show_side_panel(panel)
             host.show()
-        host.set_side_panel_open(host._side_panel is not None)
+        self.panel_changed.emit(host)
 
     def page_changed(self) -> None:
-        """Switching pages inside MainWindow keeps docked captions in Study (3041)."""
-        return
+        """Switching pages inside MainWindow keeps docked captions in Study."""
+        if self.host is not None:
+            self.panel_changed.emit(self.host)
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        self.page_changed()
         self._swap.setIcon(_swap_icon())
         self._swap.setFixedSize(self._pop.sizeHint())
         self._apply_split_sizes()
@@ -417,32 +430,17 @@ class StudyPage(QWidget):
         self.split.setSizes(sizes[::-1] if self._swapped else sizes)
 
     def _layout_panes(self) -> None:
-        if self._ended:
-            self.stop_button.hide()
-            self.status_label.hide()
-            self._captions.hide()
-            self._side.show()
-            self._return.hide()
-            self._choice.hide()
-            self._swap.hide()
-            self._pop.hide()
-            return
-        self.stop_button.show()
+        self.stop_button.setVisible(not self._ended)
         docked = self.host is not None and self.host.in_study
         self.status_label.setVisible(self.host is not None and not docked)
         self._captions.setVisible(docked and self._expanded != "panel")
         self._side.setVisible(not docked or self._expanded != "captions")
-        self._return.setVisible(not docked)
+        self._return.setVisible(not docked and not self._ended)
         self._choice.setVisible(docked)
         self._choice.set_value(self._expanded)
         self._swap.setVisible(docked)
         self._swap.setEnabled(self._expanded is None)
         self._pop.setVisible(docked)
         self._pop.setEnabled(self._expanded != "panel")
-        if self.host is not None:
-            self.host.set_side_panel_open(
-                self._expanded != "captions"
-                if docked
-                else self.host._side_panel is not None
-            )
+        self.page_changed()
         self._apply_split_sizes()

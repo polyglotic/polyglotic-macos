@@ -1,4 +1,4 @@
-"""Made-up two-source feed-to-surface trace used by project 1025's tests."""
+"""Synthetic two-source trace from feed to display."""
 
 from __future__ import annotations
 
@@ -13,7 +13,8 @@ from tools.recorded_captions import clause, finished, live
 
 from polyglotic_desktop.core.listening.captions import CaptionKind, CaptionUpdate
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
-from polyglotic_desktop.main import QtListener, wire_caption_windows, wire_transcripts
+from polyglotic_desktop.main import wire_caption_windows, wire_transcripts
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.transcripts import Transcripts

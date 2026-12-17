@@ -1,7 +1,6 @@
-"""The card's "Here:" line (polyglotic-hq 328): a looked-up word's
-counterpart in its caption line's translation, on every kind of card,
-hovered or pinned - and nothing new kept. The view in plain Python; the
-caption window and transcript offscreen; made-up text only."""
+"""The card's "Here:" line: a looked-up word's counterpart in its caption line's
+translation, on every kind of card, hovered or pinned - and nothing new kept. The view
+in plain Python; the caption window and transcript offscreen; made-up text only."""
 
 from dataclasses import replace
 

@@ -2,7 +2,6 @@
 
 - **Status:** accepted; settles what [0051](0051-one-taskbar-id-the-installers-or-polyglotic-desktop.md) left open ("Not decided here: the pack's `--aumid`")
 - **Date:** 2026-11-09
-- **Decided by:** Claude, taking polyglotic-hq project 245's option A (its report, 2026-11-08), done in project 264. Reversible, a technical choice, until testers pin the app (2026-11-16).
 
 ## Situation
 
@@ -26,7 +25,7 @@
 
 - One button for the app, pinned or running, from the first tester's first pin. That's what Microsoft's rule for explicit IDs asks: the process and its shortcuts must carry the same one.
 - Derived from the pack ID, not written twice, so a rehearsal can't take the real app's ID by forgetting to change it.
-- **Not taken** (245's report):
+- **Not taken**:
   - `--aumid velopack.Polyglotic` bakes an installer's name into an ID that can never change;
   - leaving it unset keeps the two buttons.
 

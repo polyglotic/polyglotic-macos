@@ -1,7 +1,6 @@
 """Which Linux this is, where the user's own files live, how long ago the
 process was launched, and the box an app shows when it can't start (decision 0038: `ports/system.py`'s pieces, and
-protocol.md's `os`) - the Mac's `platform/macos/system.py` for Linux
-(polyglotic-hq 546, 550).
+protocol.md's `os`) - the Mac's `platform/macos/system.py` for Linux.
 
 The folders follow the XDG base directories: the learner's files in
 `$XDG_DATA_HOME/Polyglotic` (`~/.local/share/Polyglotic`), with the log
@@ -188,8 +187,7 @@ LOADER = "_PYI_"
 process it starts of itself. A program the app starts - Velopack's
 updater, which starts the new AppImage after an update, above all - must
 not have them, or a packed app it starts takes itself for this one's
-child, in a folder that's gone (polyglotic-hq 561, 574; PyInstaller's
-`PYINSTALLER_RESET_ENVIRONMENT` does the same from the child's side)."""
+child, in a folder that's gone."""
 
 
 def loader_variables(environ: Mapping[str, str] | None = None) -> list[str]:
@@ -206,8 +204,8 @@ def leave_packed_environment(environ: MutableMapping[str, str] | None = None) ->
     now on: the browser a link opens (Qt starts it through `xdg-open`, with
     this environment), the desktop's own boxes. With the app's folder on
     the library path, the browser loaded the app's copies of the libraries
-    it shares names with (polyglotic-hq 550, 561). PyInstaller's loader's own
-    variables go too (`LOADER`, 574). The app itself keeps its own
+    it shares names with. PyInstaller's loader's own
+    variables go too (`LOADER`). The app itself keeps its own
     libraries: the dynamic loader read the path once, as the process
     started."""
     env = os.environ if environ is None else environ

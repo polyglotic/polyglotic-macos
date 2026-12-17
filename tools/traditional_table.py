@@ -1,5 +1,5 @@
 """The Simplified -> Traditional table "Show Mandarin in: Traditional" uses
-(polyglotic-hq 375; decision 0164): OpenCC's own data, as its `s2tw`
+(decision 0164): OpenCC's own data, as its `s2tw`
 conversion uses it - STPhrases and STCharacters (the first candidate of
 each), then Taiwan's standard forms (TWVariants) - written as one file,
 `adapters/data/zh_traditional.txt.gz` (gzipped: 1 MB as text, 420 KB

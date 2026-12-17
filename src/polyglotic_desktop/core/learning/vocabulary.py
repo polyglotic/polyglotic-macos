@@ -16,13 +16,9 @@ dictionary.
 
 Every change is published to listeners: learning data for the server
 (`core.shared`'s `LearningEvent`s - entry IDs and times only) and
-`VocabularyChanged` for views to redraw. Our curriculum's active set
-(`curriculum`, polyglotic-hq 477) is told of finished captions, statuses
-and the line here, and changed through here. The quiet view's chosen
-words (`set_chosen`, `chosen`) are kept as the named word set `quiet`,
-and every change of a status and of the known line is kept in order
-(474's store hooks) - on this PC only. What comes back from the server -
-statuses and saved words set on another PC - is applied by
+`VocabularyChanged` for views to redraw. Every change of a status and of
+the known line is kept in order - on this PC only. What comes back from
+the server - statuses and saved words set on another PC - is applied by
 `apply_from_server` without being published again; `delete_learning_data`
 empties the learner's data on this PC. Finished days' exposure counts are
 handed over once (`take_finished_exposure_days`) for the connection to
@@ -32,7 +28,7 @@ thread (the UI's).
 """
 
 import uuid
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from enum import StrEnum
@@ -52,12 +48,6 @@ from polyglotic_desktop.core.learning.coverage import (
     CoverageCounter,
     coverage_of,
 )
-from polyglotic_desktop.core.learning.curriculum import (
-    EDGE_PER_CAPTION,
-    ChosenWords,
-    Curriculum,
-    CurriculumStore,
-)
 from polyglotic_desktop.core.learning.deck_words import DeckWord
 from polyglotic_desktop.core.learning.exposures import (
     ExposureChange,
@@ -67,12 +57,10 @@ from polyglotic_desktop.core.learning.exposures import (
 from polyglotic_desktop.core.learning.knowing import (
     NO_EVIDENCE,
     Evidence,
-    Ink,
     WordKnowledge,
 )
 from polyglotic_desktop.core.learning.levels import (
     KnownLine,
-    LearningWindow,
     LevelWords,
     place,
 )
@@ -101,7 +89,6 @@ from polyglotic_desktop.core.learning.statuses import (
     StatusRecord,
     StatusSource,
 )
-from polyglotic_desktop.core.learning.theme import everyday, known_by_speech
 from polyglotic_desktop.core.learning.words_index import Touched, Watched, WordsIndex
 from polyglotic_desktop.core.shared import (
     EntryFacts,
@@ -123,6 +110,7 @@ from polyglotic_desktop.ports.learning import (
     LearningStore,
     StoredAnkiExport,
     StoredCoverage,
+    StoredCurriculumWord,
     StoredExposures,
     StoredLevel,
     StoredLineChange,
@@ -138,7 +126,7 @@ from polyglotic_desktop.ports.learning import (
 
 KEEP_DAILY_WEEKS = 8
 """Daily counts per entry are kept on this PC this long, then deleted
-(decision 0041; polyglotic-hq DECISIONS.md #64 may change it)."""
+(decision 0041)."""
 
 QUIET_SET = "quiet"
 
@@ -148,11 +136,11 @@ FROM_SERVER = "server"
 
 
 class LineSource(StrEnum):
-    """How the known line moved, in its history (474)."""
+    """How the known line moved, in its history."""
 
     PICKED = "picked"  # a level picked
     WORDS = "words"  # "I know about N words"
-    FIRST_KNOWN = "first_known"  # "Mark the first N words known" (342)
+    FIRST_KNOWN = "first_known"  # "Mark the first N words known"
     RESTORED = "restored"  # Undo or Reset after a quick mark
 
 
@@ -177,13 +165,6 @@ class EntryText:
     genders: tuple[Gender, ...] = ()
 
 
-PlacedWords = Callable[[int, int, str], Sequence[tuple[int, EntryFacts]]]
-"""The dictionary's words placed past a place on the words scale
-(`levels.place`), each with its place, earliest first, about so many, with
-their facts in a level scheme (place, limit, scheme ID) - what our
-curriculum takes in. Empty when there are no more, or for a dictionary
-without ranks."""
-
 Describe = Callable[[EntryId], EntryText | None]
 """An entry's text from this PC's dictionary - None if it hasn't got it."""
 
@@ -193,8 +174,7 @@ class Changed(StrEnum):
     STATUSES = "statuses"
     SAVED_WORDS = "saved_words"
     EXPOSURES = "exposures"  # exposures, or the days' coverage or listening
-    SENTENCES = "sentences"  # saved sentences (459)
-    CURRICULUM = "curriculum"  # our curriculum's set, or the chosen words (477)
+    SENTENCES = "sentences"  # saved sentences
 
 
 @dataclass(frozen=True)
@@ -230,7 +210,7 @@ class FactsRead:
 
 class AnkiFormat(StrEnum):
     """The kind of file an Anki export writes. Each remembers its own
-    exports (polyglotic-hq 368): "only words not exported yet" is the words
+    exports: "only words not exported yet" is the words
     not yet in a file of that kind - a learner who keeps a deck file for
     Anki and a CSV for something else wants each to get every word once,
     and the CSV after a deck file came out empty."""
@@ -297,7 +277,7 @@ class AnkiWords:
     deck: Mapping[EntryId, DeckWord]
     leave_out: frozenset[EntryId]
     sentences: Sequence[SavedSentence] = ()
-    """The saved sentences (polyglotic-hq 459), those exported already left
+    """The saved sentences, those exported already left
     out if only new ones are wanted."""
 
     def export(
@@ -399,7 +379,6 @@ class Vocabulary:
         facts: FactsLookup,
         default_scheme: str,
         clock: Callable[[], datetime] = _utc_now,
-        placed: PlacedWords | None = None,
         day_of: Callable[[datetime], date] = _local_day,
         level_words: LevelWords | None = None,
         starting: KnownLine | None = None,
@@ -407,8 +386,7 @@ class Vocabulary:
     ) -> None:
         """`default_scheme` is the level scheme for this learner until they
         pick a level (`hsk-2025` for Chinese learners, `en-frequency` for
-        English learners). `placed`: the dictionary's words in the order
-        of their places, for our curriculum (None: none); `day_of`: the day a
+        English learners). `day_of`: the day a
         time falls on for the learner - the PC's own - for meetings
         counted once a day; `level_words`: about how many words a level of
         a scheme stands for, so a line kept as a level places word links
@@ -431,7 +409,7 @@ class Vocabulary:
         self._looked_up: dict[tuple[EntryId, str], EntryFacts | None] = {}
         """Facts read from the dictionary (`_facts_of`): the same while the
         app runs, and each a dictionary read - Words asks for every word
-        met at each refresh (polyglotic-hq project 163)."""
+        met at each refresh."""
         data = store.load()
         self._line = (
             KnownLine.stored(data.level.scheme, data.level.midpoint)
@@ -556,7 +534,7 @@ class Vocabulary:
         self._exported: dict[AnkiFormat, dict[EntryId, datetime]] = {
             file: {} for file in AnkiFormat
         }
-        """When each word was last written to each kind of Anki file (368)."""
+        """When each word was last written to each kind of Anki file."""
         kinds = {file.value: file for file in AnkiFormat}
         for export in data.anki_exports:
             file = kinds.get(export.kind)  # None: a kind this app doesn't make
@@ -582,7 +560,7 @@ class Vocabulary:
             day_of,
         )
         """What the learner knows of each word in this language: the one
-        model every surface reads (polyglotic-hq 1721 §2.6) - statuses,
+        model every surface reads - statuses,
         word links, the chance and its colour. This class is its write
         side."""
         self._lookups = {
@@ -594,30 +572,15 @@ class Vocabulary:
         for entry_id in [
             e for e, own in self._statuses.items() if self._one_click(e, own)
         ]:
-            del self._statuses[entry_id]  # kept in the file; not evidence (397)
-        self.curriculum = Curriculum(
-            data.curriculum_words,
-            CurriculumStore(store.save_curriculum_words, store.delete_curriculum_words),
-            self._facts_of,
-            self.could_learn,
-            lambda: ((e, c.heard) for e, c in self._exposures.items()),
-            lambda after, limit: placed(after, limit, self.scheme) if placed else (),
-            lambda: 0 if self.estimating.by_level else self.estimating.known,
-            day_of,
-            reaches=lambda facts: self.learning_window.reaches(facts),
-            known_words=self._known_words,
-            known=self._knows,
-        )
-        """Our curriculum's active set (polyglotic-hq 477): on while the
-        quiet view's chosen words include it (`set_chosen`); the
-        conversation's words light in it (491), and retire once known
-        (496)."""
-        self._chosen: frozenset[ChosenWords] | None = None
-        """The quiet view's explicit replay choice. None keeps old rows passive."""
+            del self._statuses[entry_id]  # kept in the file; not evidence
+        self._curriculum_words: dict[EntryId, StoredCurriculumWord] = {
+            EntryId(w.entry_id): w for w in data.curriculum_words
+        }
+        """Legacy curriculum rows kept passive on disk for rollback/merge."""
         self._quiet_set: dict[EntryId, StoredSetWord] = {
             EntryId(w.entry_id): w for w in data.set_words if w.name == QUIET_SET
         }
-        """The quiet view's chosen words as kept (`QUIET_SET`)."""
+        """Legacy quiet-set rows kept passive on disk for rollback/merge."""
         self.words_index = WordsIndex(
             self._statuses,
             self._saved,
@@ -627,7 +590,7 @@ class Vocabulary:
             self.knowledge.status,
             KEEP_HEARING_MIN,
         )
-        """Words' read model (polyglotic-hq 1044): its lists, kept up to
+        """Words' read model: its lists, kept up to
         date by each change to the maps above and the level line."""
 
     def subscribe(self, listener: Listener) -> None:
@@ -672,7 +635,7 @@ class Vocabulary:
     @property
     def line(self) -> KnownLine | None:
         """The learner's known line, or None until they set one (Learning's
-        or Words' Change your level; the first run doesn't ask - 293):
+        or Words' Change your level; the first run doesn't ask):
         words are estimated at a middle level meanwhile."""
         return self._line
 
@@ -680,7 +643,7 @@ class Vocabulary:
     def estimating(self) -> KnownLine:
         """The line words' statuses are estimated on now: the learner's,
         or until they set one a middle level (`KnownLine.starting`) - the
-        first run doesn't ask (polyglotic-hq 293)."""
+        first run doesn't ask."""
         return self.knowledge.estimating
 
     @property
@@ -691,17 +654,6 @@ class Vocabulary:
         if self._line is not None and self._line.by_level:
             return self._line.scale
         return self._default_scheme
-
-    @property
-    def learning_window(self) -> LearningWindow:
-        """The learning window past the learner's line: the words captions
-        point out, and our curriculum's (polyglotic-hq 496)."""
-        return self.estimating.window()
-
-    def _known_words(self) -> int:
-        """About how many words the learner knows (0 if their line says
-        no number)."""
-        return self.knowledge.known_words or 0
 
     def set_level(self, level: Level) -> None:
         """The level picker's choice: words at or below `level` count as
@@ -739,8 +691,6 @@ class Vocabulary:
                 now,
             )
         )
-        if self._chosen is not None and self.curriculum.line_moved(now):
-            self._curriculum_changed()
         self._publish(VocabularyChanged(Changed.LEVEL))
 
     # -- statuses -------------------------------------------------------------------
@@ -754,7 +704,7 @@ class Vocabulary:
         return StatusRecord(self.knowledge.status(facts), StatusSource.ESTIMATED)
 
     def needs_no_link(self, facts: EntryFacts, links_from: int | None = None) -> bool:
-        """`knowledge.needs_no_link`: word links "past what I know" (323)."""
+        """`knowledge.needs_no_link`: word links "past what I know"."""
         return self.knowledge.needs_no_link(facts, links_from)
 
     def status_of_entry(self, entry_id: EntryId) -> StatusRecord:
@@ -785,19 +735,14 @@ class Vocabulary:
         source: StatusSource = StatusSource.LEARNER,
     ) -> None:
         """Sets several words' status at once - words picked together in a
-        list (polyglotic-hq 342): each as `set_status` would, each sent to
+        list: each as `set_status` would, each sent to
         the server as its own, but views hear of it once."""
         at = self._clock()
-        gone = False
         history: list[StoredStatusChange] = []
         for entry_id in dict.fromkeys(entry_ids):
             history.append(self._set_one(entry_id, status, source, at))
-            if self._chosen is not None:
-                gone = self.curriculum.status_set(entry_id, _leaves(status)) or gone
         self._store.add_status_changes(history)
         self._publish(VocabularyChanged(Changed.STATUSES))
-        if gone:
-            self._curriculum_changed()
 
     def _set_one(
         self, entry_id: EntryId, status: WordStatus, source: StatusSource, at: datetime
@@ -816,158 +761,8 @@ class Vocabulary:
             entry_id, before.value, status.value, source.value, at
         )
 
-    # -- the quiet view's chosen words, our curriculum (polyglotic-hq 477) -----------
-
-    def set_chosen(
-        self, chosen: frozenset[ChosenWords], curriculum_size: int, fill: bool = True
-    ) -> None:
-        """Which words the quiet view shows in blue - our curriculum's set,
-        saved words - and the set's size. Our curriculum is kept up only
-        while it is chosen. `fill` False: a set turned on
-        here fills at `fill_curriculum`. The 0.1.x app waited until its
-        window was up (polyglotic-hq 509)."""
-        size = curriculum_size if ChosenWords.CURRICULUM in chosen else None
-        moved = self.curriculum.set_size(size, self._clock(), fill)
-        if chosen == self._chosen and not moved:
-            return
-        self._chosen = chosen
-        self._curriculum_changed()
-
-    def fill_curriculum(self) -> None:
-        """Our curriculum's set brought up to its size now, if it's on: the
-        words heard most first, then by their places (`Curriculum.fill`).
-        It looks through every word heard - 30,000 met took 31 ms on the
-        main PC at the start (polyglotic-hq 509). The 0.1.x app waited
-        until its window was up."""
-        if self.curriculum.fill(self._clock()):
-            self._curriculum_changed()
-
-    def chosen(self, word: EntryFacts) -> bool:
-        """Whether the word is among the quiet view's chosen words: in what's
-        chosen of our curriculum's set, saved words and words at
-        your edge (saved words are found in a line by `saved_spans`, by
-        their forms too). A caption shows them as `lit` says."""
-        if not self._chosen:
-            return False
-        return self._chosen_set(word) or (
-            ChosenWords.EDGE in self._chosen and self.at_edge(word)
-        )
-
-    def lit(
-        self, words: Sequence[EntryFacts], capitalised: Collection[int] = ()
-    ) -> set[int]:
-        """Which of a caption's words (in order) the quiet view shows in
-        blue, by their places in `words`: every word of our curriculum's
-        set and saved words that's chosen; and words at your edge
-        while the caption has fewer than `EDGE_PER_CAPTION` blue words, the
-        commonest first (polyglotic-hq 496). `capitalised`: the places of
-        words written with a capital inside their sentence - in a language
-        whose capitals there mark only names (`names_capitalised`: "Agency"
-        of the Central Intelligence Agency) such a word is part of a name,
-        never lit as at your edge. A word said as a name here (`is_name`:
-        万里 of 黄万里) is never blue, whatever set holds the word."""
-        if not self._chosen:
-            return set()
-        blue = {
-            n
-            for n, word in enumerate(words)
-            if not word.is_name and self._chosen_set(word)
-        }
-        if ChosenWords.EDGE not in self._chosen:
-            return blue
-        edge = sorted(
-            (
-                n
-                for n, word in enumerate(words)
-                if n not in blue
-                and not (n in capitalised and word.names_capitalised)
-                and self.at_edge(word)
-            ),
-            key=lambda n: (place(words[n]) is None, place(words[n]) or 0, n),
-        )
-        for n in edge:
-            if len(blue) >= EDGE_PER_CAPTION:
-                break
-            blue.add(n)
-        return blue
-
-    def _chosen_set(self, word: EntryFacts) -> bool:
-        """In what's chosen of the two sets: our curriculum's and saved
-        words."""
-        chosen = self._chosen
-        assert chosen is not None
-        entry_id = word.entry_id
-        return (
-            ChosenWords.CURRICULUM in chosen and self.curriculum.active(entry_id)
-        ) or (ChosenWords.SAVED in chosen and entry_id in self._saved)
-
-    def at_edge(self, word: EntryFacts) -> bool:
-        """Whether the word is at the learner's edge (polyglotic-hq 496):
-        in their learning window (`learning_window` reaches it) and new or
-        in the deck - never a name, a number (in numerals or spelled out),
-        everyday talk or a filler (`theme.everyday`), or a word heard so
-        often they know it (`theme.known_by_speech`): 491's filters."""
-        if word.is_name or word.is_number or word.spells_a_number:
-            return False
-        if everyday(word) or known_by_speech(word, self._known_words()):
-            return False
-        return self.learning_window.reaches(word) and self.could_learn(word)
-
-    def _knows(self, word: EntryFacts) -> bool:
-        """Whether the learner knows the word now: its chance is green
-        (polyglotic-hq 489, 0.85 or more)."""
-        return self.knowledge.known(word).ink is Ink.MASTERED
-
-    def _curriculum_changed(self) -> None:
-        if self._chosen is not None:
-            self._publish(VocabularyChanged(Changed.CURRICULUM))
-            self._keep_chosen()
-
-    def _chosen_now(
-        self, chosen: frozenset[ChosenWords]
-    ) -> dict[EntryId, tuple[str, ...]]:
-        """The chosen words now, each with where it came from."""
-        found: dict[EntryId, list[str]] = {}
-        if ChosenWords.CURRICULUM in chosen and self.curriculum.on:
-            for word in self.curriculum.members():
-                found.setdefault(word.entry_id, []).append(ChosenWords.CURRICULUM)
-        if ChosenWords.SAVED in chosen:
-            for entry_id in self._saved:
-                found.setdefault(entry_id, []).append(ChosenWords.SAVED)
-        return {e: tuple(sources) for e, sources in found.items()}
-
-    def _keep_chosen(self) -> None:
-        """The named word set `QUIET_SET` brought into step with the chosen
-        words: only what changed is written."""
-        if self._chosen is None:
-            return
-        now_ = self._chosen_now(self._chosen)
-        kept = self._quiet_set
-        gone = [e for e in kept if e not in now_]
-        at = self._clock()
-        changed = [
-            StoredSetWord(QUIET_SET, e, sources, kept[e].added_at if e in kept else at)
-            for e, sources in now_.items()
-            if e not in kept or kept[e].sources != sources
-        ]
-        for entry_id in gone:
-            del kept[entry_id]
-        for word in changed:
-            kept[EntryId(word.entry_id)] = word
-        if gone:
-            self._store.delete_set_words(QUIET_SET, gone)
-        if changed:
-            self._store.save_set_words(changed)
-
-    def could_learn(self, facts: EntryFacts) -> bool:
-        """Whether a word may be one being learned: not a name, and new or
-        in the deck - not known (by the line or by hand), not ignored."""
-        if facts.is_name:
-            return False
-        return self.status(facts).status in (WordStatus.NEW, WordStatus.LEARNING)
-
     def learn(self, entry_id: EntryId, text: EntryText, context: LookupContext) -> None:
-        """Merged into Save (2909): saves the word, writes nothing to deck_words."""
+        """Merged into Save: saves the word, writes nothing to deck_words."""
         alone = context.sentence.strip() in {text.headword, text.traditional}
         ctx = LookupContext(
             "" if alone else context.sentence, "" if alone else context.translation
@@ -983,12 +778,11 @@ class Vocabulary:
 
     def looked_up(self, facts: EntryFacts, pinned: bool) -> None:
         """A lookup was shown: counted, with its time, on this PC
-        (`lookups`; polyglotic-hq 373). Pinned lookups (clicks) are
+        (`lookups`). Pinned lookups (clicks) are
         evidence the learner doesn't know the word, from the
         `TURNS_NEW_AFTER`th: one only estimated known turns back to new
         then. One click alone isn't - it selects a word, opens its card to
-        hear it, or misses (polyglotic-hq 397: "the", "that" and "you",
-        clicked once each, were dotted as new) - and no number of clicks
+        hear it, or misses - and no number of clicks
         is, for a word deep within the line (`_deep_within`): "the" for
         someone who knows 2,000 words. The learner's own choices are never
         changed: a word they said they know, looked up pinned again, is
@@ -1010,14 +804,14 @@ class Vocabulary:
     def _deep_within(self, facts: EntryFacts) -> bool:
         """Whether the word is placed in the first `DEEP_WITHIN` of the
         learner's line (the starting line's until they set one): clicks
-        don't make it new (397). A line that says no number of words
+        don't make it new. A line that says no number of words
         (HSK 3.0's 2021 standard) has no such part."""
         known, at = self.knowledge.known_words, place(facts)
         return known is not None and at is not None and at <= known * DEEP_WITHIN
 
     def _one_click(self, entry_id: EntryId, own: StatusRecord) -> bool:
         """A status "new" kept from fewer pinned lookups than
-        `TURNS_NEW_AFTER`: what one click did before 397 (and every such
+        `TURNS_NEW_AFTER`: what one click did previously (and every such
         status from before lookups were counted, which the learning file's
         version 8 counted as one each). Not read as evidence - the word is
         as the line says - and left in the file as it is."""
@@ -1035,7 +829,7 @@ class Vocabulary:
         """Words the learner said they know and has since looked up, pinned,
         `lookups.CHECK_AFTER` times: offered in a check ("Still know
         it?"), most recently looked up first. Their status stays known
-        until the learner says otherwise (DECISIONS #176 (d))."""
+        until the learner says otherwise."""
         found = [
             (count.last, entry_id)
             for entry_id, count in self._lookups.items()
@@ -1146,7 +940,7 @@ class Vocabulary:
         self._publish(WordSaved(word.entry_id, self._clock()))
         self._publish(VocabularyChanged(Changed.SAVED_WORDS))
 
-    # -- saved sentences (polyglotic-hq 459) -------------------------------------------
+    # -- saved sentences -------------------------------------------
 
     def _sentences(self) -> SentenceSearch:
         """The saved sentences, read from the store the first time they're
@@ -1249,7 +1043,7 @@ class Vocabulary:
         edited_text: str | None = None,
         captions: CaptionRefs = (),
     ) -> SavedSentence:
-        """Update an existing saved sentence in place from the Save Strip (3055)."""
+        """Update an existing saved sentence in place from the Save Strip."""
         old = self._sentences().get(sentence_id)
         if old is None:
             raise ValueError(f"no sentence {sentence_id!r}")
@@ -1315,7 +1109,7 @@ class Vocabulary:
         return kept
 
     def set_sentence_spoken_languages(self, languages: Mapping[SentenceId, str]) -> int:
-        """One-time backfill of `spoken_language` on older sentences (DECISIONS #348).
+        """One-time backfill of `spoken_language` on older sentences.
 
         Never overwrites an existing code and never bumps Anki revision state."""
         sentences = self._sentences()
@@ -1472,7 +1266,7 @@ class Vocabulary:
         once at start, after the listeners subscribe, with the IDs the
         dictionary merged (`merged_ids`): only the learner's among them
         are looked up - every word met's took 0.35 s before the window at
-        30,000 words met on CC-CEDICT (polyglotic-hq 220)."""
+        30,000 words met on CC-CEDICT."""
         met = set(self._statuses) | set(self._saved) | set(self._exposures)
         met |= set(self._lookups)
         moved = 0
@@ -1486,7 +1280,6 @@ class Vocabulary:
             self._matcher = SavedWordMatcher(self._saved.values())
             for what in (Changed.STATUSES, Changed.SAVED_WORDS, Changed.EXPOSURES):
                 self._publish(VocabularyChanged(what))
-            self._curriculum_changed()
         return moved
 
     def _move(self, old_id: EntryId, new_id: EntryId) -> None:
@@ -1549,13 +1342,13 @@ class Vocabulary:
         looked = self._lookups.pop(old_id, None)
         if looked is not None:
             self._keep_lookups(new_id, looked.joined(self.lookups(new_id)))
-        self.curriculum.moved(old_id, new_id)
+        curriculum_word = self._curriculum_words.pop(old_id, None)
+        if curriculum_word is not None and new_id not in self._curriculum_words:
+            moved_curriculum = curriculum_word._replace(entry_id=new_id)
+            self._curriculum_words[new_id] = moved_curriculum
+            self._store.save_curriculum_words([moved_curriculum])
         quiet_word = self._quiet_set.pop(old_id, None)
-        if (
-            self._chosen is None
-            and quiet_word is not None
-            and new_id not in self._quiet_set
-        ):
+        if quiet_word is not None and new_id not in self._quiet_set:
             moved_quiet = replace(quiet_word, entry_id=new_id)
             self._quiet_set[new_id] = moved_quiet
             self._store.save_set_words([moved_quiet])
@@ -1603,25 +1396,13 @@ class Vocabulary:
             if applied:
                 changed.add(what)
                 count += 1
-                if (
-                    self._chosen is not None
-                    and isinstance(event, WordStatusChanged)
-                    and self.curriculum.status_set(
-                        event.entry_id, _leaves(event.status)
-                    )
-                ):
-                    changed.add(Changed.CURRICULUM)
         if Changed.SAVED_WORDS in changed:
             self._matcher = SavedWordMatcher(self._saved.values())
-        for what in sorted(changed - {Changed.CURRICULUM}):
+        for what in sorted(changed):
             if what is Changed.SAVED_WORDS and unsaved:
                 self._publish(VocabularyChanged(what, unsaved=tuple(unsaved)))
             else:
                 self._publish(VocabularyChanged(what))
-        if Changed.CURRICULUM in changed:
-            self._curriculum_changed()
-        elif Changed.SAVED_WORDS in changed:
-            self._keep_chosen()
         return count
 
     def _status_from_server(self, event: WordStatusChanged) -> bool:
@@ -1684,8 +1465,8 @@ class Vocabulary:
         """The whole learning state the server keeps, as Learning's events:
         every status the learner set or imported (a word in the deck is
         `learning`) and every saved word, each at the time it was set - for
-        sending again after the server's store was restored (polyglotic-hq
-        project 166). Statuses Learning only estimated stay out, as when
+        sending again after the server's store was restored. Statuses Learning only
+        estimated stay out, as when
         they're set. Safe to call from the connection's thread: it takes
         copies of the two maps (one step each under the GIL) and reads
         only those."""
@@ -1723,8 +1504,8 @@ class Vocabulary:
         self._listening_runs = ListeningCounter()
         self._matcher = SavedWordMatcher(())
         self._saved_sentences = SentenceSearch()
+        self._curriculum_words.clear()
         self._quiet_set.clear()
-        self.curriculum.clear(self._clock())  # chosen still: a new set
         for what in (
             Changed.STATUSES,
             Changed.SAVED_WORDS,
@@ -1735,7 +1516,6 @@ class Vocabulary:
                 self._publish(VocabularyChanged(what, unsaved=unsaved))
             else:
                 self._publish(VocabularyChanged(what))
-        self._curriculum_changed()
 
     def take_finished_exposure_days(self, today: date) -> dict[date, Mapping[str, int]]:
         """The daily counts of every UTC day before `today` not handed over
@@ -1768,10 +1548,10 @@ class Vocabulary:
     ) -> AnkiWords:
         """What an Anki export is made from, as it is now - copied, so it
         can be made into the file on another thread while this vocabulary
-        changes (polyglotic-hq 273: the deck file took 5.4 s on the
+        changes (the deck file took 5.4 s on the
         interface thread). Quick: no dictionary, no store. `only_new`: the
-        words not yet written to that kind of `file` (368) - and the
-        sentences (459)."""
+        words not yet written to that kind of `file` - and the
+        sentences."""
         leave_out = (
             frozenset(
                 entry_id
@@ -1804,7 +1584,7 @@ class Vocabulary:
     ) -> None:
         """Remembers that these words were written to that kind of Anki
         `file`, so its "only words not exported yet" leaves them out next
-        time - the other kind's still has them (368). A snapshot marks only
+        time - the other kind's still has them. A snapshot marks only
         the revisions actually written."""
         at = self._clock()
         sentences = (
@@ -1858,9 +1638,7 @@ class Vocabulary:
         """Counts a finished caption's words as exposures and towards the
         day's coverage (by their statuses now), once per caption (a join
         finishing it again counts only the difference). `by_you`: from the
-        user's own mic - no coverage. `source`: the source it came from,
-        `forms`: each word as said - for our curriculum's conversation
-        words (polyglotic-hq 491)."""
+        user's own mic - no coverage."""
         now = self._clock()
         day = now.date()
         covered = Coverage() if by_you else coverage_of(words, self._status_now)
@@ -1869,18 +1647,10 @@ class Vocabulary:
             self._counter.finished(caption_id, words, by_you, day),
             session_words,
         )
-        if (
-            not by_you
-            and self._chosen is not None
-            and self.curriculum.caption_finished(words, now, caption_id, source, forms)
-        ):
-            self._curriculum_changed()
 
     def caption_withdrawn(
         self, caption_id: str, *, session_words: set[EntryId] | None = None
     ) -> None:
-        if self._chosen is not None:
-            self.curriculum.caption_withdrawn(caption_id)
         self._counted(
             self._covering.withdrawn(caption_id),
             self._counter.withdrawn(caption_id),
@@ -2023,7 +1793,7 @@ class Vocabulary:
         touches nothing here, only the dictionary (the facts lookup). Hand
         what it returns to `know_facts`, on this one. Read at start, Words'
         first show reads nothing from the dictionary - 50 ms at 10,000
-        words met (polyglotic-hq project 212)."""
+        words met."""
         scheme, lookup = self.scheme, self._facts
         met = set(self._exposures) | set(self._statuses) | set(self._saved)
         wanted = [e for e in met if (e, scheme) not in self._looked_up]
@@ -2066,7 +1836,7 @@ class Vocabulary:
     @property
     def bands(self) -> BandCounts:
         """The bands' counts of the words met (`met_words`), kept by Words'
-        read model as they change (polyglotic-hq 1044)."""
+        read model as they change."""
         return self.words_index
 
     def vocabulary_list(self, status: WordStatus | None = None) -> list[VocabularyRow]:
@@ -2078,8 +1848,7 @@ class Vocabulary:
     def met_entries(self, status: WordStatus | None = None) -> list[EntryId]:
         """The words of `vocabulary_list`, in its order, without a row for
         each: Words shows the first few hundred (`vocabulary_row`) - a row
-        and a status for each of 10,000 words met took 15 ms
-        (polyglotic-hq project 212)."""
+        and a status for each of 10,000 words met took 15 ms."""
         return self.words_index.met_entries(status)
 
     def most_heard_keys(self) -> Mapping[EntryId, tuple[int, int, EntryId]]:
@@ -2098,11 +1867,6 @@ class Vocabulary:
             self.exposures(entry_id),
             self._saved.get(entry_id),
         )
-
-
-def _leaves(status: WordStatus) -> bool:
-    """A status that takes a word out of our curriculum's set."""
-    return status in (WordStatus.KNOWN, WordStatus.IGNORED)
 
 
 def _latest_first(found: tuple[datetime | None, EntryId]) -> tuple[float, str]:

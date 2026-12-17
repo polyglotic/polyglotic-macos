@@ -1,13 +1,7 @@
-"""Main's last timings on this PC, so a pull request's budget failure says
-whether the change made the action slower (polyglotic-hq 344, decision
-0136).
+"""Compare UI lab timings with main's last run on this PC (decision 0136).
 
-The UI lab's gated actions are held to their budgets (`perf.budgets`) on
-the PC the runners share. An action whose typical time on main has crept
-up to its budget goes over on some runs and not others, whatever the pull
-request changed: the theme change was 29 ms on main on 2026-11-07 and 76 ms
-on 2026-11-14, against 100 ms, and failed pull requests 5 times in a day
-that hadn't touched it, each a re-run of the UI lab. So:
+When an action on main is close to its budget (`perf.budgets`), variation
+in machine load can push an unrelated pull request over the limit.
 
 - **on a push to main,** the lab keeps every gated action's median and
   longest run here, a file per kind of run (`kind`) - main's last record;
@@ -36,11 +30,9 @@ from pathlib import Path
 from tools import start_record
 
 SLOWER = 1.5
-"""How much slower than main's record an action over its budget may be
-before the change is taken for the cause. Main's own runs of one action
-differ by up to a third in a day (the theme change: 49-65 ms on
-2026-11-10/11), a busy PC's more; a change that makes an action twice as
-slow is over this in every try (decision 0136)."""
+"""Threshold for attributing a slowdown to a change. Timings on main can
+vary by a third in a day. This margin tolerates that variation while still
+catching a doubling in execution time (decision 0136)."""
 
 
 @dataclasses.dataclass(frozen=True)
@@ -79,9 +71,8 @@ def kind(text_size: int, app_text_size: str, language: str) -> str:
 
 
 OFF_WINDOWS = Path.home() / ".polyglotic-ci"
-"""The record off Windows: CI's Linux runner's home, in its container,
-which lasts from job to job as its registration does - the job's checkout
-is cleaned for each one (polyglotic-hq 563)."""
+"""The Linux runner's home persists between jobs. Its checkout is cleaned
+for each job."""
 
 
 def _folder(system: str = sys.platform, machine: str | None = None) -> Path:

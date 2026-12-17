@@ -1,4 +1,4 @@
-"""After the server's store is restored, this PC sends its learning state again (polyglotic-hq project 166).
+"""After the server's store is restored, this PC sends its learning state again.
 
 A restore from a backup loses what was sent since the backup, and the app
 sends only new events. The server now names its learning store's epoch in

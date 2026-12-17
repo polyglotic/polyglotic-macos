@@ -1,4 +1,4 @@
-"""Furigana over Japanese (polyglotic-hq 511, 383's brief; 370 measured it):
+"""Furigana over Japanese:
 kana over each word's kanji runs, the okurigana left out by matching, a
 counter read by its number - from the word split's kana. Then the word
 split's own reading (Sudachi small, the dictionary the app ships), with
@@ -98,7 +98,7 @@ def test_sudachi_gives_each_words_kana() -> None:
 
 
 def test_a_people_or_a_rivers_name_is_read_as_one() -> None:
-    """370: Sudachi small reads 人 にん and 川 かわ after a name."""
+    """Sudachi small reads 人 にん and 川 かわ after a name."""
     assert furigana("日本人とアラブ人と外国人") == [
         ("日本", "にほん"),
         ("人", "じん"),

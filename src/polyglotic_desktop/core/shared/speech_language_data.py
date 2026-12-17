@@ -10,8 +10,8 @@ FILLERS: dict[str, tuple[str, ...]] = {
     "yue": ("嗯", "呃"),
 }
 """Sounds that fill a pause, by language - from the server's own list
-(polyglotic-server ``core/listening/filters.py``, ``FILLER_WORDS``,
-2026-11-18), less those that are words too: "mm" (millimetres), 额 (金额,
+(polyglotic-server ``core/listening/filters.py``, ``FILLER_WORDS``), less those
+that are words too: "mm" (millimetres), 额 (金额,
 额外), Vietnamese ừ/ờ ("yes"). The Chinese ones only where they stand
 alone, between marks or at an end.
 """

@@ -302,10 +302,6 @@ def test_a_content_free_pace_line_is_logged_each_minute(
 
 
 def test_the_caption_mode_is_instant_whatever_the_interval() -> None:
-    """Without a mode given: Instant (`live`), the only one since 0.2.0
-    (polyglotic-hq DECISIONS #325) - with live updates off too, where
-    0.1.x said `steady` (059, Low 8). Whether anything was captioned or
-    not."""
     assert SessionSummary(live_interval=None).ended(5.0).caption_mode == "live"
     assert SessionSummary(live_interval=1.5).ended(5.0).caption_mode == "live"
     summary = SessionSummary(live_interval=None, target=EN)
@@ -372,7 +368,7 @@ def test_withdrawn_captions_dont_count() -> None:
 
 
 def test_a_session_with_nothing_captioned_is_summarised_too() -> None:
-    """project 034: the tracking plan takes it (S2b) - its dropped captions
+    """The tracking plan takes it (S2b) - its dropped captions
     and reconnects are what such a session has to say. Before, nothing was
     sent."""
     summary = SessionSummary(live_interval=1.5)
@@ -422,14 +418,14 @@ NOTHING_DONE = {
     "original_only": False,
     "joined_window": False,
 }
-"""What the learner did (project 134): always in the summary, 0 or no if nothing."""
+"""What the learner did: always in the summary, 0 or no if nothing."""
 
 NOTHING_RECOVERED = {
     "capture_restarts": 0,
     "session_failures": 0,
     "unreadable_dropped": 0,
 }
-"""What the app recovered from by itself (566): always in the summary, 0 if nothing."""
+"""What the app recovered from by itself: always in the summary, 0 if nothing."""
 
 NO_PACE = {
     "pace_them_mean": 0,
@@ -476,7 +472,7 @@ def test_the_event_has_exactly_the_tracking_plans_properties() -> None:
 
 
 def test_the_summary_counts_what_the_app_recovered_from() -> None:
-    """polyglotic-hq 566 (from 557; decision 0266): a session that failed
+    """A session that failed
     inside the app and tried again, captures that restarted and waiting
     rows dropped unread were only in the log, which is seen only when a
     tester sends a report. The summary counts them: the session's own
@@ -499,9 +495,7 @@ def test_the_summary_counts_what_the_app_recovered_from() -> None:
 
 
 def test_lookups_and_saves_are_counted_per_session() -> None:
-    """polyglotic-hq DECISIONS.md #20: lookups shown and words saved during
-    the session are counts in its summary - the only usage statistics
-    about them. Nothing captioned still counts them."""
+    """Aggregate lookups and saves without recording individual words."""
     summary = SessionSummary(1.5, EN)
     for _ in range(3):
         summary.looked_up()
@@ -514,7 +508,7 @@ def test_lookups_and_saves_are_counted_per_session() -> None:
 
 
 def test_the_summary_names_the_platform_and_nothing_more_about_the_pc() -> None:
-    """polyglotic-server's tracking plan (051): `platform` - windows, macos,
+    """polyglotic-server's tracking plan: `platform` - windows, macos,
     linux, android or ios - so the summaries of a later phone app can be
     told apart. Never the OS version."""
     ended = SessionSummary(1.5, EN).ended(5.0)
@@ -524,8 +518,7 @@ def test_the_summary_names_the_platform_and_nothing_more_about_the_pc() -> None:
 
 
 def test_no_app_is_named_in_a_session_summary() -> None:
-    """Usage statistics carry the category only (polyglotic-hq DECISIONS.md
-    #304, 2026-12-05, replacing #30): a summary of a call app on the
+    """Usage statistics carry the category only: a summary of a call app on the
     known-apps list (Discord), a browser on it (Chrome) and a game not on
     it, through the session and out as `listening_session_ended`, names
     none of them - not even the well-known ones."""
@@ -601,13 +594,9 @@ def _reported_with_a_call() -> object:
 
 def _reported_log_with_a_call() -> object:
     # main only for this case, as above
-    import tempfile
-    from pathlib import Path
-
     from tests.test_report_facts_any_os import reported_timelines_with_a_call
 
-    with tempfile.TemporaryDirectory() as folder:
-        return reported_timelines_with_a_call(Path(folder))
+    return reported_timelines_with_a_call()
 
 
 def _texts(sent: object) -> list[str]:
@@ -620,8 +609,8 @@ def _texts(sent: object) -> list[str]:
 
 @pytest.mark.parametrize("message", list(SENT_WITH_A_CALL))
 def test_no_message_or_event_says_call(message: str) -> None:
-    """The app doesn't know about calls (polyglotic-hq DECISIONS.md #279,
-    2026-12-05): a call app's speech, recheck, selection, session summary
+    """The app doesn't know about calls: a call app's speech, recheck, selection,
+    session summary
     and flagged line each leave the app as `other`, never `call`."""
     texts = _texts(SENT_WITH_A_CALL[message]())
     assert "call" not in texts
@@ -629,8 +618,8 @@ def test_no_message_or_event_says_call(message: str) -> None:
 
 
 def test_a_summary_never_carries_preset_steps() -> None:
-    """The presets went in 0.2.0 (polyglotic-hq DECISIONS #325): their
-    steps (587) are never counted, so never sent - optional in the plan,
+    """The presets went in 0.2.0: their
+    steps are never counted, so never sent - optional in the plan,
     as they were in a session without one."""
     sent = listening.session_ended(SessionSummary(live_interval=None).ended(5.0))
     assert not any(name.startswith("preset_") for name in sent)
@@ -638,7 +627,7 @@ def test_a_summary_never_carries_preset_steps() -> None:
 
 
 def test_songs_mode_is_counted_only_where_it_was_used() -> None:
-    """polyglotic-hq 595: how long a music player was heard in songs mode,
+    """How long a music player was heard in songs mode,
     and how often the Lyrics switch was turned - numbers only, and left
     out of a session that had neither (a server without them in its plan
     drops only the sessions that used it)."""

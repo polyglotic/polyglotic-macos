@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 149776,
   "prior_ceiling": 149306,
-  "reason": "2889 adds the live History control and lazy Sessions exclusion editor"
+  "reason": "adds the live History control and lazy Sessions exclusion editor"
 }

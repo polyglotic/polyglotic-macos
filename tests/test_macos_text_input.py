@@ -1,4 +1,4 @@
-"""Dictation's words typed on a Mac (polyglotic-hq 429): the characters as
+"""Dictation's words typed on a Mac: the characters as
 Unicode key events, with a stand-in for macOS's call - no test types for
 real - and the record's wiring. Typing into TextEdit is proven on GitHub's
 Mac (`tools.macos_full_screen_checks`)."""
@@ -70,7 +70,7 @@ def test_the_permission_and_the_front_window_are_read() -> None:
 def test_the_macs_record_says_whether_it_may_type_and_where_to_allow_it(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """polyglotic-hq 438: the Accessibility permission read without asking,
+    """The Accessibility permission read without asking,
     and System Settings opened at Privacy & Security > Accessibility."""
     assert isinstance(os_adapters("darwin").typing_permission, text_input.Permission)
     asked: list[bool] = []

@@ -1,7 +1,6 @@
-"""The budget tests' judge (`tests/budget_judge.py`, polyglotic-hq project 140):
-a slow moment of a busy PC passes on a second try, shown with both, and a
-saturated PC gets up to two tries more (decision 0040); a real slowdown -
-every run slower, or one run over 50 ms in every try - fails. Actions are
+"""The budget tests' judge: a slow moment of a busy PC passes on a second try, shown
+with both, and a saturated PC gets up to two tries more (decision 0040); a real
+slowdown - every run slower, or one run over 50 ms in every try - fails. Actions are
 made up: only slow work advances the clock, and the PC's load is set."""
 
 import gc
@@ -28,7 +27,7 @@ DRAWING_CACHES = (
     ("polyglotic_desktop.ui_next.caption_layout", "_RUNS"),
     ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
 )
-"""The module caches a test leaves behind (1722 F2.3), by module and name."""
+"""The module caches a test leaves behind, by module and name."""
 
 
 class Action:
@@ -45,8 +44,8 @@ class Action:
 
 @pytest.fixture(autouse=True)
 def judged(monkeypatch: pytest.MonkeyPatch) -> Iterator[list[budget_judge.Judged]]:
-    """Keep simulated timings out of the summary and judge them against
-    unscaled budgets (GitHub's Mac has its own test, decision 0195)."""
+    """Keep simulated timings out of the summary and judge them against unscaled
+    budgets (decision 0195)."""
     monkeypatch.delenv("RUNNER_ENVIRONMENT", raising=False)
     monkeypatch.setattr(budget_judge, "machine_for_budgets", lambda: None)
     monkeypatch.setattr(budget_judge, "time", BudgetClock())
@@ -158,8 +157,8 @@ def test_the_warm_up_is_recorded_not_judged_unless_a_first_time_is(
 
 
 def test_a_cold_sample_starts_with_the_three_caches_empty(qapp: QApplication) -> None:
-    """A first time measures a cold first time (1722 F2.3): the drawing
-    caches a test before it left are emptied before it is timed."""
+    """A first time measures a cold first time: the drawing caches a test before it
+    left are emptied before it is timed."""
     caches = [getattr(import_module(module), name) for module, name in DRAWING_CACHES]
     for cache in caches:
         cache["left by the test before"] = None

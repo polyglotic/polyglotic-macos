@@ -1,4 +1,4 @@
-"""The caption timelines' viewer (tools.trace; polyglotic-hq 543): a page from a
+"""The caption timelines' viewer (tools.trace): a page from a
 trace file, a logs folder or the older caption log, and a summary line."""
 
 import json
@@ -76,7 +76,7 @@ def test_the_older_caption_log_is_read_as_far_as_it_goes(tmp_path: Path) -> None
 
 
 def test_steadys_pace_is_drawn_as_its_own_neutral_span() -> None:
-    """551: the playout's wait is the mode's pace (neutral, as the pause),
+    """The playout's wait is the mode's pace (neutral, as the pause),
     not the window's hold; a mode without one has no `released` between
     applied and windowed, and its hold is still the window's colour."""
     from tests.test_trace_summary import paced
@@ -93,7 +93,7 @@ def test_steadys_pace_is_drawn_as_its_own_neutral_span() -> None:
 
 
 def test_the_page_has_a_lane_for_sound_without_speech(tmp_path: Path) -> None:
-    """polyglotic-hq 549: a stretch of sound nothing heard as speech is a
+    """A stretch of sound nothing heard as speech is a
     hang put down to sound_unheard, drawn in its source's own lane, with
     its levels and resets on hover; the summary line counts it."""
     from polyglotic_desktop.perf.trace import Unheard

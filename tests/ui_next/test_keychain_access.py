@@ -1,5 +1,5 @@
 """macOS Keychain refusal, one-time Always Allow notice, Sign in retry and
-non-blocking reads through `CredentialAccess` + `KeychainStore` (HQ 2840)."""
+non-blocking reads through `CredentialAccess` + `KeychainStore`."""
 
 from __future__ import annotations
 
@@ -218,8 +218,8 @@ def test_blocking_keychain_read_keeps_interface_thread_responsive(
 def test_access_refused_and_loaded_do_not_block_while_keychain_read_waits(
     qapp: QApplication,
 ) -> None:
-    """Desk 2843 H2: access_refused and loaded answer immediately while a
-    background Keychain read is blocked."""
+    """access_refused and loaded answer immediately while a background Keychain read
+    is blocked."""
     fake = _FakeKeychain()
     fake.items["Polyglotic/device"] = ("id-1", b"token-1")
     fake.unblock_read = Event()
@@ -251,9 +251,9 @@ def test_access_refused_and_loaded_do_not_block_while_keychain_read_waits(
 def test_shutdown_while_keychain_read_blocks_drops_late_delivery(
     qapp: QApplication,
 ) -> None:
-    """Desk 2843 H3: CredentialAccess.close() cancels in-flight delivery,
-    drops strong references, shares a singleton relay, and avoids touching
-    closed senders when a blocked read finishes after Quit."""
+    """CredentialAccess.close() cancels in-flight delivery, drops strong references,
+    shares a singleton relay, and avoids touching closed senders when a blocked read
+    finishes after Quit."""
     fake = _FakeKeychain()
     fake.items["Polyglotic/device"] = ("id-1", b"token-1")
     fake.unblock_read = Event()
@@ -310,9 +310,9 @@ def test_shutdown_while_keychain_read_blocks_drops_late_delivery(
 def test_async_non_refused_error_does_not_wedge_startup_as_ready(
     qapp: QApplication,
 ) -> None:
-    """Desk 2843 M1: a non-refused OSError during async load reports through
-    sys.excepthook without raising in the slot, keeps needs_async_load True,
-    and finishes startup as signed out."""
+    """A non-refused OSError during async load reports through sys.excepthook without
+    raising in the slot, keeps needs_async_load True, and finishes startup as signed
+    out."""
     fake = _FakeKeychain()
     fake.read_error = OSError(-25291, "errSecNotAvailable")
     store = keychain.KeychainStore(keychain=fake)
@@ -348,8 +348,8 @@ def test_async_non_refused_error_does_not_wedge_startup_as_ready(
 
 
 def test_for_first_run_keeps_pre_window_read_for_non_interactive_stores() -> None:
-    """Desk 2843 M2: non-interactive stores (Linux SecretServiceStore, Windows)
-    keep the eager pre-window load; only macOS interactive stores defer."""
+    """Non-interactive stores (Linux SecretServiceStore, Windows) keep the eager
+    pre-window load; only macOS interactive stores defer."""
     keyring = _FakeLinuxKeyring()
     linux_access = CredentialAccess(SecretServiceStore(keyring=keyring))
     assert linux_access.needs_async_load is False
@@ -367,8 +367,7 @@ def test_for_first_run_keeps_pre_window_read_for_non_interactive_stores() -> Non
 def test_retry_for_sign_in_marks_loading_before_allowing_retry(
     qapp: QApplication,
 ) -> None:
-    """Desk 2843 M3: retry_for_sign_in sets loading before allow_retry(), and
-    start_load() sets loading under its lock so no second read starts."""
+    """Set loading before allowing a retry so a second read cannot start."""
     fake = _FakeKeychain()
     fake.read_error = OSError(-128, "errSecUserCanceled")
     loading_during_allow_retry: list[bool] = []

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146087,
   "prior_ceiling": 145975,
-  "reason": "2863: anchor Win32 WM_MOVING drags to initial window and pointer position, reset native move state per press, and forward WM_EXITSIZEMOVE"
+  "reason": "anchor Win32 WM_MOVING drags to initial window and pointer position, reset native move state per press, and forward WM_EXITSIZEMOVE"
 }

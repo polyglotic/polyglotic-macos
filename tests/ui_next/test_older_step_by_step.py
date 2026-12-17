@@ -1,9 +1,4 @@
-"""Older captions dim step by step (polyglotic-hq 305; the user,
-2026-11-13: "Lab option for gradual text colour change"): each caption back
-from the newest a step dimmer, reaching an older caption's ink five
-captions back - by place, not time, so nothing is drawn more while nothing
-arrives. The Lab's slider went in 0.2.0 (2405): five steps, as it shipped.
-Offscreen, made-up captions."""
+"""Captions dim by position over five steps, so an idle window needs no repaints."""
 
 from collections.abc import Iterator
 

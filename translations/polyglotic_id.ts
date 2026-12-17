@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>Tautan kata</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>Perkecil subtitle (Ctrl+roda gulir)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>Perbesar subtitle (Ctrl+roda gulir)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>Terjemahan lebih kecil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>Terjemahan lebih besar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>Samakan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>Atur ukuran terjemahan sama dengan ukuran subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>Kunci semua jendela subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Pengaturan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>Minimalkan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>Laporkan masalah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>Gunakan bahasa ini untuk jendela baru</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>Jendela subtitle baru memakai bahasa jendela ini - bahasa lisannya juga, bukan Deteksi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>Tanyakan saat jendela dibuka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>Tiap jendela subtitle baru menanyakan bahasa lisan aplikasi dan bahasa terjemahannya sampai kamu memilih Jadikan default saya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>Lirik</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>Buat subtitle untuk lirik di pemutar musik yang bahasa lisannya diatur ke Deteksi. Audio dikirim beberapa detik sekali, meski tanpa ucapan. Saat nonaktif, hanya ucapan yang dikirim</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>Tampilkan suaraku di sini</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>Audio mikrofon dikirim untuk membuat subtitle ucapanmu hanya saat opsi ini aktif</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>Semua pengaturan subtitle…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">Warna, font, tautan kata, dan lainnya - untuk semua jendela, di Pengaturan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>Salin semua subtitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>Semua subtitle yang disimpan jendela ini, dengan waktu dan terjemahannya</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">Panel samping</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Buka di Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>Gabungkan jendela</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>Semua jendela subtitle berdampingan dalam satu jendela</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Berhenti memberi subtitle {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>Bahasa: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Hanya asli</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>Tarik tepi atas untuk menambah baris</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">Sesi beserta audionya disimpan di PC ini sampai kamu menghapusnya.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">Sesi beserta audionya disimpan di Mac ini sampai kamu menghapusnya.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Ubah</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">Oke</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>Semua suara dari PC diberi subtitle di sini</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>Menunggu audio…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>Tautan kata butuh ucapan aslinya: nyalakan &quot;Tampilkan teks asli di atas terjemahan&quot; di Pengaturan</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>Deteksi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Hanya asli</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">Sesi beserta audionya disimpan di PC ini sampai kamu menghapusnya.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">Sesi beserta audionya disimpan di Mac ini sampai kamu menghapusnya.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Ubah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">Oke</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>diulang</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>Tautan kata</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>Perkecil subtitle (Ctrl+roda gulir)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>Perbesar subtitle (Ctrl+roda gulir)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>Terjemahan lebih kecil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>Terjemahan lebih besar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>Samakan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Atur ukuran terjemahan sama dengan ukuran subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>Kunci semua jendela subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Pengaturan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>Minimalkan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>Laporkan masalah</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>Gunakan bahasa ini untuk jendela baru</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>Jendela subtitle baru memakai bahasa jendela ini - bahasa lisannya juga, bukan Deteksi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>Tanyakan saat jendela dibuka</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>Tiap jendela subtitle baru menanyakan bahasa lisan aplikasi dan bahasa terjemahannya sampai kamu memilih Jadikan default saya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>Lirik</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>Buat subtitle untuk lirik di pemutar musik yang bahasa lisannya diatur ke Deteksi. Audio dikirim beberapa detik sekali, meski tanpa ucapan. Saat nonaktif, hanya ucapan yang dikirim</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>Tampilkan suaraku di sini</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>Audio mikrofon dikirim untuk membuat subtitle ucapanmu hanya saat opsi ini aktif</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>Semua pengaturan subtitle…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">Warna, font, tautan kata, dan lainnya - untuk semua jendela, di Pengaturan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>Salin semua subtitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>Semua subtitle yang disimpan jendela ini, dengan waktu dan terjemahannya</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">Panel samping</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Buka di Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>Gabungkan jendela</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>Semua jendela subtitle berdampingan dalam satu jendela</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">Sembunyikan panel samping</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Berhenti memberi subtitle {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>Tautan kata butuh ucapan aslinya: nyalakan &quot;Tampilkan teks asli di atas terjemahan&quot; di Pengaturan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>Bahasa: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>Tarik tepi atas untuk menambah baris</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Teks dihapus — Urungkan</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>Belum ada yang bisa disalin</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">Arahkan kursor ke takarir dan klik penanda untuk menyimpannya.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Teks dihapus — Urungkan</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Kembali ke subtitle terbaru</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>Subtitle terbaru disalin</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Mac kamu tidak mengizinkan Polyglotic memakai mikrofon, jadi ucapanmu sendiri tidak diberi subtitle. Untuk memberinya subtitle, izinkan Polyglotic di Pengaturan Sistem &gt; Privasi &amp; Keamanan &gt; Mikrofon, lalu nyalakan Tampilkan suaraku di sini.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Audio PC</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Sebagian data belajar {language} kamu tidak bisa dihapus dari PC ini. Mulai ulang Polyglotic, lalu hapus lagi di Akun.</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>Sebagian data belajar {language} kamu tidak bisa dihapus dari Mac ini. Mulai ulang Polyglotic, lalu hapus lagi di Akun.</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac tidak dapat menampilkan daftar sumber audio. Periksa izin perekaman layar dan audio sistem di Pengaturan Sistem.</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Semua yang diputar Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Mac kamu tidak mengizinkan Polyglotic memakai mikrofon, jadi ucapanmu sendiri tidak diberi subtitle. Untuk memberinya subtitle, izinkan Polyglotic di Pengaturan Sistem &gt; Privasi &amp; Keamanan &gt; Mikrofon, lalu nyalakan Tampilkan suaraku di sini.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic tidak diizinkan mendengar apa yang diputar Mac</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>Atur ulang</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Untuk memulihkan pembelian dengan email lain, keluar lalu verifikasi email tersebut.</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Buka di Polyglotic</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Harga lokal tidak tersedia.</translation>
     </message>

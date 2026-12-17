@@ -1,57 +1,11 @@
-"""W2, the transcript window: one app's finished captions this session
-(polyglotic-hq project 109's structure, section 3; the user, 2026-11-06:
-"a different transcript per app", and its settings in the window).
+"""One app's live transcript, with search and export of finished captions.
 
-A normal window - title bar, taskbar entry - in the new interface's
-window theme (`ui_next.style`: today's theme's colours, which `main`
-hands over), dressed by a stylesheet of its own. Its parts:
-- **the app strip:** the app's dot and label (and the mic mark while its
-  caption window shows my speech); its caption window's language (or
-  Original only) - the same control as the caption window's; A- / A+ for
-  this transcript's own text size; search;
-  Copy all; Save transcript as…; Settings. Below `FOLD_BELOW` px, Copy
-  all and Save as… fold into "…".
-- **the line canvas** (`CaptionLineCanvas`): painted on the caption layout engine,
-  only the lines that show laid out - 1,000 lines listed, never a document
-  rebuilt (today's took 87-116 ms per caption; project 108). Each line:
-  its time, "You" for my speech, the language spoken, "checked by the
-  best model" - then what was said and its translation, with search matches
-  marked. Follows the newest
-  line until scrolled back ("Back to live · N new"); right-click copies a
-  line - as Copy all
-  writes it, what was said alone, or its translation alone (333).
-  **Selecting** (polyglotic-hq 343): a drag across lines and within them
-  selects what was said and translations as they show (`anchor`, `head`:
-  places in the text, so lines scrolled away stay selected; above or below
-  the list, a drag scrolls); Shift-click extends it; Ctrl+C, Ctrl+A and
-  the right-click menu - Copy, Select all, in place of the line's while
-  something is selected - copy it (`views.transcript.selected_text`).
-  **The lookup:**
-  the word under the mouse - by the word split - is drawn softly behind
-  and looked up in the card every caption window shares (`lookup_card`,
-  owned by `CaptionWindows`) once the mouse rests; a click pins it, on
-  release, unless the mouse dragged (today's transcript: hover to look
-  up, click to keep it open).
-- **the settings rail** (`SettingsRail`): slides in from the right and
-  narrows the list; below 700 px wide it opens as a popover instead. It
-  holds the session's three panels (`ui_next.panels`: Languages - with
-  "This window", its caption window's language and Show my speech here -
-  and Look), made the first time the rail opens.
-- **the foot:** "N lines · following", "· scrolled back", "N matches"; past
-  the lines listed, that Copy all and Save have them all (137); and,
-  while not searching, that the transcript is gone when the app quits
-  unless it's saved - it's kept this session only (polyglotic-hq 228);
-  the list itself gives empty Transcript and Saved instructions. During a
-  search the foot alone reports the result count, including zero.
+CaptionLineCanvas follows speech until the learner scrolls back. Each
+surface keeps its own layouts because widths, headings and text sizes
+differ. Selection uses stable line keys even outside the viewport.
 
-**Its own layout cache** (decided in project 116, 110's open question):
-a transcript and its caption window never lay out a line at the same
-width, text size and style - the transcript has its own text size, its
-own width (less its rail), its own type (theme colours, 16 px, a heading
-per line) and only finished captions - so a shared cache would have no
-hits, while its keys would need the view in them and the two windows'
-evictions would be tied. Each surface keeps its own (`CaptionLayout`),
-of `LINES_LAID_OUT` lines (polyglotic-hq 239).
+The app strip folds Copy all and Save below FOLD_BELOW. The settings
+rail opens beside the list or as a popover on narrow windows.
 
 Holds caption text: never log it.
 """
@@ -187,9 +141,6 @@ from polyglotic_desktop.ui_next.views.captions import (
 )
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.scroll import Anchor
-from polyglotic_desktop.ui_next.views.sentences import (
-    saved_key,
-)
 from polyglotic_desktop.ui_next.views.transcript import (
     MIN_SIZE,
     MOST_OF_AREA,
@@ -356,7 +307,7 @@ class SettingsRail(QScrollArea):
         self.column.addStretch(1)
         self.setWidget(column_widget)
         self.panels: list[QWidget] = []
-        wheel.guard(self)  # the wheel scrolls the rail, never a setting (304)
+        wheel.guard(self)  # the wheel scrolls the rail, never a setting
 
     def add_panel(self, panel: QWidget) -> None:
         """A panel under the others (each its own card)."""
@@ -441,10 +392,9 @@ class TranscriptShell(QWidget):
         super().__init__(owner, flags)
         self.setObjectName("transcript_window")
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground)
-        self.theme = theme or style.current()
         # Applying the sheet before the child tree is built avoids a repolish
         # and first-frame delay when the learner opens the window.
-        self.setStyleSheet(stylesheet(self.theme))
+        self.apply_theme(theme or style.current())
         self.setWindowTitle(title)
 
     def apply_theme(self, theme: style.Theme) -> None:
@@ -551,6 +501,7 @@ class TranscriptWindow(TranscriptShell):
         self.label = label
         self.choices = choices
         self.colors = TranscriptColors.of(self.theme)
+        self._theme_pending = False
         self._links = WordLinksToggle(look)
         self._defer_secondary_controls = defer_secondary_controls
         self._makers = list(panels)
@@ -697,10 +648,7 @@ class TranscriptWindow(TranscriptShell):
         return tabs
 
     def _sync_tabs(self) -> None:
-        count = sum(
-            saved_key(line) in self.list._saved_occurrences
-            for line in self.transcript.lines
-        )
+        count = sum(self.list.is_bookmarked(line) for line in self.transcript.lines)
         self.saved_tab.setText(self._saved_tab_text(count))
         self.transcript_tab.setChecked(not self.list.saved_only)
         self.saved_tab.setChecked(self.list.saved_only)
@@ -713,7 +661,7 @@ class TranscriptWindow(TranscriptShell):
         return tuple(
             line.key
             for line in self.transcript.all_lines
-            if saved_key(line) in self.list._saved_occurrences
+            if self.list.is_bookmarked(line)
         )
 
     def _show_tab(self, saved: bool) -> None:
@@ -817,7 +765,9 @@ class TranscriptWindow(TranscriptShell):
         saved: dict[tuple[Vocabulary, str], set[int]] = {}
         for offset in range(1, len(lines) + 1):
             line = lines[(at + amount * offset) % len(lines)]
-            if saved_key(line) in self.list._saved_occurrences:
+            if line.live:
+                continue
+            if self.list.is_bookmarked(line):
                 return self.show_line(line.key)
             reference = self.list.line_for(line.caption_id)
             if learner is None or reference is None:
@@ -1366,13 +1316,21 @@ class TranscriptWindow(TranscriptShell):
         if theme == self.theme:
             return
         self.theme, self.colors = theme, TranscriptColors.of(theme)
-        self.setStyleSheet(stylesheet(theme))
+        self._style_if_visible()
+
+    def _style_if_visible(self) -> bool:
+        self._theme_pending = self.isHidden()
+        if self._theme_pending:
+            return False
+        self.apply_theme(self.theme)
         self.tag.show_label(self.label, self.tag.mic, self.colors.text)
+        return True
 
     def restyle(self) -> None:
         """At the text size now (Windows' changed while it ran): dressed
         again, its minimum and the rail at it, the strip folded to fit."""
-        self.setStyleSheet(stylesheet(self.theme))
+        if not self._style_if_visible():
+            return
         self._keep_minimum()
         self.tag.restyle()
         if self.rail.width() > 0:
@@ -1420,7 +1378,7 @@ class TranscriptWindow(TranscriptShell):
                 text += " " + _trn("in the newest %Ln line(s)", foot.listed)
         elif not foot.count:
             text = ""  # the list says "Nothing yet - ..."
-        elif foot.earlier:  # more kept than listed: say where they are (137)
+        elif foot.earlier:  # more kept than listed: say where they are
             text = _tr(
                 "the newest {n} of {total} lines · all in Copy all and Save"
             ).format(
@@ -1683,7 +1641,7 @@ class TranscriptWindow(TranscriptShell):
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if self._workspace.currentWidget() is not self._live_view:
             # A replayed session (`show_recorded`) has its own Find and keys;
-            # the live view's hidden controls never take them (HQ 2841).
+            # the live view's hidden controls never take them.
             super().keyPressEvent(event)
             return
         if event.key() == Qt.Key.Key_Escape and self.popover_open:
@@ -1695,7 +1653,7 @@ class TranscriptWindow(TranscriptShell):
             and search is not None
             and search.hasFocus()
             and search.text()
-        ):  # Esc in the search clears it: every line again (polyglotic-hq 133)
+        ):  # Esc in the search clears it: every line again
             search.clear()
             return
         window_action = self._local_keys.window_action(self, event)
@@ -1734,9 +1692,9 @@ class TranscriptWindow(TranscriptShell):
         # UTC, as stored)
         zone = self.list.zone or datetime.now().astimezone().tzinfo
         if kind == "csv":
-            # its "source" column names the app - or "You" - on every row: it
-            # was always empty, so two apps' saved files couldn't be told
-            # apart (polyglotic-hq 184, 203; 062's #86 put it there)
+            # Keep exports from different apps distinguishable even
+            # when the learner's own speech appears in both.
+            # The source column names the app or the speaker.
             sources = {
                 caption.source_id: you if caption.by_you else self.label.name
                 for caption in captions
@@ -1762,7 +1720,7 @@ class TranscriptWindow(TranscriptShell):
 
     def _copy_all_clicked(self) -> None:
         """Copy all on the strip: copied, and the button says "✓ Copied" for
-        a moment, as the lookup card's Copy does (polyglotic-hq 333, 360) -
+        a moment, as the lookup card's Copy does -
         never narrower meanwhile, so the strip doesn't shift under the mouse."""
         self.copy_all()
         button = self.buttons["copy"]
@@ -1803,9 +1761,9 @@ class TranscriptWindow(TranscriptShell):
     def save_as(self) -> bool:
         """Save transcript as...: Windows' save dialog, opening in the folder
         saved to last or Documents - never the install folder an update
-        replaces (polyglotic-hq 244) - and the transcript written where it
-        says, or a message saying why it couldn't be. True if it was saved
-        (Quit's question goes on then: polyglotic-hq 334)."""
+        replaces - and the transcript written where it
+        says, or a message saying why it couldn't be. True if it was saved.
+        """
         return self._save_document(
             self.save_folder,
             self.save_to,
@@ -1833,8 +1791,7 @@ class TranscriptWindow(TranscriptShell):
         """Its minimum at the text size now (MIN_SIZE times it), but never
         more than MOST_OF_AREA of its work area: at a large text size on a
         small screen the minimum was taller than the screen, and the window
-        opened at it - arrows on every edge, none moving (polyglotic-hq
-        586, as the main window's)."""
+        opened at it - arrows on every edge, none moving."""
         width, height = style.px(MIN_SIZE.width), style.px(MIN_SIZE.height)
         if self._area is not None:
             width = min(width, round(self._area.width * MOST_OF_AREA))
@@ -1849,7 +1806,7 @@ class TranscriptWindow(TranscriptShell):
             and not self.isMinimized()
         ):
             size = (self.width(), self.height())
-            if size != self.choices.size:  # opened at it next time (586)
+            if size != self.choices.size:  # opened at it next time
                 self.choices = replace(self.choices, size=size)
                 self.changed.emit()
         self._fold()
@@ -1873,6 +1830,8 @@ class TranscriptWindow(TranscriptShell):
         self.close_popover()
 
     def showEvent(self, event: QShowEvent) -> None:
+        if self._theme_pending:
+            self.restyle()
         self.poll_recording()
         if rail_inline(self.width(), style.text_scale()) and self.choices.rail_open:
             self._show_rail(True, animate=False)

@@ -1,22 +1,8 @@
-"""The user's listening settings: what the server needs to caption their speech.
+"""Listening preferences sent at session start and when settings change.
 
-Sent to the server when a listening session opens and whenever they change
-(protocol.md, `settings`). Choosing them is the interface's job (D1).
-
-**Each source can have its own target languages** (polyglotic-hq
-DECISIONS.md #53, the user, 2026-11-07: each caption window picks its
-translation language, or "Original only"): `source_targets`. A source
-without its own is translated into `targets` - so today's interface, which
-sets `targets` only, sets every source the same, and settings from before
-there were per-source languages carry over as they were.
-
-**Each source can have its own spoken language** too (polyglotic-hq
-project 248's Q6 A, the user, 2026-11-09: the spoken language moves to each
-caption window; the server's decision 0051): `source_spoken`. A source
-without its own is heard as `spoken_language`. A server from before
-2026-11-09 takes one spoken language for every source, so the session's is
-the one language every window names, or Detect when they differ
-(`agreed_language`) - the honest fallback, which the window says.
+A source without overrides inherits the session languages. An empty target
+list means original only, and an explicit `None` spoken language requests
+detection. Keep both distinct from absent overrides.
 """
 
 from collections.abc import Iterable, Mapping

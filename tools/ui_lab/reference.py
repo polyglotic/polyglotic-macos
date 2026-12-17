@@ -1,11 +1,11 @@
 """The reference step: a fixed piece of interface work the lab times just
 before each gated state, so a pull request's timings are compared with
-main's at like load (polyglotic-hq 381, decision 0169).
+main's at like load (decision 0169).
 
 The gated actions are timed in wall time on a PC the CI runners and every
 agent's runs share. On a busy PC the same code runs slower - Settings'
-section switch at 8-10 ms on pull requests against main's calm 5.3 ms
-(polyglotic-hq 367), 1.5-1.9x, over decision 0136's `SLOWER` with nothing
+section switch at 8-10 ms on pull requests against main's calm 5.3 ms, 1.5-1.9x,
+over decision 0136's `SLOWER` with nothing
 changed. The step is the same kind of work as the actions it stands beside -
 one of two panels of wrapped labels hidden, the other shown, laid out and
 painted, with everything it queues - and its code never changes with a pull
@@ -29,7 +29,7 @@ NAME = "reference_step"
 
 RUNS = 12
 """Switches timed; their median is the step's time (a switch is 1.5-2.5 ms
-on a calm PC, 2026-11-16)."""
+on a calm PC)."""
 
 LABELS = 24
 """Labels in each panel: a warm Settings section switch's kind of work."""

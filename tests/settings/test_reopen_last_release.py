@@ -1,28 +1,18 @@
-"""Rollback reopen tests: the newest release's own settings code from git.
-
-Runs the newest release writer's (`LAST_RELEASE_REF`, the newest row of
-`RELEASE_WRITERS`) own `AppSettings` and `use_presets` modules in an isolated
-child process against every file this build writes:
-1. 977's hotkeys and hold keys (the first case — fails on the 0.1.13 train
-   without #1259, passes with #1259 and on 0.1.12);
-2. every real-shaped release-format corpus file;
-3. generated synthetic settings documents; and
-4. planted rollback faults (proving the check catches them); and
-5. the public-alias provisioning a checkout without main's history relies on.
-
-On CI (`CI` set) a writer that can't be loaded fails instead of skipping.
-"""
+"""Run the last release's settings code in an isolated process against files written by
+this build."""
 
 import json
 import shutil
 import stat
 import subprocess
 import sys
+from collections.abc import Callable
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.release_sources import extract_or_skip
 from tools.release_src_cache import (
     RELEASE_SRC_CACHE_ENV,
     make_writable,
@@ -38,9 +28,7 @@ from tools.settings_corpus.reopen import (
     ReleaseSourceUnavailable,
     ReleaseWriter,
     extract_release_src,
-    load_release_src,
     provision_release_writers,
-    release_writer_required,
     reopen_batch,
     verify_round_trip_batch,
 )
@@ -51,33 +39,21 @@ from polyglotic_desktop.ui.settings import AppSettings, Settings
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _extract_or_skip(ref: str, dest: Path, *, repo_root: Path = REPO_ROOT) -> Path:
-    try:
-        return load_release_src(ref, dest, repo_root=repo_root)
-    except ReleaseSourceUnavailable as exc:
-        if release_writer_required():
-            pytest.fail(f"{exc} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(exc))
+@pytest.fixture(scope="module")
+def last_release_src(release_source: Callable[[str], Path]) -> Path:
+    return release_source(LAST_RELEASE_REF)
 
 
 @pytest.fixture(scope="module")
-def last_release_src(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    return _extract_or_skip(LAST_RELEASE_REF, tmp_path_factory.mktemp("last_release"))
-
-
-@pytest.fixture(scope="module")
-def release_0_1_12_src(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    """0.1.12's reader: the one 977's planted hotkey fault was a fault for."""
-    return _extract_or_skip(
-        RELEASE_WRITERS["0.1.12"].commit, tmp_path_factory.mktemp("release_0_1_12")
-    )
+def release_0_1_12_src(release_source: Callable[[str], Path]) -> Path:
+    """Use the 0.1.12 settings reader."""
+    return release_source(RELEASE_WRITERS["0.1.12"].commit)
 
 
 def test_977_hotkey_case_reopens_in_last_release(
     last_release_src: Path, tmp_path: Path
 ) -> None:
-    """977's hotkeys & hold keys: every choice the last release can hold comes back
-    unchanged, and every candidate choice survives its reopen-and-save cycle."""
+    """Check that older releases can reopen hotkeys and hold keys after a rollback."""
     by_name = dict(corpus_cases())
     mixed_977 = by_name["13_v0_1_13_hotkeys_and_scopes"]
     legacy_hold_977 = {
@@ -157,10 +133,6 @@ def test_generated_corpus_reopens_in_last_release(
 def test_reopen_check_catches_planted_977_hotkey_and_legacy_key_faults(
     release_0_1_12_src: Path, last_release_src: Path, tmp_path: Path
 ) -> None:
-    """Planted faults: writing 0.1.13-only bindings directly into 0.1.12's keys
-    (the #1236 fault fixed by #1259) must be caught by 0.1.12's own reader (later
-    releases hold those bindings, so it is no fault for them); out-of-range
-    values in legacy keys must be caught by 0.1.12's and the last release's."""
     planted_977 = {
         "hotkeys": {"lock": "ctrl+alt+l", "hide": "space"},
         "hotkey_scopes": {"hide": "app"},
@@ -211,16 +183,15 @@ def test_reopen_check_catches_planted_977_hotkey_and_legacy_key_faults(
     "version",
     [v for v in ("0.1.15", "0.1.17") if v != reopen_module.LAST_RELEASE],
 )
-def test_earlier_writers_reopen_todays_files(version: str, tmp_path: Path) -> None:
+def test_earlier_writers_reopen_todays_files(
+    version: str, tmp_path: Path, release_source: Callable[[str], Path]
+) -> None:
     """Keep the 0.1.15 and shared 0.1.16/17 writers covered after a new release.
     The newest writer already runs the corpus and generated cases above."""
-    source = _extract_or_skip(RELEASE_WRITERS[version].commit, tmp_path / "release")
+    source = release_source(RELEASE_WRITERS[version].commit)
     cases = [*corpus_cases(), *generate_cases(count=50, seed=987, include_invalid=True)]
     failures = verify_round_trip_batch(source, cases, tmp_path / "work", stem=version)
     assert not failures, f"{version} rollback failures: {failures}"
-
-
-# Provisioning the writers from public aliases (ported from #1496).
 
 
 def _git(repo: Path, *args: str) -> str:
@@ -395,7 +366,7 @@ def test_public_settings_writer_objects_are_provisioned_before_reopen(
 
     assert provisioned == (alias_one, alias_two)
     assert not (checkout / ".git" / "FETCH_HEAD").exists()
-    source = _extract_or_skip(requested_one, tmp_path / "archive", repo_root=checkout)
+    source = extract_or_skip(requested_one, tmp_path / "archive", repo_root=checkout)
     assert (source / "polyglotic_desktop" / "_fixture_writer.py").read_text() == (
         "MARKER = 'public-writer-one'\n"
     )
@@ -484,14 +455,14 @@ def test_missing_writer_fails_on_ci_instead_of_skipping(
     )
     monkeypatch.setenv("CI", "true")
     with pytest.raises(BaseException) as on_ci:  # a skip must not pass as a fail
-        _extract_or_skip(missing, tmp_path / "on_ci", repo_root=repo)
+        extract_or_skip(missing, tmp_path / "on_ci", repo_root=repo)
     assert on_ci.type is pytest.fail.Exception, on_ci.value
     assert PROVISION_COMMAND in str(on_ci.value)
     assert str(on_ci.value).startswith("provisioning on first use failed")
 
     monkeypatch.delenv("CI")
     with pytest.raises(pytest.skip.Exception):
-        _extract_or_skip(missing, tmp_path / "off_ci", repo_root=repo)
+        extract_or_skip(missing, tmp_path / "off_ci", repo_root=repo)
 
 
 def test_missing_writer_is_provisioned_from_origin_on_first_use(
@@ -529,7 +500,7 @@ def test_missing_writer_is_provisioned_from_origin_on_first_use(
     monkeypatch.setenv("CI", "true")
     assert not _has(checkout, writer)
 
-    source = _extract_or_skip(writer, tmp_path / "archive", repo_root=checkout)
+    source = extract_or_skip(writer, tmp_path / "archive", repo_root=checkout)
 
     package = source / "polyglotic_desktop"
     assert {path.name for path in package.iterdir()} == {

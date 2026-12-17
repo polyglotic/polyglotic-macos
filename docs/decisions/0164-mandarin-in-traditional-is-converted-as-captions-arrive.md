@@ -3,10 +3,6 @@
 - **Status:** accepted; translations into Chinese (its "Where") replaced by
   [0204](0204-translations-into-chinese-follow-the-mandarin-script.md) (2026-11-17)
 - **Date:** 2026-11-16
-- **Decided by:** polyglotic-hq project 375's brief (the user, 2026-11-16:
-  "is traditional mandarin now a valid captioning display method? where is
-  this setting? especially if you have detect mode on"; DECISIONS #176,
-  and #129 before it); Claude reviews before merge.
 
 ## Situation
 
@@ -45,7 +41,7 @@ for one** - a table that would change a length is refused, so the
 server's spans, selections and the word under the mouse all still line
 up. The table is OpenCC ver.1.1.9's (Apache-2.0), made into one file by
 `tools/traditional_table.py`, read on a thread of its own when
-Traditional is chosen (at the start, or switched on; polyglotic-hq 442).
+Traditional is chosen (at the start, or switched on).
 
 **Words:** once Traditional is shown, the Chinese dictionary also finds a
 word by its Simplified form (`ChineseDictionary.read_traditional`): where
@@ -56,14 +52,14 @@ the line it came from, and counts the words a learner knows. The
 dictionary is told when Traditional is chosen, not with the first
 converted caption, so a card opened from Words before any caption finds
 Taiwan's forms too, and told none when it's switched off, so it reads as a
-Simplified learner's again (`MandarinScript`; polyglotic-hq 442).
+Simplified learner's again (`MandarinScript`).
 
 Enforced by `tests/lexicon/test_traditional.py`, `tests/test_mandarin_script.py`
 and `tests/ui_next/test_mandarin_script_row.py`.
 
 ## Why
 
-Measured by polyglotic-hq 375 (2026-11-16):
+Measurements on 2026-11-16
 - **Accuracy:** FLORES-200's human-written Traditional (zho_Hant, dev and
   devtest, 2,009 sentences, Taiwan's usage), taken to Simplified with
   OpenCC's t2s and back: 99.68 % of 67,734 Chinese characters as written,

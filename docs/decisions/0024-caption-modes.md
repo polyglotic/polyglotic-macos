@@ -1,33 +1,22 @@
-# 0024 Caption timing is a mode the learner picks - Steady by default - and the rules' own defaults stay the proof of concept's
+# 0024 Keep timing defaults separate from the app’s caption timing
 
-- **Status:** Original timing rules. The mode choices changed in
-  [0246](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md).
-  Only Instant remains in 0.2.0.
 - **Date:** 2026-11-05
-- **Decided by:** the user accepted Steady as the default with Quick
-  preview as the other choice (polyglotic-hq DECISIONS.md #4,
-  2026-11-05); polyglotic-hq project 064 wired it; Claude reviews
-
-## Situation
-
-Project 033 added the timing options (a shorter hangover, breath cuts,
-one glimpse, joins only onto fragments) to `TimingRules`, all off by
-default, and projects 021, 037 and 046 measured every capacity and cost
-figure with two sets of them: Y (Steady) and Z (Steady with a preview).
-The app still ran the proof of concept's timing - live updates every
-1.5s, a 0.8s hangover, whole-run joins - which 021 found the biggest
-waste (project 062). Settings saved by earlier versions hold a
-live-update interval (1.5s by default, or "Off"), never a mode.
+- **Status:** The rule defaults still apply. [0246](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md) covers the renamed
+  0.1.x modes and the move to Instant alone.
 
 ## Decision
 
-The selected timing used its own rules, leaving the defaults of
-`TimingRules()` intact. Changing those defaults would also change the
-meaning of timing tests, shared rule cases and server benchmarks.
-The [timing module](../../src/polyglotic_desktop/core/listening/timing.py)
-keeps `INSTANT_RULES` separate.
+Desktop originally offered Steady, Quick preview and Live updates. A mode
+selected a set of timing rules and an update interval locally. The server
+did not need a mode switch.
 
-Before modes, every settings file contained a live-update interval.
-An interval other than the old default of 1.5 seconds or Off indicated
-a choice of Live updates. Carrying the default over as an explicit choice
-would have put everyone on the most expensive timing.
+Keep the default constructor in [timing.py](../../src/polyglotic_desktop/core/listening/timing.py)
+independent of the app's choice. `TimingRules()` uses a 0.8 s silence
+hangover, no breath cuts and joins of unrestricted fragment length.
+Changing those defaults with the app would silently change the inputs
+to [timing tests](../../tests/test_timing.py) and [shared rule cases](../rule-cases/README.md).
+
+Desktop now passes `INSTANT_RULES` explicitly. It cuts long speech at a
+breath or the six-second limit and joins only onto fragments shorter
+than two seconds. The [longest wait](0068-every-caption-mode-has-a-longest-wait-for-text.md)
+can bring a live update forward without forcing a finished caption.

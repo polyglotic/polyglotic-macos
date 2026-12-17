@@ -1,5 +1,5 @@
-"""The caption windows over full-screen apps and on every Space, on a Mac
-(polyglotic-hq 429, decision 0201): the collection behaviour and the
+"""The caption windows over full-screen apps and on every Space, on a Mac: the
+collection behaviour and the
 activation policy as rules, the front watch's calls with stand-ins, and
 the window list on a Mac itself. The windows themselves are proven on
 GitHub's Mac (`tools.macos_full_screen_checks`): pytest's Qt is offscreen,
@@ -75,9 +75,8 @@ def test_the_level_is_above_full_screen_apps() -> None:
 def test_a_popover_tip_sign_or_menu_goes_above_the_caption_windows() -> None:
     """Qt makes a caption window's settings popover at its window's level
     (the screen saver's), and the caption windows are ordered to the front
-    at every caption: at the same level the popover went behind its window
-    (the user, 2026-11-18: "caption settings modal is behind overlay /
-    caption window"; 515). Every panel showing at an always-on-top level
+    at every caption: at the same level the popover went behind its window. Every
+    panel showing at an always-on-top level
     that isn't a caption window, the joined window or the card goes one
     level higher; a dialog and a plain tool window stay where they are."""
     caption, card = Panel(1, 11, LEVEL), Panel(2, 12, LEVEL)
@@ -164,9 +163,6 @@ def test_a_mac_keeps_its_windows_on_top_whenever_asked() -> None:
 
 
 def test_made_the_app_becomes_an_accessory(caplog: pytest.LogCaptureFixture) -> None:
-    """Before the interface makes any caption window: a window first shown
-    while the app is in the Dock never joins a full-screen app's Space
-    (429's run 2)."""
     asked: list[bool] = []
 
     def accessory() -> bool:
@@ -206,10 +202,6 @@ def test_the_window_list_reads_numbers_levels_and_owners() -> None:
 
 
 def test_macos_never_resizes_a_caption_window_itself() -> None:
-    """Qt makes a frameless window resizable: macOS then resized a caption
-    window from a press just inside its edge before the app heard of it -
-    to 1 px wide, and never remembered (GitHub's Mac, 515). Cleared, the
-    app's own edges resize it; a panel is non-activating as before."""
     qt_made = 2 | 4 | on_top.RESIZABLE  # closable, miniaturizable, resizable: 14
     assert on_top.style_mask(qt_made, panel=True) == 2 | 4 | on_top.NONACTIVATING_PANEL
     assert on_top.style_mask(qt_made, panel=False) == 2 | 4

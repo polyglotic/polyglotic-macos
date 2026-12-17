@@ -3,7 +3,7 @@
 Mic speech that is mostly what the PC was playing is the PC's audio
 leaking from speakers or headphones into the mic, not the user talking.
 What played is cancelled out of the mic, as an echo canceller does, and
-what's left is judged (decision 0154, polyglotic-hq 363) - only to judge:
+what's left is judged (decision 0154) - only to judge:
 the audio sent is never changed. Pure numpy:
 - the delay is found from the two signals (GCC-PHAT: their
   cross-correlation with each frequency weighted equally, sharp at the
@@ -31,14 +31,12 @@ the audio sent is never changed. Pure numpy:
 What the PC played is the whole system's loopback on the output device,
 whatever is being captioned - decision 0004.
 
-**Seen without content** (polyglotic-hq 290): each stretch compared is
+**Seen without content**: each stretch compared is
 kept with its numbers (`BleedMeasure`: the best correlation, the lag it
 was found at, whether what played was nearly silent) for the caption
 log's line (`log_line`); `survey` runs the check over a few seconds for
 the harness's `bleed`, a learner's own 20-second check. A stretch that
-couldn't be compared gets its line too, saying why (`NotCompared`,
-polyglotic-hq 363: 14 of the mic's finished captions in a learner's log
-had no line, 9 of them phantoms).
+couldn't be compared gets its line too, saying why (`NotCompared`).
 """
 
 from collections import deque
@@ -70,9 +68,7 @@ BLEED_MAX_LAG_SEC = 1.0
 decision 0082."""
 BLEED_MIN_SEC = 0.35
 """The shortest stretch compared: under the shortest a finished caption can
-be (12 speech frames of 32ms, 0.384s), so none is sent unchecked. 0.4s
-until polyglotic-hq 363: those 0.384s stretches went out with no check, 9
-of the 11 in a learner's log phantoms."""
+be (12 speech frames of 32ms, 0.384s), so none is sent unchecked."""
 SILENT_PLAYBACK_RMS = 0.0005
 """What the PC played is nearly silent below this loudness (20ms frames,
 about -66 dBFS). 0.005 (-46 dBFS) until decision 0082."""

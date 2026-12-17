@@ -138,15 +138,8 @@ ON_WINDOWS_ONLY = pytest.mark.xfail(
 
 
 def loop_outside_qt(seconds: float, stuck_for: float = 0.0) -> None:
-    """What a loop of Windows' own does - its Save dialog, a window being
-    moved: it runs Qt's posted events (the watchdog's questions among them)
-    but never Qt's event dispatcher, which says nothing until it ends.
-    Halfway, `stuck` works `stuck_for` seconds and answers nothing; then
-    the loop goes straight back to its messages, as Windows' do (they wait
-    on the next message, not a clock). A 2 ms sleep there first left the
-    thread unanswered in `loop_outside_qt`, and a look by the watchdog then
-    named the loop, not the work: 8 of 40 runs, the PC 47-65 % busy
-    (polyglotic-hq 312, 2026-11-14; 305 saw it in 2 of 4 full runs)."""
+    """Simulate a Windows modal loop that handles posted events without running
+    the Qt event dispatcher. Halfway through, block even the posted events."""
     end = time.perf_counter() + seconds
     halfway = time.perf_counter() + seconds / 2
     while time.perf_counter() < end:
@@ -168,11 +161,6 @@ def test_a_loop_outside_qts_that_answers_isnt_a_busy_thread(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Windows' Save dialog, open while the learner chooses where to save
-    (words_page.py:_export_deck): the thread answered all along. Logged at
-    INFO, not as a slow stretch (302: a tester's log said the interface
-    thread was busy 10,530 ms in _export_deck; the export itself already
-    ran on a thread of its own)."""
     monkeypatch.setattr(watchdog, "PACKAGE", "tests")
     reported: list[tuple[float, str]] = []
     dog = Watchdog(report=lambda ms, where: reported.append((ms, where)))
@@ -226,12 +214,6 @@ def test_slow_work_is_named_for_itself_not_where_the_thread_went_after(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """polyglotic-hq 344: CI named "run_loop" for a slow slot and
-    "loop_outside_qt" for stuck work (10 failed runs, 2026-11-13/14): the
-    helper's last look came after the work had ended, before the thread got
-    back to answering. Here the thread spends 45 ms elsewhere after 150 ms
-    of work - one or two looks there, five or six in the work - and the
-    work is still what's named."""
     monkeypatch.setattr(watchdog, "PACKAGE", "tests")
     reported: list[tuple[float, str]] = []
     dog = Watchdog(report=lambda ms, where: reported.append((ms, where)))
@@ -258,10 +240,6 @@ def test_a_slow_stretch_just_after_a_short_one_is_named(
     caplog: pytest.LogCaptureFixture,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The helper counts from the slow stretch's own start, not from the
-    short one that woke it: that left it looking too late, and the slow
-    stretch went down as "a stretch the watchdog didn't catch" (302: about
-    400 of those in a tester's log). A 200 ms budget, for wide margins."""
     monkeypatch.setattr(watchdog, "PACKAGE", "tests")
     reported: list[tuple[float, str]] = []
     dog = Watchdog(threshold_ms=200, report=lambda ms, w: reported.append((ms, w)))

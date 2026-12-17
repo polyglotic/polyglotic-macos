@@ -2,16 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** Claude, within polyglotic-hq project 509's job: batch B
-  (#898) put the start with 30,000 words met over its 400 ms budget, and
-  the fix was to make what it added lazy, not to raise the budget. This is
-  a reversible technical choice (polyglotic-hq CLAUDE.md, "Rhythm").
 
 ## Situation
 
 The start's budget, from `main()` to the main window's first paint, is
 400 ms on the main PC (`perf.budgets.START_FROM_SOURCE`). Pull request #898
-measured 427.6 / 430.2 ms in CI's UI lab against main's 330.
+measured 427.6 / 430.2 ms with 30,000 words met in CI's UI lab against
+main's 330 ms. The budget stayed at 400 ms.
 
 Python's garbage collector runs a collection after enough new objects
 have been made. Each run goes through the objects of its generation and

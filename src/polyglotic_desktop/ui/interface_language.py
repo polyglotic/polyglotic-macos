@@ -1,5 +1,4 @@
-"""The language the interface is in - its menus, buttons, help and notes
-(decision 0034).
+"""The language of the interface, including menus, buttons and help.
 
 It's separate from the language being learned and the languages captions
 are translated into: a Chinese speaker learning English reads the app in
@@ -12,11 +11,10 @@ Chinese and its captions in English, with Chinese translations.
   Portugal's Windows too; Filipino is "fil" (Windows' "fil-PH", or "tl").
 - **The picker** lists each language by its own name (Deutsch, 日本語),
   sorted by that name with its accents set aside - Latin scripts first,
-  then the others by script - and none pinned first (`picker`;
-  polyglotic-hq 294).
+  then the others by script. No language is pinned first.
 - **Drafts:** a language whose text is a machine draft no native reader
   has checked yet (`DRAFTS`) says so in Settings, with a way to tell us
-  what reads wrong (decision 0087).
+  what reads wrong.
 - **Its translations:** ours (`assets/translations/polyglotic_<code>.qm`,
   compiled from `translations/*.ts` by `tools.i18n`) and Qt's own for its
   standard buttons and menus (OK, Cancel, Copy...). English has a file too:
@@ -69,11 +67,8 @@ OFFERED = {
     "cs": "Čeština",
 }
 DRAFTS = frozenset(OFFERED) - {ENGLISH}
-"""Languages whose text is a machine draft no native reader has checked
-yet (translations/README.md): Settings says so (decision 0087). Every one
-but English today; take a language out as a native reader reviews its
-file. A test checks it against the files: a language with a draft ("?")
-in its file is here, and one fully reviewed isn't."""
+"""Settings marks unreviewed translations as drafts. Keep this set in
+sync with the draft markers in the translation files."""
 _SIMPLIFIED = ("zh-hans", "zh-cn", "zh-sg", "zh-my")
 _TRADITIONAL = ("zh-hant", "zh-tw", "zh-hk", "zh-mo")
 _SAME = {"pt": "pt_BR", "tl": "fil", "in": "id"}
@@ -95,10 +90,8 @@ def _read_in(tag: str) -> str:
 
 
 def reads_traditional(interface: str, windows_languages: Sequence[str]) -> bool:
-    """Whether this PC reads Chinese in Traditional characters: its
-    interface is in Traditional Chinese, or else the first Chinese of
-    Windows' display languages is Taiwan's, Hong Kong's or Macau's - what
-    "Show Mandarin in" starts at (polyglotic-hq 375)."""
+    """Default to the Chinese interface's script, falling back to the
+    first Chinese display language when the interface uses another language."""
     if interface in ("zh_TW", "zh_CN"):
         return interface == "zh_TW"
     for tag in windows_languages:
@@ -112,7 +105,7 @@ def picker(offered: Mapping[str, str] = OFFERED) -> list[tuple[str, str]]:
     """Each language offered, (code, own name), as the picker lists them:
     by own name with accents set aside ("Español" among the E's), so Latin
     scripts come first, then Cyrillic, Devanagari, Thai, Han and Hangul -
-    each script's together. None is pinned first (polyglotic-hq 294)."""
+    each script's together. None is pinned first."""
 
     def key(item: tuple[str, str]) -> str:
         name = unicodedata.normalize("NFKD", item[1])

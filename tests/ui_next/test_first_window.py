@@ -1,5 +1,5 @@
-"""Windows' first-time work for a first window, done ahead of the main
-window (`ui_next/first_window.py`, polyglotic-hq 322, decision 0113)."""
+"""Windows' first-time work for a first window, done ahead of the main window
+(decision 0113)."""
 
 from typing import cast
 

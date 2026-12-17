@@ -1,16 +1,7 @@
-"""A listening session that fails in the app itself tries again (polyglotic-hq 557, decision 0266).
-
-529's B2: network errors reconnected, but any other exception - in the
-session's loops, in reading the credentials, in the learning-data exchange
-reading back an outbox row - logged "the session failed" and stopped the
-session for good: no captions until the learner changed sources or
-restarted. Faults are injected into a real session against the stand-in
-server (tests/fake_server.py); each test ends with captions flowing again.
-"""
+"""Session recovery after repeated network and storage failures."""
 
 import logging
 import threading
-from collections.abc import Iterator
 
 import pytest
 from tests.fake_server import FakeServer, wait_until
@@ -24,13 +15,6 @@ from polyglotic_desktop.connection.session import SessionState
 from polyglotic_desktop.core.listening.timing import Decision
 from polyglotic_desktop.ports.credentials import DeviceCredentials
 from polyglotic_desktop.ports.outbox import Waiting
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 def _said(caplog: pytest.LogCaptureFixture) -> str:
@@ -89,7 +73,7 @@ def test_an_exception_in_the_sessions_loop_reconnects_and_captions_resume(
     said = _said(caplog)
     assert "the session failed (1 in a row); trying again in 0.5s" in said
     assert "caption's text" not in said
-    summary = app.session.ended()  # counted there too (566)
+    summary = app.session.ended()  # counted there too
     assert summary is not None and summary.session_failures == 1
     assert summary.reconnects == 1  # the welcome after it
 
@@ -126,10 +110,6 @@ def test_credentials_that_fail_to_load_are_read_again(
 def test_an_outbox_row_this_version_cant_read_is_dropped_and_captions_flow(
     server: FakeServer, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """529's plausible repeating trigger: one stored learning event this
-    version can't read (another version wrote it), read back at every
-    session's open, failed every session. It's dropped and counted; the rest
-    goes out, and captions flow."""
     outbox = SqliteOutbox(":memory:")
     good = (
         '{"id": "00000000-0000-4000-8000-000000000001", "kind": "looked_up",'
@@ -155,7 +135,7 @@ def test_an_outbox_row_this_version_cant_read_is_dropped_and_captions_flow(
     assert "1 waiting learning item(s) this version can't read dropped (1 ever)" in (
         _said(caplog)
     )
-    summary = app.session.ended()  # in the summary, not only the log (566)
+    summary = app.session.ended()  # in the summary, not only the log
     assert summary is not None and summary.unreadable_dropped == 1
     assert exchange.take_unreadable() == 0  # counted once
 

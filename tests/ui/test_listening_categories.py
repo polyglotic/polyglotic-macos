@@ -1,6 +1,4 @@
-"""Listening time is counted by the category of the source a finished
-caption came from (polyglotic-hq project 163): `Sources` knows each
-source's category - an app's, the whole system's - never its name."""
+"""Attribute listening time to the source category of each finished caption."""
 
 from tests.ui.test_main_wiring import CHAT, ChangingAppList, FakePipeline, sources_with
 

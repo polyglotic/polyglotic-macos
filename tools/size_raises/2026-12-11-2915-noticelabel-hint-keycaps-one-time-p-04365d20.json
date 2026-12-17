@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 154911,
   "prior_ceiling": 154606,
-  "reason": "2915: NoticeLabel hint keycaps, one-time PC-voice notice, and keyboard-focus icon tooltips"
+  "reason": "NoticeLabel hint keycaps, one-time PC-voice notice, and keyboard-focus icon tooltips"
 }

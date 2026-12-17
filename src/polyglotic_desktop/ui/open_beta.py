@@ -59,10 +59,8 @@ from polyglotic_desktop.ui.sign_in import Redeem, SignInDialog
 SIGN_IN_WIDTH = 460  # logical px; room for consent text at default text size
 EMAIL_LENGTH = 254  # SMTP mailbox limit, in bytes at the server
 RETRY_AFTER_LIMIT = 2_147_483_647
-"""The longest `retry_after` the account errors name a time for, in s:
-Qt's signed int (about 68 years). Beyond it a reply says "try again later"
-- a proxy's or a future server's absurd value never overflows the date
-sums (polyglotic-hq 2061)."""
+"""Cap retry delays at Qt's signed integer limit in seconds to avoid
+date overflow. For longer delays the dialog omits the retry time."""
 log = logging.getLogger(__name__)
 
 PIPL_NOTICE = (
@@ -530,7 +528,7 @@ class CrossBorderConsent(TextDialog):
 
 def keychain_refused_notice() -> str:
     """Shown once on Home when macOS refuses to read the saved sign-in
-    from the Keychain (polyglotic-hq 2840)."""
+    from the Keychain."""
     #: In-app notice shown once when macOS refuses keychain access.
     #: "Sign in" is the app's button; "Always Allow" is macOS's keychain dialog button.
     return _tr(
@@ -540,9 +538,8 @@ def keychain_refused_notice() -> str:
 
 
 class _CredentialRelay(QObject):
-    """Carries Keychain read results to the Qt interface thread: one
-    module-level object for the app's whole life, matching `AccountRelay`
-    (polyglotic-hq 999, 2840, 2843)."""
+    """Relay Keychain results to the UI thread. Like `AccountRelay`, this
+    object must outlive every page that starts a request."""
 
     finished = Signal(int, object, object)
 
@@ -607,7 +604,7 @@ def _credential_relay() -> _CredentialRelay:
 class CredentialAccess:
     """Wraps a `CredentialStore` to keep blocking Keychain reads off the
     interface thread, show the Always Allow notice once after a refusal,
-    and retry only on explicit Sign in (polyglotic-hq 2840)."""
+    and retry only on explicit Sign in."""
 
     def __init__(self, store: CredentialStore) -> None:
         self._store = store
@@ -680,7 +677,7 @@ class CredentialAccess:
         """Check credentials before opening the window.
 
         An unread interactive store defers sign-in until its background
-        read completes (polyglotic-hq 2840, 2843).
+        read completes.
         """
         return (
             not self.needs_async_load

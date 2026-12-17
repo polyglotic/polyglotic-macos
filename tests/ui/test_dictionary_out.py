@@ -1,10 +1,4 @@
-"""A missing or damaged dictionary never stops the start (polyglotic-hq
-199, 184's QA item 21: `cedict.sqlite` cut to 3 MB, or the dictionaries
-folder empty, stopped the app with "Polyglotic couldn't start"). The
-learning tools are built without it and say why; captions run, their words
-neither marked nor counted while it's out; the learner's data is kept as
-it was, and all there when it's back. Made-up text and the sample
-dictionaries."""
+"""A missing or damaged dictionary must not prevent startup."""
 
 from pathlib import Path
 
@@ -22,42 +16,46 @@ from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.captions import CaptionFeed
 
 
-def test_the_learning_tools_are_built_without_a_dictionary(tmp_path: Path) -> None:
+def test_the_learning_tools_are_built_without_a_dictionary(
+    tmp_path: Path, memory_learning_data: Path
+) -> None:
     empty = tmp_path / "dictionaries"
     empty.mkdir()
     for english in (False, True):
-        tools, store = main.learner_tools(empty, english, tmp_path / "data")
+        tools, store = main.learner_tools(empty, english, memory_learning_data)
         assert tools.dictionary_problem is DictionaryProblem.MISSING
         assert tools.lookup("电脑") == [] and tools.lookup("run") == []
         store.close()
 
 
-def test_and_with_a_damaged_one(tmp_path: Path) -> None:
+def test_and_with_a_damaged_one(tmp_path: Path, memory_learning_data: Path) -> None:
     folder = tmp_path / "dictionaries"
     folder.mkdir()
     cut_off(folder / "cedict.sqlite", 8192)
-    tools, store = main.learner_tools(folder, False, tmp_path / "data")
+    tools, store = main.learner_tools(folder, False, memory_learning_data)
     assert tools.dictionary_problem is DictionaryProblem.DAMAGED
     store.close()
 
 
-def test_a_whole_dictionary_has_no_problem(tmp_path: Path) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
-    tools, store = main.learner_tools(folder, False, tmp_path / "data")
+def test_a_whole_dictionary_has_no_problem(
+    bundled_dictionaries: Path, memory_learning_data: Path
+) -> None:
+    folder = bundled_dictionaries
+    tools, store = main.learner_tools(folder, False, memory_learning_data)
     assert tools.dictionary_problem is None
     assert tools.lookup("电脑")
     store.close()
 
 
 def test_one_damaged_inside_goes_out_at_its_first_failing_query(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, memory_learning_data: Path
 ) -> None:
     """It opens; the word split's read (or a lookup) meets the damage: the
     tools say so, once, by `dictionary_out`, and from then on as at a
     start without it."""
     folder = sample_dictionaries(tmp_path / "dictionaries")
     damaged_inside(folder / "cedict.sqlite")
-    tools, store = main.learner_tools(folder, False, tmp_path / "data")
+    tools, store = main.learner_tools(folder, False, memory_learning_data)
     assert tools.dictionary_problem is None
     told: list[bool] = []
     tools.dictionary_out.connect(lambda: told.append(True))
@@ -73,13 +71,13 @@ def test_one_damaged_inside_goes_out_at_its_first_failing_query(
 
 
 def test_captions_run_their_words_neither_marked_nor_counted(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, memory_learning_data: Path
 ) -> None:
     """Out, no word is found - none counted as heard (or first heard, or
     towards coverage), and none marked: nothing wrong is recorded."""
     empty = tmp_path / "dictionaries"
     empty.mkdir()
-    tools, store = main.learner_tools(empty, False, tmp_path / "data")
+    tools, store = main.learner_tools(empty, False, memory_learning_data)
     assert isinstance(tools.dictionary, ChineseDictionary)
     tools.dictionary.prepare()  # as `tools.prepare` does on its thread
     feed = CaptionFeed(CaptionHistory(your_sources=[MIC]), tools)
@@ -96,12 +94,13 @@ def test_captions_run_their_words_neither_marked_nor_counted(
 
 
 def test_the_learners_data_is_kept_while_its_out_and_all_there_when_back(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
     """A start without the dictionary moves, drops or changes nothing of
     the learner's (a merged entry is followed only when the dictionary
     can say so); the next start with it finds everything as it was."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     computer = tools.lookup("电脑")[0]

@@ -1,4 +1,4 @@
-"""Settled text (polyglotic-hq 296, decision 0088): what a caption has shown
+"""Settled text: what a caption has shown
 for a few seconds doesn't change - its words, its rows and their
 translations - and only what comes after is taken from an update. Made-up
 text only."""
@@ -27,8 +27,7 @@ def texts(clauses: tuple[Clause, ...]) -> list[tuple[str, str | None]]:
 
 # -- how long words have stood ---------------------------------------------------
 
-# These two test the marks' logic at a 3 s settle time (the default until
-# 810 made it 1 s); the default itself is tested where it's used.
+# Fix the settle time at 3 s to test the marks independently of the default.
 SETTLED = 3.0
 
 
@@ -136,7 +135,7 @@ def test_a_settled_row_takes_the_links_of_the_words_a_refined_update_kept() -> N
     """The finished caption adds a full stop and a word to a settled row:
     the row stays as shown and takes the update's word links for the words
     both hearings have, moved to where they stand in it - none to a word
-    the update changed, none empty (polyglotic-hq 2878)."""
+    the update changed, none empty."""
     shown = (clause("I went to the store", "我去商店"), clause("Then I", "然后我"))
     links = (
         WordLink((0, 1), (0, 1), True, 0.9),  # I: 我, in both
@@ -274,7 +273,7 @@ def test_settled_words_always_stay_whatever_the_update() -> None:
         assert all(c.original.strip() for c in result)
 
 
-# -- where two hearings meet (polyglotic-hq 301) ---------------------------------
+# -- where two hearings meet ---------------------------------
 
 
 def settled_after(words: str, update: str) -> str:

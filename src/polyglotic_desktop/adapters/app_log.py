@@ -10,7 +10,7 @@ path holds the user's name. What `read_log` returns is exactly what's
 shown and sent.
 
 Each run starts its part of the log with one line from `RUN_LOG`, `run
-<id>` (polyglotic-hq 1009): how the next start finds the lines of a run
+<id>`: how the next start finds the lines of a run
 that ended improperly (`run_log`), and no other run's. The id is random,
 new each run and kept on this PC: neither `read_log` nor `run_log` returns
 those lines.
@@ -129,7 +129,7 @@ def hide_home(text: str, home: Path) -> str:
     """`text` with the user's home folder written as `%USERPROFILE%`, in
     either slash, any case (Windows paths ignore case), and escaped with
     each backslash doubled, as Velopack's own lines write a path at every
-    update check ("Reading releases from file: ...", polyglotic-hq 336)."""
+    update check ("Reading releases from file: ...")."""
     escaped = str(home).replace("\\", "\\\\")
     for form in (escaped, str(home), home.as_posix()):  # the escaped one first
         if len(form) <= 3:  # a drive or nothing: no name to hide

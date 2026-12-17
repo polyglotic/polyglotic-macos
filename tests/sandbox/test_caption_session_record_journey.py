@@ -1,4 +1,4 @@
-"""2491: one listening-session record from ingress to both caption surfaces."""
+"""One listening-session record feeds both caption surfaces."""
 
 import threading
 from collections.abc import Sequence
@@ -14,6 +14,7 @@ from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.captions import SpeechTimes
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.shared import WordInLine
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.ui.app import DesktopApp
 
@@ -33,7 +34,7 @@ def test_provisional_finish_and_correction_update_one_session_row(
     main.wire_transcripts(interface.transcripts, desktop)
     interface.windows.set_captioned([(APP_NAME, SOURCE)])
     interface.transcripts.show(APP_NAME)
-    listener = main.QtListener(desktop, None)
+    listener = QtListener(desktop, None)
     observations: list[str] = []
     desktop.feed.received.connect(lambda _update: observations.append("received"))
     desktop.feed.changed.connect(lambda: observations.append("changed"))

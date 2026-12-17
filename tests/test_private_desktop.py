@@ -1,5 +1,5 @@
-"""Real windows on a desktop of their own (`tools/private_desktop.py`,
-polyglotic-hq 205): Windows never displays it, so nothing here reaches the
+"""Real windows on a desktop of their own (`tools/private_desktop.py`): Windows never
+displays it, so nothing here reaches the
 user's screen. The tool itself - a command's windows are there and never
 on the test's own desktop, stopping it ends whatever it started, and
 pictures come from the program's own `grab()` - then the real app from
@@ -85,11 +85,6 @@ class _Icons(Protocol):
 
 
 def _tray_icon(taskbar: _Icons, seconds: float, log: Path) -> TrayIcon:
-    """The app's one tray icon once Qt has told the taskbar all of it: Qt
-    adds the icon (`NIM_ADD`), then sets its clicks' version
-    (`NIM_SETVERSION`) in a second call. Read between the two, the icon has
-    version 0 (CI, #427 and #425, 2026-11-08), so this waits for the
-    version, not just the icon."""
     _until(lambda: [i for i in taskbar.icons() if i.version], seconds, "tray icon", log)
     (icon,) = taskbar.icons()
     return icon
@@ -110,7 +105,7 @@ def _qt_windows(desktop: PrivateDesktop, started: Started) -> list[Window]:
 def _shows_the_app_icon(hwnd: int) -> bool:
     """Windows draws Polyglotic's icon for this window, small and big - its
     title bar, the taskbar's button, Alt-Tab - not the plain application
-    icon Qt's window classes carry (polyglotic-hq 245). Read from outside
+    icon Qt's window classes carry. Read from outside
     the app (`tools/window_icon.py`)."""
     if QApplication.instance() is None:  # the app icon's pixmaps need one
         _OFFSCREEN.append(QApplication(["test", "-platform", "offscreen"]))
@@ -200,12 +195,6 @@ def test_pictures_come_from_the_programs_own_grab(tmp_path: Path) -> None:
 
 @pytest.mark.windows_only  # main() itself: the OS's adapters
 def test_the_app_starts_and_quits_on_a_desktop_of_its_own(tmp_path: Path) -> None:
-    """A first run answered, the main window shown and painted, three
-    caption windows up, then the learner's Quit, pressed once: the app ends
-    by itself with 0 and leaves no window. With caption windows up is when
-    Qt's `quit()` gave up and the app ran on, its tray icon gone
-    (polyglotic-hq 141, 215). Every window is deleted before `main()`
-    ends, not left for Python to tear down as it stops (261, 269)."""
     out, data, updates = tmp_path / "out", tmp_path / "data", tmp_path / "updates"
     for folder in (out, data, updates):
         folder.mkdir()
@@ -227,14 +216,14 @@ def test_the_app_starts_and_quits_on_a_desktop_of_its_own(tmp_path: Path) -> Non
             )
             assert (out / "shown.json").exists(), _tail(log)
             shown = json.loads((out / "shown.json").read_text(encoding="utf-8"))
-            # language first, then consent; no level asked (polyglotic-hq 293, 658)
+            # language first, then consent; no level asked
             assert shown["asked"][:2] == ["LanguagePicker", "ConsentDialog"]
             (main,) = [w for w in desktop.windows(started) if w.hwnd == shown["main"]]
             assert main.visible or not SHOWN  # a service's session shows none
             assert main.cloaked in (0, None)  # None: DWM wouldn't say
             assert main.rect[2] - main.rect[0] > 300 and main.dpi > 0
             assert _shows_the_app_icon(main.hwnd)
-            assert shown["taskbar_id"] == "Polyglotic.Desktop"  # not python.exe's (245)
+            assert shown["taskbar_id"] == "Polyglotic.Desktop"  # not python.exe's
             assert windows_here(started) == []
             (picture_file,) = out.glob("*-MainWindow.png")
             picture = QImage(str(picture_file))
@@ -284,9 +273,6 @@ def _app_command(tmp_path: Path) -> tuple[list[str], Path]:
 
 
 def test_the_tray_icon_is_read_once_qt_has_set_its_version(tmp_path: Path) -> None:
-    """Qt tells the taskbar an icon in two calls, the icon then its clicks'
-    version; a taskbar read between them has the icon at version 0. The
-    tray tests read it once the version is there (CI, #427 and #425)."""
 
     class HalfTold:  # the icon, then its version two reads later
         reads = 0
@@ -303,13 +289,7 @@ def test_the_tray_icon_is_read_once_qt_has_set_its_version(tmp_path: Path) -> No
 def test_the_tray_icon_its_menu_and_quit_from_it_on_a_stand_in_taskbar(
     tmp_path: Path,
 ) -> None:
-    """The app's tray icon reaches a stand-in taskbar on its desktop
-    (`tools/stand_in_taskbar.py`) with its tooltip, its picture and the
-    message its clicks come as, and Qt finds where it is; the taskbar's
-    right click opens the tray's menu upwards from the icon, wholly on the
-    work area; its Quit, with caption windows up, ends the app with 0 and
-    takes the icon away (141: Quit from the tray, the menu over the
-    taskbar)."""
+    """Use an isolated desktop to test tray interactions."""
     command, out = _app_command(tmp_path)
     log = tmp_path / "app.txt"
     with PrivateDesktop() as desktop, StandInTaskbar(desktop) as taskbar:
@@ -353,10 +333,6 @@ def test_the_tray_icon_its_menu_and_quit_from_it_on_a_stand_in_taskbar(
 def test_the_tray_icon_shows_pause_and_a_click_brings_the_window_back(
     tmp_path: Path,
 ) -> None:
-    """Pause from the tray's menu changes the icon's picture (141: a
-    different icon for paused); with the main window closed to the tray, a
-    click on the icon brings it back (141: a click on the icon opens the
-    main window). On a stand-in taskbar (`tools/stand_in_taskbar.py`)."""
     denials: list[Path] = []
 
     def read_on_retry(path: Path, attempt: int) -> str:
@@ -454,7 +430,7 @@ def _tray_round_trip(
 def test_a_second_start_brings_the_window_back_from_the_tray_and_minimised(
     tmp_path: Path,
 ) -> None:
-    """Only one copy runs (polyglotic-hq 310): the app started again on its
+    """Only one copy runs: the app started again on its
     data folder ends with 0 and shows nothing of its own, and the first
     copy's main window comes back - closed to the tray, then minimised -
     shown, in front of the desktop's other windows."""
@@ -487,7 +463,7 @@ def test_a_second_start_brings_the_window_back_from_the_tray_and_minimised(
         try:
             _until(lambda: (out / "shown.json").exists(), 90, "main window", log)
             main = json.loads((out / "shown.json").read_text(encoding="utf-8"))["main"]
-            # said on the driver's next step after shown.json (CI, 2026-11-14)
+            # said on the driver's next step after shown.json
             _until(lambda: (out / "main.json").exists(), 30, "main.json", log)
 
             (out / "hide").touch()  # closed: kept in the tray

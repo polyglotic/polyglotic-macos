@@ -1,8 +1,7 @@
-"""Any text a learner reads in the main window can be copied (polyglotic-hq
-343): selected with the mouse, then Ctrl+C or the right-click menu's Copy
-and Select All - made so in one place (`controls.label`), never a Tab stop,
-and never where a click on the whole row is what the row is for. Real
-pages, offscreen."""
+"""Any text a learner reads in the main window can be copied: selected with the mouse,
+then Ctrl+C or the right-click menu's Copy and Select All - made so in one place
+(`controls.label`), never a Tab stop, and never where a click on the whole row is what
+the row is for. Real pages, offscreen."""
 
 from collections.abc import Iterator
 
@@ -287,10 +286,10 @@ def test_a_label_made_not_copyable_is_as_qt_makes_it(qapp: QApplication) -> None
 
 @pytest.mark.windows_only
 def test_a_link_in_a_label_is_in_the_themes_text_colour(qapp: QApplication) -> None:
-    """Qt's own link blue is about 2:1 on the dark theme's cards: the
-    links on Settings > Look ("Learning"), the Lab and Learning's load card
-    couldn't be read (polyglotic-hq 377). Judged from the label's own
-    picture: a palette's link colour isn't drawn under a stylesheet."""
+    """Qt's own link blue is about 2:1 on the dark theme's cards: the links on
+    Settings > Look ("Learning"), the Lab and Learning's load card couldn't be read.
+    Judged from the label's own picture: a palette's link colour isn't drawn under a
+    stylesheet."""
     from polyglotic_desktop.ui_next import style
 
     def blue(found: QLabel) -> int:

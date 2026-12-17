@@ -5,7 +5,7 @@ and "runs" in a caption all count for "run" (`entry_for_word`), using
 ECDICT's inflection data. A form with meanings of its own ("left": 左边的)
 is still looked up too: `lookup` shows its lemma's entry first, then its
 own - unless the dictionary file lists its own first, where that's the
-commoner meaning ("a bit" is 一点, not a bite: polyglotic-hq 464).
+commoner meaning ("a bit" is 一点, not a bite).
 
 A name is an entry written capitalised (`entry_from_record`). Where a name
 is also a word ("Bill"), the dictionary has the word first: a sentence's
@@ -18,9 +18,9 @@ meanings; one it hasn't keeps the dictionary's own (English, or Chinese).
 
 How a word sounds, respelled for learners (KAY-oss, ri-SEET: stressed
 syllable in capitals), is the dictionary's form reading of it - the
-10,000 commonest words, from CMUdict by 471's rules (DECISIONS #200: TYME,
-uu, ee) - read by the reading line over English (`readings`; polyglotic-hq
-511). A heteronym shows its commoner sense (record: REK-erd).
+10,000 commonest words, from CMUdict (TYME,
+uu, ee) - read by the reading line over English (`readings`). A heteronym shows its
+commoner sense (record: REK-erd).
 """
 
 import re
@@ -28,7 +28,6 @@ import unicodedata
 from collections.abc import Sequence
 from typing import cast
 
-from polyglotic_desktop.core.lexicon import spoken
 from polyglotic_desktop.core.lexicon.dictionary import Dictionary
 from polyglotic_desktop.core.lexicon.entries import (
     DictionaryEntry,
@@ -43,7 +42,7 @@ from polyglotic_desktop.ports.dictionary import (
 )
 
 # A word in a spaced language: letters, it's, well-known. Chinese
-# characters aren't its letters: in 用iPhone打 the word is iPhone (133).
+# characters aren't its letters: in 用iPhone打 the word is iPhone.
 _LETTER = r"[^\W\d_\u3007\u3400-\u9fff\uf900-\ufaff\U00020000-\U0002ffff]"
 
 
@@ -51,7 +50,7 @@ def _marks() -> str:
     """A character class of the combining marks a letter carries inside a
     word: Devanagari's vowel signs (हिंदी), Arabic's vowel marks, a
     combining accent. Python's \\w hasn't got them, so a Hindi word had
-    been cut at each vowel sign (polyglotic-hq 380). From their blocks
+    been cut at each vowel sign. From their blocks
     only (0300-1DFF, and the combining marks for symbols and half marks),
     so the start pays for a few thousand characters, not all of Unicode."""
     found = [
@@ -74,22 +73,16 @@ _LETTERS = rf"{_LETTER}(?:{_LETTER}|{_marks()})*"
 _JOINERS = "\u200c\u200d"
 """The zero-width non-joiner and joiner: inside a word, never between two.
 Persian writes its plurals and its verbs' prefix with one (داستان‌ها,
-می‌کنم): they had been cut there, so "های" was a word of its own
-(polyglotic-hq 387)."""
+می‌کنم): they had been cut there, so "های" was a word of its own."""
 _WORD = re.compile(rf"{_LETTERS}(?:['’{_JOINERS}-]{_LETTERS})*")
 
 
 def entry_from_record(record: EntryRecord) -> DictionaryEntry:
     """An ECDICT entry. A capitalised headword (other than "I") is a proper
-    noun - a name, place, language or day - not shown as unfamiliar. Its
-    rank in speech and whether it's a filler: `spoken.ENGLISH`."""
+    noun - a name, place, language or day - not shown as unfamiliar."""
     return DictionaryEntry.from_record(
         record,
         is_name=record.headword[:1].isupper() and len(record.headword) > 1,
-        spoken_rank=spoken.ENGLISH.rank(record.headword),
-        is_filler=spoken.ENGLISH.is_filler(record.headword),
-        spells_a_number=record.headword in spoken.ENGLISH_NUMBERS,
-        names_capitalised=True,
     )
 
 
@@ -104,7 +97,7 @@ _CONTRACTED = {
 }
 """Contractions whose word isn't their start, and the spoken forms ECDICT
 hasn't got: "cannot" is can not, "gonna" going to (going: go's), "wanna"
-want to, "gotta" got to (polyglotic-hq 462, 463)."""
+want to, "gotta" got to."""
 _CONTRACTIONS = ("n't", "'re", "'ll", "'ve", "'m", "'d")
 
 
@@ -115,7 +108,7 @@ def base_words(word: str) -> list[str]:
     (thousands: thousand; chilies: chili; cities: city; flavorings:
     flavoring). ECDICT's inflection table misses these, so a caption's
     "thousands" or "don't" was in no dictionary: linked at every known
-    line, and "Not in the dictionary" on its card (polyglotic-hq 338)."""
+    line, and "Not in the dictionary" on its card."""
     w = word.lower()
     if w in _CONTRACTED:
         return [_CONTRACTED[w]]
@@ -173,7 +166,7 @@ def is_capitalised(word: str) -> bool:
 def names_first(entries: Sequence[DictionaryEntry], word: str) -> list[DictionaryEntry]:
     """`entries` for `word` as written inside a sentence: if it's
     capitalised there, its names first ("and Bill said": Bill, a name, then
-    bill, 帐单) - in their order otherwise (polyglotic-hq 464)."""
+    bill, 帐单) - in their order otherwise."""
     if not is_capitalised(word):
         return list(entries)
     return sorted(entries, key=lambda e: not e.is_name)
@@ -221,7 +214,7 @@ class EnglishDictionary(Dictionary):
         it's an inflected form ("running" -> run), then its own. A
         possessive the dictionary hasn't got ("the game's graphics") is its
         word's: ECDICT has no "game's", and the card said "Not in the
-        dictionary" (polyglotic-hq 329). `inside`: written so inside a
+        dictionary". `inside`: written so inside a
         sentence, where a capitalised word is a name first (`names_first`):
         the dictionary has "Bill" as the word bill, then the name.
         WordNet can omit the numerical use of a number."""
@@ -240,11 +233,11 @@ class EnglishDictionary(Dictionary):
         """`word` as written, then in lower case, then - written in lower
         case and found neither way - capitalised: ECDICT has "North",
         "I" and "Mr" only so, and a lower-case caption's "north", "i'm"
-        or "mr" was in no dictionary (polyglotic-hq 462). Never the other
+        or "mr" was in no dictionary. Never the other
         way round: a name finds its own entry before a word's. A lone
         letter other than "i" isn't: the "s" of "the 1990s" isn't "S",
         sulphur. (Words ECDICT has only in capitals, "TV", are found in
-        lower case by the dictionary's own forms: polyglotic-hq 463.)"""
+        lower case by the dictionary's own forms)"""
         found: dict[str, DictionaryEntry] = {}
         tried = [word, word.lower()]
         if word.islower() and (len(word) > 1 or word == "i"):
@@ -298,31 +291,10 @@ class EnglishDictionary(Dictionary):
         entry = self.entry(entry_id)
         return entry.facts(scheme_id) if entry else None
 
-    def words_past(
-        self, after: int, limit: int, scheme_id: str
-    ) -> list[tuple[int, EntryFacts]]:
-        """The words placed past `after`, earliest first, at most `limit`:
-        each with its place - its frequency rank: English has no syllabus
-        to place a word earlier - and its entry's facts: what a learning
-        load takes in (polyglotic-hq 324). An inflected form with a rank of
-        its own ("ran") is left out: a caption counts it for its lemma's
-        entry (`entry_for_word`), which has its own place."""
-        found: list[tuple[int, EntryFacts]] = []
-        while not found:
-            ranked = self._file.headwords_ranked(after, limit)
-            if not ranked:
-                break
-            for headword, rank in ranked:
-                entry = self.entry_for_word(headword)
-                if entry is not None and entry.headword == headword:
-                    found.append((rank, entry.facts(scheme_id)))
-            after = ranked[-1][1]
-        return found
-
     def respelling(self, word: str) -> str:
         """How `word` sounds, respelled for learners ("chaos": KAY-oss) -
         "" where the dictionary hasn't it (a rarer word, or a dictionary
-        built before 511)."""
+        older packs)."""
         return self._file.form_reading(word.replace("’", "'").lower())
 
     def readings(self, text: str) -> list[Reading]:

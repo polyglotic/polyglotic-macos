@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: 3547: extract logging, crash log, and CLI helpers from main/__init__.py
+# Reason: Remove the retired quiet-view filter and its spoken ranks
 PySide6
 __feature__
 polyglotic_desktop
@@ -41,7 +41,6 @@ polyglotic_desktop.core.learning
 polyglotic_desktop.core.learning.anki
 polyglotic_desktop.core.learning.bands
 polyglotic_desktop.core.learning.coverage
-polyglotic_desktop.core.learning.curriculum
 polyglotic_desktop.core.learning.deck_words
 polyglotic_desktop.core.learning.exposures
 polyglotic_desktop.core.learning.first_known
@@ -53,7 +52,6 @@ polyglotic_desktop.core.learning.lookups
 polyglotic_desktop.core.learning.saved_words
 polyglotic_desktop.core.learning.sentences
 polyglotic_desktop.core.learning.statuses
-polyglotic_desktop.core.learning.theme
 polyglotic_desktop.core.learning.vocabulary
 polyglotic_desktop.core.learning.words_index
 polyglotic_desktop.core.lexicon
@@ -77,8 +75,6 @@ polyglotic_desktop.core.lexicon.pinyin
 polyglotic_desktop.core.lexicon.readings
 polyglotic_desktop.core.lexicon.romaji
 polyglotic_desktop.core.lexicon.scripts
-polyglotic_desktop.core.lexicon.spoken
-polyglotic_desktop.core.lexicon.spoken_ranks
 polyglotic_desktop.core.lexicon.stress
 polyglotic_desktop.core.lexicon.turkish
 polyglotic_desktop.core.lexicon.vietnamese
@@ -108,7 +104,6 @@ polyglotic_desktop.core.listening.settling
 polyglotic_desktop.core.listening.songs
 polyglotic_desktop.core.listening.sources
 polyglotic_desktop.core.listening.spoken
-polyglotic_desktop.core.listening.summary
 polyglotic_desktop.core.listening.timing
 polyglotic_desktop.core.listening.unreachable
 polyglotic_desktop.core.listening.unstable
@@ -129,19 +124,27 @@ polyglotic_desktop.core.shared.tunables
 polyglotic_desktop.dialog_widgets
 polyglotic_desktop.main
 polyglotic_desktop.main.account_sign_in
+polyglotic_desktop.main.boot
 polyglotic_desktop.main.cli
 polyglotic_desktop.main.feedback_reports
+polyglotic_desktop.main.first_window
 polyglotic_desktop.main.history_startup
 polyglotic_desktop.main.host
 polyglotic_desktop.main.hotkeys
 polyglotic_desktop.main.hub
+polyglotic_desktop.main.hub_learning
+polyglotic_desktop.main.hub_live
 polyglotic_desktop.main.hub_pickers
+polyglotic_desktop.main.hub_settings
 polyglotic_desktop.main.pack_delivery
+polyglotic_desktop.main.panels_and_offers
 polyglotic_desktop.main.qt_exchange
 polyglotic_desktop.main.qt_listener
+polyglotic_desktop.main.releases_and_notices
 polyglotic_desktop.main.settings_projection
 polyglotic_desktop.main.sources
 polyglotic_desktop.main.startup_logging
+polyglotic_desktop.main.window_wiring
 polyglotic_desktop.os_words
 polyglotic_desktop.perf
 polyglotic_desktop.perf.budgets

@@ -1,11 +1,5 @@
-"""The one caption layout (polyglotic-hq 340, decision 0132): every way of
-filling the window is `views.flow` with different options; every
-character is on a line once, inside the width; text already shown never
-moves when more comes; and a resize measures nothing again. Runs on,
-lined-up parts and nearest or even placement went with the Lab in 0.2.0
-(2405). A fixed-pitch
-stand-in for the fonts (20 px a Chinese character, 10 px a Latin one), so
-the lines are the same on every machine."""
+"""All layouts use views.flow (decision 0132). Fixed widths of 20 px for Chinese
+characters and 10 px for Latin characters make line breaks reproducible."""
 
 import itertools
 from dataclasses import replace
@@ -143,8 +137,8 @@ def test_unlinked_translation_follows_character_share_at_a_word_boundary() -> No
 
 
 def test_where_the_languages_order_words_differently_the_pair_is_still_filled() -> None:
-    """Today's line by line had nowhere to cut this clause and wrapped it
-    as a clause row (340's picture 05): now a line pair, then the rest."""
+    """Today's line by line had nowhere to cut this clause and wrapped it as a clause
+    row: now a line pair, then the rest."""
     captions = one(CROSSED)
     flowed = Flow(Pitch()).compose(captions, 420, PAIRED)
     assert [(line.pair, line.side) for line in flowed.lines] == [
@@ -187,8 +181,8 @@ def test_every_character_is_on_a_line_once_inside_the_width(
 def test_text_already_shown_never_moves_when_a_clause_or_caption_comes(
     options: FlowOptions, join: Join
 ) -> None:
-    """Today's pour moved a word down a line in 2-3 % of growths with an
-    ellipsis between clauses (340's stability340.py)."""
+    """Today's pour moved a word down a line in 2-3 % of growths with an ellipsis
+    between clauses."""
     flow = Flow(Pitch())
     chosen = replace(options, join=join)
     for width in range(200, 1200, 23):

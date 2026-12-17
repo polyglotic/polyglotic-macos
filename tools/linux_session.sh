@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# A Linux desktop session, as the Linux checks need one (polyglotic-hq 550):
+# A Linux desktop session, as the Linux checks need one:
 # on GitHub's Ubuntu runner, inside `dbus-run-session`, start
 # - the sound server: PipeWire, WirePlumber and pipewire-pulse (no systemd
 #   user session there), with an output "Speakers" made the default and a
 #   microphone "Microphone" made the default input - a real input, fed by
 #   whatever is played into the sink named in $POLYGLOTIC_MIC_SINK
-#   (547's arrangement: a null sink and a source remapped from its monitor);
+#   (a null sink and a source remapped from its monitor);
 # - the keyring: gnome-keyring's Secret Service, unlocked with a password
 #   made for the run and never kept (none with LINUX_SESSION_KEYRING=none);
 # - a screen: Xvfb at 1920x1080, as $DISPLAY, unless one is set already;
@@ -48,7 +48,7 @@ pactl set-default-source session_mic
 
 # The screen ($LINUX_SESSION_SCREEN): a bare X server (xvfb, the default),
 # or a desktop's own window manager, headless, with XWayland - GNOME's
-# (mutter) or KDE's (KWin), as 547's harness ran them.
+# (mutter) or KDE's (KWin).
 case "${LINUX_SESSION_SCREEN:-xvfb}" in
 gnome)
   before="$(ls /tmp/.X11-unix 2>/dev/null || true)"
@@ -62,7 +62,7 @@ gnome)
   done
   [ -n "$xs" ] || { echo "mutter's XWayland didn't start"; tail -20 "$out/mutter.log"; exit 1; }
   export WAYLAND_DISPLAY=wayland-550 DISPLAY=":${xs#X}"
-  # as GNOME's own session says it is (570: the hotkeys read them)
+  # as GNOME's own session says it is (the hotkeys read them)
   export XDG_CURRENT_DESKTOP=GNOME XDG_SESSION_TYPE=wayland
   auth="$(ls "$XDG_RUNTIME_DIR"/.mutter-Xwaylandauth.* 2>/dev/null | head -1 || true)"
   [ -n "$auth" ] && export XAUTHORITY="$auth"
@@ -75,7 +75,7 @@ kde)
   for _ in $(seq 60); do [ -S "$XDG_RUNTIME_DIR/wayland-550" ] && break; sleep 0.5; done
   [ -S "$XDG_RUNTIME_DIR/wayland-550" ] || { echo "KWin didn't start"; tail -20 "$out/kwin.log"; exit 1; }
   export WAYLAND_DISPLAY=wayland-550 DISPLAY=:0
-  # as Plasma's own session says it is (570: the hotkeys read them)
+  # as Plasma's own session says it is (the hotkeys read them)
   export XDG_CURRENT_DESKTOP=KDE KDE_SESSION_VERSION=6 XDG_SESSION_TYPE=wayland
   sleep 2
   auth="$(ls "$XDG_RUNTIME_DIR"/xauth_* 2>/dev/null | head -1 || true)"
@@ -95,7 +95,7 @@ esac
 # left by an earlier session has another password, and would ask for it),
 # after the screen, so a box it shows has somewhere to show
 # - none with LINUX_SESSION_KEYRING=none: a bare desktop with no Secret
-#   Service at all, where the app keeps its token in a file (574)
+#   Service at all, where the app keeps its token in a file
 if [ "${LINUX_SESSION_KEYRING:-gnome}" != none ]; then
   password="$(head -c 18 /dev/urandom | base64)"
   keyrings="$(mktemp -d)"

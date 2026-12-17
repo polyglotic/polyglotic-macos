@@ -79,10 +79,8 @@ class NoApps:
 def try_the_windows(
     interface: Any, desktop: DesktopApp, services: StartupServices
 ) -> list[str]:
-    """Each of the new interface's windows built and shown once (offscreen,
-    for the install check), wired as `main` wires them: a caption window,
-    the joined window, a transcript and the lookup card, on two made-up
-    sources. Returns the windows built, in that order."""
+    """Exercise the caption, joined, transcript and lookup windows offscreen
+    with two synthetic sources. Return the windows in that order."""
     app = QApplication.instance()
     windows, transcripts = interface.windows, interface.transcripts
     services.wire_caption_windows(windows, desktop, lambda: None)
@@ -127,17 +125,15 @@ def try_the_windows(
 
 CHECKBOX_TICK_INSET_PX = 3
 """Pixels inset from a checkbox indicator's edges (past its 1 px border and
-3 px border-radius) when checking for the rendered SVG tick (647)."""
+3 px border-radius) when checking for the rendered SVG tick."""
 CHECKBOX_TICK_MIN_CONTRAST = 3.0
 """Minimum WCAG contrast against ACCENT for a pixel inside a checked box's
-indicator: a missing SVG plugin paints solid ACCENT at 1:1 contrast (647)."""
+indicator. A missing SVG plugin paints solid ACCENT at 1:1 contrast."""
 
 
 def check_checkbox_tick(services: StartupServices) -> bool:
-    """Prove Qt's SVG imageformat plugin renders a checked QCheckBox's tick
-    (polyglotic-hq 647; 644 bug 1). Without `libqsvg.so` / `qsvg.dll`, QSS
-    `image: url("...svg")` fails silently and the indicator is a solid ACCENT
-    square with 1:1 contrast."""
+    """Check the rendered tick because missing SVG support silently leaves
+    a solid square even when the checkbox is checked."""
     from PySide6.QtWidgets import QCheckBox, QStyle, QStyleOptionButton, QVBoxLayout
 
     from polyglotic_desktop.ui_next.views.contrast import contrast
@@ -180,9 +176,7 @@ def check_checkbox_tick(services: StartupServices) -> bool:
 
 
 def check_lazy_exports(services: StartupServices) -> dict[str, str]:
-    """Import each `_LAZY_EXPORTS` target through `main.__getattr__` and fetch
-    its attribute (HQ 2964). Returns any export names that failed, with their
-    errors; empty when every lazy export loads cleanly."""
+    """Return errors from resolving lazy exports through `main.__getattr__`."""
     failed: dict[str, str] = {}
     for name in sorted(services.lazy_exports):
         try:
@@ -201,36 +195,18 @@ def check_install(
     *,
     services: StartupServices,
 ) -> int:
-    """Everything the app needs, built and tried once - Qt (offscreen, so no
-    window appears), both dictionaries and the learner's data (in a
-    temporary folder), the interface as `main` builds it (`new_interface`)
-    and each of its windows (`try_the_windows`), the speech-detection model
-    on a second of silence, the Opus encoder - with nothing shown,
-    captured, sent or written outside that folder. Writes what it found to
-    `report` as JSON; 0 if all of it worked. The release build runs it on
-    the packed app to prove the bundle is whole, and to time a start:
-    `window_seconds`, from the check's start (after Python's imports) to
-    the main window's first paint, and `launch_seconds`, the same from the
-    process's launch (the interpreter and the imports included); before
-    the paint, one learner's dictionary and data, as a start opens (the
-    English learner's are checked after it: polyglotic-hq 400) - the
-    budget is `perf.budgets`' START_FROM_SOURCE from source and
-    START_PACKED packed. A dictionary that's missing or can't be read is
-    named in `dictionaries_out` with why, and fails the check - after
-    everything else is built without it, as the app starts without it
-    (polyglotic-hq 199). `learning_set_aside` names the learning data
-    files set aside in the learner's data folder (`learners`, else the app's),
-    each because it couldn't be read (polyglotic-hq 206) - only listed,
-    never opened; the app starts with a new one, so the check passes.
-    `learning_unreadable` gives, per learning store there, how many rows
-    the start leaves out because they can't be read - counts only, read
-    without writing (polyglotic-hq 207); the check passes, as the app
-    starts without them, unless a store has too many and the app would
-    refuse it (`learning_refused`, the store and its table).
+    """Exercise startup offscreen with temporary data and silence, then write JSON.
 
-    With `feed` (`--updates`), an installed copy also looks there for an
-    update and downloads it - never applies it: CI installs a build on its
-    runner and proves the updater reads a feed it packed."""
+    Measure the first paint from check entry (`window_seconds`) and process
+    launch (`launch_seconds`). Open one learner before paint as in normal
+    startup. Check the other dictionary after timing.
+
+    Missing dictionaries fail the check even though captions can still run.
+    List set-aside files without opening them and count unreadable rows
+    without writing. Fail for stores the app would refuse to open.
+
+    With `--updates`, an installed copy downloads an available update without
+    applying it."""
     started = time.perf_counter()
     found: dict[str, object] = {"frozen": services.installed()}
     try:
@@ -243,9 +219,9 @@ def check_install(
             else QApplication(["polyglotic", "-platform", "offscreen"])
         )
         found["qt"] = qVersion()
-        # a link's browser loads the system's libraries, not the app's (561)
+        # External programs need the system libraries.
         found["programs_library_path"] = services.programs_library_path()
-        if sys.platform.startswith("linux"):  # and none of the loader's own (574)
+        if sys.platform.startswith("linux"):
             from polyglotic_desktop.platform.linux import system as linux
 
             found["programs_loader_variables"] = linux.loader_variables()
@@ -261,10 +237,6 @@ def check_install(
             contextlib.ExitStack() as closing,
         ):
             data = Path(folder)
-            # one learner before the window, as a start opens one (`main`:
-            # another language learned opens after the first paint); the
-            # English learner's dictionary is checked after the timing, not
-            # in it - it was timed as part of a wait no one has (400)
             tools, chinese = services.learner_tools(
                 dictionaries, False, data / "chinese"
             )
@@ -280,9 +252,7 @@ def check_install(
                 out[f"{services.learner_dictionary(False)}.sqlite"] = problem.value
             found["dictionaries_out"] = out
             store = JsonSettingsStore(data / "settings.json")
-            # closed last, as `main` closes it: a save still being written on
-            # its thread made the folder again after its removal, and left
-            # settings.json in it (polyglotic-hq 578)
+            # Drain pending saves before cleanup so they cannot recreate the folder.
             closing.callback(store.close)
             tunable_config.load(learners or data, tunables, store.load())
             desktop = DesktopApp(store, tools, NoApps())
@@ -414,15 +384,9 @@ def check_capture(
     sources: Mapping[str, Callable[[], AudioCapture]],
     seconds: float = CHECK_CAPTURE_SEC,
 ) -> int:
-    """The packed app's capture, tried once on GitHub's Mac (polyglotic-hq
-    412): each of `sources` (everything the Mac plays, the default mic)
-    started for `seconds` while the job plays a FLEURS clip, so a run
-    proves the capture's native libraries (catap's, PortAudio's) load
-    inside the app bundle and hear sound. Writes, per source, how much
-    audio came, its loudest sample, the capture's name and error - never
-    the audio - to `report` as JSON; 0 if every source heard sound.
-    Refused on Windows (`os_name` "windows-..."): there it would hear the
-    PC it runs on, and the self-hosted runners are the user's own."""
+    """Check bundled macOS capture libraries against a public test clip.
+    Report sample counts, peaks and errors per source without saving audio.
+    Refuse on Windows to avoid recording the host's audio."""
     found: dict[str, object] = {"os": os_name, "seconds": seconds}
     heard_all = False
     if os_name.startswith("windows"):
@@ -457,14 +421,8 @@ def check_capture(
 
 
 def check_parity(report: Path, system: OsAdapters, os_name: str) -> int:
-    """The Mac's hotkeys, voices and login item from inside the packed app,
-    on GitHub's Mac (polyglotic-hq 428): Carbon, AVFoundation and
-    ServiceManagement load in the bundle; ⌃⌘L, P and H are taken and given
-    back; the voices are listed; and macOS takes the app as a login item
-    and lets it go again - each state macOS gives as it goes. Writes what
-    was found (never a word said) to `report` as JSON; 0 if nothing raised
-    and the login item was added and taken off. Refused off a Mac: on
-    Windows it would change the PC's own Run key and hotkeys."""
+    """Exercise hotkeys, voice enumeration and login item registration in the
+    macOS bundle. Refuse on other platforms to protect host settings."""
     found: dict[str, object] = {"os": os_name}
     ok = False
     if not os_name.startswith("macos"):
@@ -536,15 +494,11 @@ class _NoCredentials:
 
 
 def check_tls(report: Path, server: str, app: AppInfo) -> int:
-    """Secure connections from this copy to `server` (polyglotic-hq 512,
-    run on GitHub's Mac): the roots this copy trusts (`tls.roots`), the
-    server's `/health` over `tls.urlopen`, and sign-in's own path with a
-    code that's no one's (`NOT_ANYONES`), expecting the server's answer
-    that it isn't valid - not a network failure - and the session's own
-    WebSocket opened over `wss://` (`session_reached`, polyglotic-hq 523:
-    the path captions take, through asyncio's handshake, not urllib's).
-    Nothing is saved; no token can come back. Writes what was found to
-    `report` as JSON; 0 if all three reached the server."""
+    """Check TLS for health, sign-in and the session WebSocket.
+
+    Expect the server to reject the dummy code. The WebSocket exercises
+    the separate asyncio handshake used for captions. Write results to
+    JSON and return 0 if all three requests reached the server."""
     found = tls_found(server, app)
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(json.dumps(found, indent=2), encoding="utf-8")
@@ -597,17 +551,11 @@ def check_release(
     *,
     services: StartupServices,
 ) -> int:
-    """The built app's own requests through Cloudflare, before a release is
-    published (polyglotic-hq 563; 2026-11-11: Cloudflare's edge refused
-    Python's own user agent with a 403, and every installed copy failed to
-    sign in): `check_tls`'s three on `server` - its health, sign-in's path,
-    the session's WebSocket - then the update feed as this copy reads it
-    from `updates` (`feed_read`), and a report sent as this copy sends one
-    (`report_answered`). No account, no code and no token of anyone's:
-    each is one that's no one's, and our server's own refusal of it is the
-    answer wanted - not Cloudflare's, nor a network failure. Nothing is
-    saved. Writes what was found to `report` as JSON; 0 if every part
-    reached our servers."""
+    """Check the built app's requests through Cloudflare before release.
+
+    Use the app's own user agent for health, sign-in, WebSocket, update
+    and report requests. For dummy credentials, require a refusal from
+    the server itself. Write JSON and return 0 if all checks pass."""
     found = tls_found(server, app)
     tls_ok = found.pop("ok")
     found.update(updates=updates, channel=channel)
@@ -691,11 +639,8 @@ def report_answered(server: str, app: AppInfo, services: StartupServices) -> str
 
 
 def session_reached(server: str, seconds: float) -> str:
-    """The session's WebSocket (`session_url`) opened from this copy as a
-    listening session opens it - connection.tls's context, websockets'
-    handshake, the app's own name - and closed at once, before any `hello`
-    (polyglotic-hq 523): "opened", or why not, by the error's type. Nothing
-    is sent; the server sees a connection that ends unspoken."""
+    """Open the session WebSocket and close it before sending a hello.
+    Return `opened` or the error type."""
     import asyncio
 
     from websockets.asyncio.client import connect
@@ -737,12 +682,8 @@ split, plain Python, joining a line's syllables into its pack's words."""
 
 
 def try_a_pack(folder: Path, services: StartupServices) -> dict[str, object]:
-    """A dictionary pack as a download leaves it, tried in this build
-    (decisions 0122, 0123): a small Russian pack written, gzipped, unpacked
-    as a download is, opened, and an inflected word looked up through its
-    own table; then a small Vietnamese pack's line split into its words -
-    so a release can't leave out what packs need (298 found the word
-    splits left out)."""
+    """Exercise pack unpacking, Russian inflection lookup and Vietnamese
+    word splitting in this build (decision 0122 and decision 0123)."""
     from polyglotic_desktop.adapters.pack_downloads import _unpack
     from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
     from polyglotic_desktop.ports.dictionary import EntryRecord

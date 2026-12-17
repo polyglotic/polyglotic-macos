@@ -1,9 +1,6 @@
-"""Copying captions from a caption window (polyglotic-hq 333; the user's
-feedback 11, 2026-11-13: "Copy to clipboard on all translation/captions"):
-all of them, or the one right-clicked - as the transcript's Copy writes
-them - to the clipboard and nowhere else. Copy the newest caption went
-(polyglotic-hq 339; the user, 2026-11-15: "I dont want copy last line
-caption setting"). Real windows, offscreen."""
+"""Copying captions from a caption window: all of them, or the one right-clicked - as
+the transcript's Copy writes them - to the clipboard and nowhere else. Copy the newest
+caption went. Real windows, offscreen."""
 
 import logging
 from collections.abc import Iterator
@@ -14,6 +11,7 @@ import pytest
 from PySide6.QtCore import QPointF, Qt
 from PySide6.QtGui import QGuiApplication, QMouseEvent
 from PySide6.QtWidgets import QApplication, QMenu, QPushButton
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import EN, ZH, finished_updates, live_update
 from tools.recorded_captions import APP, MIC
 
@@ -79,7 +77,6 @@ def paragraph(window: CaptionWindow, line: Line, who: str = "") -> str:
 
 
 def test_caption_settings_omit_copy_newest_and_copy_all(window: CaptionWindow) -> None:
-    """Copy newest was removed (339) and Copy all moved to the transcript (593)."""
     retired = {"copy", "copy_all"}
     assert "copy" not in window.controls
     assert retired.isdisjoint(COLUMN_ROWS)
@@ -149,10 +146,9 @@ def test_the_learners_own_speech_is_copied_as_you(qapp: QApplication) -> None:
 def test_a_right_click_on_a_caption_offers_its_two_copies(
     window: CaptionWindow, qapp: QApplication
 ) -> None:
-    """A right-click on a caption (333; polyglotic-hq 1010): its menu, at
-    once - the press doesn't wait in it - with Copy (its words, no heading)
-    Copy with translation, and Copy with time and language, the last as the
-    transcript writes it."""
+    """A right-click on a caption: its menu, at once - the press doesn't wait in it -
+    with Copy (its words, no heading) Copy with translation, and Copy with time and
+    language, the last as the transcript writes it."""
     window.canvas.repaint()
     qapp.processEvents()
     line, _, rect = window.canvas.placed[0]  # not the newest
@@ -209,18 +205,7 @@ def test_with_nothing_finished_it_says_so_and_leaves_the_clipboard(
 def test_a_joined_column_copies_its_own_and_the_window_says_so(
     qapp: QApplication,
 ) -> None:
-    class Store:
-        def __init__(self) -> None:
-            self.values: dict[str, object] = {"targets": ["en"]}
-
-        def load(self) -> dict[str, object]:
-            return dict(self.values)
-
-        def save(self, values: object) -> None:
-            assert isinstance(values, dict)
-            self.values = dict(values)
-
-    windows = CaptionWindows(Store(), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     try:
         windows.set_labels(
             {
@@ -263,9 +248,8 @@ def test_nothing_copied_is_logged(
 def test_a_second_language_line_is_copied_under_its_language(
     qapp: QApplication,
 ) -> None:
-    """English heard in a window into English, Chinese its second language:
-    the server keeps the Chinese line under English; Copy named it English
-    (polyglotic-hq 432)."""
+    """English heard in a window into English, Chinese its second language: the server
+    keeps the Chinese line under English; Copy named it English."""
     window = window_of(qapp, 0)
     try:
         window.set_second_languages({EN: ZH})
@@ -289,9 +273,8 @@ def test_a_second_language_line_is_copied_under_its_language(
 
 
 def test_traditional_lines_are_copied_as_traditional(qapp: QApplication) -> None:
-    """ "Show Mandarin in: Traditional": each Chinese line arrives converted
-    (polyglotic-hq 432), and Copy names it by its script, not "Chinese
-    (Simplified)" (433)."""
+    """ "Show Mandarin in: Traditional": each Chinese line arrives converted, and Copy
+    names it by its script, not "Chinese (Simplified)"."""
     window = window_of(qapp, 0)
     show_mandarin_in_traditional(True)
     try:

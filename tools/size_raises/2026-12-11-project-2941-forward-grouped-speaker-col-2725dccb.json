@@ -2,5 +2,5 @@
   "date": "2026-12-11",
   "file": "src/polyglotic_desktop/ui_next/session_page.py",
   "new_ceiling": 1328,
-  "reason": "Project 2941: forward grouped speaker colours to History archive rows and compute playing word spans without requiring a prebuilt presentation."
+  "reason": "forward grouped speaker colours to History archive rows and compute playing word spans without requiring a prebuilt presentation."
 }

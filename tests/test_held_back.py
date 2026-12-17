@@ -1,5 +1,5 @@
 """Live updates held back: when the learner is told, and the log's line a minute
-(core.listening.held_back; decision 0097, polyglotic-hq 307)."""
+(core.listening.held_back; decision 0097)."""
 
 from polyglotic_desktop.core.listening.held_back import (
     LOG_EVERY_SEC,

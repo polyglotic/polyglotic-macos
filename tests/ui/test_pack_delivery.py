@@ -27,6 +27,7 @@ from tests import packs_storage, test_pack_downloads, test_pack_riders
 from tests.packs_server import StandIn
 from tests.packs_storage import PUBLIC, Bucket, publish, tiny_pack
 
+import polyglotic_desktop.main.pack_start as pack_startup
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.pack_downloads import PackFolder
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
@@ -108,7 +109,7 @@ def test_japanese_fake_storage_download_reaches_caption_lookup(
     )
     monkeypatch.setattr(japanese_dictionary, "OBJECT_NAME", object_name)
     monkeypatch.setattr(japanese_dictionary, "RIDER", rider)
-    monkeypatch.setattr(main, "JAPANESE_DICTIONARY", rider.file)
+    monkeypatch.setattr(pack_startup, "JAPANESE_DICTIONARY", rider.file)
 
     with StandIn(bucket) as storage:
         storage.faults.swap[object_name] = compressed
@@ -215,9 +216,8 @@ def until_delivery(
         account = f"delivery={state!r}; requests={storage.requests!r}"
         assert progress is None or not progress.stopped, account
         assert time.monotonic() < deadline, account
-        # The event loop's turn, then the interpreter let go (as `turns`):
-        # QTest.qWait keeps it, and the downloads' thread, checking and
-        # unpacking in Python, ran about 50 times slower (1785: 39 s, not 0.6).
+        # Yield the interpreter between event loop turns so the download worker can
+        # unpack files.
         QApplication.processEvents()
         time.sleep(0.02)
 
@@ -247,9 +247,7 @@ def server(
     qapp: QApplication,
     caplog: pytest.LogCaptureFixture,
 ) -> Iterator[StandIn]:
-    # the deliveries' own account, shown with a failure: GitHub's Windows
-    # machine once waited 20 s for a 1 kB pack and said nothing of why - a
-    # failed try waits 5 s, then 15, for the next (polyglotic-hq 578)
+    # Include the delivery state in timeout diagnostics.
     caplog.set_level(logging.INFO, logger="polyglotic_desktop")
     with StandIn(plain_bucket.unchanged()) as stand_in:
         yield stand_in
@@ -391,7 +389,7 @@ def test_removing_japanese_pack_removes_its_downloaded_dictionary(
     folder.mkdir()
     pack_path = folder / "jmdict-en-2026.11.14.sqlite"
     pack_path.write_bytes(b"pack")
-    dictionary = folder / main.JAPANESE_DICTIONARY
+    dictionary = folder / pack_startup.JAPANESE_DICTIONARY
     dictionary.write_bytes(b"downloaded dictionary")
     basic: dict[str, BasicDictionary] = {"ja": object()}  # type: ignore[dict-item]
     packs = main.PackDelivery(
@@ -444,8 +442,7 @@ def test_a_failure_is_said_on_home_once(server: StandIn, tmp_path: Path) -> None
 def test_a_language_the_list_has_no_pack_for_is_said_to_have_none(
     server: StandIn, tmp_path: Path
 ) -> None:
-    """329's QA (K11): from the list the app holds, the one a download is
-    offered from - none held yet, it can't be told (330)."""
+    """Use the current pack list to determine availability."""
     packs = delivery(server, tmp_path / "packs", {})
     assert not packs.line("ko").not_offered  # no list held yet
     packs.wanted_list(["ko"])
@@ -471,17 +468,14 @@ def test_a_list_that_cant_be_read_is_said_not_checked_for_good(
     assert packs.line("ru").size == 0 and not packs.line("ru").unlisted
     packs.wanted_list(["ru"])
     until(lambda: packs.line("ru").unlisted)
-    assert not packs.line("ru").not_offered  # couldn't be read: no claim (330)
+    assert not packs.line("ru").not_offered
     packs.close()
 
 
 def test_none_published_is_no_dictionary_yet_and_retry_finds_one_published_since(
     server: StandIn, tmp_path: Path
 ) -> None:
-    """The release may come before any list is published (330's addendum):
-    the storage's 404 for the list says none can be had - for every basic
-    language, not "checking" and not a promise - and Retry finds one
-    published since."""
+    """A missing pack list can mean no list has been published yet."""
     server.faults.status["packs/v1/list.signed"] = 404
     basic: dict[str, BasicDictionary] = {}
     packs = delivery(server, tmp_path / "packs", basic)
@@ -707,9 +701,8 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
     qapp: QApplication,
     plain_bucket: Bucket,
 ) -> None:
-    """The pack's recorded words come down after it and are said without a
-    restart; Learning says they're there, with who said them; removing the
-    pack deletes them with it (decisions 0133, 0192)."""
+    """Use downloaded recordings immediately and remove them with the dictionary
+    (decision 0133, decision 0192)."""
     from tests.test_pack_riders import OGG_HEAD, published, recorded
 
     from polyglotic_desktop.platform.recorded_voices import Recordings
@@ -767,9 +760,7 @@ def test_a_downloaded_packs_recordings_reach_the_speaker_and_go_with_it(
         (here,) = packs.installed_lines()  # removing it frees both
         assert here.size == line.installed_size + line.recorded_size
         assert len(list(folder.glob("wiktru-*"))) == 2  # the pack, the audio
-        # read again (as when a newer file arrives): the one it replaces is
-        # closed, though only its connection is held here - a timer's bound
-        # method dropped with its object never ran (441's lesson, 443)
+        # Hold only the connection so the test does not keep the old dictionary alive.
         db = packs._recorded["ru"]._db
         assert db is not None
         packs.record("ru")
@@ -793,9 +784,8 @@ def test_the_offer_names_the_recordings_size_before_the_download(
     version: str,
     recorded: bool,
 ) -> None:
-    """DECISIONS #192 (B; polyglotic-hq 423): the recordings come by
-    themselves after the dictionary, so Learning's offer says both sizes -
-    only where the list has recordings this app takes (0.1.7 on: 0192)."""
+    """Show both download sizes when the app supports the listed recordings (decision
+    0192)."""
     with StandIn(audio_bucket.unchanged()) as stand_in:
         packs = main.PackDelivery(
             tmp_path / "packs",
@@ -857,11 +847,7 @@ def _kept_list(server: StandIn, folder: Path) -> None:
 def test_an_old_list_is_checked_again_as_learning_opens(
     server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """425 (preview 2): started with the list an earlier run kept, Learning
-    said "No dictionary yet" for a language published since, for two
-    minutes, until the update check read the list. Opening Learning checks
-    the old list at once, says it's checking meanwhile, and then offers the
-    new language; opened again with the list just read, it isn't asked for."""
+    """Refresh cached availability when Learning opens."""
     from polyglotic_desktop.ui_next.views.learning import PackKnown, pack_known
 
     folder = tmp_path / "packs"
@@ -891,8 +877,7 @@ def test_an_old_list_is_checked_again_as_learning_opens(
 def test_an_old_list_that_cant_be_checked_says_what_it_did(
     server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """425: a check of the old list that fails says what it said before -
-    the kept list's answer - not "checking" for good."""
+    """Restore the cached result if the refresh fails."""
     folder = tmp_path / "packs"
     _kept_list(server, folder)
     server.faults.status["packs/v1/list.signed"] = 500
@@ -910,8 +895,7 @@ def test_an_old_list_that_cant_be_checked_says_what_it_did(
 def test_a_list_read_over_an_hour_ago_is_checked_again(
     server: StandIn, tmp_path: Path
 ) -> None:
-    """425: read in this run, but over an hour ago - checked again as
-    Learning opens; read within the hour, not."""
+    """Refresh a list older than an hour when Learning opens."""
     packs = delivery(server, tmp_path / "packs", {})
     packs.learning_opened()  # none kept: read now
     until(lambda: packs.offers is not None and not packs.list_checking)
@@ -932,8 +916,6 @@ def test_a_list_read_over_an_hour_ago_is_checked_again(
 def test_learning_coming_into_view_asks_for_the_old_list_to_be_checked(
     tmp_path: Path, qapp: QApplication
 ) -> None:
-    """425: the main window's Learning page, opened, is what checks the list
-    (`PackDelivery.learning_opened`)."""
     from tests.ui.fakes import Built
 
     built = Built()
@@ -1069,7 +1051,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
                 stand_in.base,
                 (PUBLIC,),
                 recordings=recordings,
-                built_in=main.BUILT_IN_RIDERS,
+                built_in=pack_startup.BUILT_IN_RIDERS,
                 built_in_folder=installer,
                 learning=lambda: tuple(learned),
             )
@@ -1087,11 +1069,8 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
         caplog.set_level(logging.INFO, logger="polyglotic_desktop")
         packs = chinese_delivery()
         packs.check_updates()
-        # The downloads' thread and the stand-in's run Python: the event
-        # loop's turns let the interpreter go between them (`turns`). A built-in's riders are fetched
-        # quietly, so one failure waits for the next daily check: a miss
-        # says what was asked and what the downloads said (polyglotic-hq
-        # 1108: gpubox's run on 2026-11-29 said only "never happened").
+        # Yield to both Python workers. A failed background download waits until the
+        # next daily check to retry.
         assert turns(lambda: bool(recordings.voices())), (
             "no recordings came; the stand-in was asked"
             f" {[path for path, _, _ in stand_in.requests]}; the downloads said"
@@ -1121,7 +1100,7 @@ def test_a_built_in_dictionarys_recordings_come_for_its_learner_and_are_said(
         "http://127.0.0.1:9/",
         (PUBLIC,),
         recordings=others,
-        built_in=main.BUILT_IN_RIDERS,
+        built_in=pack_startup.BUILT_IN_RIDERS,
         built_in_folder=installer,
     )
     packs.start()
@@ -1143,9 +1122,8 @@ def turns(done: Callable[[], bool], seconds: float = 20.0) -> bool:
 def test_a_pack_is_ready_once_its_word_split_has_read_its_data(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Its learner opens only then (polyglotic-hq 436): a pack opens for
-    lookups at once, and is `ready` - `readied` said once - when its word
-    split's first read, on a thread of its own, is done; removed, it isn't."""
+    """Lookups are available before the word split is ready. Wait for readiness before
+    opening learning data."""
     from polyglotic_desktop.adapters.sqlite_dictionary import add_info
 
     folder = tmp_path / "packs"
@@ -1184,14 +1162,8 @@ def test_a_pack_is_ready_once_its_word_split_has_read_its_data(
 def test_the_replaced_file_is_closed_and_deleted_when_nothing_else_holds_it(
     server: StandIn, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 441: the swap closes the file it replaces even when
-    nothing else holds it. PySide drops a timer's bound method once its
-    object has no other holder, so `singleShot(ms, old.close)` never ran:
-    the old file's connections stayed open (a connection is freed only by
-    a later garbage collection) and Windows couldn't delete it. Unlike the
-    test above, nothing here holds the old dictionary - only its
-    connections, to see that they were closed (on Linux an open file can
-    be deleted, so the deletion alone proves nothing there)."""
+    """Hold only the connections. Keeping the old dictionary alive could mask a lost
+    timer callback, and Linux permits deleting open files."""
     basic: dict[str, BasicDictionary] = {}
     folder = tmp_path / "packs"
     packs = delivery(server, folder, basic)

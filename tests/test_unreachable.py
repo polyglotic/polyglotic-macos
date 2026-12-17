@@ -1,4 +1,4 @@
-"""Why the server can't be reached, and whose side it's on (polyglotic-hq 251).
+"""Why the server can't be reached, and whose side it's on.
 
 The rule (core.listening.unreachable) and the reading of what the network
 said (connection.failures), with the errors the network raises built as
@@ -108,7 +108,7 @@ def test_the_servers_close_says_when_its_the_server() -> None:
 
 
 def test_a_close_1001_is_a_restart_only_when_the_server_said_so() -> None:
-    """368: our server always sends `server_restarting` (or
+    """Our server always sends `server_restarting` (or
     `maintenance_started`) before its close 1001; one without came from
     something else on the way, and the app said "restarting" all the same."""
     assert why_closed(1001) is None  # tried again first, then said as found
@@ -140,11 +140,11 @@ def test_whose_side_each_is_on() -> None:
         Unreachable.DOWN,
         Unreachable.RESTARTING,
         Unreachable.SERVER_ERROR,
-        Unreachable.MAINTENANCE,  # planned: captions come back by themselves (319)
+        Unreachable.MAINTENANCE,  # planned: captions come back by themselves
     }
     assert {why for why in Unreachable if side(why) is Side.YOURS} == yours | {
         Unreachable.CLOCK,
-        Unreachable.OUT_OF_DATE,  # an antivirus's or a VPN's certificate (313)
+        Unreachable.OUT_OF_DATE,  # an antivirus's or a VPN's certificate
     }
     assert {why for why in Unreachable if side(why) is Side.OURS} == ours
     assert {why for why in Unreachable if side(why) is Side.EITHER} == {

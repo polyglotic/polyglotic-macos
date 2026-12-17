@@ -2,28 +2,32 @@
 laid out (decision 0031): Learning's supported word links and deck marks.
 
 - **Words in the deck**, dashed underneath on finished captions only (a live
-  update keeps changing). Unfamiliar-word dots were retired in 2590.
-- These three only on rows in a language being learned (`learns`), each
-  by its own language's dictionary and learning data (`Learner.of`; with
-  Chinese and English both learned, both lines are marked - DECISIONS
-  #110): a dictionary finds its words in other languages too - the
-  English one 38 % of a Spanish line's (polyglotic-hq 174) - so a Spanish
-  row showed English "unfamiliar" marks under de, el, que. A translation
-  row in a learned language keeps its marks.
+  update keeps changing).
+
+Use the dictionary and learning data for each row's own language
+(`Learner.of`), including translated rows. Matching against every
+dictionary can mark unrelated words in other languages.
+
+For example, the English dictionary can match short Spanish words like
+`de` and `el`. An English learner should see English deck marks on the
+English translation, even when the original Spanish row has none.
+
 - **Word links** (the Look's "Word links": colours, or arrows), each
   linked word underlined in its link's colour, subject to the shared
-  coverage choice and each row's language (`views.links`: every word, only
-  words past what they know, or none; polyglotic-hq 323).
+  coverage choice and each row's language (`views.links`: every word,
+  only words past
+  what they know, or none).
 - Saved words are tinted with a shared colour and framed by a saved pill on
   live, provisional and finished captions alike so the mark follows live
   revisions and survives coloured word links.
+
 A line's marks are worked out once, when it is first painted, and kept
 while its rows stay the same. A Learning action on one entry (the lookup's
 Add to deck, Known, Save, Remove) forgets only the lines holding it
 (`forget`), and the window repaints only those; any other Learning change
 (the level, the Words page, another device) forgets them all. Exposures,
 which change with every finished caption, don't: a caption keeps the
-highlights it was shown with (as today).
+highlights it was shown with.
 
 Links "On hover" are the caption window's: the hovered word and its
 counterpart, tinted. Not yet: the curves between rows for "Arrows" -
@@ -75,16 +79,13 @@ LINK_COLORS = (
 )
 """Pairing tints for hover and underlines. They are ordered so neighbours are far apart
 in hue. Every two at least 13 apart in CIEDE2000 as drawn, on every preset's
-panel, as lines and as words (`tests/ui_next/test_link_colours_told_apart`;
-polyglotic-hq 446: the user found orange and the brown that was last, 11
-apart, "not that distinguishable"). 446 changed three: the brown to an
-olive, the lime to a green and the magenta a little pinker. The vibrance
-slider (481) leaves them as they are: muted or made vivid, two pairs fell
-under 13 (`tests/ui_next/test_tone_on_captions.py`). On a look whose text
-is near one of them, it is skipped there (`link_colours`, 554)."""
+panel, as lines and as words. The vibrance slider leaves the colours
+alone to preserve this separation (`tests/ui_next/test_tone_on_captions.py`). On a
+look whose text
+is near one of them, it is skipped there (`link_colours`)."""
 IN_DECK = "#7ee0a8"
 """Dashes under a word in the deck: a different shape, not only a different
-colour, so the two read apart for a colour-blind learner (135, 2026-11-07)."""
+colour, so the two read apart for a colour-blind learner."""
 KEPT = 400
 """Lines whose marks are kept: more than a caption window's 150."""
 MARK_CONTRAST = 3.0
@@ -114,7 +115,7 @@ def link_colours(panel: Panel) -> tuple[str, ...]:
     """The word links' colours on `panel`, in `LINK_COLORS`' order: those
     too close to its rows' own colours as a word is drawn in them
     (`APART_FROM_TEXT`) skipped, so the next takes their turn - a linked
-    word mustn't read as one of its line's other words (polyglotic-hq 554).
+    word mustn't read as one of its line's other words.
     Both rows', as a link joins a word of each in one colour."""
     return _link_colours(
         panel.background, panel.opacity, panel.original, panel.translation
@@ -159,8 +160,7 @@ def _link_colours(
 def _said(line: Line, index: int) -> list[tuple[int, int, str]]:
     """What the line's translation says for each linked word of its row
     `index` (an original's): the word's span and the words of its link in
-    the translation rows - a word written there by its sound is a name
-    (polyglotic-hq 496)."""
+    the translation rows - a word written there by its sound is a name."""
     row = line.rows[index]
     if row.kind is not RowKind.ORIGINAL or not row.links:
         return []
@@ -235,7 +235,7 @@ class CaptionMarks:
         if what == Changed.EXPOSURES.value:
             return False
         if what == Changed.SENTENCES.value:
-            return False  # a saved sentence marks nothing (459)
+            return False  # a saved sentence marks nothing
         self._kept.clear()
         self._revision += 1
         return True
@@ -369,7 +369,7 @@ class CaptionMarks:
     ) -> bool:
         # each row by its own language's learner (`Learner.of`): with Chinese
         # and English both learned, each line in its own dictionary and its
-        # own learning data (DECISIONS #110)
+        # own learning data
         skipped_row = False
         for index, row in enumerate(line.rows):
             ours = learner.of(row.language)
@@ -397,7 +397,7 @@ class CaptionMarks:
         if found is not None:
             return found
         format_ = QTextCharFormat()
-        if kind == "link":  # drawn by the layout, below the descenders (F14)
+        if kind == "link":  # drawn by the layout, below the descenders
             format_.setProperty(LINK_MARK, link)  # its number: Arrows' ends meet
             # Link curves are text-like detail, not decoration: the light Paper
             # panel needs their dark effective shades rather than the swatches

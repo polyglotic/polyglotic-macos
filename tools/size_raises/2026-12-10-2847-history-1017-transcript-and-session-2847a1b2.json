@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 145152,
   "prior_ceiling": 145087,
-  "reason": "2847: 2756 1017 split review (+40) and 1017 session header (+25) onto 2841"
+  "reason": "split review (+40) and session header (+25)"
 }

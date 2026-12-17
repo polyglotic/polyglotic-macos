@@ -1,13 +1,7 @@
-"""Spanish forms in the pack (polyglotic-hq project 174's hard forms, step 6
-of 164): a verb form before the form's own entry when the verb explains
-it ("era"), an imperative-only link weighed down ("sé"), pronominal verbs
-and the forms with their reflexive pronoun attached ("levántate"), and
-the forms that keep their own entry first ("casa", "neta").
-
-The 55 cases 174 tried on simplemma run against the real pack where it's
-built (POLYGLOTIC_PACKS, as `test_coverage`)."""
+"""Check Spanish inflections against hand-labelled dictionary forms."""
 
 import os
+from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -114,16 +108,26 @@ FREQ = {
 }
 
 
+@pytest.fixture(scope="module")
+def spanish_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    root = tmp_path_factory.mktemp("spanish-forms")
+    with MonkeyPatch.context() as patch:
+        patch.setattr(test_packs, "SPANISH", SPANISH)
+        patch.setattr(test_packs, "FREQ", FREQ)
+        patch.setattr(packs, "REGISTRY", root / "registry")
+        (root / "registry").mkdir()
+        paths = test_packs.sources(root / "upstream", "es")
+        packs.build(packs.PACKS["es"], paths, root)
+    return root / "wiktes.sqlite"
+
+
 @pytest.fixture
-def spanish(tmp_path: Path, monkeypatch: MonkeyPatch) -> BasicDictionary:
-    monkeypatch.setattr(test_packs, "SPANISH", SPANISH)
-    monkeypatch.setattr(test_packs, "FREQ", FREQ)
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    (tmp_path / "registry").mkdir()
-    paths = test_packs.sources(tmp_path / "upstream")
-    packs.build(packs.PACKS["es"], paths, tmp_path)
-    file = SqliteDictionary(tmp_path / "wiktes.sqlite")
-    return BasicDictionary(file, SpacedSplit("es"), "es")
+def spanish(spanish_pack: Path) -> Iterator[BasicDictionary]:
+    file = SqliteDictionary(spanish_pack)
+    try:
+        yield BasicDictionary(file, SpacedSplit("es"), "es")
+    finally:
+        file.close()
 
 
 def first(dictionary: BasicDictionary, word: str) -> tuple[str, str]:
@@ -185,8 +189,8 @@ def test_a_pronoun_is_reflexive_when_it_is_the_verbs_own_person(
     assert is_reflexive(form) is reflexive
 
 
-# 174's 55 hard forms (lemma_probe_174.py), as the pack should answer them.
-# Two differ from 174's list, on purpose: Wiktionary files comerse's
+# Expected entries for difficult forms.
+# Wiktionary files comerse's
 # senses under comer without a reflexive mark, so "cómetelo" is comer;
 # and "riéndose" is reírse, the pronominal verb for "to laugh".
 CASES_174 = [

@@ -2,17 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-13
-- **Decided by:** polyglotic-hq project 294 (the user, 2026-11-11: "Let's
-  solve the app language part to be universal (at least all the main
-  languages)"); Claude reviews it with the pull requests, and the user may
-  overrule it.
 - **Builds on:** 0034 (Qt `.ts` files, `tools.i18n`), which stays.
 
 ## Situation
 
-The interface was in English, Simplified and Traditional Chinese, both
-Chinese versions machine drafts (projects 156, 176). The user wants the
-app's own text in every main language. There is no native reader for most
+The interface had English and two machine drafts for Chinese, Simplified
+and Traditional. Covering every major language requires translation of
+the app's own text. There is no native reader for most
 of them yet, no translation service, and about 1,100 strings - a number
 that grows with every pull request that adds text.
 
@@ -29,9 +25,9 @@ that grows with every pull request that adds text.
    draft <language>` hands every string with no translation - all of
    them the first time, then only what's new or changed - to a drafter,
    with the language's glossary (`translations/GLOSSARY-<language>.md`:
-   caption, lookup, "Translate into"... said one way every time). Today
-   the drafter is Claude in a Claude Code session; no outside service gets
-   the strings without the user's say. `--answers` takes the drafts back.
+   caption, lookup, "Translate into"... said one way every time). Do not
+   send strings to an outside service without approval. Use `--answers`
+   to import drafts.
 3. **Checked by machine before anything goes in** (`tools/i18n/keep.py`):
    every `{name}`, the count in every form, HTML tags in order, and as
    many forms of a count as Qt gives the language (tested against Qt's

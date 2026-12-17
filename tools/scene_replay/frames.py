@@ -119,7 +119,7 @@ class Frame:
 
     def chars(self) -> dict[tuple[str, int, str, int, int, int | str], Char]:
         """Every visible character by who it is: surface, line, kind,
-        clause, place in the text, glyph. The key 969's test uses."""
+        clause, place in the text, glyph."""
         found = {}
         for row in self.rows:
             if row.opacity <= 0:

@@ -19,7 +19,7 @@ class LivePill(QPushButton):
 
     The labels are laid out once rather than assembled during paint. Keeping
     the key separate lets it lose the pill's accent weight and disappear
-    independently when room is tight (polyglotic-hq 1022). The pill is as
+    independently when room is tight. The pill is as
     wide as what it shows, measured in its styled fonts: where the window is
     too narrow it says less in steps - the key goes first, then the count,
     and only then are the words cut with "…" - and never clips. Its full
@@ -30,20 +30,19 @@ class LivePill(QPushButton):
     KEY_INK_ALPHA = 220
     """The keycap's ink opacity, as an alpha from 0 to 255 (useful range
     220-255). Quieter than the words' full ink, but 220 keeps the key at
-    least 4.5:1 on the accent, the UI lab's contrast floor: 5.05:1 on the
-    caption window's pill, where 1022's 170 was 3.51:1 (the 0.1.14 train's
-    languages run, 2026-11-29)."""
+    least 4.5:1 on the accent, the UI lab's contrast floor."""
     KEY_TEXT_PX = 12
     """The keycap's text size, in px at 100 % (`style.px`): the type scale's
     smallest step (`tools.ui_lab.design.TYPE_SCALE`, 12-28), as the words'
-    own. 11 drew 14 px at Normal, off the scale (polyglotic-hq 1097); the
+    own. 11 drew 14 px at Normal, off the scale; the
     key stays quieter by its weight (400 to the words' 600) and its ink
     (`KEY_INK_ALPHA`), not by size."""
     KEY_RADIUS_PX = 3
-    """The keycap's corner radius, in px: the stylesheet's scale (`tools.
-    ui_lab.design.RADII`: 2, 3, 6, 8, 9, 10, 12). 4 was off it (polyglotic-hq
-    1097); 3, the nearest step, keeps a key's squarer corners inside the
-    rounder pill (9 px here, 10 in the transcript)."""
+    """Keycap corner radius in pixels.
+
+    Use a smaller radius than the enclosing pill (9 px here, 10 in the
+    transcript). Both sizes come from `tools.ui_lab.design.RADII`.
+    """
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
@@ -101,8 +100,9 @@ class LivePill(QPushButton):
         own hint. That hint is for its empty text in the button's own font
         (17 px in the caption window, whose style sheet sizes only the
         labels), and with its width fixed its minimum height stays 0: the
-        pill was a strip, its words and key cut and its corners square
-        (polyglotic-hq 1100). The words' line height, not their hint: they
+        pill was a strip, its words and key cut and its corners
+        square. The words'
+        line height, not their hint: they
         are empty until the pill first shows, and the captions are held to
         this room before then."""
         self.ensurePolished()

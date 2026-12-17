@@ -1,5 +1,5 @@
 """The coverage probe: the share of a caption language's words a pack
-finds (polyglotic-hq project 157's rule for the basic tier).
+finds.
 
     uv run python -m tools.dictionaries.coverage [es ja ru]
 
@@ -10,7 +10,7 @@ caption's word is looked up (`BasicDictionary`). Words without a letter
 shows it by its parts, every part found, counts as found, in every
 language (German's Arbeitsplatz is Arbeit + Platz; Korean's 국립공원 is
 국립 + 공원): Thai's, Vietnamese's and Cantonese's word splits already cut
-such a word into the pack's words (polyglotic-hq DECISIONS #227, 533). `packs` runs it after each build, records the
+such a word into the pack's words. `packs` runs it after each build, records the
 share in the file's `info` and fails below the tier's floor; CI runs it
 again (`.github/workflows/dictionary-packs.yml`).
 
@@ -18,11 +18,11 @@ A build check, `top_words`, asks that each of wordfreq's 200 commonest
 words in the language's script is found as the installed app finds it
 (without simplemma, decision 0123), unless `EXEMPT` says why not: Polish's
 "i" ("and", 2.7 % of its running words) had had no entry, since kaikki's
-extracts file it under a split page's title (polyglotic-hq 390, 399).
+extracts file it under a split page's title.
 
 A second measure, `running_words`, counts every word as often as it is
 used: the share of wordfreq's list for the language, each word weighed by
-its frequency, that a lookup finds (polyglotic-hq 298: Russian's target is
+its frequency, that a lookup finds (Russian's target is
 95 % of running words). Function words count, as they do in speech;
 words in another script (English in Russian text) don't.
 """
@@ -51,7 +51,7 @@ from tools.dictionaries import kaikki
 PROBE = Path(__file__).parent / "probe"
 REPO = Path(__file__).resolve().parents[2]
 FLOORS = {"basic": 0.90}
-"""The least share of content words a tier's dictionary must find (157)."""
+"""The least share of content words a tier's dictionary must find."""
 SCRIPTS = {
     **dict.fromkeys(("de", "es", "fr", "id", "it", "ms", "pl", "pt", "tr"), "LATIN"),
     **dict.fromkeys(("cs", "da", "fi", "hu", "nl", "ro", "sv", "tl"), "LATIN"),
@@ -69,8 +69,8 @@ TOP_WORDS = 200
 TOP_FROM_COUNTED = {"th": "commonvoice-th"}
 """Languages wordfreq has no list for, and the list their pack's reader
 counts (`Draft.counted`) whose commonest words `top_words` checks instead:
-Thai's Common Voice sentences, cut by the app's word split (polyglotic-hq
-394, 396). Its words are the pack's own, so the check asks that each is
+Thai's Common Voice sentences, cut by the app's word split. Its words are the
+pack's own, so the check asks that each is
 found as the installed app looks it up - kept, not cut, not a letter left
 without an entry - not that the pack has every common word."""
 EXEMPT: dict[str, dict[str, str]] = {
@@ -93,8 +93,6 @@ EXEMPT: dict[str, dict[str, str]] = {
         "the": "English, in Polish web text",
         "r": "a letter: r. is short for rok (year) after a date",
     },
-    # The packs of 387 and 388 met #744's check on the train (394); the
-    # words it found missing that a learner meets were filled in 396.
     "nl": {
         "t": "'t, het elided ('t is), cut off by wordfreq",
         "the": "English, in Dutch web text",
@@ -116,7 +114,7 @@ EXEMPT: dict[str, dict[str, str]] = {
     },
     "ro": {
         # its clitics written short (i, ți, s, l, n, m, într) are found as
-        # the whole words since 399 (`packs.ROMANIAN`)
+        # the whole words (`packs.ROMANIAN`)
         "d": "a letter",
         "nr": "nr., short for număr (number)",
     },
@@ -370,8 +368,7 @@ def opened_as_used(
     use it at least `kaikki.MIN_USES` times and one part of speech in
     `USED_AS` of them. The top-words check (`top_words`) asks only whether
     a word is found: Hindi's लिए, the 12th commonest, was - on लेना, "to
-    take", though it is the postposition of के लिए, "for" (polyglotic-hq
-    448, 461)."""
+    take", though it is the postposition of के लिए, "for"."""
     script = SCRIPTS.get(language)
     words = [w for w in frequencies if in_script(w, script)][:top]
     out = []

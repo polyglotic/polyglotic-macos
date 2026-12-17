@@ -4,21 +4,24 @@ size, and painted - shared by the caption windows and the transcripts
 
 Text already shown never moves down while the window size, text size and
 scroll position stay fixed. A shorter revision or retraction leaves a gap
-at that place. New content fills it or pushes earlier rows up (decision
-230). Scrolling, returning to live and resizing establish fresh positions.
-Caption windows apply this in views.row_positions before animating a layout.
+at that place. New content fills it or pushes earlier rows up.
+Scrolling, returning to live and resizing establish fresh positions.
+Caption windows apply this in views.scene_orchestrator before animating a layout.
 
-What keeps it fast (polyglotic-hq project 108's audit of today's overlay):
+What keeps it fast:
+
 - **Only what shows:** a surface asks for the lines it draws, as
   `views.scroll` walks them; nothing is laid out ahead.
+
 - **Cached per caption x width x text size:** a line's layout is kept while
   its rows stay the same, for its last few widths and text sizes - so a
   resize lays out the lines in view once per width, and a new caption
   lays out only itself - for as many lines as the surface can show again
   (`lines_kept`), never every line it ever showed.
+
 - **Painted directly:** each row's `QTextLayout` is drawn by the painter,
-  never turned into painter paths (`strokePath` was 75-85 % of today's
-  slow actions).
+  without converting the glyphs to expensive painter paths.
+
 - **Marks at paint time:** highlights and word links are format ranges
   drawn over a layout (`paint`'s `marks`), so a Learning change repaints
   and lays nothing out.
@@ -178,7 +181,7 @@ LINK_PX = {LinkLine.THIN: 1.4, LinkLine.MEDIUM: 2.2, LinkLine.THICK: 3.4}
 LINK_GAP_PX = {LinkGap.CLOSE: 0.5, LinkGap.MEDIUM: 2.0, LinkGap.FAR: 4.0}
 """A word link's underline at 21 px text: its thickness, and its gap below
 the font's descent - below the descenders of g, y and 的's peers, never
-through them (the user's rehearsal feedback F14, 249)."""
+through them."""
 LINK_MARK = QTextFormat.Property.UserProperty + 1
 """A format range that is a word link: the property is its link's number
 in the clause, its colour the format's underline colour; the layout draws
@@ -205,9 +208,7 @@ SAVED_PILL_RADIUS_PX = 6.0
 """Saved-word pill corner radius in px (design scale `rounded.small`: 6 px)."""
 ARROW_ROW_GAP, ARROW_CLAUSE_GAP = 14.0, 8.0
 """With Arrows, more room - pixels at text size 1.0 - between a clause and
-its translation, for the curves to cross, and between clauses (today's
-overlay had 18 and 28 in all, before 151 retired Arrows; polyglotic-hq
-249 brought them back, F7)."""
+its translation, for the curves to cross, and between clauses."""
 ARROW_PX = 1.7
 """A curve's width at 21 px text."""
 
@@ -222,55 +223,56 @@ class CaptionStyle:
     clause_gap: float = 8.0
     weight: QFont.Weight = QFont.Weight.Medium
     reading_weight: QFont.Weight = QFont.Weight.DemiBold
-    """A reading's: one step above the text's (`views.tone.reading_weight`;
-    polyglotic-hq 481) - today's 600 over 500, a transcript's too."""
+    """Readings use one weight step above the text
+    (`views.tone.reading_weight`)."""
     label_px: float = 13.0
     label_gap: float = 3.0
     family: str | None = None
-    """The learner's font for every language's captions (before 482's
-    rows); None: each language's own. Qt falls back from it per character."""
+    """The learner's font for every language's captions; None: each
+    language's own. Qt
+    falls back from it per character."""
     faces: tuple[tuple[str, str], ...] = ()
     """Each language's face as Look's rows chose it ("" its default):
     before `family` (`views.caption_window.face_chosen`)."""
     link_px: float = LINK_PX[LinkLine.MEDIUM]
     link_gap: float = LINK_GAP_PX[LinkGap.MEDIUM]
     """A word link's underline: how thick, and how far below the font's
-    descent (F14) - pixels at 21 px text, scaled with it."""
+    descent - pixels at 21 px text, scaled with it."""
     link_room: bool = False
     """Room under every row for a word link's underline (word links shown
     underlined): the underline is below the descenders, so without it the
     next row's tops would touch it."""
     arrows: bool = False
-    """Word links joined by curves too (Arrows, F7): room between a clause
+    """Word links joined by curves too (Arrows): room between a clause
     and its translation for them to cross, and between clauses."""
     caption_gap: float = 10.0
-    """Between one caption and the next (the surface's; the Lab's, 284)."""
+    """Between one caption and the next."""
     italic_provisional: bool = True
     italic_live: bool = False
-    """Text still being spoken in italic: a provisional line (today's), a
-    live caption (the Lab's Text still being spoken, 284)."""
+    """Italicise live captions while the speaker is talking."""
     translation_size: float | None = None
-    """A translation row's independent text size (`CAPTION_TEXT_SIZES`: 60 to
-    400 %; polyglotic-hq 655). None: follow the caption's `text_size` (a
+    """A translation row's independent text size (`CAPTION_TEXT_SIZES`: 60
+    to 400 %).
+    None: follow the caption's `text_size` (a
     transcript, or callers without separate sizes)."""
     language_sizes: tuple[tuple[Language, float], ...] | None = None
     """Each language's shared original and translation scale in caption windows."""
     own_right: bool = False
     own_bar: bool = False
     """The user's own speech (a line `by_you`) can sit on the right in a
-    mixed Caption window, with a bar in the "You" label's colour (2583)."""
+    mixed Caption window, with a bar in the "You" label's colour.
+    """
     flow: FlowOptions | None = None
-    """The one layout (polyglotic-hq 340, decision 0132): a line that
-    carries its caption's model is composed by `views.flow` with these
-    options, in place of the clause rows. None: as before."""
+    """None uses the composer's default clause grouping."""
     reading_lines: frozenset[str] = frozenset()
-    """The languages whose rows carry their reading line (polyglotic-hq
-    364, 369, decision 0155: "zh", pinyin above Chinese) - what was said
+    """The languages whose rows carry their reading line (decision
+    0155, "zh" for
+    pinyin above Chinese) - what was said
     and translations alike; a language's variants go by its first part
     ("zh-hant"). Needs the layout's `readings`."""
     reading_share: float = READING_SHARE
     reading_system: ReadingSystem = ReadingSystem.PINYIN
-    """Chinese's readings in pinyin or zhuyin (395): converted as they're
+    """Chinese's readings in pinyin or zhuyin: converted as they're
     read, so a change lays the rows out again."""
     japanese_reading: JapaneseReading = JapaneseReading.KANA
     reading_past: bool = False
@@ -281,7 +283,7 @@ class CaptionStyle:
     `reading_lines.SHARES`)."""
     respelling_past: bool = True
     """English's respelling only over the words past what the learner
-    knows - its own choice (polyglotic-hq 511)."""
+    knows - its own choice."""
 
     @property
     def follows_known(self) -> bool:
@@ -302,7 +304,7 @@ class CaptionStyle:
 @dataclass(frozen=True)
 class Ink:
     """Colours, applied at paint time: white is what was said, yellow is
-    always a translation (as today's overlay); a live line, and Quick
+    always a translation; a live line, and Quick
     preview's provisional one, drawn fainter."""
 
     original: QColor = field(default_factory=lambda: QColor("#ffffff"))
@@ -313,49 +315,47 @@ class Ink:
     provisional_alpha: float = 0.6
     unfinished: QColor | None = None
     """Text still being spoken - a live or provisional line, both rows - in
-    this colour instead (the Lab's, 284); None: the rows' own."""
+    this colour instead; None: the rows' own."""
     alpha: float = 1.0
     """Everything drawn this much fainter (Strip's previous caption)."""
     translation_alpha: float = 1.0
     """The translation rows, and the label, this much fainter again than
     `alpha` - or less faint, above 1: an older caption's yellow steps back
-    less than what was said (`views.arrivals`, F21)."""
+    less than what was said (`views.arrivals`)."""
     reading_colour: ReadingColour = ReadingColour.SAME
-    """What colour a reading line is drawn in (395): its row's, its word
+    """What colour a reading line is drawn in: its row's, its word
     link's, or `reading`."""
     reading: QColor | None = None
     """The colour picked for readings (`ReadingColour.CUSTOM`)."""
     said_in_link_colours: bool = False
-    """Linked words in what was said drawn in their link's colour (395;
-    on its own since 431)."""
+    """Linked words in what was said drawn in their link's colour."""
     correction: QColor | None = None
     """A quiet correction's words (`CaptionRow.corrected`) drawn in this
-    colour now - None: as the rest (polyglotic-hq 494, decision 0228)."""
+    colour now - None: as the rest (decision 0228)."""
     translation_in_link_colours: bool = False
-    """Linked words in the translation drawn in their link's colour (395;
-    on its own since 431: the user, 2026-11-17, "toggleable
-    separately")."""
+    """Linked words in the translation drawn in their link's colour."""
     readings_in_link_colours: bool = True
     """Readings in their word link's colour, as `reading_colour` says; off,
-    as with no links shown (2866)."""
+    as with no links shown."""
     panel: str | None = None
     """The panel's colour ("#rrggbb"): a link's colour as a word or a
     reading is drawn in it is made readable on it (`readable_on`) - they're
     picked for dark panels. None: as they are."""
     panel_opacity: float = 1.0
     """How solid the panel is: below 1, a link's colour is made readable
-    on it seen over a light or a black video too (431)."""
+    on it seen over a light or a black video too."""
     contrast: int = 0
-    """The contrast slider (`views.tone`, polyglotic-hq 481): every line's
+    """The contrast slider (`views.tone`): every line's
     ink soft or crisp (`drawn_ink`), and the ratios its colours are moved
-    to reach with it; 0, today's."""
+    to reach with it. Zero preserves the original colours."""
     vibrance: int = 0
-    """The vibrance slider (481): the colours this ink was given are the
+    """The vibrance slider: the colours this ink was given are the
     look's at it already (`caption_window.look_ink`); a line's own label
     colour (your own speech's) is moved to it here."""
     edge: TextEdge = TextEdge.NONE
     """What's drawn around the letters - and their readings - (Visibility,
-    `views.tone.TextEdge`; 481): nothing, a soft shadow or an outline."""
+    `views.tone.TextEdge`): nothing, a soft shadow or an outline.
+    """
 
     def paint_time(
         self, painter: QPainter, text: str, font: QFont, box: QRectF
@@ -400,19 +400,19 @@ class LaidRow:
     index: int
     full_px: int = 0
     """Its text's pixel size at the translation's full size - its own for
-    what was said: Arrows' curves are drawn as thick as that (305)."""
+    what was said: Arrows' curves are drawn as thick as that."""
     trails: tuple[QPointF, ...] = ()
     """Where an ellipsis is drawn after its text - a join with the next
     clause, a line that runs on - each the start of its baseline, from the
     row's top left. In the row's font and colour."""
     above: tuple[Placed, ...] = ()
-    """Its reading line (369, decision 0155): each reading where it is
+    """Its reading line (decision 0155): each reading where it is
     drawn, from the row's top left, in `above_font`."""
     above_font: QFont | None = None
     band: float = 0.0
     """The height of its reading line's band above each of its lines: a
     point over a reading is over its characters (`char_under`), a hovered
-    word's highlight and an arrow's tip reach over it (369)."""
+    word's highlight and an arrow's tip reach over it."""
     below: tuple[Placed, ...] = ()
     """A secondary, quieter reading below each word (Japanese romaji)."""
     below_font: QFont | None = None
@@ -462,7 +462,7 @@ Coloured = tuple[int, int, QColor]
 
 @dataclass(slots=True)
 class _BarPaint:
-    tone: tuple[float, str | None, float, object] | None = None
+    tone: tuple[float, str | None, float, float, object] | None = None
     strokes: list[tuple[QColor, QRectF, float]] = field(default_factory=list)
 
 
@@ -501,7 +501,7 @@ class LaidLine:
     width: float = 0.0
     """The width it was laid out at: a tint behind it spans it."""
     poured: bool = False
-    """Composed by the one layout (340): `rows` are in the order they start
+    """Composed by the one layout: `rows` are in the order they start
     down the caption, and a row can begin part way along a line."""
     breaks: tuple[float, ...] = ()
     """Where each line of text across the caption ends, from its top. The
@@ -573,15 +573,17 @@ class _Kept:
         "composed",
         "label",
         "live",
+        "previous",
         "provisional",
         "rows",
         "sized",
     )
 
-    def __init__(self, line: Line) -> None:
+    def __init__(self, line: Line, prior: "_Kept | None") -> None:
         self.rows = line.rows
         self.provisional = line.provisional
         self.live = line.live
+        self.previous = prior.composed if prior and prior.live else {}
         self.label = line.label
         self.sized: OrderedDict[tuple[int, float, float], LaidLine] = OrderedDict()
         self.composed: OrderedDict[tuple[int, float, float], Flowed] = OrderedDict()
@@ -611,10 +613,7 @@ class CaptionLayout:
     ) -> None:
         """`lines_kept`: lines whose layouts are kept, least recently used
         dropped first - no more than the surface can show again: a caption
-        window's lines, a few screens of a transcript (polyglotic-hq 239:
-        each kept line holds its rows' `QTextLayout`s, about 15 KB of Qt's
-        memory, and 2,500 kept per surface grew the app 0.5 MB a minute
-        over an evening)."""
+        window's lines, a few screens of a transcript."""
         caption_faces.load()  # the faces the app carries, before any row is laid out
         self._generation = caption_faces.generation
         self.style = style or CaptionStyle()
@@ -628,7 +627,7 @@ class CaptionLayout:
         self._fonts: dict[tuple[tuple[str, ...], int, bool, QFont.Weight], QFont] = {}
         self._flows: OrderedDict[tuple[float, bool, float], Flow] = OrderedDict()
         self.readings = readings
-        """Where a row's readings come from (369): what `style.reading_lines`
+        """Where a row's readings come from: what `style.reading_lines`
         needs; None: no reading lines."""
         self._rubies: OrderedDict[tuple[str, str | None, int], Ruby | None] = (
             OrderedDict()
@@ -738,7 +737,7 @@ class CaptionLayout:
             self._fresh()
         kept = self._kept.get(line.key)
         if kept is None or not kept.holds(line):
-            kept = self._kept[line.key] = _Kept(line)
+            kept = self._kept[line.key] = _Kept(line, kept)
             if len(self._kept) > self.lines_kept:
                 self._kept.popitem(last=False)
         self._kept.move_to_end(line.key)
@@ -775,6 +774,7 @@ class CaptionLayout:
             gap_size = (
                 language_text_size(self._language_sizes, str(heard)) if heard else 1.0
             )
+        previous = kept.previous.get(size)
         found = kept.composed[size] = self._flow(
             gap_size, _italic(line, style), fit
         ).compose(
@@ -783,7 +783,8 @@ class CaptionLayout:
             options,
             right,
             trail=False,
-            frozen=None,
+            frozen=previous.frozen if previous else (() if line.live else None),
+            prior_units=previous.units if previous else None,
         )
         if len(kept.composed) > self.SIZES_KEPT:
             kept.composed.popitem(last=False)
@@ -825,7 +826,7 @@ class CaptionLayout:
                 ):
                     continue  # out of view, reading bands included
             if fading:
-                pair = pair_opacity[row.row.clause] if pair_opacity else 1.0
+                pair = pair_opacity.get(row.row.clause, 1.0) if pair_opacity else 1.0
                 painter.setOpacity(base_opacity * pair * row.opacity)
             original = row.row.kind is RowKind.ORIGINAL
             base = ink.original if original else ink.translation
@@ -1193,7 +1194,7 @@ class CaptionLayout:
         """`row`'s font at `text_size` - a translation's at its own independent
         `style.translation_size` when set (`own_size`), scaled by `fit` and
         kept within CAPTION_TEXT_SIZES -
-        in its language's faces (`fonts.caption_families`; 482), at its
+        in its language's faces (`fonts.caption_families`), at its
         script's measured visual-height scale (`fonts.size`), and upright
         whatever is asked if its script or face is never slanted."""
         language = caption_language(row)
@@ -1223,7 +1224,7 @@ class CaptionLayout:
             return self._font_families[language]
         chosen = self._chosen.get(language or "", self.style.family or "")
         families = fonts.caption_families(language, chosen or None)
-        # a weight's own faces before the OS's Latin ones they're cut from (481)
+        # a weight's own faces before the OS's Latin ones they're cut from
         faces = fonts.WEIGHT_FACES.get(self.style.weight.value, ())
         if faces and LATIN_FAMILIES and LATIN_FAMILIES[0] in families:
             at = families.index(LATIN_FAMILIES[0])
@@ -1240,8 +1241,8 @@ class CaptionLayout:
 
     def _latin(self, row: CaptionRow, font: QFont) -> QFont | None:
         """The font the Latin runs of `row`, in `font`, are drawn in, if its
-        face is brushed (`fonts.brushed`; 551: "focus" came out in Ma Shan
-        Zheng's cursive): the Latin captions' faces - English's, as Look
+        face is brushed (`fonts.brushed`): the Latin captions' faces -
+        English's, as Look
         sets them (`LATIN_LANGUAGE`) - at the size Latin text is drawn
         beside it, in its weight, upright as it is. None for any other
         face: its own Latin letters serve."""
@@ -1269,7 +1270,7 @@ class CaptionLayout:
             font.setItalic(italic)
             face = fonts.FACES.get(families[0])
             if face is not None and face.text_style and self.style.weight > 500:
-                font.setStyleName(face.text_style)  # never the readings' cut (532)
+                font.setStyleName(face.text_style)  # never the readings' cut
         return font
 
 
@@ -1321,11 +1322,11 @@ def drawn_whole(selections: list[QTextLayout.FormatRange]) -> None:
 
     Qt's `QTextLayout.draw` skips a text-colouring range with no background
     whose region overlaps one drawn already. It rounds each region out to
-    whole pixels, and a word split over two poured lines (309) has a region
+    whole pixels, and a word split over two poured lines has a region
     reaching the next word. So a coloured word right after another was
     drawn plain: on Windows after a split word, at some widths; on GitHub's
     Mac, whose font has fractional advances (22.42 px a character), after
-    any coloured word (polyglotic-hq 420)."""
+    any coloured word."""
     for selection in selections:
         format_ = selection.format
         if format_.hasProperty(_FOREGROUND) and not format_.hasProperty(_BACKGROUND):
@@ -1336,12 +1337,12 @@ def drawn_whole(selections: list[QTextLayout.FormatRange]) -> None:
 
 LIGHT_LINK_CONTRAST = 5.1
 """Target against the solid panel. Leaves 4.5:1 even on the saved fill
-without pushing neighbouring link shades together (3042, 3212)."""
+without pushing neighbouring link shades together."""
 LINK_CONTRAST = 5.0
 """A word or a reading drawn in its link's colour reaches this against the
 panel drawn solid, as faint as it's drawn: 4.5:1 (`AA_TEXT`) with room to
 spare - and, seen through a panel that isn't solid, large text's 3:1 over
-a light or a black video (`readable_through`, 431)."""
+a light or a black video (`readable_through`)."""
 
 
 def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColor:
@@ -1349,8 +1350,8 @@ def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColo
     its `row`'s text (and `faint` again: a reading's), and readable so on
     the panel (`Ink.panel`), solid and seen through at its opacity
     (`Ink.panel_opacity`) - moved towards white on a dark panel, black on
-    a light one, only as far as it needs (395, 431). With the contrast
-    slider soft (481) it reads at less (`views.tone.ratio`), and as faint
+    a light one, only as far as it needs. With the contrast
+    slider soft it reads at less (`views.tone.ratio`), and as faint
     as its row only while its own colour still reaches the floor there:
     washed towards white, ten link colours ran together (red and pink 4.8
     apart on Classic)."""
@@ -1383,10 +1384,11 @@ def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColo
 SHADE_ALPHA_STEP = 0.01
 """A shade (`_shade`) is worked out for its ink's alpha (0-1) in steps of
 this, rounded down, so it never asks less than the ink drawn needs. The
-card stack draws its cards fainter as they glide and recede (552), so a
+card stack draws its cards fainter as they glide and recede, so a
 row's alpha was seldom the same twice: the kept shades missed for about
-half a glide's linked words, 44 % of the canvas's paint time on a 5600X
-(polyglotic-hq 590). A hundredth of ink moves no shade a step anyone sees."""
+half a glide's linked words, 44 % of the canvas's paint time on a
+5600X. A hundredth
+of ink moves no shade a step anyone sees."""
 
 
 def _shade(colour: str, panel: str, opacity: float, alpha: float, ratio_: float) -> str:
@@ -1408,10 +1410,11 @@ def _shade_kept(
 
 
 def drawn_ink(colour: QColor, today: float, ink: Ink) -> QColor:
-    """Draw this row or label at today's ink as the contrast slider moves
-    it (Ink.contrast, views.tone.strength; 481). Raise it where that falls
-    under the floor on the panel (views.tone.floored). Vibrance can reduce
-    contrast (a vivid brown on Paper's cream), so it also uses the floor.
+    """Apply the contrast slider and enforce the panel's contrast floor.
+
+    Check the result even when only vibrance changes. A more vivid
+    colour can reduce contrast, as with a vivid brown on the cream
+    background of the Paper theme.
     """
     alpha = strength(today, ink.contrast)
     if ink.panel == LIGHT_PANEL:
@@ -1421,7 +1424,7 @@ def drawn_ink(colour: QColor, today: float, ink: Ink) -> QColor:
         alpha = max(alpha, contrast_alpha(colour.name(), LIGHT_SAVED, 0.0))
     found = QColor(colour)
     if ink.panel is not None and (ink.contrast < 0 or ink.vibrance):
-        # today's look already under the floor stays so - unless the
+        # the original look already under the floor stays so - unless the
         # colour itself moved (vibrance): then its ink rises as it needs
         cap = today if not ink.vibrance else 1.0
         alpha = floored(alpha, cap, colour.name(), *_backdrop(ink))
@@ -1477,11 +1480,11 @@ def _edge(
     """`row`'s text and its readings drawn again under it, in black around
     light text and white around dark (`views.tone.edge_colour`), as
     `edge` says - offset by its passes, grown with the text, as faint as
-    the text is (481). By their glyphs, as a linked word's colour is
+    the text is. By their glyphs, as a linked word's colour is
     (`in_colours`): an edge isn't text to read. Each copy is moved by
     whole pixels of the screen (`_whole_pixels`), so it lands on the
     pixels the text does; an outline is solid under faint text
-    (`OUTLINE_SOLID`; 584)."""
+    (`OUTLINE_SOLID`)."""
     halo = QColor(edge_colour(colour.name()))
     scale = max(1.0, row.layout.font().pixelSize() / 21.0)
     glyphs = row.layout.glyphRuns()
@@ -1538,7 +1541,7 @@ def _snapped(offset: float, pixels: float) -> float:
 
 def _label_colour(line: Line, ink: Ink) -> QColor:
     """A line's label's colour: its own (your own speech's) at the
-    vibrance chosen (481), or the ink's."""
+    vibrance chosen, or the ink's."""
     if not line.label_color:
         return QColor(ink.label)
     colour = vibrant(line.label_color, ink.vibrance)
@@ -1731,10 +1734,10 @@ def in_colours(
 ) -> None:
     """`layout` drawn with its top left at `at`, in `colour`, and `words`
     (in order, apart) each in its own: every glyph drawn once, in one
-    colour (437). `QTextLayout.draw` with a format range a word draws
+    colour. `QTextLayout.draw` with a format range a word draws
     each word's line again under a clip of its own, and unites the
     clips: with both sides' linked words coloured, a run-on live update
-    went over a new caption's budget on CI (Windows, 2026-11-17)."""
+    went over a new caption's budget on CI."""
     for which, runs in _runs(layout, tuple((start, end) for start, end, _ in words)):
         draw_glyph_runs(painter, at, runs, colour if which < 0 else words[which][2])
 
@@ -1786,10 +1789,9 @@ def _reading_colours(
 ) -> list[QColor | None]:
     """Each reading's own colour, as `Ink.reading_colour` says - None for
     its row's: its word link's where a link joins its character, or the
-    colour picked (395) - whether or not the words are (431: the user,
-    2026-11-17, "toggleable separately"); with Grey (532), a muted grey
+    colour picked - whether or not the words are; with Grey, a muted grey
     where no link joins it. With `Ink.readings_in_link_colours` off, as
-    if no link joined any (2866)."""
+    if no link joined any."""
     if ink.reading_colour is ReadingColour.CUSTOM and ink.reading is not None:
         picked = QColor(ink.reading)
         if ink.panel == LIGHT_PANEL:
@@ -1827,9 +1829,10 @@ READING_GREY = "#a3a6ab"
 
 
 def grey(ink: Ink) -> QColor:
-    """Readings' muted grey on `ink`'s panel (`views.tone.reading_grey`;
-    polyglotic-hq 532): between the panel and what was said, no colour of
-    its own - before it's made readable where it's drawn."""
+    """Base grey for readings before adjusting for local contrast.
+
+    When the panel colour is known, `views.tone.reading_grey` picks
+    a lightness between the panel and the original text."""
     if ink.panel is None:
         return QColor(READING_GREY)
     return QColor(reading_grey(ink.panel, ink.original.name()))
@@ -1952,7 +1955,7 @@ def dash_place(font: QFont) -> tuple[float, float]:
 
 def dots_below(layout: QTextLayout) -> float:
     """How far the dots under a line of `layout` reach below the line's own
-    box - a new word's dots hang under its descenders (polyglotic-hq 402)."""
+    box - a new word's dots hang under its descenders."""
     if layout.lineCount() == 0:
         return 0.0
     drop, size = dash_place(layout.font())
@@ -2020,7 +2023,7 @@ def _underlines(
     """Word links' underlines under characters `[start, end)` of `layout`
     (drawn at `at`): below the font's descent - under the descenders, never
     through them - `style.link_gap` further, `style.link_px` thick, both
-    scaled with the text (F14)."""
+    scaled with the text."""
     kept = cache.bars.get(row.visual_key) if cache is not None else None
     if kept is None or kept[0] != links:
         kept = links, _link_bars(row.layout, links, style), _BarPaint()
@@ -2028,7 +2031,7 @@ def _underlines(
             cache.bars[row.visual_key] = kept
     _, bars, paint = kept
     fade_tone = tuple(sorted(fades.items())) if fades is not None else ()
-    tone = (alpha, ink.panel, ink.panel_opacity, fade_tone)
+    tone = (alpha, ink.panel, ink.panel_opacity, ink.contrast, fade_tone)
     if paint.tone != tone:
         paint.tone = tone
         paint.strokes = _bar_strokes(bars, alpha, ink, clause, fades)
@@ -2050,8 +2053,12 @@ def _bar_strokes(
     strokes = []
     for color, rect, link in bars:
         share = fades.get((clause, link), 1.0) if fades else 1.0
-        bar = QColor(color)
-        bar_alpha = alpha
+        # A retained link can stay in view as the caption ages. Give the
+        # bar the same contrast adjustment as its word before fading it.
+        row = QColor(ink.original)
+        row.setAlphaF(alpha)
+        bar = link_ink(color, ink, row)
+        bar_alpha = bar.alphaF()
         if ink.panel is not None:
             name = color.name()
             backing = class_backing(name, ink.panel, ink.panel_opacity)
@@ -2063,7 +2070,7 @@ def _bar_strokes(
                 strokes.append((edge, border, border.height() / 2))
             elif alpha < 1.0 and ink.panel_opacity > 0:
                 bar_alpha = max(alpha, floor_alpha(name, ink.panel, ink.panel_opacity))
-        bar.setAlphaF(bar.alphaF() * bar_alpha * share)
+        bar.setAlphaF(bar_alpha * share)
         strokes.append((bar, rect, rect.height() / 2))
     return strokes
 
@@ -2122,7 +2129,7 @@ def _flow_arrows(
     cache: _LaidLinks | None,
     fades: dict[tuple[int, int], float] | None,
 ) -> None:
-    """Arrows in the one layout (340): a curve from each linked word of
+    """Arrows in the one layout: a curve from each linked word of
     what was said down to its counterpart, wherever both are - drawn when
     the counterpart's line is the next one under the word's (the two
     lines of a line pair), in any way of filling the window. A link whose
@@ -2217,29 +2224,6 @@ def _arrow_curves(
                         )
                         curves.append((color, ARROW_PX * scale, curve))
     return curves
-
-
-def row_text_width(
-    engine: "CaptionLayout", text: str, side: RowKind, text_size: float
-) -> float:
-    """`text`'s width in px as `engine` draws a row of `side` at
-    `text_size`: Chinese in the Chinese face, the rest in the other
-    (`views.cards` sizes its cards with it)."""
-    fonts = _FlowFonts(engine, text_size, False)
-    wide, run = 0.0, ""
-    for char in [*text, None]:
-        if char is not None and (not run or _han(run[0]) == _han(char)):
-            run += char
-            continue
-        if run:
-            language = Language("zh") if _han(run[0]) else None
-            wide += fonts.font(side, language, run).width(run)
-        run = char or ""
-    return wide
-
-
-def _han(char: str) -> bool:
-    return "\u3400" <= char <= "\u9fff"
 
 
 class _FlowFont:
@@ -2421,7 +2405,7 @@ def _formatted(
     layout: QTextLayout, text: str, ruby: Ruby | None, latin: QFont | None
 ) -> None:
     """`layout` (not yet begun) given its formats: the Latin runs of a
-    brushed line in `latin` (`fonts.latin_runs`; 551), and the room its
+    brushed line in `latin` (`fonts.latin_runs`), and the room its
     readings need (`reading_lines.rooms`)."""
     ranges = [] if latin is None else _latin_ranges(text, latin)
     if ruby is not None:
@@ -2454,7 +2438,7 @@ def _latin_ranges(text: str, latin: QFont) -> list[QTextLayout.FormatRange]:
 
 def _advance(metrics: QFontMetricsF, latin: QFontMetricsF | None, text: str) -> float:
     """`text`'s width in a row's font (`metrics`), its Latin runs in their
-    own (`latin`; 551) - as the row's layout draws it."""
+    own (`latin`) - as the row's layout draws it."""
     runs = fonts.latin_runs(text) if latin is not None else ()
     if latin is None or not runs:
         return metrics.horizontalAdvance(text)
@@ -2475,10 +2459,10 @@ def _cjk_share(text: str) -> float:
 
 
 def caption_language(row: CaptionRow) -> str | None:
-    """The language whose faces `row` is drawn in: its own, else its
-    script's (`_script`) - Traditional Chinese's for Mandarin shown in
-    Traditional characters, which Simplified's face, cut to Simplified's
-    characters, would draw only some of (482)."""
+    """Choose fonts by row language, falling back to the script.
+
+    Use the Traditional face for Mandarin in Traditional characters.
+    The Simplified face lacks some of those glyphs."""
     language = row.language if row.language is not None else _script(row.text)
     traditional = rules(language).traditional
     if traditional is not None and languages.mandarin_in_traditional():
@@ -2494,10 +2478,9 @@ language written in each (its faces are the script's: `LanguageRules.face`)."""
 def _script(text: str) -> str | None:
     """The fonts for text in a language not known, by its script: "ja" with
     kana, "zh" for other Chinese characters; Arabic's, Thai's or
-    Devanagari's for a line mostly in one (482); None for none of them.
+    Devanagari's for a line mostly in one; None for none of them.
     Han characters are one script in Chinese and Japanese; only the kana
-    say it's Japanese (polyglotic-hq 215: such a line was in YaHei, a
-    Chinese face, with China's glyph shapes)."""
+    say it's Japanese."""
     if _cjk_share(text) > 0.3:
         return "ja" if any(_is_kana(c) for c in text) else "zh"
     letters = [c for c in text if c.isalpha()]
@@ -2526,10 +2509,8 @@ def _begun(
     *,
     no_wrap: bool = False,
 ) -> QTextLayout:
-    """A layout of `text` in `font`, begun: its lines are made and placed
-    one by one (a poured row's, `CaptionLayout._poured`). `ruby`: its
-    characters take the room their readings need (364); `latin`: its Latin
-    runs' font (551)."""
+    """Begin a layout for `_flowed` to place one line at a time, with
+    room for readings and the chosen font for Latin runs."""
     layout = QTextLayout(text, font)
     _formatted(layout, text, ruby, latin)
     option = QTextOption()
@@ -2552,9 +2533,8 @@ def _rest(
     right: bool,
     ruby: Ruby | None,
 ) -> float:
-    """Any text of a begun `layout` not yet in a line (none, unless the
-    pour and Qt counted its characters differently) in lines of its own
-    from `y` down, so nothing said is ever left out; where they end."""
+    """Lay out any text left when Qt and the composer count characters
+    differently so the last words of a caption are never lost."""
     while True:
         text_line = layout.createLine()
         if not text_line.isValid():
@@ -2618,41 +2598,6 @@ def moving_layout(full: QTextLayout) -> QTextLayout:
         line.setPosition(source.position())
     copy.endLayout()
     return copy
-
-
-def move_wrapped_lines(
-    row: LaidRow, layout: QTextLayout, offsets: list[float]
-) -> LaidRow:
-    """Put glyphs, readings, trailing ellipses and word hits at the drawn positions."""
-    full = row.layout
-    for n, dy in enumerate(offsets):
-        layout.lineAt(n).setPosition(full.lineAt(n).position() + QPointF(0, dy))
-
-    def moved(marks: tuple[Placed, ...]) -> tuple[Placed, ...]:
-        result = []
-        for mark in marks:
-            cursor = _units(row.row.text, 0, mark.start)
-            dy = offsets[full.lineForTextPosition(cursor).lineNumber()]
-            result.append(replace(mark, y=mark.y + dy))
-        return tuple(result)
-
-    trails = []
-    if row.trails:
-        baselines = [
-            full.lineAt(n).y() + full.lineAt(n).ascent() for n in range(len(offsets))
-        ]
-        for point in row.trails:
-            nearest = min(
-                range(len(baselines)), key=lambda n: abs(baselines[n] - point.y())
-            )
-            trails.append(point + QPointF(0, offsets[nearest]))
-    return replace(
-        row,
-        layout=layout,
-        above=moved(row.above),
-        below=moved(row.below),
-        trails=tuple(trails),
-    )
 
 
 def graphemes(text: str) -> Iterable[str]:
@@ -2918,7 +2863,7 @@ they part the clauses, they aren't words."""
 
 def _trails(painter: QPainter, row: LaidRow, at: QPointF, color: QColor) -> None:
     """The ellipses after `row`'s text (drawn at `at`): its joins with the
-    next clause, and the ends of lines that run on (the Lab's, 309)."""
+    next clause, and the ends of lines that run on."""
     faint = QColor(color)
     faint.setAlphaF(color.alphaF() * TRAIL_ALPHA)
     painter.save()

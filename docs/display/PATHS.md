@@ -9,7 +9,7 @@ noted which of the layout's four paths ran. Made on 2026-11-27 from the
     python -m tools.scene_replay record --out recording.json
     python -m tools.scene_replay paths recording.json
 
-The paths are 827's names (its SPEC, section 1.1): **A** clause rows
+The paths are **A** clause rows
 (`CaptionLayout._laid_row_text`), **B** the composer (`CaptionLayout._flowed`),
 **C** Video's tracks (`CaptionLayout._subtitle_tracks` and `VideoFlow`) and
 **the pour** (`CaptionLayout._poured`). A cell is the number of replays in
@@ -35,9 +35,7 @@ which the path ran; a replay can use more than one.
 
 - **Every caption window is laid out by the composer**, in every mode:
   Everyday, Conversation and Learning, the Steady card stack, Steady's zones
-  and each column of the joined window, with Long lines set either way. 827's
-  table had the caption windows on A or the pour; that has not been so since
-  the composer became the one path for them.
+  and each column of the joined window, with Long lines set either way.
 - **Video uses A with one line to a row**, and C when a subtitle is long
   enough for tracks (12 of 108 replays each way).
 - **The transcript window is the only place Qt wraps a row itself** (A, with

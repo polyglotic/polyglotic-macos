@@ -1,6 +1,6 @@
 """The device token in the desktop's keyring (`CredentialStore`) - Windows'
-Credential Manager and the Mac's Keychain for Linux (polyglotic-hq 546
-section 1.6, 550): the freedesktop Secret Service, which GNOME's keyring
+Credential Manager and the Mac's Keychain for Linux: the freedesktop Secret
+Service, which GNOME's keyring
 and KDE's (ksecretd, or KWallet's own) both serve on the session bus.
 
 - **The client is jeepney** (pure Python, MIT): a D-Bus message per call,
@@ -9,17 +9,17 @@ and KDE's (ksecretd, or KWallet's own) both serve on the session bus.
   PyNaCl), and not QtDBus, which wants Qt's event loop.
 - **The plain session:** the token crosses the session bus - the user's
   own, which no other user can reach - unencrypted, as libsecret's own
-  plain mode does; the keyring encrypts it at rest. 550's runs check that
+  plain mode does; the keyring encrypts it at rest. Tests check that
   each keyring accepts it.
 - **One item per entry** (`Polyglotic/device`, or a developer's own
   server's): its attributes name the app and the entry, its `account`
   attribute is the install id, its secret the device token. As on Windows
   and the Mac, **signing out keeps the item with an empty secret**
-  (polyglotic-hq 288, decision 0080): the install id stays.
+  (decision 0080): the install id stays.
 - **A locked keyring** asks the learner for its password in the
   desktop's own box (its Prompt), waited for up to PROMPT_SEC - once a
   run: the keyring is read once and the app's later questions answered
-  from that (`SecretServiceStore`, 561). Dismissed, or not answered, the
+  from that (`SecretServiceStore`). Dismissed, or not answered, the
   app isn't signed in (`load` is None) - never a crash; saving says why.
 - **No keyring at all** (no session bus, or nothing serving the Secret
   Service: a bare window manager, a session started without one): the
@@ -322,7 +322,7 @@ class SecretServiceStore:
     """`CredentialStore` in the desktop's keyring under `entry` - or, when
     there's no keyring at all, in a file only the user can read.
 
-    **The keyring is read once a run** (polyglotic-hq 561, decision 0269):
+    **The keyring is read once a run** (decision 0269):
     the first question - the start's, before the window is built - reads
     it, and every later one, on any thread, is answered from what that
     read found, as the app's own saves and sign-outs change it. So a locked

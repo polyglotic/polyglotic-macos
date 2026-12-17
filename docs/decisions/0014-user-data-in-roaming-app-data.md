@@ -1,15 +1,12 @@
 # 0014 The user's data lives in `%APPDATA%\Polyglotic`, outside the installer's folder
 
-- **Status:** accepted (replaces the "Where" of decisions 0010 and 0013)
+- **Status:** Accepted. Changes the Windows storage location of
+  [0010](0010-learning-data-in-sqlite.md) and [0013](0013-outbox-and-sync-sessions.md). Their separate SQLite stores remain.
 - **Date:** 2026-11-05
-- **Decided by:** project 035 (D5) on 2026-11-05, from Velopack's
-  documentation; Claude reviews it with the pull request. The folder name
-  follows the app ID, `Polyglotic`, which the user agreed on 2026-11-04
-  (polyglotic-hq ENGINEERING.md, "Releases").
 
 ## Situation
 
-Decisions 0010 and 0013 planned the learner's data - settings,
+Decision records 0010 and 0013 planned the learner's data - settings,
 `learning.sqlite`, `outbox.sqlite` - in `%LOCALAPPDATA%\Polyglotic`. The
 installer (Velopack, D5) installs the app to `%LOCALAPPDATA%\{packId}`,
 and the app ID (`packId`) is `Polyglotic`: the same folder. Velopack's
@@ -48,14 +45,13 @@ running from source, would be deleted by the first install of a build.
   same - code in local app data, the user's data in roaming app data
   (from memory, not checked on 2026-11-05).
 - **Alternatives not taken:**
-  - *Another app ID* (say `Polyglotic.App`), keeping the data in
+  - _Another app ID_ (say `Polyglotic.App`), keeping the data in
     `%LOCALAPPDATA%\Polyglotic`: the app ID was agreed with the user and
     can't change once testers install; two folders with nearly the same
     name would confuse anyone looking.
-  - *A sibling folder in local app data* (`%LOCALAPPDATA%\Polyglotic
-    Data`): works, but against the platform's convention and Velopack's
-    advice.
-  - *Inside the install folder, one level above `current`* (Velopack's
+  - _A sibling folder in local app data_ (`%LOCALAPPDATA%\Polyglotic Data`)
+    would go against the platform convention and Velopack's advice.
+  - _Inside the install folder, one level above `current`_ (Velopack's
     place for things that should go with an uninstall): survives updates,
     but not an uninstall or a repair.
 

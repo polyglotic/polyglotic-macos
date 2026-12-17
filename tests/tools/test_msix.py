@@ -1,6 +1,6 @@
 """The Microsoft Store's package (decision 0056): its manifest, its
 version, its logos, the pinned build tools, and the check that it holds the
-build's files - against folders and packages made here. Package packs the
+build's files - against folders and packages made here. Windows package packs the
 real build with MakeAppx on every run (.github/actions/build-and-pack)."""
 
 import hashlib
@@ -147,11 +147,8 @@ def test_every_logo_the_manifest_names_is_drawn_at_each_scale() -> None:
 
 
 def test_the_logos_are_pngs_of_their_size(tmp_path: Path) -> None:
-    """Drawn under the widgets' application, as the icon's test is
-    (test_package_build): the tool makes a bare QGuiApplication when there's
-    none, and one left behind failed every test after it that needs a
-    QApplication - 227 of tests/ui's in a run of tests/tools then tests/ui
-    (polyglotic-hq 565, the whole suite split across machines)."""
+    """Use QApplication here because a leftover QGuiApplication prevents later widget
+    tests."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication, QImage
     from PySide6.QtWidgets import QApplication

@@ -1,13 +1,7 @@
-"""Measure the painted caption list with 346's row identities and jump thresholds.
-
-The display's instrument grew from this (`tools/scene_replay`, polyglotic-hq
-982): it plays the same streams into every surface on a patched clock and
-keeps every character's place. The glyph reader and the streams' adapter
-live there now; this module keeps 827's counters over the caption window.
-"""
+"""Measure caption movement using stable row identities and jump thresholds."""
 
 import json
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass, replace
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -17,7 +11,7 @@ from unittest.mock import patch
 import shiboken6
 from PySide6.QtWidgets import QApplication
 from tests.ui_next.test_caption_window import window_of
-from tools.scene_replay.drive import glyphs  # noqa: F401 - 969's tests read it here
+from tools.scene_replay.drive import glyphs  # noqa: F401
 from tools.scene_replay.streams import line_update
 
 from polyglotic_desktop.core.lexicon.readings import Reading
@@ -139,6 +133,42 @@ def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
                     )
                     cursor += 1 + (ord(char) > 0xFFFF)
     return result
+
+
+def moved_characters[K](
+    old: str, sources: list[K], new: str, destinations: list[K]
+) -> Iterator[tuple[K, K]]:
+    """Surviving characters whose row changed, including across a clause split.
+
+    The common prefix and suffix survive as they are; only the middle that
+    differs is diffed."""
+    common = min(len(old), len(new))
+    if old[:common] == new[:common]:
+        blocks = [(0, 0, common)]  # ordinary appends and truncations
+    else:
+        head = 0
+        while old[head] == new[head]:
+            head += 1
+        tail = 0
+        while tail < common - head and old[-1 - tail] == new[-1 - tail]:
+            tail += 1
+        blocks = [(0, 0, head)]
+        blocks += [
+            (head + a, head + b, n)
+            for a, b, n in SequenceMatcher(
+                None,
+                old[head : len(old) - tail],
+                new[head : len(new) - tail],
+                autojunk=False,
+            ).get_matching_blocks()
+        ]
+        blocks.append((len(old) - tail, len(new) - tail, tail))
+    for a, b, length in blocks:
+        for source, dest in zip(
+            sources[a : a + length], destinations[b : b + length], strict=True
+        ):
+            if source != dest:
+                yield source, dest
 
 
 def _compare_letters(

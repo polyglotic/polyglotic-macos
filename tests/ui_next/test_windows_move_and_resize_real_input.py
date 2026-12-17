@@ -1,21 +1,5 @@
-"""Real OS input (SendInput) regression tests for moving and resizing windows
-on Windows (polyglotic-hq 2863).
-
-Synthetic Qt mouse events bypass Windows' modal `startSystemMove()` / `WM_MOVING`
-loop and OS hit-testing, which let the 1382 preset-snap trap ship unnoticed.
-This test launches the real app with `QT_QPA_PLATFORM=windows`, drives real
-Win32 `SendInput` mouse drags on the interactive desktop for both a normal
-start and an auto-reopen start (settings that had a caption window open at
-quit), and verifies that:
-- dragging the caption window by its bar moves it on drag #1 (escaping its
-  starting preset) and on drag #2;
-- dragging each of the caption window's four edges and four corners resizes it;
-- dragging the main window by its title bar moves it and dragging its right and
-  bottom edges resizes it.
-
-Guarded by `@pytest.mark.windows_real_input`: skipped everywhere unless
-`POLYGLOTIC_WINDOWS_REAL_INPUT=1` is set on an interactive Windows desktop.
-"""
+"""Synthetic events can miss Windows behaviour when moving and resizing a window. Use
+SendInput."""
 
 from __future__ import annotations
 
@@ -250,6 +234,8 @@ def _run_child(out_dir: str, start_mode: str, main_args: list[str]) -> None:
     """Launch the real app in a child process with OS-only adapters swapped."""
     from PySide6.QtWidgets import QApplication, QDialog
 
+    import polyglotic_desktop.main.boot as boot_module
+    import polyglotic_desktop.main.first_window as first_window_module
     from polyglotic_desktop import main as app
     from polyglotic_desktop.core.listening.captions import (
         CaptionKind,
@@ -406,7 +392,7 @@ def _run_child(out_dir: str, start_mode: str, main_args: list[str]) -> None:
                 self.ready = True
                 write("ready.json", self._state())
 
-    real_adapters = app.os_adapters
+    real_adapters = boot_module.os_adapters
 
     def patched_adapters(system: str = sys.platform) -> app.OsAdapters:
         real = real_adapters(system)
@@ -417,9 +403,9 @@ def _run_child(out_dir: str, start_mode: str, main_args: list[str]) -> None:
             app_list=_NoApps,
         )
 
-    app.os_adapters = patched_adapters
-    vars(app)["QApplication"] = _Driver
-    app.DesktopApp = _Recorded  # type: ignore[misc]
+    boot_module.os_adapters = patched_adapters
+    vars(boot_module)["QApplication"] = _Driver
+    first_window_module.DesktopApp = _Recorded  # type: ignore[misc]
     app.main(main_args)
 
 
@@ -428,10 +414,10 @@ def _run_child(out_dir: str, start_mode: str, main_args: list[str]) -> None:
 def test_caption_and_main_windows_move_and_resize_with_real_os_input(
     tmp_path: Path, start_mode: str
 ) -> None:
-    """Real Win32 SendInput moves and resizes both the caption window (bar drag
-    off preset, second drag, all 4 edges and 4 corners) and the main window
-    (title bar drag, right and bottom edge resize) across normal and
-    post-update auto-reopen starts (polyglotic-hq 2863)."""
+    """Real Win32 SendInput moves and resizes both the caption window (bar drag off
+    preset, second drag, all 4 edges and 4 corners) and the main window (title bar
+    drag, right and bottom edge resize) across normal and post-update auto-reopen
+    starts."""
     from tests.ui.test_check_install import sample_dictionaries
 
     _user32.SetProcessDpiAwarenessContext(wintypes.HANDLE(-4))
@@ -498,7 +484,6 @@ def test_caption_and_main_windows_move_and_resize_with_real_os_input(
         _move_to((left + right) // 2, top + 18)
         time.sleep(0.25)
 
-        # 1) Caption window: first bar drag off starting preset (fails on 1382 bug).
         before = _rect(cap_hwnd)
         mid_x, bar_y = (before[0] + before[2]) // 2, before[1] + 18
         _drag(mid_x, bar_y, mid_x + 80, bar_y - 60)

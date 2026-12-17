@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142271,
   "prior_ceiling": 142217,
-  "reason": "2830: Replace wall-clock WordsPage anchor timer with deterministic layout-driven ScrollAnchor"
+  "reason": "Replace wall-clock WordsPage anchor timer with deterministic layout-driven ScrollAnchor"
 }

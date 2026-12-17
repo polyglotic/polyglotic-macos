@@ -1,7 +1,7 @@
-"""The Mac's adapters (polyglotic-hq 409; decision 0038): `os_adapters`
+"""The Mac's adapters: `os_adapters`
 gives macOS a whole record without loading anything of Windows', and each
 piece's logic holds on any OS - what touches macOS itself is `macos_only`
-(run by the macOS job, polyglotic-hq 410), and the file lock runs wherever
+(run by the macOS job), and the file lock runs wherever
 there is `flock` (macOS and Linux)."""
 
 import ast
@@ -49,9 +49,6 @@ WINDOWS_ONLY = (
     "polyglotic_desktop.adapters.windows_credentials",
 )
 NOT_ON_A_MAC_YET: tuple[str, ...] = ()
-"""The record's pieces macOS has none of yet: None, so the app leaves
-them out. Since 428 none: the word card's voice and Home's offer to start
-at sign-in are the Mac's own."""
 
 
 def test_macos_gets_a_whole_record() -> None:
@@ -65,15 +62,15 @@ def test_macos_gets_a_whole_record() -> None:
             assert piece is None  # Only Linux distinguishes a ChromeOS guest.
         elif field.name == "common_apps":
             assert piece == categories.COMMON_APPS
-        elif field.name == "typing_permission":  # a Mac's Accessibility (438)
+        elif field.name == "typing_permission":  # a Mac's Accessibility
             assert piece is not None and callable(piece.allowed)
-        elif field.name == "mic_permission":  # the Mac's microphone (478)
+        elif field.name == "mic_permission":  # the Mac's microphone
             assert isinstance(piece, mic_permission.Permission)
-        elif field.name in ("qt_platform", "system_mode"):  # Qt's own (550, 571)
+        elif field.name in ("qt_platform", "system_mode"):  # Qt's own
             assert piece is None
         elif field.name in (
-            "dictation",  # offered on a Mac (574: not on Linux yet)
-            "list_voices_at_start",  # pre-listed after start (646)
+            "dictation",  # offered on a Mac
+            "list_voices_at_start",  # pre-listed after start
         ):
             assert piece is True
         elif field.name in ("unlock_spot", "clipboard_typing"):
@@ -101,22 +98,21 @@ def test_macos_record_loads_nothing_of_windows() -> None:
 
 
 def test_another_os_still_has_none() -> None:
-    """Linux has its own since polyglotic-hq 550 (tests/test_linux_adapters.py)."""
     with pytest.raises(NoOsAdapters, match="freebsd"):
         os_adapters("freebsd14")
 
 
 @pytest.mark.windows_only
 def test_windows_record_is_as_it_was(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(test_profile))
     windows = os_adapters("win32")
     assert windows.speaker is not None and windows.start_at_sign_in is not None
-    assert windows.data_folder() == tmp_path / "Polyglotic Data"
+    assert windows.data_folder() == test_profile / "Polyglotic Data"
     assert "platform.windows" in windows.copy_lock.__module__
-    assert windows.typing_permission is None  # Windows asks none (438)
-    assert windows.mic_permission is None  # nor for the mic (478)
+    assert windows.typing_permission is None  # Windows asks none
+    assert windows.mic_permission is None  # nor for the mic
 
 
 # --- system -----------------------------------------------------------------
@@ -136,10 +132,11 @@ def test_os_name_refuses_a_version_it_cant_read(version: str) -> None:
         system.os_name(version)
 
 
-def test_data_folder_is_application_support(tmp_path: Path) -> None:
+def test_data_folder_is_application_support() -> None:
     """Decision 0185."""
-    assert system.data_folder(tmp_path) == (
-        tmp_path / "Library" / "Application Support" / "Polyglotic"
+    home = Path("/Users/learner")
+    assert system.data_folder(home) == (
+        home / "Library" / "Application Support" / "Polyglotic"
     )
 
 
@@ -168,8 +165,7 @@ def hello(os: str, channel: str = "macos-arm64-alpha") -> Hello:
 
 
 def test_a_mac_says_hello_as_the_server_accepts() -> None:
-    """The server's `os` pattern and `macos-arm64-*` channels (server
-    `api/protocol/v1.py`, read 2026-11-16)."""
+    """Match the server's OS pattern and macOS release channels."""
     sent = hello(system.os_name("26.1"))
     assert (sent.os, sent.channel) == ("macos-26", "macos-arm64-alpha")
     assert hello("windows-11", "win-x64-alpha").os == "windows-11"
@@ -194,7 +190,7 @@ def test_a_mac_from_source_is_on_the_macs_first_channel(tmp_path: Path) -> None:
 def test_settings_updates_names_the_macs_channel_from_source() -> None:
     """Settings > Updates, the log and the install check read `main`'s
     release: from source on a Mac it's the Mac's first channel, not
-    "0.0.0 (win-x64-alpha)" (polyglotic-hq 451) - and every read in `main`
+    "0.0.0 (win-x64-alpha)" - and every read in `main`
     goes through the one that knows the OS."""
     assert this_copys_release("darwin") == Release("0.0.0", "macos-arm64-alpha")
     assert this_copys_release("win32") == Release("0.0.0", "win-x64-alpha")
@@ -234,7 +230,7 @@ class FakeKeychain:
     def write(self, service: str, account: str, secret: bytes) -> None:
         kept = self.items.get(service)
         if kept is not None and not secret:  # as macOS' login keychain does
-            secret = kept[1]  # (polyglotic-hq 420): an empty one isn't a change
+            secret = kept[1]  #: an empty one isn't a change
         self.items[service] = (account, secret)
 
     def delete(self, service: str) -> None:
@@ -331,8 +327,6 @@ def test_other_keychain_errors_still_raise() -> None:
 
 
 def test_forget_before_first_read_must_not_delete_refused_keychain_item() -> None:
-    """Desk 2843 H1: forget() must not delete the stored item when its own
-    read is refused, either before the first read or after allow_retry()."""
     fake = FakeKeychain()
     fake.items["Polyglotic/device"] = ("id-1", b"token-1")
     fake.read_error = OSError(-128, "errSecUserCanceled")
@@ -351,9 +345,6 @@ def test_forget_before_first_read_must_not_delete_refused_keychain_item() -> Non
 def test_keychain_store_queries_and_writes_do_not_block_and_win_over_late_read() -> (
     None
 ):
-    """Desk 2843 H2: state queries, allow_retry(), save(), and forget() answer
-    at once while a blocking Keychain read waits, and save()/forget() win over
-    that read's late result."""
     # save() during a blocked read answers immediately and wins over late read.
     fake = FakeKeychain()
     fake.items["Polyglotic/device"] = ("id-old", b"token-old")
@@ -483,8 +474,6 @@ def test_a_second_copy_finds_the_lock_held(tmp_path: Path) -> None:
 
 
 def test_the_mac_captures_with_its_own_taps_and_mic() -> None:
-    """411's capture, in place of 409's stand-in (tests/test_macos_capture.py
-    tests it; a Mac proves it, polyglotic-hq 410's job)."""
     mac = os_adapters("darwin")
     assert mac.app_list is apps.MacAppList
     assert mac.app_capture is capture.AppCapture

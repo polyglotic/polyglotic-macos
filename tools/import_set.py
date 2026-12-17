@@ -33,7 +33,8 @@ print(json.dumps(loaded))
 
 def loaded_modules(module: str = MAIN, import_path: Path | None = None) -> set[str]:
     """Import an entry point in isolation from pytest and the caller's environment."""
-    command = [sys.executable, "-I", "-", module]
+    # Isolated mode ignores PYTHONDONTWRITEBYTECODE, including on cold CI runs.
+    command = [sys.executable, "-I", "-B", "-", module]
     if import_path is not None:
         command.append(str(import_path))
     done = subprocess.run(

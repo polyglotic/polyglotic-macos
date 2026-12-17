@@ -1,6 +1,5 @@
-"""Main's last runs of the start with real windows, as the recorded start
-prints them (`test_start_with_real_windows.history_line`, polyglotic-hq
-322): what whether it holds steady is read from (decision 0111)."""
+"""Format startup history for comparison with previous real-window measurements
+(decision 0111)."""
 
 from tests.ui.test_start_with_real_windows import LAST_RUNS, history_line
 

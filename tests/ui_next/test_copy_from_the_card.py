@@ -1,8 +1,7 @@
-"""Copying from the lookup card (polyglotic-hq 343): a drag across its
-text selects it; a right-click on the selection copies it, with "Copied"
-by the mouse - no menu, never the keyboard (a game keeps it); Ctrl+C
-copies it while one of the app's windows has the keyboard, or the whole
-card with nothing selected. The card's own clicks still work. Real cards,
+"""Copying from the lookup card: a drag across its text selects it; a right-click on
+the selection copies it, with "Copied" by the mouse - no menu, never the keyboard (a
+game keeps it); Ctrl+C copies it while one of the app's windows has the keyboard, or
+the whole card with nothing selected. The card's own clicks still work. Real cards,
 offscreen."""
 
 import logging
@@ -24,7 +23,7 @@ from polyglotic_desktop.ui_next.toast import hide_toast, toast_text
 
 UNTOUCHED = "what was on the clipboard before"
 WHOLE = "电脑 電腦\ndiàn nǎo: computer"
-"""The whole card, as its Copy copies it (333)."""
+"""The whole card, as its Copy copies it."""
 
 
 class Keys:

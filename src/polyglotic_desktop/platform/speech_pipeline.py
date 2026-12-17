@@ -14,31 +14,31 @@ Runs on the captures' own threads; one lock keeps the timing and the
 queue consistent across them. The lock is held for the timing's decisions
 only, never while speech is cut and encoded (tens of milliseconds a time),
 and `hearing` - asked ten times a second from the interface thread for the
-listening mark - reads a snapshot without it (polyglotic-hq project 136:
-the mark's poll blocked the interface for 62-79 ms). Each source's
+listening mark - reads a snapshot without it (the mark's poll blocked the interface
+for 62-79 ms). Each source's
 detector is made on its capture's thread at its first audio, so adding a
 source never waits for the speech-detection model. Everything stays in
 memory.
 
-**The app's own sound is left out** (polyglotic-hq 286, decision 0077):
+**The app's own sound is left out** (decision 0077):
 while a looked-up word is said aloud (`hush`), the sources that hear the
 PC's mix - everything the PC plays, everything else, and the mic, which can
 hear the speakers (`hears_the_app`) - hear silence from `HUSH_BEFORE_SEC`
 before it to `HUSH_AFTER_SEC` after it: their speech detector, their buffer
 and so the speech sent. An app captioned on its own never hears this app.
 
-**Typing can follow captions** (polyglotic-hq 703): a typing hold watches
+**Typing can follow captions**: a typing hold watches
 the finished requests of a matching source without changing its audio,
 timing or queue.
 
-**Sound without speech is counted** (polyglotic-hq 549, decision 0256):
+**Sound without speech is counted** (decision 0256):
 each source's frames also go to its `SoundUnheard`, and each stretch over
 3 s of sound that speech detection never heard as speech goes to the
 caption timelines (`perf.trace`) - once it ends, and as it stands once a
 second while it goes on - so a gap with nothing sent can be told from
 silence. Levels and times only.
 
-**Songs mode** (decision 0287, polyglotic-hq 595; `set_songs`): the
+**Songs mode** (decision 0287): the
 sources `main` names - a known music player's, on Detect, with the Lyrics
 switch on (`core.listening.songs.heard_as_songs`) - have their frames
 through their own `SongsMode` after speech detection: sound that goes on
@@ -144,11 +144,11 @@ class SpeechPipeline:
         most `MIC_GAIN_MAX`, decision 0145); `new_detector` every other
         source's, and the mic's when it's not given. `preparing` is called as
         each source is added, before its first audio: the speech model
-        starts loading then, not at the app's start (polyglotic-hq 513).
+        starts loading then, not at the app's start.
         `dropped` is called (on whichever thread dropped it, the lock let
         go) with each caption whose finished speech waited too long or was
         held through a planned window: its finished caption won't come
-        (`PendingSpeech.take_dropped`; polyglotic-hq 557)."""
+        (`PendingSpeech.take_dropped`)."""
         self.clips = clips
         self._dropped = dropped
         self._preparing = preparing
@@ -486,7 +486,7 @@ class SpeechPipeline:
         """How many times the sources' captures failed and started again by
         themselves, or tried to (`AudioCapture.restarts`), since this was
         last called - removed sources' too: each listening session's
-        summary counts them (polyglotic-hq 566). From any thread."""
+        summary counts them. From any thread."""
         with self._lock:
             taken, self._restarts_left = self._restarts_left, 0
             for source_id, capture in list(self._captures.items()):
@@ -497,8 +497,7 @@ class SpeechPipeline:
 
     def hold_speech(self, holding: bool) -> None:
         """False while the server is away for a planned maintenance window:
-        nothing is kept to send after it (`PendingSpeech.hold`;
-        polyglotic-hq 319). From any thread."""
+        nothing is kept to send after it (`PendingSpeech.hold`). From any thread."""
         with self._lock:
             self._pending.hold(holding)
             gone = self._pending.take_dropped()
@@ -521,14 +520,13 @@ class SpeechPipeline:
             self._dropped(caption_id)
 
     def get(self, caption_id: CaptionId) -> HeldSpeech | None:
-        """A finished caption's audio as sent, or None: not held any more
-        (`RecentSpeechPort`, for "Looks wrong?"). From any thread."""
+        """From any thread, get the audio as sent or None if no longer held."""
         with self._lock:
             return self.recent.get(caption_id)
 
     def held_speech(self) -> tuple[HeldSpeech, ...]:
         """Every finished caption's audio held now, as sent ("Report a
-        problem", polyglotic-hq 275). From any thread."""
+        problem"). From any thread."""
         with self._lock:
             return self.recent.held()
 
@@ -570,7 +568,7 @@ class SpeechPipeline:
 
     def set_paused_sources(self, sources: frozenset[SourceId]) -> None:
         """These sources paused on their own - caption windows hidden past
-        the learner's limit (polyglotic-hq 335) - and every other resumed:
+        the learner's limit - and every other resumed:
         nothing is sent for them. From any thread."""
         with self._lock:
             self.timing.paused_sources = sources
@@ -626,7 +624,7 @@ class SpeechPipeline:
         )
         if buffer is None:
             return None
-        before, after = decision.pads  # no margin at a cut (polyglotic-hq 291)
+        before, after = decision.pads  # no margin at a cut
         audio = buffer.slice(
             decision.speech_start, decision.speech_end, before, pad_after=after
         )

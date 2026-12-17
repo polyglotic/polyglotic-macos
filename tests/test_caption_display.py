@@ -112,9 +112,7 @@ def test_a_second_language_line_kept_under_the_target_is_in_the_second() -> None
     """The server keeps a caption's line in the target's second language
     under the target ({"en": "明天见。"}: English heard, English the target,
     Chinese its second - its `target_language`): the row is in Chinese, for
-    its font and pinyin, and its links are the target's (polyglotic-hq 427:
-    the user's preview 2, "translation lines still don't have
-    pinyin/zhuyin" - the row said English)."""
+    its font and pinyin, and its links are the target's."""
     said = caption(
         Clause("See you tomorrow.", {EN: "明天见。"}, {EN: (link(4, 7, 0, 1),)}),
         language="en",
@@ -159,7 +157,7 @@ def test_word_links_are_drawn_on_settled_clauses_only() -> None:
 def test_links_are_numbered_across_the_caption_not_from_0_in_each_clause() -> None:
     """Numbered from 0 in each clause, two clauses on one line of a
     caption that fills the width shared a colour: 我们 and 好不好 both
-    orange (polyglotic-hq 340's fault 1)."""
+    orange."""
     first = Clause(
         "我们周末去，", {EN: "We go at the weekend,"},
         {EN: (link(0, 2, 0, 2), link(2, 4, 13, 20))},
@@ -313,14 +311,10 @@ def test_a_new_caption_pushes_the_stack_up() -> None:
     assert following_top(items, 300, GAP, False, 0, reanchor=False) == 300 - 170
 
 
-# -- Quick preview's line and the listening mark (project 064) -----------------
+# -- Quick preview's line and the listening mark -----------------
 
 
 def test_quick_previews_line_shows_its_translation_without_word_links() -> None:
-    """With the preview on, a live caption is provisional: what was said,
-    with its translation under it, trailing off (polyglotic-hq 268,
-    DECISIONS.md #101) - but no word links, even on a settled clause
-    (049's wireframes, 3.2); its finished caption is shown as any other."""
     preview = DisplayOptions(word_links=WordLinks.COLOURS, preview=True)
     said = Clause(
         "这个游戏的画面", {EN: "This game's graphics"}, {EN: (link(0, 2, 0, 4),)}
@@ -400,8 +394,8 @@ def test_a_caption_back_before_the_stop_was_seen_hides_the_mark_at_once() -> Non
 
 
 def test_speech_under_way_is_speaking_until_it_is_seen_to_stop() -> None:
-    """A caption window's arrival slides quicker while speech goes on
-    (polyglotic-hq 267): speaking from the first word until the speech
+    """A caption window's arrival slides quicker while speech goes on: speaking from
+    the first word until the speech
     stops, through a caption that arrives meanwhile (a breath cut)."""
     mark = ListeningMark()
     assert not mark.speaking()

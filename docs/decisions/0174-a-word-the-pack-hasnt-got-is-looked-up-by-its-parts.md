@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 390 (380's report: on
-  real German captions, Blog-Erfahrung, T-Rex and Internetmaterialien
-  were word links with no word under them). Reversible.
 
 ## Situation
 

@@ -21,7 +21,7 @@ from PySide6.QtCore import QPointF
 from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind
 from polyglotic_desktop.ui_next import caption_layout, caption_marks
 from polyglotic_desktop.ui_next.caption import canvas as caption_canvas
-from polyglotic_desktop.ui_next.caption.canvas import Canvas
+from polyglotic_desktop.ui_next.caption.canvas import Canvas, _row_key
 from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
 from polyglotic_desktop.ui_next.views import captions
@@ -51,8 +51,8 @@ def _positions(change: Callable[[Canvas, list[Any], int], list[Any]]) -> Any:
     real = Canvas._list_positions
     paints: dict[int, int] = {}
 
-    def planted(self: Canvas) -> tuple[list[Any], float]:
-        page, offset = real(self)
+    def planted(self: Canvas, scene: Any) -> tuple[list[Any], float]:
+        page, offset = real(self, scene)
         if page:
             paints[id(self)] = paints.get(id(self), 0) + 1
             page = change(self, page, paints[id(self)])
@@ -115,7 +115,7 @@ def _slide() -> Any:
 
 
 def _step() -> Any:
-    """Arrivals as they were before the glide (830): when a caption in view
+    """Arrivals as they were before the glide: when a caption in view
     gains a row, the stack is put at its new place in one frame."""
     real = Canvas.note_arrivals
 
@@ -141,11 +141,22 @@ def _wrap() -> Any:
 def _no_wait() -> Any:
     """A new wrapped row drawn at once, at full ink, before its place is
     clear."""
-    return patch.object(
-        Canvas,
-        "_reveal_wraps",
-        lambda _self, page, _rest, *, moving: page,
-    )
+
+    def show(canvas: Canvas, page: list[Any], scene: Any, *, moving: bool) -> list[Any]:
+        hidden = {(b.key, r.id) for b in scene.blocks for r in b.rows if r.opacity < 1}
+        result = []
+        for line, laid, y in page:
+            rest = canvas._scene.tops.get(line.key, y)
+            rows = tuple(
+                replace(row, top=row.top + rest - y)
+                if _row_key(line, row) in hidden
+                else row
+                for row in laid.rows
+            )
+            result.append((line, replace(laid, rows=rows), y))
+        return result
+
+    return patch.object(Canvas, "_reveal_wraps", show)
 
 
 def _inked(change: Callable[[Ink], Ink]) -> Any:

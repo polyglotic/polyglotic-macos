@@ -34,15 +34,16 @@ from polyglotic_desktop.ui_next.views.tone import (
 )
 
 CORRECTION = "#f0a070"
-"""A quiet correction's words (polyglotic-hq 494, decision 0228): warm, as
-487's mock-up had them, and readable on the look's panel - held a moment,
-then eased back into the row's own colour over `CORRECTION_SEC`."""
+"""Warm highlight for quiet corrections (decision 0228).
+
+Hold the highlight briefly, then fade back to the row colour over
+`CORRECTION_SEC`.
+"""
 
 
 # The corners of a word's box under the mouse and of the strip's buttons:
 # the interface's small radius (`style`'s small buttons and list items, the
-# transcript's hovered word). Both were 5 px, on no scale (polyglotic-hq
-# 376, 403).
+# transcript's hovered word). Both were 5 px, on no scale.
 def line_action_radius() -> int:
     """The hover Save/Copy buttons' corners: the pill's, inside its border
     and margin (`LINE_ACTION_MARGIN`)."""
@@ -58,9 +59,9 @@ def least_size(least: Size) -> Size:
 def one_layout(
     look: CaptionLook, long_lines: LongLines = LongLines.GROUPED
 ) -> FlowOptions:
-    """The one layout's options for `look` (polyglotic-hq 340).
+    """The one layout's options for `look`.
 
-    Every caption-window mode uses the composer.  In particular, the
+    Every caption-window mode uses the composer. In particular, the
     translation must be split into composed rows just like the original;
     falling back to Qt's old clause-row pour lets a long translation wrap
     inside one painted row.
@@ -83,8 +84,8 @@ def caption_style(
     long_lines: LongLines = LongLines.GROUPED,
 ) -> CaptionStyle:
     """The caption layout's style for `look`: its font, and a word link's
-    underline - with room under each row while links are underlined (F14) -
-    and how your own speech looks (305). A window's own `translation_size` (655): its
+    underline - with room under each row while links are underlined -
+    and how your own speech looks. A window's own `translation_size`: its
     translation's independent scale (None: follow the caption's size).
     `mine_only`: the window captions the mic alone - your speech on the right
     there would be every line, like a chat with no one, so it stays on the
@@ -127,8 +128,7 @@ def marks_panel(look: CaptionLook) -> Panel:
 
 def unfinished_ink(ink: Ink) -> Ink:
     """`ink` with text still being spoken at its own faintness: a
-    provisional line dim, a live caption a little dim (the Lab's Text
-    still being spoken as it shipped, 284)."""
+    provisional line dim, a live caption a little dim."""
     return replace(
         ink,
         provisional_alpha=Ink.provisional_alpha,
@@ -140,8 +140,8 @@ def unfinished_ink(ink: Ink) -> Ink:
 def look_ink(ink: Ink, look: CaptionLook) -> Ink:
     """`ink` as the look draws it: text still being spoken at its own
     faintness (`unfinished_ink`), pinyin in the colour chosen and linked
-    words in their link's colour, readable on the panel (polyglotic-hq
-    395). Its contrast and vibrance (481) are applied by `toned`."""
+    words in their link's colour, readable on the panel. Its contrast and vibrance are
+    applied by `toned`."""
     return toned(
         replace(
             unfinished_ink(ink),
@@ -158,7 +158,7 @@ def look_ink(ink: Ink, look: CaptionLook) -> Ink:
 
 
 def toned(ink: Ink, look: CaptionLook) -> Ink:
-    """`ink` at the look's contrast and vibrance (`views.tone`; 481): its
+    """`ink` at the look's contrast and vibrance (`views.tone`): its
     colours - what was said, the translation, a reading's picked colour,
     text still being spoken's - at the vibrance;
     the contrast for the layout to draw every line's ink at
@@ -202,7 +202,7 @@ def restore_minimised(window: QWidget) -> Callable[[], None]:
         if window.isMinimized() and window.isVisible():
             # hidden and shown again, as Ctrl+Alt+H twice: shown without
             # activating it - Qt's restore (setWindowState) activated it, on
-            # a real window (272), which a full-screen game can lose to
+            # a real window, which a full-screen game can lose to
             window.hide()
             window.setWindowState(
                 window.windowState() & ~Qt.WindowState.WindowMinimized

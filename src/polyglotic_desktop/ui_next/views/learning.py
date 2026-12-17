@@ -1,11 +1,10 @@
-"""The Learning page, as plain Python (polyglotic-hq 262; 248's IA.md,
-section 3.6): a card per language being learned, and what each says and
+"""The Learning page, as plain Python: a card per language being learned, and what
+each says and
 offers - facts, not words; the page words them.
 
 Every full language learned is open at once, each with its own
-dictionary and learning data (`running`: those `main` opened at the
-start, and any added since - `main` opens it at once; DECISIONS #110,
-decision 0095), and Words keeps a section for each. Another full language
+dictionary and learning data (decision 0095), and Words keeps a section for each.
+Another full language
 can be made the main one (`switched_to`: Words' first section, Home's),
 from the next start.
 """
@@ -72,14 +71,14 @@ class PackLine:
     server error, refused): whether a pack can be had isn't known - not
     "checking" for good, and no promise either way. Retry asks again."""
     not_offered: bool = False
-    """No pack for it can be had: the list this app holds has none for it
-    (none built yet: Vietnamese, 2026-11-14), or none is published at all
+    """No pack for it can be had: the list this app holds has none for it, or none is
+    published at all
     (the storage answers 404 - before the first upload). Nothing to
-    download yet (329's QA, 330); Retry looks again. Not when it isn't
+    download yet; Retry looks again. Not when it isn't
     known (no list held, none read): then it can't be told."""
     checking: bool = False
     """The list held - kept from an earlier run, or read over an hour ago -
-    is being checked again and has no pack for it (polyglotic-hq 425):
+    is being checked again and has no pack for it:
     until the answer, it isn't said to have none."""
 
     @property
@@ -90,8 +89,7 @@ class PackLine:
 class PackKnown(StrEnum):
     """Whether a basic language's pack can be had, as far as this app
     knows - what its card and "Learn another language" may say: no line
-    promises a download the app can't know exists (polyglotic-hq 330; the
-    release may come before any list is published)."""
+    promises a download the app can't know exists."""
 
     UNAVAILABLE = "unavailable"
     """This build cannot run the pack's word split."""
@@ -102,8 +100,8 @@ class PackKnown(StrEnum):
     UNKNOWN = "unknown"
     """No list held: none read yet, or it couldn't be read."""
     CHECKING = "checking"
-    """Not offered in the list held, which is old and being checked again
-    (polyglotic-hq 425): no promise either way, and it says it's checking."""
+    """Not offered in the list held, which is old and being checked again: no promise
+    either way, and it says it's checking."""
 
 
 def pack_known(line: PackLine | None) -> PackKnown:
@@ -136,7 +134,7 @@ class InstalledPackLine:
 @dataclass(frozen=True)
 class QuickMarksLine:
     """ "Mark the first N words known" on a language's card, and taking it
-    back (polyglotic-hq 342; `core.learning.first_known`)."""
+    back (`core.learning.first_known`)."""
 
     known: int | None
     """About how many words the known line holds now - estimated at the
@@ -202,12 +200,12 @@ class LanguageCard:
     pack_known: PackKnown | None = None
     """A basic language without its pack on this PC: whether one can be had
     (`pack_known`) - the card says there's no dictionary yet, or makes no
-    promise either way, rather than one "once it's downloaded" (329's QA,
-    K11; 330). None: not a basic language, or its pack is here. On the card
+    promise either way, rather than one "once it's downloaded". None: not a basic
+    language, or its pack is here. On the card
     itself, not only its pack's line, so the card is worded again when it
     changes."""
     quick: QuickMarksLine | None = None
-    """"Mark the first N words known", with Undo and Reset (342): where the
+    """"Mark the first N words known", with Undo and Reset: where the
     level can be changed now. None: not offered."""
     recorded_size: int = 0
     """A full dictionary's commonest words are recorded on this PC (decision
@@ -222,7 +220,7 @@ class LanguageCard:
     @property
     def levels(self) -> tuple[known_words.Choice, ...]:
         """The level list's choices, fewest words first, where the level
-        can be changed now (polyglotic-hq 1032 §2): the picker's own."""
+        can be changed now: the picker's own."""
         return known_words.choices(self.code) if self.can_change_level else ()
 
     @property
@@ -300,8 +298,7 @@ def offered(languages: LearningLanguages, codes: Collection[str]) -> list[str]:
     """The languages "Add a language" offers, from `codes` (every caption
     language, learned codes, in the order to show them): those not learned
     yet, each once. Full and basic dictionaries aren't put first - each says
-    its tier (polyglotic-hq 293: Chinese and English on top made the app look
-    as if it were only for them)."""
+    its tier."""
     return [c for c in dict.fromkeys(codes) if not languages.learns(c)]
 
 

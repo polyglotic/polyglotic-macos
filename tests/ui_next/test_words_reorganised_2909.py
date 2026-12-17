@@ -1,26 +1,12 @@
-"""End-to-end UI tests for 2909: Words, reorganised (Phase B1-B5).
-
-Covers:
-- B1: Three tabs (Sentences, Words, Progress); Words Show (Saved default,
-  Unknown, Known, All with Ignored under All) and Sort (Recent, Most heard,
-  A–Z); Unknown + Most heard replaces Repeated; Progress keeps numbers only.
-- B2: Add to deck merged into Save; LookupCard has Save + Known + Copy only.
-- B3: One list across languages, with language filter hidden for 1 language
-  and shown for 2+ languages.
-- B4: Anki leaves Words rows, opened word detail, and lookup card; one quiet
-  temporary header Export to Anki… button calls today's export unchanged.
-- B5: Find in History in row ⋯ and opened word ⋯ searches kept transcripts
-  via HistoryPage.search_for and stores nothing (#351 Q3).
-"""
+"""Words tabs, navigation and progress."""
 
 from __future__ import annotations
 
-from collections.abc import Iterator
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, Qt
+from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.lexicon.sample import chinese_sample, english_sample
@@ -39,16 +25,6 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.views.words import WordShow, WordSort
 from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def _zh_en() -> tuple[LearningTools, LearningTools]:
@@ -252,14 +228,9 @@ def test_b4_anki_leaves_words_except_temporary_header_button(
 def test_b5_find_in_history_searches_transcripts_and_stores_nothing(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """#351 Q3: Find in History in row ⋯ and opened word ⋯ opens History
-    searching kept transcripts on demand and writes nothing to History."""
+    """Find in History from a word row."""
     history_path = tmp_path / "history.sqlite"
-    archive = SqliteHistory(
-        history_path,
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
-    )
+    archive = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
     header = SessionHeader(
         "s1",
         "2026-12-01T10:00:00+00:00",
@@ -342,11 +313,7 @@ def test_b5_find_in_history_searches_transcripts_and_stores_nothing(
         assert hub.window.current == "history"
         assert history_page.search.text() == "电脑"
         # Stored nothing new in History's heard_in table
-        check = SqliteHistory(
-            history_path,
-            rules=Retention(KeepFor.FOREVER),
-            now=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
-        )
+        check = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert check.heard_in(computer.entry_id) == []
         finally:
@@ -370,11 +337,7 @@ def test_b5_find_in_history_searches_transcripts_and_stores_nothing(
 
         assert hub.window.current == "history"
         assert history_page.search.text() == "电脑"
-        check2 = SqliteHistory(
-            history_path,
-            rules=Retention(KeepFor.FOREVER),
-            now=datetime(2026, 12, 1, 10, 0, tzinfo=UTC),
-        )
+        check2 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert check2.heard_in(computer.entry_id) == []
         finally:
@@ -387,9 +350,9 @@ def test_b5_find_in_history_searches_transcripts_and_stores_nothing(
 def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """F4a: unsaving deletes heard_in links even when History recording is off
-    (both toggled off at runtime and off at launch with an existing archive),
-    and never creates a new history database when none exists."""
+    """Unsaving deletes heard_in links even when History recording is off (both
+    toggled off at runtime and off at launch with an existing archive), and never
+    creates a new history database when none exists."""
     from tests.ui.fakes import FakeAppList, chinese_tools
 
     from polyglotic_desktop import main
@@ -401,6 +364,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
     )
     from polyglotic_desktop.core.listening.sources import SourceId
     from polyglotic_desktop.core.listening.timing import CaptionId
+    from polyglotic_desktop.main.qt_listener import QtListener
     from polyglotic_desktop.ui.app import DesktopApp
 
     now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
@@ -428,7 +392,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
         main.wire_caption_windows(iface1.windows, desktop1, lambda: None)
         main.wire_transcripts(iface1.transcripts, desktop1)
         iface1.windows.set_captioned([("Video Player", SourceId("vid"))])
-        listener = main.QtListener(desktop1, None)
+        listener = QtListener(desktop1, None)
         lang = Language("zh")
         listener.caption_updated(
             CaptionUpdate(
@@ -444,9 +408,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
         assert iface1.history is not None
         iface1.history.recorder.flush()
 
-        h_before = SqliteHistory(
-            history_path, rules=Retention(KeepFor.FOREVER), now=now
-        )
+        h_before = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert len(h_before.heard_in(computer.entry_id)) == 1
         finally:
@@ -456,7 +418,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
         tools1.vocabulary.unsave(computer.entry_id)
         iface1.history.recorder.flush()
 
-        h_after = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=now)
+        h_after = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert h_after.heard_in(computer.entry_id) == []
         finally:
@@ -467,7 +429,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
 
     # 2. History OFF at startup, but archive exists with heard_in -> unsave deletes it
     existing_path = tmp_path / "history_existing_off.sqlite"
-    seed = SqliteHistory(existing_path, rules=Retention(KeepFor.FOREVER), now=now)
+    seed = SqliteHistory(existing_path, rules=Retention(KeepFor.FOREVER))
     try:
         header = SessionHeader(
             "s1",
@@ -503,7 +465,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
         assert iface2.history is None
         tools2.vocabulary.unsave(computer.entry_id)
         settle()
-        check = SqliteHistory(existing_path, rules=Retention(KeepFor.FOREVER), now=now)
+        check = SqliteHistory(existing_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert check.heard_in(computer.entry_id) == []
         finally:
@@ -536,7 +498,7 @@ def test_f4_unsave_deletes_heard_in_when_history_off_without_creating_db(
 def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """F4b: unsaving from the server or deleting learning data deletes heard_in links
+    """Unsaving from the server or deleting learning data deletes heard_in links
     without re-publishing WordUnsaved back to the server."""
     from datetime import timedelta
 
@@ -553,9 +515,9 @@ def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
     from polyglotic_desktop.core.listening.sources import SourceId
     from polyglotic_desktop.core.listening.timing import CaptionId
     from polyglotic_desktop.core.shared import WordUnsaved
+    from polyglotic_desktop.main.qt_listener import QtListener
     from polyglotic_desktop.ui.app import DesktopApp
 
-    now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
     history_path = tmp_path / "history_sync_delete.sqlite"
     tools = chinese_tools()
     computer = tools.lookup("电脑")[0]
@@ -588,7 +550,7 @@ def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
         main.wire_caption_windows(iface.windows, desktop, lambda: None)
         main.wire_transcripts(iface.transcripts, desktop)
         iface.windows.set_captioned([("Video Player", SourceId("vid"))])
-        listener = main.QtListener(desktop, None)
+        listener = QtListener(desktop, None)
         lang = Language("zh")
         listener.caption_updated(
             CaptionUpdate(
@@ -613,7 +575,7 @@ def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
         iface.history.recorder.flush()
         assert published == []
 
-        h1 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=now)
+        h1 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert h1.heard_in(computer.entry_id) == []
             assert len(h1.heard_in(football.entry_id)) == 1
@@ -626,7 +588,7 @@ def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
         iface.history.recorder.flush()
         assert published == []
 
-        h2 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=now)
+        h2 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert h2.heard_in(football.entry_id) == []
         finally:
@@ -639,9 +601,7 @@ def test_f4_server_unsave_and_delete_learning_data_delete_heard_in(
 def test_f5_opened_word_keeps_tab_and_clicking_any_tab_or_back_closes_word(
     qapp: QApplication,
 ) -> None:
-    """F5 (Claude #56): the tab bar stays with the originating tab selected;
-    clicking any tab (including the selected one) closes the word and shows
-    that tab; Back does the same for the tab it came from."""
+    """The tab bar stays visible."""
     zh, _ = _zh_en()
     computer = zh.lookup("电脑")[0]
     zh.vocabulary.save(
@@ -706,8 +666,8 @@ def test_f5_opened_word_keeps_tab_and_clicking_any_tab_or_back_closes_word(
 def test_f6_language_tag_is_non_elided_pill_reserving_width_before_heard_elision(
     qapp: QApplication,
 ) -> None:
-    """F6: under All languages, the language tag is its own pill that is never
-    cut off, and its width is reserved before the heard-count text is elided."""
+    """Under All languages, the language tag is its own pill that is never cut off,
+    and its width is reserved before the heard-count text is elided."""
     from PySide6.QtGui import QAction, QFontMetrics
 
     from polyglotic_desktop.ui_next import style
@@ -778,8 +738,8 @@ def test_f6_language_tag_is_non_elided_pill_reserving_width_before_heard_elision
 def test_f7_export_anki_menu_offers_named_export_per_language_under_all_languages(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """F7: under All languages, Export to Anki… offers one named export per
-    language instead of silently exporting only the first."""
+    """Under All languages, Export to Anki… offers one named export per language
+    instead of silently exporting only the first."""
     zh, en = _zh_en()
     computer = zh.lookup("电脑")[0]
     run_entry = en.lookup("run")[0]
@@ -834,9 +794,8 @@ def test_f7_export_anki_menu_offers_named_export_per_language_under_all_language
 def test_unsave_with_history_off_and_no_archive_path_does_not_touch_default_history(
     qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """When new_interface is built without an explicit archive_path and with
-    History off, unsaving a word must not open or alter the default OS History
-    archive (RULES #30)."""
+    """When new_interface is built without an explicit archive_path and with History
+    off, unsaving a word must not open or alter the default OS History archive."""
     from tests.ui.fakes import FakeAppList, chinese_tools
 
     from polyglotic_desktop import main
@@ -855,7 +814,7 @@ def test_unsave_with_history_off_and_no_archive_path_does_not_touch_default_hist
     tools.vocabulary.save(
         computer.entry_id, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
     )
-    archive = SqliteHistory(default_db, rules=Retention(KeepFor.FOREVER), now=now)
+    archive = SqliteHistory(default_db, rules=Retention(KeepFor.FOREVER))
     try:
         archive.add_lines(
             SessionHeader(
@@ -884,9 +843,7 @@ def test_unsave_with_history_off_and_no_archive_path_does_not_touch_default_hist
         iface.close()
         desktop.close()
 
-    check = SqliteHistory(
-        default_db, rules=Retention(KeepFor.FOREVER), now=now, existing=True
-    )
+    check = SqliteHistory(default_db, rules=Retention(KeepFor.FOREVER), existing=True)
     try:
         assert len(check.heard_in(computer.entry_id)) == 1
     finally:

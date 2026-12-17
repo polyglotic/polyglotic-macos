@@ -1,10 +1,4 @@
-"""What Words reads from the dictionary for every word met - each one's
-facts and the bands' sizes - is read at the start, on the dictionary's
-thread, and handed back (`LearningTools.prepare`): Words' first show
-reads none of it (polyglotic-hq project 212: 50 ms and more at 10,000
-words met, on the interface thread). Then each one's text, which Words'
-search reads: its first search reads nothing either (polyglotic-hq 220:
-150 ms at 10,000 words met on CC-CEDICT)."""
+"""Prepare dictionary facts and search text for Words in the background."""
 
 import threading
 import time
@@ -79,7 +73,6 @@ def test_words_reads_are_read_ahead_on_the_dictionarys_thread(
     tools, file = started(english)
     read_ahead(qapp, tools)
     assert file.reads and {thread for _, thread in file.reads} == {"dictionary"}
-    # each word's facts, then its text (polyglotic-hq 220)
     assert sum(what == "record" for what, _ in file.reads) == 2 * len(file.by_id)
     file.reads.clear()
     vocabulary = tools.vocabulary
@@ -97,8 +90,8 @@ def test_words_reads_are_read_ahead_on_the_dictionarys_thread(
 
 
 def test_words_opened_before_the_read_ahead_reads_what_it_needs() -> None:
-    """Before `prepare`'s hand-back (Words opened at once), Words reads
-    what it needs itself, on the interface thread - as before 212."""
+    """Allow a foreground read before preparation hands work to the background
+    thread."""
     tools, file = started(english=False)
     assert not tools.read_ahead
     tools.vocabulary.met_words()
@@ -119,10 +112,7 @@ def read_ahead(qapp: QApplication, tools: LearningTools) -> None:
 def test_words_first_search_makes_no_search_line_after_the_read_ahead(
     qapp: QApplication, english: bool
 ) -> None:
-    """Each word's search line is made with its text on the dictionary's
-    thread, and is the line its row's text gives: a first search makes none
-    on the interface thread - making them all took most of its 60.7 ms at
-    30,000 words met on gpubox (polyglotic-hq 1044)."""
+    """Build each search line alongside the text shown in its row."""
     tools, _ = started(english)
     read_ahead(qapp, tools)
     met = tools.vocabulary.met_entries()
@@ -213,10 +203,7 @@ def until(qapp: QApplication, done: Callable[[], bool]) -> None:
 def test_words_opened_during_the_read_ahead_says_so_then_shows_the_words(
     qapp: QApplication,
 ) -> None:
-    """Opened while the read ahead reads, Words read every word's facts
-    itself, alongside it: 425 ms at 10,000 words met on CC-CEDICT
-    (polyglotic-hq 212's finding 7). Now it says it's reading, reads
-    nothing, and shows the words once the read ahead is back (220)."""
+    """Wait for the pending read instead of duplicating it on the interface thread."""
     tools, file = started(english=False)
     page = opened_at_once(qapp, tools)
     try:
@@ -242,7 +229,6 @@ class Failing(Recording):
 
 @pytest.mark.filterwarnings("ignore::pytest.PytestUnhandledThreadExceptionWarning")
 def test_words_isnt_left_waiting_when_the_read_ahead_fails(qapp: QApplication) -> None:
-    """It then reads what it needs itself, as before 212."""
     tools, _ = started(english=False, kind=Failing)
     page = opened_at_once(qapp, tools)
     try:

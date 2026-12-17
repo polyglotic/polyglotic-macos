@@ -1,10 +1,4 @@
-"""Caption timing is Instant, for everyone (polyglotic-hq DECISIONS #325:
-0.2.0 keeps Instant only). A file from 0.1.x naming Whole captions,
-Steady, Calm, Quick preview or Video's Scrolling reads as Instant, with no
-error, and keeps what it named on disk for that version (1663's
-DELETION-MAP section 1). Instant's own numbers - the live-update interval,
-the longest wait for text and how long text may still change - are kept
-and read as before."""
+"""Caption timing stays Instant even when older settings specify another mode."""
 
 import json
 
@@ -67,14 +61,15 @@ def test_the_pipeline_follows_instants_rules() -> None:
         INSTANT_RULES,
         2.0,
     )
-    assert timing.max_wait == 3.0  # the longest wait for text, live (277)
+    assert timing.max_wait == 3.0
 
 
 def test_live_captions_are_always_translated() -> None:
     """Instant's live updates are the caption, translated as they come,
     whatever an old file chose (Acquisition's held translation went with
     the paced modes)."""
-    from polyglotic_desktop.main import caption_look, listening_settings
+    from polyglotic_desktop.main import caption_look
+    from polyglotic_desktop.main.settings_projection import listening_settings
 
     for chosen in OLD_MODES:
         value = AppSettings.from_stored(
@@ -89,8 +84,7 @@ def test_live_captions_are_always_translated() -> None:
 
 
 def test_the_longest_wait_for_text_is_2s_and_kept_within_2_to_6s() -> None:
-    """Project 810: 2s unless the learner chooses; a stored value
-    out of range (or not a number) takes the default."""
+    """Invalid values fall back to two seconds."""
     assert AppSettings.from_stored({}).max_wait_for_text == MAX_WAIT_FOR_TEXT_SEC == 2.0
     for kept in (2.0, 2.5, 6.0):
         stored = AppSettings(
@@ -103,9 +97,7 @@ def test_the_longest_wait_for_text_is_2s_and_kept_within_2_to_6s() -> None:
 
 
 def test_how_long_text_may_still_change_is_1s_and_kept_within_0_to_3s() -> None:
-    """Project 810: 1s unless the learner chooses
-    less, down to none; a stored value out of range (or not a number)
-    takes the default."""
+    """Invalid values fall back to one second. Zero is valid."""
     assert AppSettings.from_stored({}).text_settles_after == SETTLE_AFTER_SEC == 1.0
     for kept in (0.0, 1.0, 2.5):
         stored = AppSettings(
@@ -142,9 +134,6 @@ def test_untouched_timing_defaults_follow_today_and_choices_stay() -> None:
     assert AppSettings.from_stored(ours).max_wait_for_text == 2.0  # untouched
 
 
-# -- Live updates every 1.0 s (polyglotic-hq 494, DECISIONS.md #211) ---------------
-
-
 def test_live_updates_come_every_second_by_default() -> None:
     assert LIVE_UPDATE_INTERVAL_SEC == 1.0
     assert AppSettings().live_update_interval == 1.0
@@ -154,13 +143,12 @@ def test_live_updates_come_every_second_by_default() -> None:
 @pytest.mark.parametrize(
     ("stored", "interval"),
     [
-        # saved before 494, at the old default: it follows today's
+        # An implicit old default follows the current default.
         ({"caption_mode_chosen": "live", "live_update_interval": 1.5}, 1.0),
-        # saved before 494, chosen: it stays
+        # Keep an explicit choice.
         ({"caption_mode_chosen": "live", "live_update_interval": 2.0}, 2.0),
         ({"caption_mode_chosen": "live", "live_update_interval": 0.5}, 0.5),
-        # saved since, with the record of changes (478): 1.5 changed on this
-        # PC is a choice and stays
+        # The change record distinguishes a choice from an old default.
         (
             {
                 "caption_mode_chosen": "live",
@@ -201,8 +189,8 @@ class _Detector:
 
 
 def test_an_interval_follows_the_default_until_changed() -> None:
-    """On the record of changes, as the switches that follow the default
-    (`FOLLOW_DEFAULT`, decision 0220; 506)."""
+    """Track explicit changes like other settings that follow defaults (decision
+    0220)."""
     assert "live_update_interval" in FOLLOW_DEFAULT
     store = MemorySettingsStore({})
     settings = Settings(store)

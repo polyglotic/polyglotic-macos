@@ -3,8 +3,7 @@
 So far the caption surface - what every caption window, transcript and
 joined window stands on - with 0 and 1,000 captions, captions only,
 "You" beside the app, scrolled back, and three side by side. The
-windows around it come with the rebuild's part 2 (project 109's
-structure); their states join this list then.
+windows around it come with the rebuild's part 2; their states join this list then.
 """
 
 from dataclasses import replace

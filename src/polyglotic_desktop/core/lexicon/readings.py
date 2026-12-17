@@ -1,12 +1,7 @@
-"""Reading lines: how the words of a text are read, placed over its
-characters (polyglotic-hq 364 and 369, decision 0155).
+"""Pronunciation by character span (decision 0155, docs/reading-lines.md).
 
-A reading is a small line a learner reads beside the text itself: pinyin
-over Chinese characters, later furigana over Japanese. Each language's
-dictionary says how its text is read; a layout draws what it is given and
-knows no language.
-
-Plain values. A reading holds caption text's sound: never log it.
+A reading stays separate from the text so lookups and selections keep
+their offsets. Never log a reading, which can reveal caption text.
 """
 
 from collections.abc import Callable, Sequence
@@ -28,7 +23,7 @@ class Reading:
     ends_word: bool = True
     mark: bool = False
     """A mark on its character rather than a reading above it - Russian's
-    stress, an accent over the vowel (polyglotic-hq 511): drawn in the
+    stress, an accent over the vowel: drawn in the
     text's own size, where an accent on that letter would be."""
     below: bool = False
     """Draw this secondary reading below its word. Japanese ``Both`` uses

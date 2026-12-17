@@ -1,41 +1,11 @@
-"""The one caption layout: caption models composed into lines as wide as
-the window (polyglotic-hq 340, decision 0132; the user, 2026-11-15: "our
-frame can handle the processed data and efficiently customise the lines to
-accurately fill screen width").
+"""Fit caption models into lines of positioned character spans (decision 0132).
 
-Every way a window lays its captions is this one composer with different
-options (`FlowOptions`), not code of its own:
+The composer reuses measured clause sides across widths. First-fit wrapping
+and room for continuation marks keep later clauses from pushing an earlier
+word onto the next line. See docs/caption-model.md for the window options.
 
-- **A clause a row** (the default): `cut=CLAUSE` - each clause on a line
-  pair of its own, what was said over its translation.
-- **Line by line**: `cut=CLAUSE, share=True, split=True` - clauses share a
-  line pair as they fit, and one that doesn't fit what's left of the pair
-  is cut there, on both sides, at the place the fewest word links cross
-  (`_split`): none where the languages agree, the nearest thing to it
-  where they order their words differently. A line pair is always filled;
-  nothing falls back to another shape.
-
-The Lab's other shapes - parts lined up, captions run on, parts placed
-nearest their links or spread evenly - went in 0.2.0 (project 2405).
-
-What it is given, and what it gives back:
-
-- **Models, not rows** (`core.listening.caption_model`): the units a line
-  is never broken inside are cut once per clause there; their widths are
-  measured once per clause and text size here (`_Sides`), so a resize step
-  is arithmetic over numbers already known.
-- **Runs** (`Run`): each a place in the caption (`Words`) and where it is
-  drawn. Marks, word links, the word under the mouse and a dragged phrase
-  go by place, so they are the same in every option.
-- **Text already shown never moves when more comes.** A line is filled
-  first-fit, in order; a join's ellipsis is drawn in the room that is
-  there and never asks for room of its own - so adding a clause or a
-  caption changes no line above the one it lands on (the old poured fill
-  kept room for the ellipsis only once a clause followed: a word moved
-  down a line in 2-3 % of growths, measured in 340).
-
-Plain Python, no Qt: `Fonts` hands in the measuring. Holds no caption text
-beyond the models it was given.
+Plain Python. `Fonts` supplies the measurements, including room for link
+underlines, and `Above` supplies extra space for readings.
 """
 
 from bisect import bisect_left, bisect_right
@@ -62,12 +32,12 @@ SIDES_KEPT = 1200
 """Clause sides whose measured widths are kept: a caption window's 150
 captions of four clauses, both sides."""
 WORTH_FILLING = 0.1
-"""A clause is cut to fill what's left of a line pair only when that is at
-least this share of the width: less, and the pair ends there - a word or
-two of a clause alone at a line's end reads worse than the room does. (A
-quarter of the width, at first: a tenth fills the lines 2 to 4 points
-more on recorded captions, and none at all no more than that - 340's
-fill3.)"""
+"""Minimum share of a line pair worth filling with a partial clause.
+
+Below this threshold, start the clause on the next pair. Leaving
+a little space avoids stranding one or two words at the end of
+the previous pair.
+"""
 CLEAN_CUT = 0.6
 """A cut no word link crosses is taken over the fullest cut when it fills
 at least this share of what the fullest would."""
@@ -97,7 +67,7 @@ class Cut(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class FlowOptions:
-    """How captions are laid in lines (the module's docstring)."""
+    """Wrapping and visibility options for the composer."""
 
     cut: Cut = Cut.CLAUSE
     share: bool = False
@@ -126,8 +96,8 @@ class Fonts(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class Above:
-    """A reading line over a side's text (polyglotic-hq 364: pinyin over
-    Chinese): the room each character takes with it - `before[n]` and
+    """A reading line over a side's text: the room each character takes with it -
+    `before[n]` and
     `after[n]` pixels each side of character `n`, so a reading wider than
     its characters has room and stays centred on them - and `band`, the
     height the line gets above its text."""
@@ -194,6 +164,7 @@ class Flowed:
     width: float
     frozen: tuple[tuple[int, int], ...] = ()
     """For each closed pair, its original and translation unit end indices."""
+    units: tuple[tuple[str, ...], tuple[str, ...]] | None = None
 
     @property
     def breaks(self) -> tuple[float, ...]:
@@ -285,7 +256,7 @@ class _Side:
     def fitting(self, first: int, end: int, room: float) -> int:
         """The most units from `first` that fit in `room`: where they end.
         Found by bisection: `width(first, n)` never shrinks as `n` grows
-        (each unit adds its word and the spaces before it; 1941)."""
+        (each unit adds its word and the spaces before it)."""
         fits, over = first, end
         while fits < over:
             mid = (fits + over + 1) // 2
@@ -486,8 +457,8 @@ class Flow:
         above: Readable | None = None,
         graphemes: Callable[[str], Iterable[str]] = iter,
     ) -> None:
-        """`above`: the reading line over a side's text, if it has one
-        (polyglotic-hq 364): its units are measured with the room it
+        """`above`: the reading line over a side's text, if it has one: its units are
+        measured with the room it
         needs, and its lines are taller by its band."""
         self.fonts = fonts
         self.gaps = gaps or Gaps()
@@ -533,19 +504,25 @@ class Flow:
         top: float = 0.0,
         trail: bool = True,
         frozen: tuple[tuple[int, int], ...] | None = (),
+        prior_units: tuple[tuple[str, ...], tuple[str, ...]] | None = None,
     ) -> Flowed:
-        """`captions` - one, or those that run together - in lines `width`
-        wide, from `top` down. `frozen` records each already-closed pair's
-        unit ends across revisions. Pass None when only geometry is needed.
+        """Compose each caption at `width`, starting a fresh line for each.
+        `frozen` tracks unit ends of closed pairs across revisions.
+        Pass None when only geometry is needed.
         `right`: against the right edge (the learner's own speech).
         `trail`: a caption still being spoken ends with an ellipsis."""
         unit_text = self._unit_text(captions) if frozen is not None else None
-        if frozen and frozen == self._last_frozen and self._frozen_units is not None:
+        explicit = prior_units is not None
+        if prior_units is None and frozen == self._last_frozen:
+            prior_units = self._frozen_units
+        if frozen and prior_units is not None:
             assert unit_text is not None
             frozen = tuple(
                 (
-                    self._remap_boundary(self._frozen_units[0], unit_text[0], a),
-                    self._remap_boundary(self._frozen_units[1], unit_text[1], b),
+                    self._remap_boundary(prior_units[0], unit_text[0], a),
+                    self._translation_boundary(prior_units[1], unit_text[1], b)
+                    if explicit
+                    else self._remap_boundary(prior_units[1], unit_text[1], b),
                 )
                 for a, b in frozen
             )
@@ -704,7 +681,7 @@ class Flow:
             boundaries = self._boundaries(captions, placed, live)
             self._frozen_units = unit_text
             self._last_frozen = boundaries
-            placed = replace(placed, frozen=boundaries)
+            placed = replace(placed, frozen=boundaries, units=unit_text)
         return placed
 
     @staticmethod
@@ -721,6 +698,18 @@ class Flow:
                         text[a:after] for a, _, after in clause.units(side)
                     )
         return tuple(sides[0]), tuple(sides[1])
+
+    @staticmethod
+    def _translation_boundary(
+        old: tuple[str, ...], new: tuple[str, ...], at: int
+    ) -> int:
+        """A full rewrite may use shorter words. Keep the closed span if it fits."""
+        left = sum(map(len, old[:at]))
+        for i, unit in enumerate(new):
+            if left <= 0:
+                return i
+            left -= len(unit)
+        return len(new)
 
     @staticmethod
     def _remap_boundary(old: tuple[str, ...], new: tuple[str, ...], at: int) -> int:
@@ -834,9 +823,12 @@ class Flow:
             while current is not None and boundary < len(frozen):
                 top_at, bottom_at = frozen[boundary]
                 top_span, bottom_span = position(current.top), position(current.bottom)
-                reaches = all(
-                    span is None or wanted <= span[1]
-                    for span, wanted in ((top_span, top_at), (bottom_span, bottom_at))
+                # A new clause can shorten just one side. Keep the original
+                # break and take as much of its translation as remains here.
+                reaches = (
+                    top_at <= top_span[1]
+                    if top_span
+                    else bottom_span is not None and bottom_at <= bottom_span[1]
                 )
                 follows = all(
                     span is None or wanted > span[0]
@@ -931,6 +923,8 @@ class Flow:
         most_meant = meant.fitting(bottom.first, bottom.end, width - bottom_at)
         if most <= top.first or most_meant <= bottom.first:
             return None
+        if segment.freezes:
+            return self._halves(segment, most, most_meant)
         if policy is Cut.PAIRED:
             p, q = self._paired_break(segment, top, bottom, most, most_meant)
             return self._halves(segment, p, q)

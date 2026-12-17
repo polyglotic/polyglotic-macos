@@ -1,5 +1,5 @@
 """Meanings files: a dictionary's meanings in one more language (decisions
-0133 and 0234; polyglotic-hq 326, 341 and 510).
+0133 and 0234).
 
 A dictionary is built once, with the meanings its source has (ECDICT's in
 Chinese and our English, Wiktionary's packs in English). Each other
@@ -12,7 +12,7 @@ never looks at them.
 
 A row may say a machine made it. Only the language pairs approved in
 `APPROVED_MACHINE_MEANINGS` are exposed, with an internal marker which core
-turns into the learner-facing label required by DECISIONS #110. All other
+turns into the learner-facing label. All other
 machine-made rows remain absent.
 
 Plain, unlocked SQLite, as the sources' share-alike licences require.
@@ -50,7 +50,7 @@ APPROVED_MACHINE_MEANINGS = frozenset(
         ("ja", "zh_TW"),
     }
 )
-"""Machine-made riders the user approved on 2026-11-24 (DECISIONS #171 Q2)."""
+"""Approved machine-made translations."""
 
 SCHEMA = """
 CREATE TABLE info (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;

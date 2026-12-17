@@ -2,7 +2,7 @@
 app reads (decision 0122). A dry run unless told to upload.
 
     uv run python -m tools.package.publish_packs ru            # dry run
-    uv run python -m tools.package.publish_packs ru --upload   # Claude, at a release
+    uv run python -m tools.package.publish_packs ru --upload   # at release only
     # recorded words beside the packs already published (decision 0192)
     uv run python -m tools.package.publish_packs es it pt --audio FOLDER \\
         --riders-only --version 2026.11.16                     # dry run
@@ -59,11 +59,10 @@ What it does, in order:
    riders given;
 6. with `--fonts DIR` (`tools.caption_fonts --packs` writes it): each
    caption face's files go up as riders (kind `font`, `--font-min-app`)
-   of its entry in the list's `fonts` (polyglotic-hq 482, decision 0223),
+   of its entry in the list's `fonts` (decision 0223),
    `<pack>-<style>-<version>.<ext>`; the faces the list has already stay,
    but one of the same name is replaced;
-7. only with `--upload`: puts each file in the bucket with wrangler (as
-   polyglotic-hq 280's publish-alpha.sh does; wrangler gets this
+7. only with `--upload`: puts each file in the bucket with wrangler (wrangler gets this
    environment without the signing key), then fetches the list back from
    the live address and checks it.
 
@@ -137,9 +136,9 @@ MEANINGS_MIN_APP = "0.1.9"
 default `min_app` of a meanings rider (decision 0234)."""
 BUILT_IN = {"cedict": "zh", "ecdict": "en"}
 """The dictionaries built into the app that may have riders, and the
-language each is learned for (main.BUILT_IN_RIDERS)."""
+language each is learned for (main.pack_start.BUILT_IN_RIDERS)."""
 FONT_MIN_APP = "0.1.8"
-"""The first app version that downloads caption faces (polyglotic-hq 482)."""
+"""The first app version that downloads caption faces."""
 FONT_FORMAT = "1"
 """A caption face's file: a TrueType or OpenType font, or its licence text."""
 SPLITS = {
@@ -165,21 +164,19 @@ app without a pack's split is never offered it (`core.lexicon.packs.Reader`):
 an app from before Vietnamese's split would cut "học sinh" in two, one
 from before French's would look "l'homme" up as one word, one from before
 `marks` would cut Hindi's words at each vowel sign, and one from before
-`clitics` would find none of Arabic's words with "and" or "the" on them
-(polyglotic-hq 380; an app with `clitics` has `marks` too), and one from
+`clitics` would find none of Arabic's words with "and" or "the" on them, and one from
 before `turkish` would find a fifth of Turkish's words in no dictionary:
-their suffixes are guessed off (polyglotic-hq 388; an app with `turkish`
-has `clitics` too). One from before `joiners` would cut Persian's words at
+their suffixes are guessed off. One from before `joiners` would cut Persian's words at
 their zero-width non-joiner (داستان‌های) and has none of its endings'
 guesses; one from before `affixes` finds Filipino's, Czech's and Greek's
 words only below the floor (77.1, 89.8 and 89.8 % of the probe's words,
-not 90.8, 90.6 and 90.1; polyglotic-hq 387). An app with either has every
+not 90.8, 90.6 and 90.1). An app with either has every
 split before it. One from before `thai` would take a Thai phrase, written
-without spaces, as one word (polyglotic-hq 389); one from before `han`
-would take a Cantonese line as one word (polyglotic-hq 450), and has no
+without spaces, as one word; one from before `han`
+would take a Cantonese line as one word, and has no
 Cantonese in its basic languages. One from before `korean` finds
 Korean's nouns only without their particles, and its verbs only in their
-tables' forms (polyglotic-hq 510)."""
+tables' forms."""
 WIKTIONARY_AND_WORDFREQ = (
     "Wiktionary's contributors (via kaikki.org) and wordfreq; CC BY-SA 4.0"
 )
@@ -443,7 +440,7 @@ def list_bytes(
     fonts: Sequence[FontOffer] = (),
 ) -> bytes:
     """The list as published: one JSON object, keys sorted, UTF-8 - with
-    `built_in` only if there are any (decision 0197), and `fonts` (482)."""
+    `built_in` only if there are any (decision 0197), and `fonts`."""
     whole: dict[str, object] = {
         "list": LIST_FORMAT,
         "serial": serial,

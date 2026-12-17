@@ -75,7 +75,7 @@ def test_categories(exe: str, path: str | None, category: SourceCategory) -> Non
 
 
 def test_an_unknown_app_shows_its_own_name_not_its_file_name(tmp_path: Path) -> None:
-    """polyglotic-hq 133: an app not on the known-apps list showed as
+    """An app not on the known-apps list showed as
     "mygame.exe" in the picker and on its window. It shows what its
     executable calls itself - its description, as Task Manager does - on
     this PC only; a known app keeps its local label."""
@@ -114,7 +114,7 @@ def test_top_process_survives_a_loop_of_reused_ids() -> None:
 def test_polyglotic_never_lists_itself_or_another_copy(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """368: its own sample or a word's sound made it "Polyglotic - playing"
+    """Its own sample or a word's sound made it "Polyglotic - playing"
     under Add an app, as did a preview install beside it. Neither is an app
     to caption: this copy (from source, Python and its child) and any
     packed copy (Polyglotic.exe) are left out; another Python app isn't."""
@@ -196,8 +196,7 @@ def test_a_failing_audio_callback_ends_the_capture_and_says_so() -> None:
 def test_everything_else_asks_windows_to_leave_the_apps_tree_out() -> None:
     """Process loopback's two modes (Windows' `PROCESS_LOOPBACK_MODE`): an
     app's capture includes its process tree (0); everything else excludes
-    it (1) - so the two together hear everything once (polyglotic-hq
-    project 139 checked it on build 26200 with the test player)."""
+    it (1) - so the two together hear everything once."""
     from polyglotic_desktop.platform.windows.capture import loopback_params
 
     app = loopback_params(4242)
@@ -210,7 +209,7 @@ def test_everything_else_asks_windows_to_leave_the_apps_tree_out() -> None:
     assert (rest.TargetProcessId, rest.ProcessLoopbackMode) == (4242, 1)
 
 
-# -- one app alone where Windows doesn't promise it (285, decision 0076) -------------
+# -- one app alone where Windows doesn't promise it -------------
 
 
 @pytest.mark.parametrize(
@@ -233,10 +232,6 @@ def test_one_app_alone_is_promised_tried_or_not_by_build(
 
 
 def test_this_pc_is_as_before() -> None:
-    """CI's two Windows PCs: the user's (Windows 11, build 26200) is promised
-    one app's capture, so no trial is ever made there; the second PC's
-    (Windows 10 22H2, build 19045; polyglotic-hq 504, decision 0232) tries
-    it. A build older than the trial's means a new machine: say which."""
     build = sys.getwindowsversion().build
     if build >= 22000:
         assert capture.app_capture_support() is AppCaptureSupport.YES
@@ -478,7 +473,7 @@ def _said(caplog: pytest.LogCaptureFixture) -> str:
 def test_a_capture_whose_callback_fails_starts_again_and_says_so(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """polyglotic-hq 557 (529's B1): an error nobody foresaw on the capture's
+    """An error nobody foresaw on the capture's
     thread - in the speech detection its callback runs, say - ended the
     thread for good, with nothing in the log and `error` read by nobody.
     Now it's logged by the capture's kind and the error's type (never its
@@ -503,7 +498,7 @@ def test_a_capture_whose_callback_fails_starts_again_and_says_so(
     finally:
         app.stop()
     assert len(got) >= 30, "the capture never started again"
-    assert app.error is None and app.restarts == 1  # counted for the summary (566)
+    assert app.error is None and app.restarts == 1  # counted for the summary
     said = _said(caplog)
     assert "app capture stopped (RuntimeError); starting again in 0s" in said
     assert said.count("app capture open") == 2
@@ -513,9 +508,6 @@ def test_a_capture_whose_callback_fails_starts_again_and_says_so(
 def test_an_apps_capture_that_failed_to_open_is_tried_again(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """529's B1: a failed open was never tried again for that app (its
-    target is always its name). Now it is, after `Backoff`'s wait, and each
-    failure is logged by Windows' code - never the app's name."""
     monkeypatch.setattr(capture_restarts, "FIRST_SEC", 0.02)
     app, _ = _app_capture(monkeypatch, _Packets(sound=True), None, peak=0.5)
     tries: list[int] = []
@@ -536,7 +528,7 @@ def test_an_apps_capture_that_failed_to_open_is_tried_again(
 
     _run(app, opened)
     assert len(tries) == 3 and named[-1] == "My Game" and app.error is None
-    assert app.restarts == 2  # each failed open, for the summary (566)
+    assert app.restarts == 2  # each failed open, for the summary
     said = _said(caplog)
     assert said.count("app capture couldn't open (OSError 0x88890008)") == 2
     assert "app capture open after 2 failed tries" in said
@@ -553,7 +545,7 @@ class _Failing(_Packets):
 def test_a_stream_that_keeps_failing_is_reopened_after_a_wait_not_at_once(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """557: a stream lost mid-way was reopened at once, every time - one that
+    """A stream lost mid-way was reopened at once, every time - one that
     fails as it opens spun, and with its line in the log would have filled
     it. It waits `Backoff`'s time between reopenings."""
     monkeypatch.setattr(capture_restarts, "FIRST_SEC", 0.2)
@@ -569,7 +561,7 @@ def test_a_stream_that_keeps_failing_is_reopened_after_a_wait_not_at_once(
     caplog.set_level(logging.INFO, logger=capture.__name__)
     _run(app, lambda: False, seconds=0.5)
     assert 2 <= len(opens) <= 3  # at 0, 0.2 and 0.6 s - not hundreds
-    assert app.restarts >= len(opens) - 1  # each loss, for the summary (566)
+    assert app.restarts >= len(opens) - 1  # each loss, for the summary
     assert "app capture lost its stream (OSError 0x88890008); reopening in 0s" in (
         _said(caplog)
     )
@@ -681,7 +673,7 @@ def test_an_apps_peak_is_a_number_and_never_fails() -> None:
 
 
 def test_how_many_outputs_play_is_a_count_and_never_fails() -> None:
-    """Windows' meters, read for real (polyglotic-hq 290): a count of the
+    """Windows' meters, read for real: a count of the
     outputs playing - a number, whatever the PC plays - or None."""
     count = outputs_playing()
     assert count is None or 0 <= count <= 64

@@ -1,9 +1,9 @@
 # Release notes
 
 What changed in each version of Polyglotic, in plain words for the people
-who use it. The app, GitHub Release, website and Discord announcement
-share these notes. The [release tool](tools/package/release_notes.py)
-checks the version heading and groups.
+who use it. These notes appear above the SHA-256s in the GitHub Release
+(`release.yml`), in What's new in the app and on the website, and in the
+Discord post.
 
 - **A pull request people would notice** adds one line under Unreleased,
   in New, Better or Fixed (the pull request template asks; "none" is fine
@@ -12,9 +12,10 @@ checks the version heading and groups.
   What's new shows only that, cut there (a test checks Unreleased).
   A server change people would notice (a better translator, a new
   language) gets a line too, in the next app release.
-- **Claims** need maintainer approval for speed and accuracy figures.
-  Keep privacy statements within the published privacy notice (project 181).
-- **At a release,** maintainers cut the notes. Unreleased moves under `## X.Y.Z - YYYY-MM-DD` in the
+- **Make only supported claims.** Use speed or accuracy figures only
+  if approved for publication. Keep privacy claims within what the
+  privacy notice says.
+- **At a release,** Unreleased moves under `## X.Y.Z - YYYY-MM-DD` in the
   release's prep pull request, before the tag or the alpha's build:
   `python -m tools.package.release_notes vX.Y.Z --cut --date YYYY-MM-DD`
   (Melbourne's day; `--dry-run` shows it first). The three empty groups
@@ -710,9 +711,7 @@ change is being confirmed.
   Romanization, as it's said) and Latin letters above Hindi (किताब: kitāb),
   on from the start. Each reading has its own switch in Settings >
   Readings.
-
 ### Better
-
 - Quick preview is the caption timing from the start: a dim first line
   about 2 seconds into a sentence, then the finished caption and its
   translation when it ends - between Steady (each sentence once, finished)
@@ -1262,7 +1261,7 @@ change is being confirmed.
   smaller or larger - Settings, Words, Help, a word's card and its
   explanations, menus, and the buttons on caption windows and transcripts
   - at once, on top of Windows' own text size. Captions keep their own
-    size (A- and A+ on each caption window and transcript).
+  size (A- and A+ on each caption window and transcript).
 - Dictation (preview) is held on Right Ctrl, a key nearly every keyboard
   has, or on any key or combination you choose: in Settings - Dictation,
   click the key and press the one you want - F9, Ctrl + Alt + D... If a key

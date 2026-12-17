@@ -151,7 +151,7 @@ def test_a_withdrawn_caption_goes_and_late_updates_dont_bring_it_back() -> None:
 
 
 def test_a_dropped_caption_ends_with_what_it_shows() -> None:
-    """polyglotic-hq 557 (529's B3): a caption whose finished speech failed
+    """A caption whose finished speech failed
     on the server, was given up or never sent stayed live for good - its
     text provisional, never in the transcript or Copy all. `ended` gives
     the finished update that ends it, with its words and translations as
@@ -213,7 +213,7 @@ def test_only_the_last_captions_are_kept() -> None:
 
 
 def test_finished_captions_dropped_off_the_front_are_kept_as_text_if_asked() -> None:
-    """polyglotic-hq 137: a transcript lists its last 1,000 lines, but Copy
+    """A transcript lists its last 1,000 lines, but Copy
     all and Save write out the whole session - the captions that dropped
     off, kept as text (no word links: only showing them needs those)."""
     linked = Clause("第0", {EN: "zero"}, {EN: (WordLink((0, 2), (0, 4), True, 0.9),)})
@@ -299,14 +299,10 @@ def test_a_caption_reads_as_one_line_in_any_language() -> None:
     assert caption.translation(Language("fr")) == "你好，今天。"
 
 
-# -- settled text (polyglotic-hq 296, decision 0088) ----------------------------
+# -- settled text ----------------------------
 
 
 def test_words_shown_for_three_seconds_are_never_rewritten() -> None:
-    """The user, 2026-11-13: "We don't need to rewrite words spoken 3
-    seconds ago right?" A later hearing rewrote all of a caption - the
-    words read seconds ago among them. Now what has stood 3s stays; only
-    what comes after it is taken."""
     clock = Clock()
     history = CaptionHistory(clock=clock)
     history.set_settle_after(3.0)
@@ -340,10 +336,6 @@ def test_a_finished_caption_still_rewrites_what_is_new() -> None:
 
 
 def test_how_long_shown_words_may_change_is_the_learners_choice() -> None:
-    """The user, 2026-11-14: "changing lines up to 3 seconds in live
-    updates is a bit too long anyway, make this a configurable setting.
-    After 0s - 3seconds" (polyglotic-hq 309). At 1s, words shown 1.5s ago
-    stay - at the 3s it was fixed at, the update rewrote them."""
     for seconds, kept in ((3.0, "We went"), (1.0, "We walked")):
         clock = Clock()
         history = CaptionHistory(clock=clock)
@@ -371,7 +363,7 @@ def test_at_no_seconds_a_shown_word_never_changes() -> None:
 
 def test_the_time_to_settle_stays_between_none_and_three_seconds() -> None:
     history = CaptionHistory()
-    assert history.settle_after == 1.0  # Instant's quicker project 810 default
+    assert history.settle_after == 1.0  # Instant's default
     history.set_settle_after(-1)
     assert history.settle_after == 0.0
     history.set_settle_after(10)
@@ -407,7 +399,7 @@ def test_clauses_above_a_captions_last_two_settle_at_once() -> None:
 def test_settled_words_keep_the_links_of_the_words_the_update_shares() -> None:
     """Shown for 3 s, a caption's words stay (decision 0088) - and when the
     finished caption heard one of them differently, the row had no word
-    links at all (polyglotic-hq 340: 0 of 3). The links of the words both
+    links at all. The links of the words both
     have are the row's; the changed word's goes."""
     clock = Clock()
     history = CaptionHistory(clock=clock)
@@ -482,7 +474,7 @@ def test_what_settled_is_forgotten_with_its_caption() -> None:
     assert set(history._heard) == set(history._stable)
 
 
-# -- how long a history keeps its captions (polyglotic-hq 334) -----------------------
+# -- how long a history keeps its captions -----------------------
 
 
 def test_with_a_time_limit_captions_older_than_it_drop_off_the_front() -> None:

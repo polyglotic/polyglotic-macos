@@ -2,11 +2,8 @@
 
 <!-- impeccable:product-schema 1 -->
 
-The desktop app's product record, in the shape Impeccable's `init` writes
-(polyglotic-hq 347, 2026-11-15). Written from polyglotic-hq's documents
-(TOPICS.md's goal, MVP.md, MARKETING.md, 109's PRINCIPLES.md and STRUCTURE.md,
-DOMAIN.md), not from an interview; lines marked *(inferred)* are Claude's
-reading of them. The visual system is in [DESIGN.md](DESIGN.md).
+Lines marked *(inferred)* describe assumptions about the product.
+The visual system is in [DESIGN.md](DESIGN.md).
 
 ## Platform
 
@@ -45,7 +42,7 @@ words you keep meeting, straight into Anki with the sentence you heard.
 
 - **Over something else:** caption windows float over full-screen games,
   videos and calls; a click on one must never take the keyboard from the
-  game (109: they never take the focus).
+  game (they never take the focus).
 - **At a glance:** the newest caption is read in a second, then the eye goes
   back to the game.
 - **The main window** (Home, Learning, Words, Settings, Help) is visited
@@ -56,8 +53,8 @@ words you keep meeting, straight into Anki with the sentence you heard.
 
 ## Capabilities and Constraints
 
-- **Every action is instant** (108's budgets, gated by the UI lab).
-- **Nothing new** (DECISIONS #50): the rebuild does what the app did.
+- **Every action is instant** (the UI lab enforces performance budgets).
+- **Nothing new**: the rebuild does what the app did.
 - Captions are the learner's: their size, font, colours and position are
   settings, not the design's.
 - Privacy: audio and caption text never logged or written; the lab never
@@ -78,7 +75,7 @@ reviews exist and none may be invented.
 
 ## Product Principles
 
-109's, in order:
+Priorities in order
 1. The captions are readable and never in the way.
 2. Every action is instant.
 3. One obvious place for everything.

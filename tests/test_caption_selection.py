@@ -1,5 +1,5 @@
-"""A selection in a caption window, as places in its captions (polyglotic-hq
-340's design, 358): the words it holds and their text, across clauses,
+"""A selection in a caption window, as places in its captions: the words it holds and
+their text, across clauses,
 sides and captions, and through the captions' updates. Made-up captions."""
 
 from tools.recorded_captions import (

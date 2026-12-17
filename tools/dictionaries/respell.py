@@ -1,16 +1,15 @@
 """English respelling: how an English word sounds, in plain letters, for
-learners (polyglotic-hq 449 prototyped the rules, 471 settled them and
-picked the pronunciations).
+learners.
 
     uv run python -m tools.dictionaries.respell --out build/dictionaries/respelling
 
 writes `respelling-en.tsv` (word, respelling, alternates) for the
 commonest English words (wordfreq; 10,000 by default) and `CREDITS.md`.
 The English dictionary's build (`build.respellings`) writes the same
-respellings into its files, for the reading line over English
-(polyglotic-hq 511); this command writes them as a table to read.
+respellings into its files, for the reading line over English; this command writes
+them as a table to read.
 
-**The shape** is the user's own examples (2026-11-17): syllables joined by
+**The shape** follows these conventions: syllables joined by
 hyphens, the stressed one in capitals - KAY-oss, ri-SEET, SUT-uhl,
 KER-nuhl, WENZ-day, uh-NEM-uh-nee.
 
@@ -34,7 +33,7 @@ KER-nuhl, WENZ-day, uh-NEM-uh-nee.
 
 **Which pronunciation:** CMUdict lists about 1,700 of the commonest
 10,000 more than one way, and its first isn't always the usual one
-(anemone, wednesday). `respell_picks.tsv` holds 471's pick for each word
+(anemone, wednesday). `respell_picks.tsv` holds the pick for each word
 where it differs from CMUdict's first, and the alternates worth showing:
 the CMUdict pronunciation nearest the first American one Wiktionary lists,
 and, for heteronyms (record: REK-erd / ri-KORD), the commoner sense first
@@ -155,7 +154,7 @@ Sound = tuple[str, int | None]
 
 @dataclass(frozen=True)
 class Style:
-    """The spellings that are a matter of taste (471's choices for the user)."""
+    """The spellings that are a matter of taste."""
 
     long_i: str = "y-e"
     """After a consonant: "y-e" (NYTE, MY), "igh" (NIGHT, MIGH) or "y" (NYT)."""
@@ -383,7 +382,7 @@ def credits() -> str:
         (
             "- **Wiktionary** (https://en.wiktionary.org), CC BY-SA 4.0: which of "
             "CMUdict's pronunciations is the usual American one "
-            "(`respell_picks.tsv`, polyglotic-hq 471)."
+            "(`respell_picks.tsv`)."
         ),
         "",
         "## CMUdict's licence",

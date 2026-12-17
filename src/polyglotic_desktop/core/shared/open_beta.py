@@ -1,5 +1,5 @@
 """Open-beta account, allowance, prices and plan-change values shared by the
-desktop's adapters (polyglotic-hq 660, 684; PLAN-OPEN-BETA v16-v18).
+desktop's adapters.
 
 The server decides everything here: the plan, the percentage left, the
 prices, what a code grants and what a plan change costs. The app only shows
@@ -17,7 +17,7 @@ PLAN_CHANGE_TIMEOUT = tunable(
     35.0,
     "seconds",
     (15.0, 120.0),
-    source="693: a plan change can make three 10-second provider calls",
+    source="A plan change can make three 10-second provider calls",
 )
 
 CHANGE_CONFIRMATION_HOLD = tunable(

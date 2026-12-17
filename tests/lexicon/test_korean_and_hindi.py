@@ -1,5 +1,5 @@
-"""Korean in Revised Romanization and Hindi in Latin letters, by rule
-(polyglotic-hq 370 and 511): the sound changes RR writes at a syllable's
+"""Korean in Revised Romanization and Hindi in Latin letters, by rule: the sound
+changes RR writes at a syllable's
 join, and Hindi's unsaid a's left out, in Wiktionary's letters. Words
 from korean.go.kr's examples and Wiktionary."""
 
@@ -66,8 +66,5 @@ def test_each_hindi_word_has_its_reading() -> None:
 
 
 def test_what_the_rules_miss_a_noun_keeps_its_h() -> None:
-    """RR writes a noun's h after ㄱ ㄷ ㅂ (북한 Bukhan, 축하 chukha): telling
-    a noun needs a word list, which the rules haven't got (370: 5 of 1,542
-    FLEURS words). Pinned, so a list added later shows here."""
     assert korean("북한") == "bukan"
     assert korean("축하") == "chuka"

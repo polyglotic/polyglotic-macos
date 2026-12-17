@@ -1,7 +1,6 @@
 # Our Filipino words
 
-The app's own terms in Filipino, said one way in every string. Project 877
-reviewed the draft on 2026-11-24 and refreshed it for 0.1.12 on 2026-11-26.
+Use these reviewed Filipino terms consistently throughout the 0.1.12 interface.
 The review sheet records wording to check with a native Filipino speaker.
 
 Use friendly Filipino (“mo”, “ka”). Keep familiar software words such as

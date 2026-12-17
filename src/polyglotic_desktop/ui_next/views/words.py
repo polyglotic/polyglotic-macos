@@ -1,7 +1,7 @@
 """The unified Words list, search and progress by language.
 
 Every word comes from Learning (`Vocabulary`) and the dictionary, through
-what `main` hands over (`WordsLearner`: today's learning tools). A row's
+what `main` hands over (`WordsLearner`: learning tools). A row's
 text is looked up only when the row is shown (`WordRows`), so a long list
 costs nothing until it is scrolled to.
 """
@@ -23,7 +23,7 @@ from polyglotic_desktop.ports.anki_deck import AnkiDeckWriter
 from polyglotic_desktop.ports.dictionary import Example, Gender
 
 MAX_ROWS = 300
-"""Words listed at once (today's): filter or search for the rest."""
+"""Words listed at once: filter or search for the rest."""
 SAVED_WORDS_ROWS = 8
 """Show the first eight matches until the learner chooses Show all."""
 
@@ -47,21 +47,21 @@ class WordsLearner(Protocol):
     @property
     def reading_ahead(self) -> bool:
         """What Words reads for every word met is being read at the start:
-        Words says so until it's back (polyglotic-hq 220)."""
+        Words says so until it's back."""
         ...
 
     def examples(self, entry_id: EntryId) -> Sequence[Example]: ...
 
     def describe(self, entry_id: EntryId) -> EntryText | None:
         """A word's text from the dictionary - read ahead for every word met
-        at the start, so a search reads nothing (polyglotic-hq 220)."""
+        at the start, so a search reads nothing."""
         ...
 
     @property
     def search_lines(self) -> Mapping[EntryId, str]:
         """Each word's search line (`search_line`), made from the text read
         ahead for it (`describe`) on the dictionary's thread: a first search
-        makes none (polyglotic-hq 1044)."""
+        makes none."""
         ...
 
     def band_sizes(self) -> tuple[list[int], Mapping[int, int]]: ...
@@ -116,8 +116,8 @@ class WordRows:
     """Rows of words, each one's text looked up the first time it is asked
     for and kept (a dictionary entry doesn't change while the app runs) -
     and, once searched, each word's `search_text`: one look per word, not
-    four (polyglotic-hq 220). A search line read ahead (`ahead`:
-    `WordsLearner.search_lines`) is used as it is (polyglotic-hq 1044)."""
+    four. A search line read ahead (`ahead`:
+    `WordsLearner.search_lines`) is used as it is."""
 
     def __init__(
         self,
@@ -205,7 +205,7 @@ class LevelLine:
     level: str = ""
     """The level's name; empty: just starting (or the scheme unknown)."""
     words: int | None = None
-    """A line said in words (polyglotic-hq 323): about this many of the
+    """A line said in words: about this many of the
     most common ones; None for a level of a scheme."""
 
 
@@ -226,7 +226,7 @@ def level_line(line: KnownLine | None) -> LevelLine:
 
 
 class WordShow(StrEnum):
-    """Which words the unified Words list shows (2909): Saved is default;
+    """Which words the unified Words list shows: Saved is default;
     Ignored is included under All."""
 
     SAVED = "saved"
@@ -236,7 +236,7 @@ class WordShow(StrEnum):
 
 
 class WordSort(StrEnum):
-    """How the unified Words list orders its rows (2909)."""
+    """How the unified Words list orders its rows."""
 
     RECENT = "recent"
     MOST_HEARD = "most_heard"
@@ -290,7 +290,7 @@ def word_list_page(
     query: str = "",
     limit: int | None = None,
 ) -> tuple[list[UnifiedWord], int]:
-    """Filter and take up to `limit` sorted words across open languages (2909, 2923).
+    """Filter and take up to `limit` sorted words across open languages.
 
     Uses per-language cached sort keys (`WordsIndex` and `WordRows`) and
     `heapq.nsmallest` so only the displayed slice is ordered, returning

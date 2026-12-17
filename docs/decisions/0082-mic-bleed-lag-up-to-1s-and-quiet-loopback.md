@@ -2,9 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** polyglotic-hq project 290 (from a bug report from the
-  user's own use of 0.1.3, 2026-11-11); Claude reviews it with the pull
-  request, and the user may overrule it. Amends
+- Amends
   [0004](0004-mic-bleed-reference-is-system-audio.md): the reference is
   still the whole system's audio; how the mic is compared with it changes.
 - **Amended by:** [0154](0154-the-mic-bleed-check-cancels-what-played.md)
@@ -28,7 +26,7 @@ of concept never met:
   follows Windows' volume (reports differ by driver), so with the slider
   low and the speakers' own knob up, what played reads as near silence.
 
-290's bench (polyglotic-hq `projects/290-the-mic-captions-what-the-speakers-play/bench`)
+The benchmark
 plays FLEURS speech "through a room" - a delay, a synthetic room's echo,
 the speaker and mic's band, noise, gain, some with a headset's noise
 suppression and gain - and runs it through the app's own speech detection
@@ -89,7 +87,7 @@ of 1-20s.
 
 ## How we see it
 
-Without content (290's next pull request): each stretch of the mic checked
+Without content: each stretch of the mic checked
 is a line in the caption log - `mic bleed_check seconds=4.00
 correlation=0.84 lag_ms=800 played=sound outputs_playing=2 bleed=yes` -
 and `uv run python -m polyglotic_desktop.harness bleed` lets a learner

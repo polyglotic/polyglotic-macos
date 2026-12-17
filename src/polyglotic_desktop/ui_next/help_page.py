@@ -1,5 +1,4 @@
-"""Help, in the new main window (polyglotic-hq project 109's structure,
-section 7; today's page, project 096 and 087's wireframe 5.2), in the
+"""Help, in the new main window, in the
 new interface's words: caption windows, not overlays; Home, not Audio,
 Languages or Captions; Words, not Vocabulary.
 
@@ -9,14 +8,14 @@ Languages or Captions; Words, not Vocabulary.
   looks only at what the app already knows, and runs again every few
   seconds while the page shows, and on Check again. Under it, while the
   learner's dictionary is out, what's wrong with it and how to fix it, in
-  the lookup card's words (polyglotic-hq 199); and when their learning
+  the lookup card's words; and when their learning
   data was set aside at the start, that, where the old file is, and that
-  their words come back (polyglotic-hq 206). Beside Check again, Server
-  status opens the site's status page (polyglotic-hq 540, 563).
+  their words come back. Beside Check again, Server
+  status opens the site's status page.
 - **Full Help** opens the website's complete Help index. The privacy notice
   and tester agreement also open in the browser.
 - **What's new** - each version's release notes, newest first: the
-  newest open, the others a click away (polyglotic-hq 345). Home's card
+  newest open, the others a click away. Home's card
   after an update opens it.
 - **Still stuck?** - Report a problem, with the check's result attached:
   ticks and crosses and the kind of problem, never an app's name, a path
@@ -83,7 +82,7 @@ MARK_INDENT = 18
 mark, `style.px`); the line's words, its fix and a topic's text all start
 after it. The mark was the first characters of the line's own text, and
 ✓ ✗ and – are each a different width, so the words started 2 to 4 px
-apart from row to row (polyglotic-hq 376, 403)."""
+apart from row to row."""
 CLOSED, OPEN = "▸", "▾"
 HOTKEYS = frozenset("LHP")
 """Ctrl+Alt+ these: Lock all, Hide all, Pause captions (`DesktopApp.hotkeys`)
@@ -107,7 +106,7 @@ class Topic(QWidget):
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
         self.name = title
-        # a long title wraps rather than widening the page (354)
+        # a long title wraps rather than widening the page
         self.title = WrapButton(f"{CLOSED}  {title}")
         self.title.setObjectName("help.topic")
         self.title.setAccessibleName(title)
@@ -147,7 +146,7 @@ class HelpPage(Page):
         is; `chinese`: it's a Chinese learner's (else an English one's);
         `learning_set_aside`: their learning data file set aside at the
         start, if it was, or since; `learning_unsaved`: since, so nothing is
-        kept until a restart (polyglotic-hq 206)."""
+        kept until a restart."""
         super().__init__(_tr("Help"))
         self._facts = facts
         self._dictionary_problem = dictionary_problem
@@ -194,7 +193,7 @@ class HelpPage(Page):
         self.check_again.setObjectName("help.check_again")
         self.check_again.clicked.connect(self.refresh)
         buttons.addWidget(self.check_again)
-        # whether the server is up, from outside the app (polyglotic-hq 540, 563)
+        # whether the server is up, from outside the app
         self.status_page = page_button(
             server_status_text(), STATUS_PAGE, "help.status_page"
         )
@@ -224,7 +223,7 @@ class HelpPage(Page):
         self.content.addWidget(help_and_papers)
 
         # each version's release notes, newest first and open: what Home's
-        # What's new card shows after an update, kept (polyglotic-hq 345)
+        # What's new card shows after an update, kept
         self.whats_new = Card(_tr("What's new"))
         self.whats_new.column.setSpacing(2)
         self.whats_new_language = label(
@@ -318,7 +317,7 @@ class HelpPage(Page):
         """What's new's versions, built now if they weren't: they're built
         when Help is first shown, not at the start - every version's notes
         laid out on the interface thread took about 100 ms of each start,
-        right after the first paint (361)."""
+        right after the first paint."""
         self._build_versions()
         return self._versions
 
@@ -400,8 +399,7 @@ def learning_set_aside(
 ) -> tuple[str, str]:
     """Help's words for learning data set aside: what happened, then that
     the words come back - now, or after a restart if it was found damaged
-    since the start (`unsaved`) - and where the old file is (polyglotic-hq
-    206)."""
+    since the start (`unsaved`) - and where the old file is."""
     if unsaved:
         then = pc_or_mac(
             _tr(
@@ -443,7 +441,7 @@ def words(
     work here, the only ones named."""
     name = link.source or ""
     if link.status is Status.BROKEN and link.cause is not None:
-        return unreachable_words(link.cause)  # Home's words (251)
+        return unreachable_words(link.cause)  # Home's words
     if link.status is Status.BROKEN and link.problem is not None:
         return problem(link.problem, name, hotkeys, transcripts_kept)
     if link.status is Status.OK:
@@ -515,7 +513,7 @@ def problem(
                     "It downloads the update and restarts by itself. If it doesn't, "
                     "quit from the menu bar and start it again."
                 ),
-                # Linux: GNOME has no tray without an extension (571)
+                # Linux: GNOME has no tray without an extension
                 _tr(
                     "It downloads the update and restarts by itself. If it doesn't, "
                     "quit Polyglotic and start it again."
@@ -528,7 +526,8 @@ def problem(
         ),
         Problem.NOT_CONNECTED: (
             _tr("Not connected to the server"),
-            pc_mac_or_linux(
+            # Keep the first use here to preserve the order in every .ts catalog.
+            restart_advice := pc_mac_or_linux(
                 _tr(
                     "Quit from the tray and start Polyglotic again. If it keeps "
                     "happening, report a problem."
@@ -560,44 +559,18 @@ def problem(
             _tr("{name} isn't open").format(name=name),
             _tr("Open it to start captions."),
         ),
-        Problem.CAPTURE_STOPPED: (  # 557: it was "quiet" while its capture was dead
+        Problem.CAPTURE_STOPPED: (
             _tr(
                 "Polyglotic stopped hearing {name} - it's starting again by itself"
             ).format(name=name),
-            pc_mac_or_linux(
-                _tr(
-                    "Quit from the tray and start Polyglotic again. If it keeps "
-                    "happening, report a problem."
-                ),
-                _tr(
-                    "Quit from the menu bar and start Polyglotic again. If it keeps "
-                    "happening, report a problem."
-                ),
-                _tr(
-                    "Quit Polyglotic and start it again. If it keeps happening, "
-                    "report a problem."
-                ),
-            ),
+            restart_advice,
         ),
         Problem.MIC_STOPPED: (
             _tr(
                 "Polyglotic stopped hearing your microphone - it's starting again "
                 "by itself"
             ),
-            pc_mac_or_linux(
-                _tr(
-                    "Quit from the tray and start Polyglotic again. If it keeps "
-                    "happening, report a problem."
-                ),
-                _tr(
-                    "Quit from the menu bar and start Polyglotic again. If it keeps "
-                    "happening, report a problem."
-                ),
-                _tr(
-                    "Quit Polyglotic and start it again. If it keeps happening, "
-                    "report a problem."
-                ),
-            ),
+            restart_advice,
         ),
         Problem.APP_QUIET: (
             _trn(
@@ -749,4 +722,4 @@ def problem(
             ),
         ),
     }[found]
-    return line, hotkeys_here(fix)  # "⌃⌘P" on a Mac (428)
+    return line, hotkeys_here(fix)  # "⌃⌘P" on a Mac

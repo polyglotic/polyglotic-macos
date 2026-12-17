@@ -2,5 +2,5 @@
   "date": "2026-12-13",
   "file": "src/polyglotic_desktop/platform/clip_recorder.py",
   "new_ceiling": 816,
-  "reason": "2969 - Read active and sealed History audio on the existing recorder worker, without another audio store."
+  "reason": "Read active and sealed History audio on the existing recorder worker, without another audio store."
 }

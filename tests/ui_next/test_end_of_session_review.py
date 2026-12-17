@@ -1,4 +1,4 @@
-"""End-of-session review on live saves, window close/Stop, and in History (2913)."""
+"""End-of-session review on live saves, window close/Stop, and in History."""
 
 from __future__ import annotations
 
@@ -21,6 +21,12 @@ from PySide6.QtGui import QAction
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import (
+    chinese_video,
+    computer_game_line,
+    history_archive,
+    review_lines,
+)
 
 from polyglotic_desktop.adapters.sqlite_history import (
     HistoryIntegrityError,
@@ -46,7 +52,8 @@ from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import WordStatus
-from polyglotic_desktop.main import Interface, show_history_session_end
+from polyglotic_desktop.main import Interface
+from polyglotic_desktop.main.window_wiring import show_history_session_end
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
 from polyglotic_desktop.ui import interface_language
 from polyglotic_desktop.ui.app import ConnectionState
@@ -97,7 +104,7 @@ def _home_page() -> HomePage:
 
 
 def _history_tile_texts(path: Path) -> list[str]:
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive(path)
     try:
         page = HistoryPage(archive, now=NOW, zone=UTC_ZONE)
         try:
@@ -287,7 +294,8 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     until(lambda: tools.vocabulary.saved_word(entry) is not None, seconds=5)
     lookup.close_card()
     QTest.mouseClick(row.stop, left)
-    # 3041: open_transcript_on_close defaults ON, so closing captions opens the ended session.
+    # open_transcript_on_close defaults ON, so closing captions opens the ended
+    # session.
     until(
         lambda: built.hub.window.current == "history" and page.session is not None,
         seconds=5,
@@ -304,7 +312,7 @@ def _save_one_word(built: Interface, work: Path, case: str) -> None:
     if case:
         assert sid == header.id
         with closing(
-            SqliteHistory(archive.path, rules=archive.rules, now=NOW, existing=True)
+            SqliteHistory(archive.path, rules=archive.rules, existing=True)
         ) as reopened:
             saved = reopened.get_session(sid)
             assert saved is not None and saved.ended_at is not None
@@ -455,7 +463,7 @@ def test_saved_words_count_each_member_in_a_word_only_group(
 ) -> None:
     previous_locale = QLocale()
     translators = interface_language.install(qapp, language)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     home = _home_page()
     try:
         for i, source in enumerate(("Browser", "Player")):
@@ -514,7 +522,7 @@ def test_live_saves_write_history_marks_on_worker_and_unsaving_removes_them(
 
     clock = [NOW]
     history = caption_archive(
-        lambda: _TrackedHistory(path, rules=rules, now=clock[0]),
+        lambda: _TrackedHistory(path, rules=rules),
         rules=rules,
         now=lambda: clock[0],
         enabled=True,
@@ -573,7 +581,7 @@ def test_live_saves_write_history_marks_on_worker_and_unsaving_removes_them(
         assert set(mark_threads) == {"history-store"}
 
         # Reopen fresh archive: 2 sentence marks + 1 word mark persisted.
-        reopened = SqliteHistory(path, rules=rules, now=clock[0])
+        reopened = SqliteHistory(path, rules=rules)
         try:
             marks = reopened.marks(session_id)
             assert len(marks) == 3
@@ -591,7 +599,7 @@ def test_live_saves_write_history_marks_on_worker_and_unsaving_removes_them(
 
         home = _home_page()
         try:
-            reopened = SqliteHistory(path, rules=rules, now=clock[0])
+            reopened = SqliteHistory(path, rules=rules)
             try:
                 home.show_recent_sessions(
                     reopened.list_sessions(limit=3), now=clock[0], zone=UTC_ZONE
@@ -630,7 +638,7 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
     path = tmp_path / "history.db"
     rules = Retention(KeepFor.FOREVER)
     history = caption_archive(
-        lambda: SqliteHistory(path, rules=rules, now=NOW),
+        lambda: SqliteHistory(path, rules=rules),
         rules=rules,
         now=lambda: NOW,
         enabled=True,
@@ -653,7 +661,7 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
     windows.set_captioned([("Video Player", VIDEO)])
 
     home = _home_page()
-    archive = SqliteHistory(path, rules=rules, now=NOW)
+    archive = SqliteHistory(path, rules=rules)
     history_page = HistoryPage(
         archive,
         now=NOW,
@@ -730,12 +738,11 @@ def test_closed_caption_window_shows_just_ended_summary_on_home_recent_and_revie
 
 
 def test_open_caption_window_keeps_end_card_and_closing_preserves_review_unless_discarded(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    path = tmp_path / "history.db"
     rules = Retention(KeepFor.FOREVER)
     history = caption_archive(
-        lambda: SqliteHistory(path, rules=rules, now=NOW),
+        lambda: history_archive(rules=rules),
         rules=rules,
         now=lambda: NOW,
         enabled=True,
@@ -786,49 +793,16 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
     qapp: QApplication, tmp_path: Path
 ) -> None:
     db_path = tmp_path / "history.db"
-    archive = SqliteHistory(db_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive(db_path)
     learner = chinese_tools()
     # Mark "研究" as already known so it must not appear in New words.
     known_entry = learner.lookup("研究", "zh")[0]
     learner.vocabulary.set_status(known_entry.entry_id, WordStatus.KNOWN)
 
-    header = SessionHeader(
-        "session-review-1",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=5)).isoformat(),
-        "video",
-        "Video Player",
-        "zh",
-        "Chinese practice",
-        "",
-        True,
+    header = chinese_video(
+        "session-review-1", "Chinese practice", NOW, minutes=5, source="Video Player"
     )
-    lines = [
-        SessionLine(
-            header.id,
-            1,
-            NOW.isoformat(),
-            "研究游戏",
-            "Research games",
-            spoken_language="zh",
-        ),
-        SessionLine(
-            header.id,
-            2,
-            NOW.isoformat(),
-            "电脑游戏",
-            "Computer games",
-            spoken_language="zh",
-        ),
-        SessionLine(
-            header.id,
-            3,
-            NOW.isoformat(),
-            "电脑和游戏",
-            "Computer and games",
-            spoken_language="zh",
-        ),
-    ]
+    lines = review_lines(header)
     archive.add_session(header)
     archive.add_lines(header, lines)
     saved_sentence = learner.vocabulary.save_sentence(
@@ -866,7 +840,7 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         assert session._saved_rail.isVisible()
         assert session.saved_tab.isChecked()
 
-        # No Anki export button in History (2912 owns Anki export).
+        # No Anki export button in History.
         assert not any(
             "anki" in button.text().casefold()
             for button in session.findChildren(QPushButton)
@@ -896,7 +870,7 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         knowledge = learner.knowledge_of("zh")
         assert knowledge is not None and knowledge.known(pc_row.word.facts).known
 
-        # Nothing new stored on disk (RULES #28): same schema and same files.
+        # Nothing new stored on disk: same schema and same files.
         schema_after = archive._db.execute(
             "SELECT type, name, sql FROM sqlite_master ORDER BY type, name"
         ).fetchall()
@@ -904,7 +878,7 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
         assert schema_after == schema_before
         assert files_after == files_before
 
-        # Reopen confirms "电脑" is now excluded from New words (Review tab opens cleanly).
+        # Reopen confirms "电脑" is now excluded from New words.
         assert page.open_session(header.id)
         reopened_session = page.session
         assert reopened_session is not None
@@ -925,32 +899,12 @@ def test_history_session_review_opens_saved_rail_and_ranks_unfamiliar_words_with
 def test_history_session_without_saved_lines_starts_with_saved_rail_closed(
     qapp: QApplication,
 ) -> None:
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
-    header = SessionHeader(
-        "session-empty-saved",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=2)).isoformat(),
-        "video",
-        "Video Player",
-        "zh",
-        "Unsaved practice",
-        "",
-        True,
+    archive = history_archive()
+    header = chinese_video(
+        "session-empty-saved", "Unsaved practice", NOW, minutes=2, source="Video Player"
     )
     archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-            )
-        ],
-    )
+    archive.add_lines(header, [computer_game_line(header)])
     page = HistoryPage(archive, now=NOW, zone=UTC_ZONE)
     try:
         assert page.open_session(header.id)

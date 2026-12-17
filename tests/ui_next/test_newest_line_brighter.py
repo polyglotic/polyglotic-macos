@@ -1,7 +1,4 @@
-"""The newest caption at full ink, the ones before it a step back - 253's
-option B: no fade, no motion (the user's rehearsal feedback F21,
-polyglotic-hq 249, 2026-11-08: "Not actually fade in and fade out but
-visibly obvious from a subtle contrast different")."""
+"""Older captions step back in contrast without motion."""
 
 from types import SimpleNamespace
 
@@ -51,8 +48,7 @@ def _older_alpha(window: CaptionWindow) -> float:
 
 
 def _stepped(window: CaptionWindow, key: int) -> float:
-    """A caption's ink by its place back from the newest (305: a step each,
-    over five captions)."""
+    """A caption's ink by its place back from the newest."""
     keys = [line.key for line in window.view.lines if not line.provisional]
     place = len(keys) - 1 - keys.index(key)
     return ink_between(_older_alpha(window), by_place(place))
@@ -79,9 +75,7 @@ def test_the_newest_caption_is_full_and_older_ones_step_back(
 def test_scrolled_back_every_caption_is_full_until_back_at_the_newest(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Scrolled back, the learner is reading deliberately: every line at
-    full ink (249's detail, taken with DECISIONS.md #104; 267). Back at the
-    newest, the step returns."""
+    """Scrolling back restores full contrast to every line."""
     window = window_of(qapp, captions=12, look=CaptionLook())
     try:
         window.canvas.scroll_by(300)
@@ -106,8 +100,7 @@ def test_scrolled_back_every_caption_is_full_until_back_at_the_newest(
 def test_a_new_caption_arrives_at_full_ink_without_a_fade(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, arrival: Arrival
 ) -> None:
-    """Both arrivals: the new caption is at full ink from its first frame
-    (F21: "not fades"); the one before it steps back at once."""
+    """New captions appear at full ink and the previous caption dims immediately."""
     window = window_of(
         qapp,
         captions=3,

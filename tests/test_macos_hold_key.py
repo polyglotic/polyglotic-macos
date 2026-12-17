@@ -1,4 +1,4 @@
-"""Dictation's key on a Mac (polyglotic-hq 429): Qt's names read as a Mac's
+"""Dictation's key on a Mac: Qt's names read as a Mac's
 keys (Ctrl is Command), a key registered through Carbon - a stand-in here
 - and a modifier held alone read from the modifiers' state, with stand-ins
 for macOS's calls. Carbon's own registration is proven on GitHub's Mac

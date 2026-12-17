@@ -1,4 +1,4 @@
-"""Languages, a page of the main window (polyglotic-hq 262, 1032 §2, 2867):
+"""Languages, a page of the main window:
 what you're learning, your level, each language's dictionary status, and
 inline Readings switches in aligned compact cards.
 
@@ -13,8 +13,7 @@ Top to bottom, in the pages' column:
   menu for Make main, Mark common words as known, Reading options, About
   this dictionary, Remove only its dictionary);
 - **Add a language** below the cards — every caption language, by name,
-  each saying its dictionary tier and size where known (none pinned on top:
-  293);
+  each saying its dictionary tier and size where known (none pinned on top);
 - **leftover dictionaries** folded into quiet one-line rows with Remove;
 - **quiet links** to Settings, Words and Account.
 
@@ -147,11 +146,11 @@ def what_it_gives(
 ) -> str:
     """What learning `code` gives, by its dictionary's tier - shown under
     "Add a language" (`on_card` False) and as the dictionary cell's tooltip
-    (`on_card` True) (polyglotic-hq 248, sections 3.1 and 3.3). A basic
+    (`on_card` True). A basic
     language's says only what the app knows of its pack (`known`; None:
     nothing): one offered is "once it's downloaded"; none to be had, no
     dictionary yet and what works without one; not known, no promise either
-    way - the release may come before any list is published (329's QA, 330)."""
+    way - the release may come before any list is published."""
     if code == "zh":
         return _tr(
             "CC-CEDICT, with pinyin. Lookups, your level, the words you hear "
@@ -186,7 +185,7 @@ def what_it_gives(
             language=name,
         )
     if tier is Tier.BASIC and known is PackKnown.CHECKING and not on_card:
-        # the list held is old and being checked: not a no from it (425)
+        # the list held is old and being checked: not a no from it
         return _tr("Checking the list of dictionaries.")
     if tier is Tier.BASIC and known is not PackKnown.OFFERED and on_card:
         return in_sentence(
@@ -246,7 +245,7 @@ def level_text(line: LevelLine) -> str:
 
 
 def reset_question(language: str, back_to: LevelLine, changes: int) -> tuple[str, str]:
-    """Reset's question for quick marks (polyglotic-hq 342): its title,
+    """Reset's question for quick marks: its title,
     and what it changes - how many words, and to what level."""
     return (
         in_sentence(_tr("Reset {language}'s known words?"), language=language),
@@ -336,9 +335,9 @@ class LanguageCardView(Card):
     """One language's compact five-cell card (`views.learning.LanguageCard`)."""
 
     first_known_wanted = Signal(int)
-    """"Mark known": the first so many words, known (342)."""
+    """"Mark known": the first so many words, known."""
     level_chosen = Signal(int)
-    """A level in the level list: about so many words known (1032 §2)."""
+    """A level in the level list: about so many words known."""
     undo_known_wanted = Signal()
     reset_known_wanted = Signal()
     """"Reset...": `main` asks first, saying how many words it changes."""
@@ -559,7 +558,7 @@ class LanguageCardView(Card):
         self._dictionary_actions()
 
     def level_list(self) -> QMenu:
-        """The level list (1032 §2): the levels, the one now ticked, then
+        """The level list: the levels, the one now ticked, then
         "Mark the first … words as known" where quick marks are offered.
         Made on its first open: twelve cards' first show stays in budget."""
         if self.levels is not None:
@@ -659,7 +658,7 @@ class LanguageCardView(Card):
         """ "Mark the most common words known": the first 1,000 to 10,000,
         or a number typed - each moves the known line, so only those past
         it are offered; Undo right after, and Reset back to before the
-        first (polyglotic-hq 342)."""
+        first."""
         code = self.code
         first = Combo()
         first.setObjectName(f"learning.{code}.first_known")
@@ -747,7 +746,7 @@ class LanguageCardView(Card):
 
     def _row(self, title: str, said: str, control: QWidget) -> Flow:
         """A titled row: what it is and what it does, its control beside -
-        or under them, where there's no room beside (354)."""
+        or under them, where there's no room beside."""
         line = Flow(spacing=12)
         text = _CardCell(
             DICTIONARY_CELL_WIDTH,
@@ -764,11 +763,11 @@ class LanguageCardView(Card):
 
 
 class LearningPage(Page):
-    """What you're learning and how (polyglotic-hq 262, 1032 §2, 2867)."""
+    """What you're learning and how."""
 
     level_wanted = Signal(str, int)
     """A level chosen in an open language's level list: its code, and about
-    how many of the most common words are known (1032 §2)."""
+    how many of the most common words are known."""
     pack_wanted = Signal(str, str)
     """A language's pack: `download`, `cancel`, `retry`, `anyway`, `update`
     or `remove` (decision 0122)."""
@@ -779,8 +778,7 @@ class LearningPage(Page):
     words_wanted = Signal()
     account_wanted = Signal()
     first_known_wanted = Signal(str, int)
-    """A language's "Mark known": its code, and the first so many words
-    (polyglotic-hq 342)."""
+    """A language's "Mark known": its code, and the first so many words."""
     undo_known_wanted = Signal(str)
     reset_known_wanted = Signal(str)
     shown = Signal()
@@ -801,7 +799,7 @@ class LearningPage(Page):
         self.destroyed.connect(lambda *_: stop())
         self.pack_line: Callable[[str], PackLine | None] = lambda _: None
         """A basic language's pack as `main` knows it, learned or not: what
-        "Add a language" may say of it (330; None: nothing known)."""
+        "Add a language" may say of it (None if unknown)."""
         intro = label(
             _tr("Captions and translation work in every language without adding it."),
             "PageSubtitle",
@@ -820,19 +818,18 @@ class LearningPage(Page):
         another = Card()
         another.column.setContentsMargins(14, 8, 14, 8)
         another.column.setSpacing(6)
-        row = Flow()  # the button under the list where it's narrow (354)
+        row = Flow()  # the button under the list where it's narrow
         self.choices = Combo()
         self.choices.setObjectName("learning.another")
         self.choices.setAccessibleName(_tr("Add a language"))
         # none chosen until the learner picks: the list is by name, and its
-        # first language isn't a suggestion (293)
+        # first language isn't a suggestion
         self.choices.setPlaceholderText(_tr("Choose a language"))
         self.choices.currentIndexChanged.connect(self._chosen)
         row.add_widget(self.choices, 1)
         self.add = _button(_tr("Add a language"), "learning.add")
         # a double-click's second click is let go: after the first, the list
         # moves on to the next language, and the second added that one too
-        # (269: Japanese after English)
         self._add_once = OneClick()
         self._add_once.watch(self.add)
         self.add.clicked.connect(lambda: self._add_once(self._add))
@@ -844,7 +841,7 @@ class LearningPage(Page):
         self.another = another
         self.content.addWidget(another)
 
-        # Leftover dictionaries on this device folded into quiet lines (1032 §2).
+        # Leftover dictionaries on this device folded into quiet lines.
         self.installed = QWidget()
         self.installed.setObjectName("learning.installed")
         self.installed.setAccessibleName(
@@ -919,7 +916,7 @@ class LearningPage(Page):
         }
         look = self.look.value
         # the keyboard on the same control, and the page where it was: not run
-        # down to its middle as each old card hid in turn (480)
+        # down to its middle as each old card hid in turn
         with focus_kept(self.cards_column):
             for old in self.cards:
                 old.hide()
@@ -1041,7 +1038,7 @@ class LearningPage(Page):
         if packs == self._installed_shown:
             return
         self._installed_shown = packs
-        # a Remove's keyboard not handed on to Account (480)
+        # a Remove's keyboard not handed on to Account
         with focus_kept(self.installed):
             while self.installed_rows.count():
                 item = self.installed_rows.takeAt(0)
@@ -1085,8 +1082,8 @@ class LearningPage(Page):
 
     def _show_choices(self) -> None:
         """Add a language: those not learned, by name, each named with its
-        tier and any known size. "No dictionary yet" means no pack is offered
-        (330). The open list stays in place while its items agree."""
+        tier and any known size. "No dictionary yet" means no pack is offered. The
+        open list stays in place while its items agree."""
         items = []
         for code in offered(self.languages, learnable()):
             tier = tier_of(code)
@@ -1147,7 +1144,7 @@ class LearningPage(Page):
 
 def _ended(level: str) -> str:
     """A level's line inside a sentence of ours, which ends it itself:
-    "Not set yet - ... level." loses its full stop (342)."""
+    "Not set yet -... level." loses its full stop."""
     return level.rstrip(".。")
 
 

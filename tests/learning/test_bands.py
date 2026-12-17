@@ -1,8 +1,7 @@
 """The bands: words met by frequency band (a written form once, its best
 status) or by level, each known / in the deck / new / not heard yet against
 the dictionary's size; the rarer words apart; and the words met - heard in
-a finished caption from what the PC played, names never (polyglotic-hq
-project 163, 155's L1)."""
+a finished caption from what the PC played, names never."""
 
 import random
 
@@ -102,8 +101,7 @@ def test_a_words_facts_are_read_from_the_dictionary_once() -> None:
 def pass_per_band(
     met: list[tuple[EntryFacts, WordStatus]], sizes: list[int]
 ) -> tuple[list[Band], Band]:
-    """`by_frequency` as it was before polyglotic-hq 1044 (main, 1c868cf54):
-    the best status per rank, then a pass over every rank for each band."""
+    """Reference calculation using the best status per rank."""
     best_of = {K: 3, I: 3, D: 2, N: 1}
     best: dict[int, WordStatus] = {}
     rarer: list[WordStatus] = []

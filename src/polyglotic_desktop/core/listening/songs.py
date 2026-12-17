@@ -1,28 +1,26 @@
 """Songs mode: a music player's singing is sent even where speech detection
-doesn't hear it as speech (desktop decision 0287; polyglotic-hq 558's
-option B, decided as DECISIONS.md #248's C, built by 595).
+doesn't hear it as speech (desktop decision 0287).
 
 Silero, the speech detector, scores singing under a band as music, and
 nothing in speech detection fixes it: with the floor filter and the bed
 threshold (decision 0267) a rock song's singing was 29 % heard, and a song
-went 14-86 s with nothing sent (558). So, for a music player only, sound
+went 14-86 s with nothing sent. So, for a music player only, sound
 that goes on unheard as speech is sent anyway, a piece at a time
 (`SongsMode`): after `SONGS_AFTER_SEC` of sound - every frame peaking at
 `SONGS_PEAK` or louder - with no speech heard, the next `SONGS_SEND_SEC`
-count as speech. On 558's bench a rock song went from 25 % to 53 % heard,
+count as speech. On a music benchmark a rock song went from 25 % to 53 % heard,
 and the longest stretch with nothing sent fell to about 8 s.
 
-**When** (`heard_as_songs`, the guard of DECISIONS.md #248): only when the
+**When** (`heard_as_songs`): only when the
 learner has turned the Lyrics switch on (off by default), only for a
 known music player (the known-apps list's music category), and only while
 its window hears Detect. On Detect live's speech model wrote nothing for
-any of 558's 580 instrumental pieces; told a language, it turns music into
+any of 580 instrumental pieces; told a language, it turns music into
 words like "The." (decision 0275). Everything else - every other app, and
 a music player with the switch off - is heard exactly as before: music or
 singing alone gives no captions.
 
-Every value songs mode has is here, named, with its unit, range and why
-(polyglotic-hq's "Tunables are config"). Plain Python: the speech
+Every value songs mode has is here, named, with its unit, range and why. Plain Python: the speech
 pipeline (`platform.speech_pipeline`) runs each source's frames through
 its own `SongsMode`.
 """
@@ -32,14 +30,14 @@ from polyglotic_desktop.core.listening.timing import FRAME_SAMPLES, VAD_SAMPLE_R
 
 SONGS_AFTER_SEC = 4.0
 """Seconds of sound heard as not speech before songs mode sends some of it
-(range 2-10). 558 measured 4 with `SONGS_SEND_SEC` 3: a rock song's singing
+(range 2-10). Tests used 4 with `SONGS_SEND_SEC` 3: a rock song's singing
 25 % -> 53 % heard, the longest stretch unheard about 8 s. Shorter sends
 more of a song's instrumental parts (the server's work, and upload);
 longer leaves longer quiets."""
 SONGS_SEND_SEC = 3.0
 """Seconds sent as speech each time songs mode sends (range 1-6): about a
 sung line. With `SONGS_AFTER_SEC` 4, a song heard as nothing but music is
-sent 3 s in every 7 - 558 measured about 78 s a minute of a song with its
+sent 3 s in every 7 - tests measured about 78 s a minute of a song with its
 live updates, about half of what a speech listener sends."""
 SONGS_PEAK = 10 ** (-45 / 20)
 """A frame is sound when its loudest sample reaches this (-45 dBFS, as a

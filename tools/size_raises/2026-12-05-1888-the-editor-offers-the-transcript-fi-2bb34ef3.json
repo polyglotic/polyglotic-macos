@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 170390,
   "prior_ceiling": 170383,
-  "reason": "1888: the editor offers the transcript fix only for a sentence that is its whole line (desk FIX 6f5a0bf33caa)"
+  "reason": "the editor offers the transcript fix only for a sentence that is its whole line (desk FIX 6f5a0bf33caa)"
 }

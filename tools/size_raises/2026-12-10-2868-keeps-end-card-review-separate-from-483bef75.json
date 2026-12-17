@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 436,
   "prior_ceiling": 435,
-  "reason": "2868 keeps end-card review separate from the caption and transcript windows"
+  "reason": "keeps end-card review separate from the caption and transcript windows"
 }

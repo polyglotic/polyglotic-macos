@@ -29,11 +29,11 @@ from tools.recorded_captions import clause, finished
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     follow_settings,
     new_interface,
     wire_caption_windows,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui import theme
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui_next import style
@@ -235,9 +235,9 @@ def _stroke(pixels: Counter[int], backing: int, coverage: int = 2) -> float:
 
 
 def _check_margin(image: QImage, percent: int) -> None:
-    # Between the two cues the video still shows through at the chosen opacity.
+    # The light panel's readability floor extends through the empty margin.
     alpha = image.pixelColor(image.width() // 2, image.height() - 8).alpha()
-    assert abs(alpha - round(255 * percent / 100)) <= 2, (percent, alpha)
+    assert abs(alpha - round(255 * max(95, percent) / 100)) <= 2, (percent, alpha)
 
 
 def _letters(window: CaptionWindow, image: QImage, word: str) -> Counter[int]:
@@ -419,7 +419,7 @@ def test_light_panel_contrast(
             assert value >= floor, (key, value, percent)
             minima[key] = min(minima.get(key, value), value)
 
-        # Replay 2981's recorded sentence with the look from the real controls.
+        # Replay a recorded sentence using the current look.
         scene.windows.set_look(window.look)
         closed(scene)
         show_line(scene)

@@ -1,6 +1,3 @@
-"""What 571's fonts check counts as found (tools/linux_fonts_check.py) - the
-check itself runs on GitHub's Linux runners, in each distribution's fonts."""
-
 from tools import linux_fonts_check
 
 

@@ -1,6 +1,4 @@
-"""Words' Saved sentences (polyglotic-hq 459; the user, 2026-11-14:
-"filtering for a given save word or plain text search, matching on both
-original / translation texts ... search from how they learnt it").
+"""Words' Saved sentences.
 
 A card in each language's section of Words, after Saved words:
 - **the search** - "Search saved sentences": a sentence with
@@ -205,7 +203,7 @@ class SavedSentences(Card):
         self.save_strip: SaveStripWidget | None = None
         self.has_clip: Callable[[str], bool] = lambda _sentence_id: False
         self.clip_speaker: LineSpeaker | None = None
-        """Whether a sentence has its own recorded clip (`main`, 1128)."""
+        """Whether a sentence has its own recorded clip (`main`)."""
         self._clock: Callable[[], float] = perf_counter
         self._clip_karaoke: tuple[SentenceRow, TimedLine, float] | None = None
         self._clip_playhead = QTimer(self)
@@ -372,8 +370,8 @@ class SavedSentences(Card):
         return self._select_saved(None)
 
     def select_sentence(self, saved: str) -> SentenceRow | None:
-        """Select one save, as `select_newest` (the Saved toast's Open in
-        Polyglotic, 1744): None if it isn't saved here."""
+        """Select one save, as `select_newest` (the Saved toast's Open in Polyglotic):
+        None if it isn't saved here."""
         return self._select_saved(SentenceId(saved))
 
     def _vocabs(self) -> list[tuple[str, Vocabulary]]:
@@ -422,7 +420,7 @@ class SavedSentences(Card):
 
     def light(self, row: SentenceRow) -> None:
         """Light `row` as a hover does for `OPENED_LIT_SEC`, so the eye finds
-        the sentence just opened (1744)."""
+        the sentence just opened."""
 
         def lit(on: bool) -> None:  # a stylesheet property, as `selected`
             if shiboken6.isValid(row):
@@ -468,7 +466,7 @@ class SavedSentences(Card):
 
     def _word_chosen(self) -> None:
         """Choosing another word, or all, in the filter leaves an opened
-        word's view, so its "Heard in" title can't stay behind (2874)."""
+        word's view, so its "Heard in" title can't stay behind."""
         opened = self._opened_word
         if opened is not None and self.word.currentData() != opened:
             self._leave_word_view()
@@ -525,7 +523,7 @@ class SavedSentences(Card):
             row.speech = speech
 
     history_lines: SessionIndex | None = None
-    """History's lines, when History is on (`main`, 1888): the editor then
+    """History's lines, when History is on (`main`): the editor then
     fixes, and restores, a sentence's transcript line with it."""
 
     def _toggle_links(self, on: bool) -> None:
@@ -553,7 +551,7 @@ class SavedSentences(Card):
         respelling_past: bool | None = None,
         appearance: ReadingAppearance | None = None,
     ) -> None:
-        """Configure sentence readings and 2866's Colour readings hook."""
+        """Configure sentence readings and Colour readings hook."""
         changed = self._readings.configure(
             enabled_languages=enabled_languages,
             japanese=japanese,
@@ -619,7 +617,7 @@ class SavedSentences(Card):
         return self.has_clip(sentence.id)
 
     def use_clips(self, has_clip: Callable[[str], bool], speaker: LineSpeaker) -> None:
-        """Saved sentences' Listen plays a sentence's own clip first (1128)."""
+        """Saved sentences' Listen plays a sentence's own clip first."""
         self.has_clip = has_clip
         if self.clip_speaker is not speaker:
             if self.clip_speaker is not None:
@@ -914,7 +912,7 @@ class SavedSentences(Card):
             and shiboken6.isValid(pair[1])
         ]
         # Hide the rows container when inserting/rebuilding multiple rows so each
-        # widget.show() does not trigger an O(N^2) parent layout pass (3197).
+        # widget.show() does not trigger an O(N^2) parent layout pass.
         existing = {row.sentence_id: row.source for row in self._row_list}
         new_rows = sum(1 for source in sources if existing.get(source[0].id) != source)
         batch = not self.rows.isHidden() and self._editing_row is None and new_rows > 1
@@ -1012,7 +1010,7 @@ class SavedSentences(Card):
         focused = QApplication.focusWidget()
         if focused is row or (focused is not None and row.isAncestorOf(focused)):
             # Hiding a focused row hands focus to the next one, which scrolls
-            # the page away from its reading position (1744). Hold focus on
+            # the page away from its reading position. Hold focus on
             # the card until the keyed refresh can restore the selection.
             self.setFocus(Qt.FocusReason.OtherFocusReason)
         if self.reading is not None:
@@ -1034,7 +1032,7 @@ class SavedSentences(Card):
         self.save_strip = None
 
     def _adjust(self, row: SentenceRow) -> None:
-        """Open the non-modal Save Strip in Adjust mode for `row` (3055)."""
+        """Open the non-modal Save Strip in Adjust mode for `row`."""
         from polyglotic_desktop.ui_next.save_strip_hosts import (
             open_adjust_strip,
             session_context_lines,
@@ -1149,7 +1147,7 @@ class SavedSentences(Card):
         return kept_transcript_line(self.history_lines, sentence)
 
     def _play(self, row: SentenceRow) -> None:
-        """The one Play: single recording-else-voice decision via LineSpeaker (2967)."""
+        """The one Play: single recording-else-voice decision via LineSpeaker."""
         if self.speech is not None:
             self.speech.stop()
         clip_speaker = self.clip_speaker
@@ -1274,7 +1272,7 @@ class SavedSentences(Card):
     transcript_opener: Callable[[str, int], bool] | None = None
 
     def use_transcript_opener(self, opener: Callable[[str, int], bool] | None) -> None:
-        """Show in transcript opens a kept session (id) at a line (1887)."""
+        """Show in transcript opens a kept session (id) at a line."""
         changed, self.transcript_opener = opener is not self.transcript_opener, opener
         if changed and self._row_list:
             self.refresh()

@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 436,
   "prior_ceiling": 435,
-  "reason": "2858: keep the Transcript hover pill and scrollbar painting in their own module"
+  "reason": "keep the Transcript hover pill and scrollbar painting in their own module"
 }

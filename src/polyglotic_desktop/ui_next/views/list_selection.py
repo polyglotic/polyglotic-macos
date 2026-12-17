@@ -1,5 +1,5 @@
 """Pure-Python selection, grid navigation, copy formatting and multi-step Undo
-for Words lists and tile grids (polyglotic-hq 1424).
+for Words lists and tile grids.
 
 No Qt imports (`views-no-qt`), so every rule can be checked directly in plain
 Python as well as through Qt widgets in `ui_next/list_keys.py`.
@@ -81,7 +81,7 @@ def words_copy_text(texts: Sequence[WordText | None]) -> str:
 
 
 def restore_sentence(vocabulary: Vocabulary, sentence: SavedSentence) -> bool:
-    """Restore a removed sentence with 1124/1138's `Vocabulary.restore_sentence`,
+    """Restore a removed sentence with `Vocabulary.restore_sentence`,
     keeping its id, parts and timestamp."""
     vocabulary.restore_sentence(sentence)
     return True
@@ -302,7 +302,7 @@ class UndoStack:
         replaces an older one's without its expiry: when the newest toast
         expires, no Undo can reach the older entries either, and finalizing
         only `entry` would leave them for Ctrl+Z out of order and keep their
-        recordings marked until quit (polyglotic-hq 1424, desk 1429)."""
+        recordings marked until quit."""
         due = [e for e in self._entries if e.seq <= entry.seq]
         self._entries = [e for e in self._entries if e.seq > entry.seq]
         if entry not in due:

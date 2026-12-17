@@ -155,7 +155,7 @@ def test_archive_karaoke_repaints_within_budget(qapp: QApplication) -> None:
 
 def _archive_karaoke_repaint_ms(qapp: QApplication) -> float:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     h1 = SessionHeader(
         "s1",
         now.isoformat(),
@@ -300,7 +300,7 @@ def test_live_transcript_karaoke_follows_words_pauses_seeks_and_clears_on_go_liv
     qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = SessionHeader(
         "live-1",
         now.isoformat(),
@@ -462,7 +462,7 @@ def test_saved_sentence_plays_clip_with_karaoke_and_labels_tts_only_when_no_clip
     qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 11, 10, 0, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = SessionHeader(
         "sess-1",
         now.isoformat(),

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 import sys
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from math import ceil
 from pathlib import Path
 
@@ -17,7 +17,7 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.shell import recorder
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
 from tests.shell.test_recording_retention_quit import SOURCE, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -56,12 +56,9 @@ def _frequencies(chunks: list[tuple[bytes, int]]) -> list[float]:
     return result
 
 
-def _add_other_sessions(work: Path) -> None:
+def _add_other_sessions(work: Path, session_id: str) -> None:
     data = work / "data"
-    session_id = (work / "recorded-session.txt").read_text(encoding="utf-8")
-    archive = SqliteHistory(
-        data / "history.db", rules=Retention(), now=datetime.now(UTC)
-    )
+    archive = SqliteHistory(data / "history.db", rules=Retention())
     try:
         target = archive.get_session(session_id)
         assert target is not None
@@ -125,8 +122,7 @@ def probe(work: Path, *, listening: bool) -> None:
     clips: list[clip_recorder.ClipRecorder] = []
     failures: list[Exception] = []
     data = work / "data"
-    identity = work / "recorded-session.txt"
-    captured = [] if listening else [identity.read_text(encoding="utf-8")]
+    captured = [] if listening else [sys.stdin.read()]
     played: list[list[tuple[bytes, int]]] = []
     stretches: list[dict[str, int]] = []
     line_start = encoded_bytes = audio_end = 0
@@ -149,9 +145,7 @@ def probe(work: Path, *, listening: bool) -> None:
             # The UI slider includes the last decoded fraction of a millisecond.
             audio_end = max(audio_end, ceil(timing["start_ms"] + duration))
         assert stretches[1]["start_ms"] - stretches[0]["end_ms"] >= 2000
-        archive = SqliteHistory(
-            data / "history.db", rules=Retention(), now=datetime.now(UTC)
-        )
+        archive = SqliteHistory(data / "history.db", rules=Retention())
         try:
             lines = archive.lines_after(session_id, None, limit=4)
             assert tuple(line.original for line in lines) == TEXT
@@ -211,8 +205,7 @@ def probe(work: Path, *, listening: bool) -> None:
                         ),
                         "the desktop did not start listening",
                     )
-                    # Default settings: a Record press alone keeps the
-                    # session's audio in History (2875, #349).
+                    # With default settings, pressing Record keeps audio in History.
                     assert not button.isHidden(), (
                         "History did not enable Caption Record"
                     )
@@ -427,7 +420,7 @@ def probe(work: Path, *, listening: bool) -> None:
         assert receipt["exit_code"] == 0 and not receipt["running_note_left"]
         if listening:
             (session_id,) = captured
-            identity.write_text(session_id, encoding="utf-8")
+            send_result({"session": session_id})
 
 
 @pytest.mark.row(114)
@@ -437,11 +430,13 @@ def test_record_button_pause_and_resume_reopen_one_session_with_a_playable_gap(
     tmp_path: Path,
 ) -> None:
     neighbour = tmp_path / "data" / "session-recordings" / OTHER_SESSION
+    session = None
     for stage in ("record", "reopen"):
-        result = run_probe(__file__, tmp_path, stage)
+        result = run_probe(__file__, tmp_path, stage, stdin=session)
         assert result.returncode == 0, result.stdout + result.stderr
         if stage == "record":
-            _add_other_sessions(tmp_path)
+            session = read_result(result.stdout)["session"]
+            _add_other_sessions(tmp_path, session)
             before = {item.name: item.read_bytes() for item in neighbour.iterdir()}
     assert before and before == {
         item.name: item.read_bytes() for item in neighbour.iterdir()

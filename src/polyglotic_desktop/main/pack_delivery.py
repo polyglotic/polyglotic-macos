@@ -70,10 +70,7 @@ LIST_AGAIN_SEC = 600.0
 """Learning asks for the list again at most this often once it has one (a
 download asks for it every time)."""
 LIST_OLD_AFTER_SEC = 3600.0
-"""A list read this long ago - or kept from an earlier run - is checked
-again when Learning opens (`PackDelivery.learning_opened`; polyglotic-hq
-425: preview 2's Learning said "No dictionary yet" for two minutes from
-the list an earlier version had kept)."""
+"""Refresh older lists and lists from previous runs when Learning opens."""
 PACK_OLD_CLOSED_AFTER_MS = 2000
 """A replaced pack's file is closed this long after the new one is in: a
 lookup under way on another thread finishes on it first."""
@@ -88,7 +85,7 @@ def open_pack(
     """A pack file as its language's basic dictionary, with its word split -
     and its file, for closing."""
     file = SqliteDictionary(path, traditional_glosses=traditional_glosses)
-    # imported here: a pack opens after the first paint (400)
+    # Defer pack imports until after first paint.
     from polyglotic_desktop.core.lexicon.han import HanSplit
     from polyglotic_desktop.core.lexicon.thai import ThaiSplit
 
@@ -182,10 +179,8 @@ class PackDelivery(QObject):
         self._built_in_retry_pending: set[str] = set()
         self._recorded: dict[str, SqliteAudio] = {}  # each pack's audio file
         self.folder_path = folder
-        # A carried pack is a fallback, not an undeletable second copy.  A
-        # marker in the learner's pack folder remembers that they removed it;
-        # app updates may replace the read-only installer folder, but must not
-        # silently opt them back in (project 1127).
+        # Keep removal markers outside the install folder so updates cannot
+        # silently restore bundled packs the learner removed.
         removed_bundles = folder / ".removed-bundled-packs"
         try:
             removed = set(removed_bundles.read_text(encoding="utf-8").splitlines())
@@ -213,25 +208,18 @@ class PackDelivery(QObject):
         self._files: dict[str, SqliteDictionary] = {}  # each one's file, to close
         self._closing: set[Any] = set()  # replaced files waiting for their close timer
         self.ready: set[str] = set()
-        """The packs open whose word split has read its data, by language
-        (`readied`). A pack learner's learning data opens only then
-        (polyglotic-hq 436): the read - simplemma's Spanish about 0.4 s of
-        Python on its thread - beside that opening's work on this thread
-        took turns at the interpreter with it, and the interface froze
-        0.4-0.7 s."""
+        """Languages whose word split data is ready. Delay opening their learning
+        stores until then to avoid competing for the interpreter on the UI thread."""
         self.offers: tuple[PackOffer, ...] | None = None
         self.list_problem: Problem | None = None
-        """Why the last refresh couldn't read the list (None: it did, or none
-        was tried): `NOT_OFFERED`, none published (a 404) - no dictionary is
-        ready, whatever list is kept; anything else, it couldn't be checked
-        (polyglotic-hq 330)."""
+        """A 404 means no list is published, even if a cached copy exists.
+        Other errors leave availability unknown."""
         self._list_asked = -LIST_AGAIN_SEC  # when Learning last asked for the list
         self._list_read: float | None = None
         """When this run last read the list (None: not yet - the one held, if
         any, was kept by an earlier run)."""
         self.list_checking = False
-        """The list held is being checked again, for Learning (425): until
-        the answer, no line says no dictionary can be had from it."""
+        """Suppress negative availability messages while refreshing a stale list."""
         self.on_learning: Callable[[], bool] = lambda: False
         """Whether the learner is looking at Learning (`main`): no notice then."""
         self._asked: set[str] = set()  # downloads the learner asked for, this run
@@ -421,12 +409,7 @@ class PackDelivery(QObject):
             self._refresh_list(now)  # Learning shows often; the list changes rarely
 
     def learning_opened(self) -> None:
-        """Learning (with "Learn another language") came into view: a list
-        kept from an earlier run, or read over an hour ago, is checked again
-        now - not only at the two-minute check - and its lines say it's
-        checking until the answer (polyglotic-hq 425). Once in a while at
-        most (`LIST_AGAIN_SEC`): a list that couldn't be read is said as
-        before, and asked for again on a later visit."""
+        """Refresh stale offers on opening Learning, rate-limiting repeated visits."""
         now = time.monotonic()
         if now - self._list_asked >= LIST_AGAIN_SEC and self._list_old():
             self._refresh_list(now, opened=True)
@@ -500,8 +483,8 @@ class PackDelivery(QObject):
             )
         installed = here[0] if here is not None else None
         recorded = self._recorded.get(code)
-        none_published = self.list_problem is Problem.NOT_OFFERED  # a 404 (330)
-        checking = self.list_checking and self._list_old()  # kept, or old (425)
+        none_published = self.list_problem is Problem.NOT_OFFERED
+        checking = self.list_checking and self._list_old()
         offers = None if none_published else self.offers  # what can be had now
         offer = (
             best_offer(offers, code, self.meanings, self.reader)
@@ -537,7 +520,7 @@ class PackDelivery(QObject):
         )
         return PackLine(
             size=offer.gz_size if offer is not None else 0,  # what comes down
-            # and then its recorded words, if this app plays them (0192)
+            # Include recorded words when this app supports them (decision 0192).
             recorded_offered=sum(rider.gz_size for rider in audio),
             recorded_generated=(
                 any(rider.generated for rider in audio)
@@ -558,8 +541,6 @@ class PackDelivery(QObject):
                 and self.list_problem not in _READ_OR_NONE
                 and not checking
             ),
-            # the list held has nothing for it, or none is published: no
-            # dictionary yet (330) - unless that list is being checked (425)
             not_offered=(offers is not None or none_published)
             and absent
             and not checking,
@@ -687,10 +668,7 @@ class PackDelivery(QObject):
     def _list(
         self, offers: tuple[PackOffer, ...] | None, problem: Problem | None
     ) -> None:
-        """The list as the downloads' thread found it (the one kept if it
-        couldn't be read, None if none is), and why it couldn't: Learning
-        then says so rather than "checking" for good - and none published
-        (a 404) as no dictionary to download yet (330)."""
+        """Finish the list check even on failure so Learning stops showing progress."""
         became_current = problem is None and self._list_old()
         if problem is None:
             self._list_read = time.monotonic()
@@ -727,10 +705,8 @@ class PackDelivery(QObject):
         self._warm(dictionary)
 
     def _warm(self, dictionary: BasicDictionary) -> None:
-        """Its word split reads its data, off this thread: on one thread for
-        every pack, one after another - each in short turns at the
-        interpreter (decision 0207), which many reading at once would spend
-        on handing it round (polyglotic-hq 436: 50 packs, 12 s became 100)."""
+        """Load word split data serially off the UI thread to limit contention
+        for the interpreter (decision 0207)."""
         with self._warm_lock:
             self._to_warm.append(dictionary)
             if self._warmer is not None:
@@ -748,7 +724,7 @@ class PackDelivery(QObject):
                     return
                 dictionary = self._to_warm.pop(0)
             try:
-                with short_turns():  # the interface's turns kept short (436)
+                with short_turns():
                     dictionary.words("a")
             except Exception as e:  # noqa: BLE001 - the next pack still reads
                 log.warning(
@@ -841,7 +817,7 @@ class PackDelivery(QObject):
                 language,
                 found.info.get("words", "?"),
             )
-        if old is not None:  # a closure, as a replaced pack's file (441)
+        if old is not None:
             self._close_later(old)
 
     def explain(self, dictionary: str, own: str | None = None) -> None:
@@ -864,9 +840,8 @@ class PackDelivery(QObject):
             if wanted and needs_meanings_rider(dictionary, own, wanted)
             else None
         )
-        # The two approved Japanese -> Chinese riders cover one another when
-        # a release has only one. Conversion uses the same bundled OpenCC
-        # table as captions (project 897); no other pair gains a fallback.
+        # Only the two Japanese-to-Chinese packs can substitute for each other
+        # using the same OpenCC conversion as captions.
         if found is None and dictionary == "jmdict" and wanted in {"zh", "zh_TW"}:
             other = "zh" if wanted == "zh_TW" else "zh_TW"
             source = meanings_beside(folders, dictionary, other)
@@ -893,7 +868,7 @@ class PackDelivery(QObject):
                 wanted,
                 found.info.get("entries", "?"),
             )
-        if old is not None:  # a closure, as a replaced pack's file (441)
+        if old is not None:
             self._close_later(old)
 
     def _tell(self, text: str) -> None:
@@ -904,9 +879,8 @@ class PackDelivery(QObject):
         """Close a replaced file once in-flight reads finish, or on `close`."""
         self._closing.add(old)
 
-        # a closure, not `old.close`: PySide drops a timer's bound method
-        # once nothing else holds its object, so the old file was never
-        # closed, and Windows couldn't delete it (polyglotic-hq 441)
+        # Hold a strong reference until the file closes. PySide can drop a
+        # bound method with its receiver, leaving the file locked on Windows.
         QTimer.singleShot(PACK_OLD_CLOSED_AFTER_MS, partial(self._close_replaced, old))
 
     def _close_replaced(self, file: Any) -> None:

@@ -1,4 +1,5 @@
-"""Unit tests for karaoke colour/timing math, clip lead-in clamping, and slice playback."""
+"""Unit tests for karaoke colour/timing math, clip lead-in clamping, and slice
+playback."""
 
 from __future__ import annotations
 
@@ -124,7 +125,6 @@ def test_saved_sentence_timings_projects_words_clamped_partial_and_untimed() -> 
 def test_clip_recorder_keeps_caption_whose_lead_in_starts_before_ring_first(
     tmp_path,
 ) -> None:
-    """Regression for 2941: CaptionTiming's 0.5 s lead-in can precede ring.first."""
     store = ClipStore(tmp_path / "clips.sqlite")
     recorder = ClipRecorder(store, clock=lambda: 10.0)
     try:

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 148762,
   "prior_ceiling": 148753,
-  "reason": "2883 extends the shared button face to the live strip and pairs pressed primary text with its fill."
+  "reason": "extends the shared button face to the live strip and pairs pressed primary text with its fill."
 }

@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/main/__init__.py",
   "new_ceiling": 10372,
-  "reason": "3223: combined main/__init__.py ceiling after merging origin/main (b9917e756) with #2039 checkout QuoteChanged wiring"
+  "reason": "combined main/__init__.py ceiling after merging origin/main (b9917e756) with #2039 checkout QuoteChanged wiring"
 }

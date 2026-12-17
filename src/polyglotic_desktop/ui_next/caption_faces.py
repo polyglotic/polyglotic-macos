@@ -1,10 +1,10 @@
 """The captions' faces the app carries, added to Qt's fonts once
-(polyglotic-hq 482; decision 0223): by the first caption layout, before it
+(decision 0223): by the first caption layout, before it
 lays anything out - so no text is ever laid out in one face and drawn
-after another came (479 saw boxes then).
+after another came.
 
 They're in the `ui` package's assets beside the heading faces; adding all
-of them takes about 7 ms (482's measure on Windows).
+of them takes about 7 ms.
 """
 
 import logging
@@ -22,12 +22,11 @@ FOLDER = Path(str(files("polyglotic_desktop.ui") / "assets" / "fonts"))
 
 DOWNLOADED_SUFFIXES = (".ttf", ".otf")
 downloaded: Path | None = None
-"""Where the faces downloaded since are (`main`'s; polyglotic-hq 482's
-font packs): added with the bundled ones (`load`)."""
+"""Where the faces downloaded since are (`main`'s): added with the bundled ones (`load`)."""
 generation = 0
 """One more each time a face is added: a caption layout made before lays
 its rows out again (`CaptionLayout`), and readings are measured again -
-text laid out before a face came and drawn after came out as boxes (479)."""
+text laid out before a face came and drawn after came out as boxes."""
 
 _loaded: dict[str, list[str]] = {}
 """Each file added: the families Qt found in it (none: it wasn't there)."""
@@ -39,8 +38,8 @@ _cjk_checked = False
 def log_missing_cjk_fonts(
     installed: Collection[str] | None = None, system: str = sys.platform
 ) -> dict[str, tuple[str, ...]]:
-    """Log missing system CJK font families once per process (polyglotic-hq
-    647). Minimal Linux installs (or WSL) without `fonts-noto-cjk` show boxes
+    """Log missing system CJK font families once per process. Minimal Linux installs
+    (or WSL) without `fonts-noto-cjk` show boxes
     for Japanese and Traditional Chinese; Ubuntu and Fedora desktops ship CJK
     fonts already, so nothing is logged there."""
     global _cjk_checked
@@ -119,13 +118,11 @@ def lightest(
 ) -> int:
     """The lightest weight of their own `families` have below the one
     `medium` draws in each (Qt takes a family's nearest weight) - `medium`
-    if none has a lighter face (polyglotic-hq 532: Look's Thickness offers
-    no step that draws what Medium does). A family not on this PC adds
+    if none has a lighter face. A family not on this PC adds
     nothing, and nor does one of the app's own (`fonts.FACES`): each is cut
     at one weight, on every OS - even where the OS has a face of its own
     under the same name, as a Linux PC's Noto Sans Devanagari Regular
-    beside the app's Medium (532's Linux CI offered Regular for it, to a
-    learner of any language). `weights_of`: the weights' source - this
+    beside the app's Medium. `weights_of`: the weights' source - this
     module's `weights`, Qt's font database."""
     found = medium
     for family in families:

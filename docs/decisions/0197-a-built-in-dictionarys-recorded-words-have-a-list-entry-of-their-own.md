@@ -2,14 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude (polyglotic-hq 424), on the user's word of
-  2026-11-16 ~23:10 after hearing 417's samples: "Chatterbox
-  single-language pack is good."
 
 ## Situation
 
-Chinese's commonest 10,000 words are recorded (Chatterbox's zh-cmn pack,
-417 and 424). Decision 0192 sends recorded words as a **rider** inside a
+Chinese's commonest 10,000 words are recorded (Chatterbox's zh-cmn pack).
+Decision 0192 sends recorded words as a **rider** inside a
 pack's entry in the signed pack list. But Chinese's dictionary,
 CC-CEDICT, isn't a pack: it is built into the app and ships in the
 installer, so there is no pack entry for a rider to ride on.
@@ -37,7 +34,7 @@ Two ways to deliver it:
   dictionary only while the learner learns its language: at the daily
   check (2 minutes after the start, then daily), and when the language is
   added on Learning. It fetches them quietly, as a pack's update, and never
-  on a metered connection. **Amended 2026-11-29 (Claude, project 1126):** if
+  on a metered connection. **Amended 2026-11-29:** if
   that first fetch fails, it is retried after 2, 10 and 30 minutes; after a
   success those retries stop, and after the last failure the daily check
   remains the fallback. They go in the packs' folder, and a newer one
@@ -52,8 +49,7 @@ Two ways to deliver it:
   them. The packs are left as they are, and every later publish keeps the
   list's `built_in` entries.
 - CC-CEDICT's words are recorded under their Simplified headwords. A
-  Traditional form plays its Simplified one's recording (polyglotic-hq
-  439): the card's first entry's headword, then the Traditional
+  Traditional form plays its Simplified one's recording: the card's first entry's headword, then the Traditional
   converter's form (`views.lookup.Card.simplified`). A Traditional form
   written for two words (乾: 干 "dry", 乾 "heaven") plays the one the card
   shows first. A word that is a Simplified headword itself (乾, 著) is

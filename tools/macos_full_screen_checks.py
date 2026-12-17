@@ -1,5 +1,5 @@
 """The caption windows over a full-screen app and dictation's typing, proven
-on GitHub's Mac (polyglotic-hq 429): the macOS job's `parity` part. Each
+on GitHub's Mac: the macOS job's `parity` part. Each
 check prints a pass, fail or unknown line and goes in a JSON file; the job
 fails only on a fail - unknown is what the machine didn't let us see.
 
@@ -13,7 +13,7 @@ and owner, front to back (`platform.macos.window_list`): never a picture.
 
 - full_screen_qt_only: the caption window shown with Qt's flags alone,
   then TextEdit made full-screen (its own Space): is it on that Space,
-  above TextEdit? (171 expects not: the baseline, never a failure.)
+  above TextEdit? (the baseline, never a failure.)
 - full_screen: the same with the Mac's `MacOnTop` (the screen saver's
   level, every Space, a non-activating panel; the app an accessory from
   before its first window, as the app is): on screen above TextEdit's
@@ -30,14 +30,14 @@ and owner, front to back (`platform.macos.window_list`): never a picture.
 - popover_in_front: the caption window's settings popover opened over
   it: in front of it in the window list as it opens, after the windows are
   put on top again (what a caption's arrival does) and a moment later
-  (polyglotic-hq 515: it went behind).
+  (it went behind).
 - click: unlocked, a click on it (System Events' `click at`): TextEdit
   stays in front and full-screen.
 - typed: dictation's `type_text` types "héllo 你好 😀" into TextEdit, read
   back through Accessibility; `keyboard_window` is TextEdit's window.
 - hover_in_background: TextEdit in front, the real mouse (cliclick) moved
   over the caption window with the app's `PointerWatch` on: the window
-  hears it and shows its strip (polyglotic-hq 515: Qt drops the mouse of an
+  hears it and shows its strip (Qt drops the mouse of an
   app that isn't active, so the strip never showed).
 - key_combination: dictation's key Control+Command+D registered through
   Carbon; System Events presses it: down, then up, and TextEdit gets no
@@ -46,20 +46,19 @@ and owner, front to back (`platform.macos.window_list`): never a picture.
   down, then up, read from the modifiers' state.
 - escape_cancels: dictation listening (`ui.dictation.Dictating` on
   stand-ins for the mic and the server, the Mac's `keys.MacKeys` for Esc),
-  TextEdit in front; System Events presses Esc: the hold is cancelled
-  (polyglotic-hq 438). Facts: whether this machine lets the app read keys
+  TextEdit in front; System Events presses Esc: the hold is cancelled. Facts:
+  whether this machine lets the app read keys
   (Accessibility; Input Monitoring's preflight, never asked for).
 - click_elsewhere: a caption window's settings popover open (its `keys`
   the Mac's); cliclick (Homebrew's) clicks in TextEdit's window - a real
-  mouse event, which System Events' `click at` isn't: the popover closes
-  (438).
+  mouse event, which System Events' `click at` isn't: the popover closes.
 - resize_by_mouse: the caption window's bottom-right corner dragged 40 x 30
   by cliclick from 2 px inside its edge: it grows, through the app's own
-  resizing - the window's remembered place follows (polyglotic-hq 515:
-  macOS resized it itself, past the app's least size, and nothing was
+  resizing - the window's remembered place follows (macOS resized it itself, past
+  the app's least size, and nothing was
   remembered).
 - accessibility_settings: Settings > Dictation's "Open System Settings"
-  (`text_input.Permission.open_settings`): System Settings opens (438).
+  (`text_input.Permission.open_settings`): System Settings opens.
 
 Never the user's PC: this runs only on GitHub's macOS machine. It types
 and presses keys into TextEdit there, through the app's own dictation
@@ -614,7 +613,7 @@ class Run:
         def level() -> int:
             return int(objc.send(ns, "level", restype=ctypes.c_long))
 
-        # the caption windows' level, or above them (515: `on_top.ABOVE`)
+        # the caption windows' level, or above them (`on_top.ABOVE`)
         self.until(lambda: level() >= on_top.LEVEL, 3)
         number = int(objc.send(ns, "windowNumber", restype=ctypes.c_long))
         shown, is_above = above(window_list.on_screen(), number, self.textedit)
@@ -634,7 +633,7 @@ class Run:
         """A caption window's settings popover open over it: in front of its
         window in macOS's window list as it opens, after the caption windows
         are put on top again (what a caption's arrival does, at most once a
-        second) and a moment later (polyglotic-hq 515: Qt made the popover
+        second) and a moment later (Qt made the popover
         at its window's level, and ordering the window to the front put it
         behind)."""
         from polyglotic_desktop.platform.macos import objc, on_top, window_list
@@ -985,7 +984,7 @@ class Run:
             )
             return
         # a point of TextEdit's window the popover doesn't cover: placed
-        # beside its button, it can cover the window's lower right (515)
+        # beside its button, it can cover the window's lower right
         frame = popover.frameGeometry() if popover is not None else None
         spots = [
             (x + w * a // 4, y + h * b // 4)
@@ -998,7 +997,7 @@ class Run:
         before = QCursor.pos()
         # a real click (cliclick, from Homebrew): System Events' `click at`
         # moves no cursor and no mouse event reaches other apps' monitors
-        # (438's run 2: the global monitor heard nothing)
+        # (the global monitor heard nothing)
         clicker = _cliclick()
         if clicker is None:
             self.add("click_elsewhere", UNKNOWN, "no cliclick on this machine")

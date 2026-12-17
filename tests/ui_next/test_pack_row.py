@@ -49,22 +49,21 @@ def test_without_sudachipy_japanese_says_lookups_are_unavailable_not_update(
 
 
 THIS = pc_or_mac("PC", "Mac")
-"""Where the pack is: 409's words."""
 
 CASES = [
     (PackLine(size=62_400_000), "Its dictionary: 62.4 MB to download.", ("download",)),
-    (  # its recorded words come by themselves after it: both sizes (#192 B)
+    (  # its recorded words come by themselves after it: both sizes
         PackLine(size=9_400_000, recorded_offered=29_002_130),
         "Its dictionary: 9.4 MB to download, then 29.0 MB of recorded words.",
         ("download",),
     ),
     (PackLine(), "Checking the list of dictionaries.", ("download",)),
-    (  # couldn't be read: no claim either way (330's addendum)
+    (  # couldn't be read: no claim either way
         PackLine(unlisted=True),
         "The list of dictionaries couldn't be checked.",
         ("retry",),
     ),
-    (  # the list held has none for it: not "checking" with a Download (330)
+    (  # the list held has none for it: not "checking" with a Download
         PackLine(not_offered=True),
         "Its dictionary isn't ready to download yet.",
         ("retry",),
@@ -111,7 +110,7 @@ CASES = [
         downloading(problem=Problem.METERED),
         (
             "Paused: this connection is set as metered. 36.0 MB left to download."
-            if on_linux()  # NetworkManager's setting, not Windows' (571)
+            if on_linux()  # NetworkManager's setting, not Windows'
             else "Paused: Windows says this connection is metered. 36.0 MB left to"
             " download."
         ),

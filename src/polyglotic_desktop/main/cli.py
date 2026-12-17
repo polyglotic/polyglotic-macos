@@ -20,31 +20,20 @@ if TYPE_CHECKING:
 log = logging.getLogger("polyglotic_desktop.main")
 
 _BUILD_IDENTITY = current()
-"""Which copy this is: the release, a preview or a rehearsal, from the
-build's stamp (`core.releases.identity`, polyglotic-hq 1045)."""
+"""Release, preview or rehearsal identity from the build stamp."""
 
 SERVER = _BUILD_IDENTITY.server
-"""The live server, built into every installed copy (the domain since
-2026-11-09; the tunnel's address since 2026-11-11, polyglotic-hq DECISIONS
-#108). Changed only by a pull request, never by the build (decision
-0015); `--server` overrides it for development, and for the PC the server
-runs on. A rehearsal's is its own (`identity`)."""
+"""Default server for this build (decision 0015). Development can override
+it with `--server`."""
 
 UPDATES = _BUILD_IDENTITY.update_feed(Path(sys.executable).resolve().parent)
-"""The update feed, built into every installed copy (decision 0015). Not
-served yet on 2026-11-11: the first friends' builds find no feed and stay
-as installed. `--updates` overrides it to try updates from a folder on
-this PC. A preview's or rehearsal's is its private folder, else its own
-program folder: never the release's (`identity`, RULES #7)."""
+"""Default update feed (decision 0015). Previews and rehearsals use private
+folders to isolate them from release updates. Use `--updates` for local tests."""
 
 
 def beside_the_app(executable: str | Path | None = None) -> Path:
-    """Where the build puts its own files - the dictionaries, the notices,
-    the release notes, the licences (tools/package/build.py): beside the
-    packed app's `Polyglotic.exe` on Windows; inside a macOS app's
-    `Contents/Resources`, since `Contents/MacOS` holds only code and its
-    signature seals Resources (polyglotic-hq 410). `executable`: the packed
-    app's (`sys.executable` unless given)."""
+    """Locate bundled resources beside the executable or in the Mac bundle's
+    signed `Contents/Resources` directory."""
     path = Path(executable if executable is not None else sys.executable)
     folder = path.parent
     if folder.name == "MacOS" and folder.parent.name == "Contents":
@@ -82,17 +71,10 @@ def command_line() -> argparse.ArgumentParser:
 def refuse_unknown_arguments(
     argv: list[str] | None = None,
 ) -> argparse.Namespace | None:
-    """Ends the process here, with code 2, when the command line holds
-    anything this version doesn't know - saying so in the app's log (and
-    on the console, from source), never in a box, before anything is
-    opened (polyglotic-hq 569). An option it doesn't know is a caller
-    expecting what this version can't do (`--check-release`, given to
-    0.1.9 on 2026-11-20): starting anyway would run the whole app, on the
-    account's own data folder if `--data` wasn't given as well. Only the
-    options' names are logged - their values may be paths or text. The
-    installer's hooks (`--veloapp-...`) are Velopack's, left for
-    `run_installer_hooks`. Otherwise return the options for the copy check
-    and normal startup."""
+    """Reject unknown options with exit code 2 before opening any user data.
+
+    Log only option names because values can contain private text or paths.
+    Leave Velopack hooks to `run_installer_hooks`."""
     given = sys.argv[1:] if argv is None else argv
     if any(a.startswith(VELOPACK_HOOK) for a in [*given, *sys.argv[1:]]):
         return None

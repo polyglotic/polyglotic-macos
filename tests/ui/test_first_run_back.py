@@ -1,8 +1,4 @@
-"""Back on every first-run screen after the first (polyglotic-hq 250, the
-user's F4: "There should be back buttons for the install flow too"),
-keeping what was entered; closing Your data still quits (DECISIONS.md
-#88); the yes and the 16+ answer go with Continue only. Offscreen: each
-screen is answered by a script (`first_run_script`)."""
+"""Back preserves entries on first-run screens. Closing Your data still quits."""
 
 from datetime import UTC, datetime
 from functools import partial
@@ -24,7 +20,7 @@ from tests.ui.first_run_script import (
 )
 
 from polyglotic_desktop.core.shared import papers
-from polyglotic_desktop.main import NotAgreed, first_run
+from polyglotic_desktop.main.first_window import NotAgreed, first_run
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ui_next.consent import ConsentDialog
 from polyglotic_desktop.ui_next.first_run import Answer, Step, run
@@ -107,8 +103,6 @@ def test_quitting_stops_the_run() -> None:
 def test_back_on_every_screen_after_the_first_keeping_what_was_entered(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Step 1 is Your language (658), then Your data, then Sign in; Back
-    keeps what was entered on each screen."""
     store = MemorySettingsStore()
     built = Built()
     script = [
@@ -171,9 +165,7 @@ def test_the_yes_is_given_with_continue_not_with_the_tick(qapp: QApplication) ->
 
 
 def test_no_level_is_asked(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> None:
-    """polyglotic-hq 293: words are estimated at a middle level until the
-    learner sets theirs, so a first run agreed before asks nothing - and
-    the code, with no screen before it, is asked over the window."""
+    """With consent already recorded, sign-in opens over the main window."""
     nothing_asked(monkeypatch)
     started = first_run(
         MemorySettingsStore({"learning": "en"}),
@@ -191,7 +183,7 @@ def test_signed_in_the_code_isnt_asked(
     scripted(monkeypatch, [("LanguagePicker", next_), ("ConsentDialog", agree())])
     started = first_run(MemorySettingsStore(), Built(), None)
     assert not started.code_asked
-    assert started.new  # nothing saved before: no What's new (345)
+    assert started.new
 
 
 def test_a_returning_learner_is_asked_nothing_not_even_the_code(
@@ -205,15 +197,13 @@ def test_a_returning_learner_is_asked_nothing_not_even_the_code(
         store, Built(level_picked=True), AGREED, first_run_invite(never_code)
     )
     assert started.tools.is_chinese and not started.code_asked
-    assert not started.new  # an update's start: What's new can show (345)
+    assert not started.new
 
 
 def test_a_screen_shown_again_doesnt_open_with_the_focus_on_back(
     qapp: QApplication,
 ) -> None:
-    """Back pressed by keyboard keeps the focus on Back; the screen shown
-    again opened with it there, so Space - what a keyboard presses on a
-    button - went back again (269, by keyboard alone)."""
+    """Restore keyboard focus so Space does not immediately go back again."""
     from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QDialog, QDialogButtonBox, QLineEdit, QVBoxLayout
 

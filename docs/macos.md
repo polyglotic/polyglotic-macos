@@ -1,8 +1,5 @@
 # The Mac: what's done, where it's proven, and what isn't
 
-Each Mac-parity project keeps its own sections here (polyglotic-hq 428,
-429, 430): what was built, where it was proven, what wasn't, and why.
-
 What the Mac build has of the Windows app's OS pieces, and how far each is
 proven. One section per piece: **done** (what the code does), **proven
 where**, **not proven**, and **why**. Proven on GitHub's Mac means the
@@ -11,15 +8,12 @@ where**, **not proven**, and **why**. Proven on GitHub's Mac means the
 desktop session, no speakers or mic of its own (BlackHole only), and no
 person at it.
 
-Started by polyglotic-hq 428 (2026-11-17): the hotkeys, the card's voice,
-the menu-bar icon and starting at sign-in. What the Mac doesn't have yet is
-in `src/polyglotic_desktop/platform/macos/not_yet.py`.
+See `src/polyglotic_desktop/platform/macos/not_yet.py` for gaps in Mac support.
 
 ## Hotkeys: ⌃⌘L, ⌃⌘P, ⌃⌘H
 
 - **Done:** `platform/macos/hotkeys.py`. Lock, pause and hide are
-  Control+Command and the letter (polyglotic-hq DECISIONS #193's
-  recommendation: ⌥⌘H is "Hide Others" in every Mac app, ⌥⌘L and ⌥⌘P are
+  Control+Command and the letter (⌥⌘H is "Hide Others" in every Mac app, ⌥⌘L and ⌥⌘P are
   Finder's). Registered with Carbon's `RegisterEventHotKey` (exclusive),
   which needs no Accessibility or Input Monitoring permission; macOS calls
   the handler on the main thread from Qt's event loop. A combination
@@ -40,7 +34,7 @@ in `src/polyglotic_desktop/platform/macos/not_yet.py`.
   read ⌃⌘ on the Mac (9 tests that expected Ctrl+Alt now read the keys as
   the OS writes them).
 - **Not proven:** a real keyboard and a person; a game in full screen in
-  front (429's piece); another app that holds ⌃⌘L for real.
+  front; another app that holds ⌃⌘L for real.
 - **Limits:** keys are by position (Carbon takes key codes): L, P and H are
   where a US keyboard has them. That is the same key on QWERTY, AZERTY and
   QWERTZ; on Dvorak and other layouts the hotkeys are the keys in those
@@ -63,12 +57,11 @@ in `src/polyglotic_desktop/platform/macos/not_yet.py`.
   card's "No voice" line and its button say how macOS adds a voice and
   open Spoken Content. Objective-C is called through ctypes
   (`platform/macos/objc.py`; no new dependency, decision 0006).
-- **Recorded words first:** desktop #788 (polyglotic-hq 418, 423) puts a
+- **Recorded words first:** desktop #788 puts a
   language's recorded words before the OS's voices
   (`platform/recorded_voices.RecordedVoices`, wrapping a `Voices`). The
   Mac's `speaker` in `main.macos_adapters` takes `recordings` and wraps
-  `MacVoices` the way Windows' wraps `WindowsVoices` (polyglotic-hq 443,
-  where the two met); the voices and the player here needed no change.
+  `MacVoices` the way Windows wraps `WindowsVoices`.
 - **Proven where:** the order, the pace and the buffers' reading on any OS;
   on GitHub's Mac (`parity`): 165 voices in 49 languages listed (first
   English: Samantha), and the card's whole path - `SpeakerThread`,
@@ -129,28 +122,17 @@ in `src/polyglotic_desktop/platform/macos/not_yet.py`.
   opened as a login item (the open event's `keyAELaunchedAsLogInItem`, if
   `SMAppService` sets it) - a project of its own.
 
-## Updates by themselves (polyglotic-hq 430, decision 0202)
+## Updates by themselves (decision 0202)
 
-**Done.**
+[Velopack](decisions/0202-the-mac-updates-itself-through-velopack.md)
+packs the portable zip for installation, the full package for updates
+and the channel feed. [Distribution signing](decisions/0313-mac-distribution-signing.md)
+now requires Developer ID, notarisation and Gatekeeper acceptance on
+the extracted download. The [identity check](decisions/0196-the-mac-release-is-signed-with-our-own-certificate.md)
+protects permission continuity when repacking.
 
-- The Mac release is Velopack's packages: the portable zip testers
-  download first (`Polyglotic-macos-arm64-alpha.zip` on the bucket), the
-  full package installed Macs update to, and the channel's feed
-  (`tools/package/pack.sh`, on GitHub's Mac). The app inside the zip has
-  Velopack's `UpdateMac` and `sq.version`, so the first install can update
-  itself; 422's plain zip couldn't, and is gone.
-- [Velopack packing](../tools/package/pack.sh) modifies the bundle.
-  [Release signing](decisions/0311-mac-distribution.md) uses Developer ID,
-  a timestamp and the hardened runtime, then staples the ticket before
-  archiving. [The identity check](decisions/0196-the-mac-release-is-signed-with-our-own-certificate.md)
-  compares the packaged app with the build. Maintainers sign the feed
-  separately.
-- The app keeps the signed feed's checked files in
-  `~/Library/Caches/Polyglotic/verified-feed`, outside its bundle.
-
-**Historical self-signed trials** (macOS 26, Apple silicon, GitHub's Mac,
-signed with `Polyglotic Mac Signing`; polyglotic-hq 430's report has each
-run):
+**Historical evidence with the self-signed certificate.** These runs
+on macOS 26 predate Developer ID.
 
 - The release part (run 43872700892, version 0.1.6, nothing published):
   the full package (88.0 MB), the portable zip (85.6 MB) and the feed,
@@ -171,30 +153,23 @@ certificate root = H"3517db95..."`); SHA256SUMS checked there and again
   app's designated requirement, has no quarantine attribute, and starts
   again as installed. The app's own stamp still says 0.0.1 there: the
   rehearsal packs one build twice, as Windows' does; Velopack's
-  `sq.version` says 0.0.2. Gatekeeper rejected that self-signed build.
+  `sq.version` says 0.0.2. The self-signed copy failed `spctl` assessment
+  but started without a quarantine attribute.
 
-**Limits of those trials.**
+**Limits of the rehearsal**
 
-- The rehearsal read a local feed and skipped the HTTPS feed signature
-  check. The [learner checks](decisions/0243-the-mac-is-checked-as-a-learners-mac.md)
-  separately exercise a download in quarantine and an update from the
-  published release.
-- In run 43907575317, a direct attempt to induce translocation failed with
-  "Operation not permitted". [Project 433](decisions/0205-a-translocated-mac-app-moves-itself-to-applications.md)
-  added the offer to move a translocated copy to Applications. Velopack
-  cannot update a read-only copy.
-- **`/Applications` owned by another user.** Velopack asks for an
-  administrator's password (osascript) when it can't replace the bundle;
-  the runner's `~/Applications` never needs it.
-- **Permissions and the keychain after an update, on a real Mac.** The
-  requirement is checked equal on the runner; macOS keeping the
-  microphone, system audio and the keychain item across it is Apple's
-  documented behaviour, not yet seen.
-- **No `.pkg` installer**: it would need Apple's installer certificate,
-  and an unsigned one is harder to open than the zip.
-- **Deltas**: off, as on Windows' signed feed (full packages only).
+- An update from a local folder skips the HTTPS feed signature check.
+- In run 43907575317 macOS refused to create a translocated copy directly
+  for a test. The [download check](#the-mac-as-a-learners-mac-decision-0243)
+  now opens the quarantined app and checks the
+  [move to Applications](decisions/0205-a-translocated-mac-app-moves-itself-to-applications.md).
+  The rehearsal in the runner's home folder does not exercise an
+  administrator prompt to replace an app owned by another user.
+- Compare actual permissions and Keychain prompts across an upgrade on
+  a tester's Mac. Finding a Keychain entry after an update does not
+  demonstrate prompt-free access.
 
-## The build's Python (polyglotic-hq 523)
+## The build's Python
 
 **Done:** the macOS job pins its Python: `UV_PYTHON` (an exact version,
 3.12.15 from 2026-11-20) with `UV_PYTHON_PREFERENCE=only-managed`, so uv
@@ -205,13 +180,13 @@ holds at the start of every run.
 **Why:** 0.1.7 was packed with the runner image's python.org 3.12.10,
 whatever version the image had that week. Its OpenSSL read roots only from
 python.org's own folder, which GitHub's Mac has and a learner's Mac doesn't:
-every learner's sign-in failed (polyglotic-hq 512, decision 0236).
+every learner's sign-in failed (decision 0236).
 
 **Moving the pin:** by hand, with the lockfile's next refresh; the pack
 part's `--check-tls` (no python.org folder) and `--check-install` prove the
 new one.
 
-## Intel Macs (polyglotic-hq 430)
+## Intel Macs
 
 **Not built.** What it takes, found 2026-11-17:
 
@@ -229,7 +204,7 @@ new one.
 - **The build:** the layout's `libsndfile_arm64.dylib` per architecture,
   `pack.sh`'s `--runtime osx-x64`, and the Mac job on the Intel image.
 
-## Caption windows over full-screen apps and every Space (polyglotic-hq 429, decision 0201)
+## Caption windows over full-screen apps and every Space (decision 0201)
 
 **Done.**
 
@@ -259,8 +234,7 @@ panels that don't hide when the app isn't active
   `ignoresMouseEvents`).
 
 **Proven on GitHub's Mac** (macOS 26.7, Apple silicon), by
-`tools/macos_full_screen_checks.py` (the macOS job's `parity` part; polyglotic-hq
-429's runs 2 to 4, 2026-11-17), against TextEdit made full-screen,
+`tools/macos_full_screen_checks.py` (the macOS job's `parity` part) against full-screen TextEdit,
 reading macOS's window list (levels and order, never pictures):
 
 - a caption window shown before TextEdit went full-screen, and one shown
@@ -288,7 +262,7 @@ reading macOS's window list (levels and order, never pictures):
 - **A tooltip over a caption window** on a full-screen Space: Qt gives
   tooltips the screen saver's level itself, but not every Space.
 
-## Esc and clicks elsewhere (polyglotic-hq 438)
+## Esc and clicks elsewhere
 
 **Done.** The `KeyState` port, as Windows has it (`platform/macos/keys.py`):
 dictation's Esc cancels what isn't typed yet; a settings popover and the
@@ -318,9 +292,7 @@ back on Backspace.
 - No **Input Monitoring**: no event tap, and the app never calls
   `CGEventSourceKeyState`.
 
-**Proven on GitHub's Mac** (macOS 26.7.2, polyglotic-hq 438's run 3,
-2026-11-17; the runner's processes have Accessibility, and Input
-Monitoring too):
+**Proven on GitHub's Mac** (macOS 26.7.2 with Accessibility and Input Monitoring)
 
 - `escape_cancels`: dictation listening (`ui.dictation.Dictating` on
   stand-ins for the mic and the server, the real `MacKeys`), TextEdit in
@@ -330,7 +302,7 @@ Monitoring too):
   real `MacKeys`; a click in TextEdit's window closed it. The monitor
   heard a left mouse-down. The click is cliclick's (from Homebrew), a
   real mouse event. System Events' `click at` isn't one: it moved no
-  cursor and the monitor heard nothing (run 2), so 429's `click` check,
+  cursor and the monitor heard nothing (run 2), so the `click` check,
   which clicks the caption window that way, proves less than it seems.
 - Quartz's key state (`CGEventSourceKeyState`) never saw System Events'
   Esc, whose down and up come back to back: polling can't catch it, and
@@ -346,7 +318,7 @@ Monitoring too):
   one display and no games. The monitor hears mouse-downs on any display,
   per Apple's documentation, but that's untried.
 
-## Dictation typing into other apps (polyglotic-hq 429)
+## Dictation typing into other apps
 
 **Done.**
 
@@ -360,7 +332,7 @@ Monitoring too):
 - macOS's Accessibility permission: asked by macOS's own box the first
   time dictation's key is taken during a run without it
   (`AXIsProcessTrustedWithOptions`). Until it's given nothing is typed,
-  and the app says why (polyglotic-hq 438; the `TypingPermission` port,
+  and the app says why (the `TypingPermission` port,
   `text_input.Permission`, None on Windows):
   - the sign says "Not allowed to type - see Settings > Dictation", for 5
     seconds rather than 2: it's something to do, not a passing word. The
@@ -383,8 +355,7 @@ Monitoring too):
 - Settings' key box reads a Mac's keys and writes them as a Mac does
   ("Right ⌘", "⌃⌘D") - its own pull request (#808).
 
-**Proven on GitHub's Mac** (macOS 26.7, polyglotic-hq 429's runs 1 to 3,
-2026-11-17; the runner's processes have the Accessibility permission):
+**Proven on GitHub's Mac** (macOS 26.7 with Accessibility)
 
 - "héllo 你好 😀 ok" typed into TextEdit, read back through Accessibility
   (TextEdit capitalised the first letter itself); `keyboard_window` is
@@ -395,7 +366,7 @@ Monitoring too):
 - Left Command held alone (System Events): down then up, from the
   modifiers' state (its side's bit, 0x8, seen).
 - Settings' "Open System Settings" (`text_input.Permission`): System
-  Settings opened (polyglotic-hq 438's run 3). Which pane it opened at
+  Settings opened. Which pane it opened at
   wasn't read: asking System Settings timed out.
 
 **Not proven, and why:**
@@ -404,8 +375,9 @@ Monitoring too):
   processes already have Accessibility; no one can click the box there.
   Whether typing works at once after granting, or only after the app is
   started again, is unknown.
-- **The permission across updates.** The designated requirement is checked
-  during packaging. A person's grant must still be tested across updates.
+- **The permission across updates.** Check Accessibility after an
+  update on a Mac where the user granted it. Comparing designated
+  requirements alone does not exercise the permission dialog.
 - **Right Command held by a person.** System Events can't press one side
   of a modifier; Left Command alone was pressed instead. That macOS's
   modifier state has each side's bit is Apple's documented `NX_DEVICE*`
@@ -415,45 +387,52 @@ Monitoring too):
   other keys' state, so it starts dictation and the hold is dropped if
   short.
 - **The app's own hotkeys as dictation's key.** Settings refused Ctrl+Alt+
-  L, P and H as on Windows; a Mac's hotkeys are Control+Command (428), and
+  L, P and H as on Windows; a Mac's hotkeys are Control+Command, and
   Carbon refuses a second taker, so such a key was said to be "another
-  program's". Fixed in its own pull request (polyglotic-hq 438, #815):
+  program's". Fixed in its own pull request (#815):
   on a Mac, ⌃⌘L, P and H are refused as the app's own.
 - **Apps that ignore Unicode key events** (some games, remote desktops,
   terminals in raw mode) - as on Windows, they get nothing.
 
-## The Mac as a learner's Mac (polyglotic-hq 523, decision 0243)
+## The Mac as a learner's Mac (decision 0243)
 
-See [0243](decisions/0243-the-mac-is-checked-as-a-learners-mac.md) for the
-manual workflow inputs and which checks run together. A failed check fails
-the job. An unknown result marks a measurement the runner could not make.
-For individual scenarios, see [Mac desktop QA](macos-qa.md).
+After explicit approval for [macOS qualification](../.github/workflows/macos.yml),
+select the checks needed. Record the inputs alongside the results. A
+failure in the checks below fails the job. An unknown result identifies
+a measurement the runner could not make.
 
-| Check                                                      | What it catches                                                                                                                                     | Where                                                             |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
-| hidden                                                     | python.org's Python, Homebrew, the developer tools and Xcode moved aside while the packed app is checked (and around pack's `--check-tls`)          | `tools/macos_learner_checks.py`                                   |
-| linkage                                                    | a library loaded from outside the bundle and macOS (Homebrew's, python.org's, uv's)                                                                 | same                                                              |
-| downloaded                                                 | the zip from `~/Downloads` with Safari's quarantine, through Archive Utility: the seal and the designated requirement survive; Gatekeeper's verdict | same                                                              |
-| opened_from_downloads                                      | normal launch required with Developer ID, then translocation, move to Applications, quarantine cleared and relaunch                                 | same                                                              |
-| fresh_account                                              | a new macOS user's `--check-install` and `--check-tls` (live's /health, sign-in, the session's `wss`)                                               | same                                                              |
-| the update from the published release                      | polyglotic.io's zip installed, this build found, applied and restarted into; settings, keychain item and designated requirement kept                | `tools/package/macos_update_from_release.sh`                      |
-| every setting changed and put back                         | a setting that doesn't come back, an error box, an error logged, a part that broke                                                                  | `tools/macos_sweep_evidence.py`                                   |
-| sound out                                                  | a recorded word and "Say it" silent, clipped, too quiet, the wrong length or pitch                                                                  | `tools/macos_parity_checks.py` (`said_recorded`, `said_by_macos`) |
-| over full-screen apps, the real mouse, hover, levels (515) | a popover behind its window, a resize macOS takes, no hover with another app in front                                                               | `tools/macos_full_screen_checks.py`                               |
+- `learner` changes and restores settings from source. Check the
+  [sweep evidence](../tools/macos_sweep_evidence.py) for errors or
+  controls that failed to return to their original state.
+- With `pack` or `release` and `keep_app` off, `learner` also runs
+  [bundle checks](../tools/macos_learner_checks.py) with developer tools
+  hidden. Check linkage, the quarantined download, the signature and
+  Gatekeeper verdict. A Developer ID build must open normally. Look for
+  the translocated launch, the move offer, the move to Applications and
+  a restart free of quarantine. A fresh user runs `--check-install` and
+  [`--check-tls`](decisions/0236-a-mac-trusts-the-roots-macos-ships.md).
+- Under the same conditions, the [published-release check](../tools/package/macos_update_from_release.sh)
+  starts with the published zip and updates through a local feed.
+  Inspect the restarted version, settings, Keychain entry and designated
+  requirement. The separate `updates` input rehearses two local versions.
+- `parity` checks [sound playback](../tools/macos_parity_checks.py)
+  for silence, clipping, level, length and pitch. Inspect the
+  [full-screen checks](../tools/macos_full_screen_checks.py) for window
+  levels, resizing, hover with another app in front and popover placement.
 
-**Proven where:** GitHub's Mac (`macos-26`), through the public copy.
+See [0243](decisions/0243-the-mac-is-checked-as-a-learners-mac.md) for
+the release rationale and [macOS desktop integration](macos-qa.md)
+for individual scenarios.
 
 **Known timing issue.** On GitHub's Mac a word
 of a reading is told 0.10-0.17 s late (`test_speaking.py`'s word-timing
 test, xfail there): its waits oversleep on the runner.
 
-**Not proven:** the full captioning session from the packed app to live
-(needs a validation invite on live for the public copy: DECISIONS #190 item
-2), a GUI session for a fresh user, and manual approval in System
-Settings. The fallback simulates approval only for a build without
-Developer ID.
+**Outside these checks.** A live captioning session requires a validation
+invite. The fresh account has no GUI session. Only a test build can
+emulate Open Anyway after a refused launch.
 
-## What still needs a person (polyglotic-hq 523)
+## What still needs a person
 
 What GitHub's Mac can't judge. Each is a two-minute item in a preview's
 what-to-try, not a test of everything:

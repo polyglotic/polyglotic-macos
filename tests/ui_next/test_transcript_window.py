@@ -1,7 +1,4 @@
-"""W2, the transcript window, offscreen (`ui_next.transcript_window`) and
-the transcripts kept per app (`ui_next.transcripts`): the strip, the
-list, search, Back to live (no "Looks wrong?": 339), copy and save, the rail and
-its popover, and following the caption windows."""
+"""Transcript window controls and per-app transcripts."""
 
 import csv
 import io
@@ -17,7 +14,7 @@ from PySide6.QtGui import QColor, QGuiApplication, QKeyEvent, QMouseEvent, QPale
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QToolButton, QWidget
 from tests.lexicon.sample import chinese_sample
-from tests.ui.fakes import tools_for
+from tests.ui.fakes import WindowStore, tools_for
 from tests.ui_next.made_up import EN, OTHER_APP, ZH, FakeSpeaker, finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -221,6 +218,30 @@ def test_listen_menu_uses_the_main_wired_speaker_port(
     assert listen.accessibleName() == "Read aloud"
 
 
+def test_listen_key_waits_for_the_hovered_line_to_finish(
+    both: tuple[CaptionWindows, Transcripts, WindowStore], qapp: QApplication
+) -> None:
+    speaker = FakeSpeaker()
+    _, transcripts, _ = both
+    transcripts.line_speaker = LineSpeaker(
+        speaker, lambda _language: speaker.voices()[0]
+    )
+    update = finished_updates(1)[0]
+    transcripts.apply(replace(update, kind=CaptionKind.LIVE))
+    transcripts.show("Discord.exe")
+    canvas = transcripts.shown["Discord.exe"].list
+    for live in (True, False):
+        if not live:
+            transcripts.apply(update)
+        qapp.processEvents()
+        line, rect = canvas.placed[-1]
+        assert line.live == live
+        QTest.mouseMove(canvas, QPoint(20, round(rect.center().y())))
+        assert canvas.hovered_line == line.key
+        QTest.keyClick(canvas, Qt.Key.Key_L)
+        assert len(speaker.said) == (0 if live else 1)
+
+
 def test_show_saved_line_tints_steps_wraps_marks_and_returns(
     window: TranscriptWindow,
 ) -> None:
@@ -373,9 +394,9 @@ def test_saved_navigation_has_one_search_entry(qapp: QApplication) -> None:
 def test_the_foot_says_the_transcript_lasts_this_session_only(
     window: TranscriptWindow,
 ) -> None:
-    """polyglotic-hq 228 (224's finding 6): nothing in the app said a
-    transcript is gone when Polyglotic quits. The foot says so whenever
-    there are lines - not while searching, which is about the matches."""
+    """Nothing in the app said a transcript is gone when Polyglotic quits. The foot
+    says so whenever there are lines - not while searching, which is about the
+    matches."""
     assert window.foot.text() == "10 lines · following"
     window.search.setText("fruit")
     assert "quit" not in window.foot.text()
@@ -397,6 +418,40 @@ def test_empty_it_says_where_captions_collect(qapp: QApplication) -> None:
     shown.close()
 
 
+def test_streaming_repaints_the_same_line_and_exports_only_when_finished(
+    window: TranscriptWindow, tmp_path: Path
+) -> None:
+    before = window.text()
+    path = tmp_path / "transcript.csv"
+    draft = replace(finished_updates(1, start=10)[0], kind=CaptionKind.LIVE)
+    layouts = []
+    keys = []
+    for text, kind in (
+        ("Draft", CaptionKind.LIVE),
+        ("Draft longer", CaptionKind.LIVE),
+        ("Draft longer", CaptionKind.FINISHED),
+    ):
+        window.transcript.apply(replace(draft, clauses=(Clause(text),), kind=kind))
+        window.refresh()
+        window.list.repaint()
+        line, laid, _ = window.list.drawn[-1]
+        keys.append(line.key)
+        layouts.append(laid)
+        assert line.rows[0].text.startswith(text)
+        assert line.live == (kind is CaptionKind.LIVE)
+        window.copy_all()
+        window.save_to(path)
+        exported = path.read_text(encoding="utf-8-sig")
+        if line.live:
+            assert QGuiApplication.clipboard().text() == before
+            assert "Draft" not in exported
+            assert window.foot.text() == "10 lines · following"
+        else:
+            assert text in QGuiApplication.clipboard().text() and text in exported
+    assert len(set(keys)) == 1 and len(window.transcript.lines) == 11
+    assert layouts[0] is not layouts[1] and layouts[1] is not layouts[2]
+
+
 def test_a_new_caption_shows_while_following(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
@@ -411,7 +466,23 @@ def test_scrolled_back_new_lines_are_counted_until_back_to_live(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
     window.list.scroll_by(400)
-    for update in finished_updates(2, start=10):
+    window.list.repaint()
+    window.list.select_all()
+    anchor = window.transcript.scroll.anchor
+    selection = window.list.anchor, window.list.head
+    first = window.list.placed[0]
+    updates = finished_updates(2, start=10)
+    for n in range(12):
+        window.transcript.apply(
+            replace(updates[0], kind=CaptionKind.LIVE, clauses=(Clause(f"Draft {n}"),))
+        )
+        window.refresh()
+        window.list.repaint()
+        assert window.transcript.scroll.anchor == anchor
+        assert (window.list.anchor, window.list.head) == selection
+        assert window.list.placed[0] == first
+        assert window.pill.text() == "Back to live"
+    for update in updates:
         window.transcript.apply(update)
     window.refresh()
     assert window.pill.isVisible()
@@ -516,8 +587,8 @@ def test_no_matches_is_said_once(window: TranscriptWindow, qapp: QApplication) -
 
 
 def test_esc_in_the_search_clears_it(window: TranscriptWindow) -> None:
-    """polyglotic-hq 133: Esc in a transcript's search left "abc" there.
-    It clears it - every line again - and only from the search box."""
+    """Esc in a transcript's search left "abc" there. It clears it - every line again
+    - and only from the search box."""
     from PySide6.QtTest import QTest
 
     window.search.setFocus()
@@ -644,7 +715,7 @@ def test_the_strip_asks_for_its_caption_window_s_choices(
 def test_it_shows_its_caption_window_s_choices(window: TranscriptWindow) -> None:
     window.follow(DISCORD, "", True, YOU)
     assert window.buttons["language"].text() == "Original only ▾"
-    assert "timing" not in window.buttons  # Instant only (DECISIONS #325)
+    assert "timing" not in window.buttons  # Instant only
     assert window.tag.mic
 
 
@@ -739,7 +810,7 @@ def test_below_700_px_the_rail_is_a_popover(
 def test_no_looks_wrong_on_a_hovered_line(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
-    """ "Looks wrong?" left the interface (polyglotic-hq 339)."""
+    """ "Looks wrong?" left the interface."""
     _, rect = window.list.placed[-1]
     hover = QMouseEvent(
         QMouseEvent.Type.MouseMove, rect.center(), rect.center(),
@@ -763,10 +834,9 @@ def test_copy_all_copies_what_shows(window: TranscriptWindow) -> None:
 def test_copy_all_and_save_keep_the_whole_session(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """polyglotic-hq 133: a transcript kept its last 1,000 lines, silently -
-    Copy all and Save lost the start of a long film. The list still holds
-    the newest 1,000 (its budgets); Copy all and Save have every line, and
-    the foot says so."""
+    """A transcript kept its last 1,000 lines, silently - Copy all and Save lost the
+    start of a long film. The list still holds the newest 1,000 (its budgets); Copy
+    all and Save have every line, and the foot says so."""
     lines = TRANSCRIPT_LINES + 25
     shown = TranscriptWindow(
         "Discord.exe", made_up(lines), DISCORD, TranscriptChoices()
@@ -792,9 +862,8 @@ def test_copy_all_and_save_keep_the_whole_session(
 def test_copied_and_saved_times_are_the_ones_shown(
     window: TranscriptWindow, tmp_path: Path
 ) -> None:
-    """Copy all, Save as text and the CSV give each line's time as the list
-    shows it - this PC's time, not UTC (polyglotic-hq 133: they were 11
-    hours off in Sydney). On a PC set to UTC this can't tell the two apart."""
+    """Copy all, Save as text and the CSV give each line's time as the list shows it -
+    this PC's time, not UTC. On a PC set to UTC this can't tell the two apart."""
     line = window.transcript.lines[0]
     shown = window.list._heading(line).layout.text()[:8]
     assert shown == f"{line.started_at.astimezone():%H:%M:%S}"
@@ -816,9 +885,9 @@ def test_saved_as_text_srt_or_csv(window: TranscriptWindow, tmp_path: Path) -> N
 def test_a_second_language_line_is_saved_and_copied_under_its_language(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """English heard in a window into English, Chinese its second language:
-    the server keeps the Chinese line under English, and Save and Copy put
-    it in the English column, the Chinese one empty (polyglotic-hq 432)."""
+    """English heard in a window into English, Chinese its second language: the server
+    keeps the Chinese line under English, and Save and Copy put it in the English
+    column, the Chinese one empty."""
     transcript = Transcript(APP, EN, second=ZH, mic=MIC)
     said = CaptionUpdate(
         CaptionId("c1"),
@@ -839,7 +908,7 @@ def test_a_second_language_line_is_saved_and_copied_under_its_language(
         assert (row["en"], row["zh"]) == ("", "明天见。")
         assert "Chinese (Simplified): 明天见。" in shown.text()
         assert "English:" not in shown.text()
-        # "Show Mandarin in: Traditional": its lines named by it (433)
+        # "Show Mandarin in: Traditional": its lines named by it
         show_mandarin_in_traditional(True)
         try:
             assert "Chinese (Traditional): 明天见。" in shown.text()
@@ -860,9 +929,8 @@ def test_a_second_language_line_is_saved_and_copied_under_its_language(
 def test_a_saved_csv_names_the_app_on_every_row(
     window: TranscriptWindow, tmp_path: Path
 ) -> None:
-    """The CSV's "source" column was always empty: two apps' transcripts,
-    saved side by side, were told apart only by their file names
-    (polyglotic-hq 184's and 203's QA)."""
+    """The CSV's "source" column was always empty: two apps' transcripts, saved side
+    by side, were told apart only by their file names."""
     window.save_to(tmp_path / "t.csv")
     text = (tmp_path / "t.csv").read_text(encoding="utf-8-sig")
     rows = list(csv.DictReader(io.StringIO(text)))
@@ -901,18 +969,6 @@ def test_the_session_s_notice_shows_over_the_list(window: TranscriptWindow) -> N
 # -- the transcripts, one per app ----------------------------------------------------------
 
 
-class Store:
-    def __init__(self) -> None:
-        self.values: dict[str, object] = {}
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def learning_tools() -> LearningTools:
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
@@ -921,8 +977,10 @@ def learning_tools() -> LearningTools:
 
 
 @pytest.fixture
-def both(qapp: QApplication) -> Iterator[tuple[CaptionWindows, Transcripts, Store]]:
-    store = Store()
+def both(
+    qapp: QApplication,
+) -> Iterator[tuple[CaptionWindows, Transcripts, WindowStore]]:
+    store = WindowStore()
     areas = [Rect(0, 0, 1920, 1040)]
     windows = CaptionWindows(store, MIC, lambda: areas)
     windows.set_labels({APP: DISCORD, OTHER_APP: SourceLabel("Zoom", "#a5d66f")}, "You")
@@ -934,7 +992,7 @@ def both(qapp: QApplication) -> Iterator[tuple[CaptionWindows, Transcripts, Stor
 
 
 def test_a_transcript_per_app_collects_with_its_window_closed(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     _, transcripts, _ = both
     for update in finished_updates(3) + finished_updates(2, OTHER_APP):
@@ -946,13 +1004,13 @@ def test_a_transcript_per_app_collects_with_its_window_closed(
 
 
 def test_it_opens_centred_when_its_joined_caption_has_no_side_room(
-    both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
+    both: tuple[CaptionWindows, Transcripts, WindowStore], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
     transcripts.show("Discord.exe")
     shown = transcripts.shown["Discord.exe"]
     assert shown.isVisible()
-    # joined, as two windows start (554): beside the window it's a column of
+    # joined, as two windows start: beside the window it's a column of
     assert windows.joined_window is not None
     assert shown.geometry().size().toTuple() == (720, 520)
     assert shown.parentWidget() is None
@@ -960,7 +1018,7 @@ def test_it_opens_centred_when_its_joined_caption_has_no_side_room(
 
 
 def test_show_in_transcript_resolves_the_caption_after_join_and_own_speech(
-    both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
+    both: tuple[CaptionWindows, Transcripts, WindowStore], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
     # Only the transcript hears this own-speech caption. Its next line key
@@ -1002,7 +1060,7 @@ def test_show_in_transcript_resolves_the_caption_after_join_and_own_speech(
 
 
 def test_show_in_transcript_resolves_an_ordinary_caption_and_ignores_an_absent_identity(
-    both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
+    both: tuple[CaptionWindows, Transcripts, WindowStore], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
     transcripts.transcripts["Discord.exe"].set_show_mic(True)
@@ -1043,8 +1101,7 @@ def test_saved_sentence_row_still_opens_its_line_in_transcript(
             assert wanted_session == session_id
             return window.show_saved_line(key, keys)
 
-        # release/0.2.0's 1887: Show in transcript goes through the opener
-        # `main` hands Words (no signal), still by the saved line's key
+        # Show in transcript opens the matching caption.
         saved.use_transcript_opener(show_saved_line)
         saved.refresh()
         saved.show()
@@ -1065,10 +1122,8 @@ def test_saved_sentence_row_still_opens_its_line_in_transcript(
 def test_on_a_small_screen_each_transcript_is_centred(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 184: at 1280 x 720 (a laptop at 150 %) there's no room
-    beside a caption window, and each transcript opened centred - exactly
-    over the one before."""
-    store = Store()
+    """Offset transcripts when there is no room beside the caption window."""
+    store = WindowStore()
     areas = [Rect(0, 0, 1280, 672)]
     store.values["transcript_attached"] = True
     windows = CaptionWindows(store, MIC, lambda: areas)
@@ -1088,7 +1143,7 @@ def test_on_a_small_screen_each_transcript_is_centred(
 
 
 def test_joined_it_opens_centred_when_the_joined_window_has_no_side_room(
-    both: tuple[CaptionWindows, Transcripts, Store], qapp: QApplication
+    both: tuple[CaptionWindows, Transcripts, WindowStore], qapp: QApplication
 ) -> None:
     windows, transcripts, _ = both
     windows.join()
@@ -1121,7 +1176,7 @@ def rail_of(transcripts: Transcripts, key: str) -> LanguagesPanel:
 
 
 def test_its_language_and_my_speech_are_its_caption_window_s(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     windows, transcripts, _ = both
     transcripts.panels = Views()
@@ -1143,13 +1198,13 @@ def test_its_language_and_my_speech_are_its_caption_window_s(
 
 
 def test_the_rail_s_panels_are_the_session_s(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     _, transcripts, _ = both
     views = Views()
     transcripts.panels = views
     one, other = rail_of(transcripts, "Discord.exe"), rail_of(transcripts, "Zoom.exe")
-    # Languages alone: the look's went (decision 0306), Timing too (#325)
+    # Languages alone: the look's went (decision 0306), Timing too
     assert len(transcripts.shown["Zoom.exe"].rail.panels) == 1
     views.languages.set_spoken("zh")  # one change: every rail shows it
     assert one.spoken.value() == other.spoken.value() == "zh"
@@ -1157,7 +1212,7 @@ def test_the_rail_s_panels_are_the_session_s(
 
 
 def test_an_app_no_longer_captioned_keeps_its_lines_for_the_session(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     windows, transcripts, _ = both
     for update in finished_updates(3):
@@ -1171,7 +1226,7 @@ def test_an_app_no_longer_captioned_keeps_its_lines_for_the_session(
 
 
 def test_its_text_size_and_rail_are_remembered_per_app(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     windows, transcripts, store = both
     transcripts.show("Zoom.exe")
@@ -1188,7 +1243,7 @@ def test_its_text_size_and_rail_are_remembered_per_app(
 
 
 def test_a_save_when_the_file_cant_be_read_keeps_todays_settings(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     """Nothing read - the file gone, or locked for a moment - isn't "every
     other key removed": today's settings, as last read, aren't lost (the
@@ -1209,7 +1264,7 @@ def test_a_save_when_the_file_cant_be_read_keeps_todays_settings(
 
 
 def test_pause_shows_on_open_transcripts(
-    both: tuple[CaptionWindows, Transcripts, Store],
+    both: tuple[CaptionWindows, Transcripts, WindowStore],
 ) -> None:
     _, transcripts, _ = both
     transcripts.show("Discord.exe")
@@ -1222,11 +1277,10 @@ def test_pause_shows_on_open_transcripts(
 def test_it_keeps_layouts_for_a_few_screens_not_every_line(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
-    """An evening's captions, each shown as it comes while following: the
-    transcript lists its 1,000 and keeps the layouts - what was said, and
-    each heading - of only the last `LINES_LAID_OUT` shown (polyglotic-hq
-    239: kept for 2,500 lines, they grew the app all evening). Scrolled
-    back to the oldest, those are laid out again and drawn."""
+    """An evening's captions, each shown as it comes while following: the transcript
+    lists its 1,000 and keeps the layouts - what was said, and each heading - of only
+    the last `LINES_LAID_OUT` shown. Scrolled back to the oldest, those are laid out
+    again and drawn."""
     for update in finished_updates(TRANSCRIPT_LINES + 200, start=10):
         window.transcript.apply(update)
         window.refresh()
@@ -1243,9 +1297,8 @@ def test_it_keeps_layouts_for_a_few_screens_not_every_line(
 def test_its_notice_and_back_to_live_are_measured_again_at_a_new_text_size(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
-    """A text size change while it's open (Windows', or the app's own:
-    polyglotic-hq 292): its notice and Back to live are restyled at the new
-    size - and measured again, or the larger text was cut at their old
+    """A text size change while it's open: its notice and Back to live are restyled at
+    the new size - and measured again, or the larger text was cut at their old
     width."""
     window.set_notice(Notice.PAUSED)
     window.list.scroll_by(400)

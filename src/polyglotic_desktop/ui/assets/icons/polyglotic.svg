@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
   <title>Polyglotic</title>
-  <!-- Symbol A, "Margin" (polyglotic-hq 091): an ink square, a paper bar for
-       the word, and the dotted mark under a new word. 32 px and up. -->
+  <!-- Use the separate pixel-aligned master for small icons. -->
   <rect width="64" height="64" rx="15" fill="#172033"/>
   <rect x="13" y="19" width="38" height="11" rx="5.5" fill="#f5f6f7"/>
   <g fill="#ffa8cc">

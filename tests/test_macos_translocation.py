@@ -1,5 +1,5 @@
 """The Mac's app run from macOS's temporary copy - App Translocation - and
-the offer to move it to Applications (polyglotic-hq 433, decision 0205).
+the offer to move it to Applications.
 
 The logic on any OS, with folders in a temporary one; macOS's own
 translocation (a quarantined stand-in app, translocated by Security as an
@@ -198,11 +198,11 @@ def test_the_real_app_is_moved_not_the_copy(
 
 
 def test_without_the_real_apps_place_it_doesnt_move(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(translocation, "original", lambda bundle: None)
     place = MacTranslocation(
-        executable=COPY + "/Contents/MacOS/Polyglotic", home=tmp_path
+        executable=COPY + "/Contents/MacOS/Polyglotic", home=test_profile
     )
     with pytest.raises(MoveFailed, match="really is"):
         place.move()
@@ -358,14 +358,7 @@ def test_on_a_mac_security_answers_and_the_move_clears_the_quarantine(
 
 @pytest.mark.macos_only
 def test_macos_translocates_a_quarantined_app_and_it_moves_out(tmp_path: Path) -> None:
-    """A stand-in app, quarantined as a browser's download is, translocated
-    by Security as an opening does: seen as translocated (path and
-    Security), its real place found, moved, the attribute off.
-
-    On GitHub's Mac (2026-11-17, run 43907575317) Security won't make the
-    copy for a test: "Operation not permitted" with Safari's flags (0083,
-    0081), and the app's own path back with 0001. Then this skips, saying
-    so - the copy itself is unproven on a runner (polyglotic-hq 433)."""
+    """Check how macOS app translocation affects the running copy."""
     applications = tmp_path / "Applications"
     applications.mkdir()
     own = Path.home() / "Downloads" / f"polyglotic-433-{os.getpid()}"

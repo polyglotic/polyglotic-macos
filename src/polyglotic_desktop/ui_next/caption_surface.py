@@ -1,7 +1,7 @@
-"""Shared dimensions for the Caption and Transcript renderers.
+"""Shared dimensions for the caption and transcript renderers.
 
-The former generic ``CaptionSurface`` renderer was retired in project 2597.
-Caption and Transcript now exercise their shipping renderers directly.
+`GAP` is the spacing at text scale 1.0. The caption style supplies
+the scaled gap. Wheel movement is measured per notch.
 """
 
 PAD = 14  # px around the lines

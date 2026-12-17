@@ -22,21 +22,21 @@ BUILT_IN_FIRST_RETRY_MIN = tunable(
     2.0,
     "minutes",
     (0.5, 120.0),
-    source="1126: quickly recover initial recordings after starting offline",
+    source="Quickly recover initial recordings after starting offline",
 )
 BUILT_IN_SECOND_RETRY_MIN = tunable(
     "lexicon.built_in_second_retry",
     10.0,
     "minutes",
     (0.5, 120.0),
-    source="1126: retry initial recordings without sustained network pressure",
+    source="Retry initial recordings without sustained network pressure",
 )
 BUILT_IN_THIRD_RETRY_MIN = tunable(
     "lexicon.built_in_third_retry",
     30.0,
     "minutes",
     (0.5, 120.0),
-    source="1126: last short recovery before the normal daily check",
+    source="Last short recovery before the normal daily check",
 )
 BUILT_IN_FIRST_RETRIES_MIN = (
     BUILT_IN_FIRST_RETRY_MIN,

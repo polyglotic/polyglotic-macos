@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174773,
   "prior_ceiling": 174231,
-  "reason": "3410: canonical line-action ordering, transcript word-hover linkage highlighting, stale-session clearing, and Light SettingsPopover segmented-control contrast (+ADJUST after main merge)"
+  "reason": "canonical line-action ordering, transcript word-hover linkage highlighting, stale-session clearing, and Light SettingsPopover segmented-control contrast (+ADJUST after main merge)"
 }

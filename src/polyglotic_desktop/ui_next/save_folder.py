@@ -1,14 +1,10 @@
 """Where a save dialog opens: the folder the learner saved to last, or
-their Documents - never the install folder (polyglotic-hq 244).
+their Documents - never the install folder.
 
 Given only a file name, Windows' save dialog opens in the folder the app
 was started in, and the installer starts the app in its install folder's
-`current`, which every install and update replaces (decision 0014). So
-until 244 a transcript or Anki file saved without looking where went into
-the install folder, and the first update deleted it (242's dress
-rehearsal found it, on a private desktop). Every save dialog - Save
-transcript as..., Export for Anki, the Anki deck file - starts here
-instead.
+`current`, which every install and update replaces (decision 0014).
+Always supply a folder so an update cannot delete the learner's exports.
 
 The folder saved to last is kept in the settings file under its own key,
 beside the others' (`adapters.json_settings`), on this PC only; a folder
@@ -34,7 +30,7 @@ def install_folder() -> Path | None:
     on install, update and uninstall (decision 0014) - or the packed
     folder itself, run without installing. On a Mac, the whole `.app`
     bundle the executable runs from (`Polyglotic.app/Contents/MacOS`),
-    which an update or a new copy replaces (polyglotic-hq 409, 410). None
+    which an update or a new copy replaces. None
     run from source."""
     if not getattr(sys, "frozen", False):
         return None

@@ -1,4 +1,4 @@
-"""What's new after an update (polyglotic-hq 345, decision 0137): the
+"""What's new after an update: the
 release notes the app carries, read by version, and which show on Home -
 once per version, never on a fresh install's first run, the newest first
 when several versions were skipped."""

@@ -1,14 +1,9 @@
 # 0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature
 
-- **Status:** accepted. [0309](0309-windows-packaging-on-tags.md)
-  sets the Windows packaging schedule.
+- **Status:** Accepted. Changes which bytes the release in [0018](0018-release-workflow.md)
+  signs and records, retaining Ed25519 verification from [0019](0019-signed-update-feed.md).
+  [0309](0309-windows-packaging-on-tags.md) determines when the rehearsal runs.
 - **Date:** 2026-11-05
-- **Decided by:** polyglotic-hq project 042 (the third deep review),
-  finding Medium 1, option A, and Low 6; Claude's check of it confirmed
-  the merge at the source on 2026-11-05 and put both into project 044's
-  brief. Built by project 044 on 2026-11-05. Claude reviews it with the
-  pull request. Replaces what decision 0019 said is signed and when, and
-  what decision 0018 said is recorded.
 
 ## Situation
 
@@ -28,7 +23,7 @@ exactly when the check should be trusted.
 
 Separately, the signature covered only the feed's bytes, so whoever holds
 the storage could serve the beta's signed feed under the alpha's name and
-move alpha testers to the beta (project 042, Low 6).
+move alpha testers to the beta.
 
 ## Decision
 
@@ -52,7 +47,7 @@ move alpha testers to the beta (project 042, Low 6).
      uploaded beside it;
   5. the served feed (and its signature) replace the built ones in
      `releases/`, and `SHA256SUMS` is taken again - so the GitHub Release,
-     the "public feed is what was uploaded" step and the daily feed check
+     the "public feed is what was uploaded" step and the manual feed check
      all compare with what is served.
 - **The channel inside the signature:** what is signed is
   `Polyglotic update feed 1\n` + the channel's name + `\n` + the feed's
@@ -61,13 +56,14 @@ move alpha testers to the beta (project 042, Low 6).
   another's is refused. Changed now, while the signed feed is still off:
   no signature in the old format was ever published, and no app has a key
   built in.
-- **Manual rehearsals** run `publish.sh` against a local folder.
-  `vpk upload local` and `vpk upload s3` use the same merge code.
-  [Package](../../.github/workflows/package.yml) publishes 0.0.1 and
-  then 0.0.2. It checks that the merged feed differs from the built
-  one and verifies its signature for its channel only, using a throwaway
-  key. With the [install test](0045-install-test-in-the-runners-own-account.md)
-  enabled, the installed 0.0.1 finds and downloads 0.0.2 from that feed.
+- **The manual rehearsal** runs `publish.sh` against a local folder.
+  `vpk upload local` runs the same upload and merge code as `vpk upload s3`.
+  Only reading and writing the storage differ. The rehearsal publishes
+  0.0.1 and then 0.0.2 to the same folder. It checks that the served
+  feed merges the two versions and verifies the signature for the correct
+  channel only. With [installation enabled](0045-install-test-in-the-runners-own-account.md),
+  the installed 0.0.1 finds and downloads 0.0.2 from that served feed.
+  The key is made on the spot and thrown away.
 - `python -m tools.package.sign_feed verify FEED --channel C --key K` checks
   a published feed's signature as the app would - the step before a public
   key goes into `main.FEED_KEYS`.
@@ -75,12 +71,10 @@ move alpha testers to the beta (project 042, Low 6).
 ## Why
 
 - **The signature and the record must describe what is served,** or the
-  signed feed freezes updates and the daily check cries wolf.
-- **Option A of project 042's three:** B (`--keepMaxReleases 1` and no
-  `vpk download`, so local equals served) loses deltas and old installers
-  and still leaves `vpk` writing the file; C (upload the feed ourselves
-  after `vpk upload`) reproduces Velopack's merge by hand. A moves one step
-  and adds a check.
+  signed feed freezes updates and the feed check raises a false alarm.
+- **Alternatives:** `--keepMaxReleases 1` without `vpk download` loses
+  deltas and old installers but still lets `vpk` write the file. Uploading
+  the feed separately would reproduce Velopack's merge by hand.
 - **The signed bytes now come from the storage,** which is what the
   signature exists to distrust. The merge check stands between them: the
   only thing the app takes from a signed feed is the newest full package,
@@ -94,7 +88,7 @@ move alpha testers to the beta (project 042, Low 6).
 
 - Velopack gaining feed signatures of its own, or an upload that doesn't
   merge (then sign the built feed, as decision 0019 first did).
-- Feeds served from our own server (percentage rollouts, project 010): the
+- Feeds served from our own server (percentage rollouts): the
   server builds each install's feed and signs it there.
 - A second publisher (TUF's roles and thresholds; decision 0019).
 

@@ -1,7 +1,7 @@
 """The transcript: the caption history written out as text, SRT or CSV.
 
 What the user saves with "Save transcript as" (MVP.md: save and export the
-caption history as text, SRT and CSV; projects 009, 015). Only finished
+caption history as text, SRT and CSV). Only finished
 captions - a live update is still changing. Nothing is written anywhere
 unless the user asks: these return the text, and the interface writes it
 to the file they chose.
@@ -17,7 +17,7 @@ to the file they chose.
   source's name, its language, what was said, and a column per
   translation.
 - **A caption's translation alone** (`translation_text`): for copying a
-  line's translation without the rest (polyglotic-hq 333).
+  line's translation without the rest.
 
 Each translation goes under the language it is written in: a caption
 already in a target is translated into the target's second language, which
@@ -25,11 +25,11 @@ the server keeps under the target (`captions.line_language`: the server's
 word for each line, else worked out from the caption's language with
 `seconds`, each target's second language) - so an English caption's
 Chinese line, in a window into English with Chinese its second, is saved
-as Chinese, not as English (polyglotic-hq 432), and so is an English
-clause's Chinese line in a Mandarin caption (497).
+as Chinese, not as English, and so is an English
+clause's Chinese line in a Mandarin caption.
 
 The interface passes its own time zone and source names, so what's saved
-reads as the screen did (polyglotic-hq project 062).
+reads as the screen did.
 
 Holds caption text: the user's own data, saved only where they say.
 """
@@ -90,7 +90,7 @@ def translation_text(
     """The caption's translations alone - into each of `languages` it was
     translated into, one a line, as `as_text` writes them without their
     language's name; "" for none (the transcript's "Copy the
-    translation", polyglotic-hq 333)."""
+    translation")."""
     found = _translations(caption, languages, seconds)
     return "\n".join(text for text in found if text)
 
@@ -109,8 +109,7 @@ def as_text(
     for the translation lines (default: their codes); `sources` names the
     sources (default: none), and `you` labels the user's own captions when
     `sources` doesn't name theirs; times are shown in `zone` (default: as
-    stored, UTC). A caption the learner re-spoke is marked `respoken`
-    (polyglotic-hq 567)."""
+    stored, UTC). A caption the learner re-spoke is marked `respoken`."""
     names = names or {}
     paragraphs = []
     for caption in finished(captions):
@@ -187,8 +186,8 @@ def as_csv(
 ) -> str:
     """The finished captions as CSV, a row each: time (ISO 8601, in
     `zone`), you (yes/no), its source's name (from `sources`; "" if not
-    named), re-spoken (yes/no: the learner said it again for its source,
-    polyglotic-hq 567), language, original, then a column per translation
+    named), re-spoken (yes/no: the learner said it again for its source), language,
+    original, then a column per translation
     language."""
     out = io.StringIO()
     writer = csv.writer(out, lineterminator="\n")

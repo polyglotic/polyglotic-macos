@@ -1,12 +1,10 @@
-"""A Traditional learner hears the recorded word (polyglotic-hq 439).
-
-CC-CEDICT's recorded words are kept under their Simplified headwords
-(424, decision 0197), and a learner who reads Traditional looks up the
-Traditional form: 52% of the 10,000 are written differently, and went to
-Windows' Taiwanese voice or "no voice". The card finds the recording
-through the word's Simplified form - its first entry's headword, then the
-converter's - and never plays another word's: a Traditional form written
-for two words (乾: 干 "dry", 乾 "heaven") is the one the card shows first."""
+"""A Traditional learner hears the recorded word. CC-CEDICT's recorded words are kept
+under their Simplified headwords (decision 0197), and a learner who reads Traditional
+looks up the Traditional form: 52% of the 10,000 are written differently, and went to
+Windows' Taiwanese voice or "no voice". The card finds the recording through the
+word's Simplified form - its first entry's headword, then the converter's - and never
+plays another word's: a Traditional form written for two words (乾: 干 "dry", 乾
+"heaven") is the one the card shows first."""
 
 import time
 from collections.abc import Iterator
@@ -21,7 +19,7 @@ from tests.ui_next.test_say_it import HANHAN, HUIHUI, Speaker, pin
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.shared import EntryFacts, EntryId
-from polyglotic_desktop.main import MandarinScript
+from polyglotic_desktop.main.panels_and_offers import MandarinScript
 from polyglotic_desktop.ports.speaker import RECORDED, Voice
 from polyglotic_desktop.ui_next.lookup_card import LookupCard
 from polyglotic_desktop.ui_next.views.lookup import Lookup, LookupContext
@@ -157,9 +155,9 @@ def test_a_simplified_word_and_an_unrecorded_one_are_as_before(
 def test_a_second_click_plays_a_traditional_learners_recording_again(
     card: LookupCard,
 ) -> None:
-    """The recorded voice is the mainland's (zh-CN): every click asks it for
-    the Simplified form it holds, at its own pace - the recording again,
-    never the PC's voice slower (polyglotic-hq 518)."""
+    """The recorded voice is the mainland's (zh-CN): every click asks it for the
+    Simplified form it holds, at its own pace - the recording again, never the PC's
+    voice slower."""
     speaker = Speaker((OURS, HUIHUI, HANHAN))
     speech = WordSpeech(speaker, recorded=Recorded("电脑"), parent=card)
     card.use_speech(speech)
@@ -186,8 +184,8 @@ ZHE = """著 着 [zhe5] /aspect particle/
 def words_card(
     qapp: QApplication,
 ) -> Iterator[tuple[LookupCard, MandarinScript, ChineseDictionary]]:
-    """A card opened from Words - no caption yet this run - and the
-    "Show Mandarin in" choice, with the converter's real table (442)."""
+    """A card opened from Words - no caption yet this run - and the "Show Mandarin in"
+    choice, with the converter's real table."""
     dictionary = ChineseDictionary(chinese_sample(SAMPLE + ZHE))
     script = MandarinScript(lambda: dictionary)
     made = LookupCard(learner_of(dictionary))
@@ -242,8 +240,8 @@ def told(dictionary: ChineseDictionary, wanted: bool) -> None:
 def test_a_card_from_words_before_any_caption_plays_the_simplified_recording(
     words_card: tuple[LookupCard, MandarinScript, ChineseDictionary],
 ) -> None:
-    """442: Traditional is told to the dictionary when it's chosen (at the
-    start, or switched on), not with the first converted caption."""
+    """Traditional is told to the dictionary when it's chosen (at the start, or
+    switched on), not with the first converted caption."""
     card, script, dictionary = words_card
     script.traditional = True
     told(dictionary, True)

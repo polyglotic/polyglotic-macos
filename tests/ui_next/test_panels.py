@@ -1,7 +1,6 @@
-"""The three shared panels as widgets, offscreen (project 109's section 4):
-one widget class bound to one view, in any container; a change made in
-one shows in every other within the click budget, and reaches the
-caption windows."""
+"""The three shared panels as widgets, offscreen: one widget class bound to one view,
+in any container; a change made in one shows in every other within the click budget,
+and reaches the caption windows."""
 
 import pytest
 from PySide6.QtCore import QEvent
@@ -36,7 +35,7 @@ def test_a_change_in_one_panel_shows_in_the_other(qapp: QApplication) -> None:
     assert rail.spoken.value() == "yue" and view.value.spoken == "yue"
     home.second["en"].setCurrentIndex(home.second["en"].findData("ja"))
     assert rail.second["en"].currentData() == "ja"
-    assert not hasattr(rail, "hints")  # Names and slang retired (1663 U4)
+    assert not hasattr(rail, "hints")  # Names and slang retired
     home.deleteLater()
     rail.deleteLater()
 
@@ -65,7 +64,7 @@ def test_second_language_boxes_are_reached_under_spoken_language(
     qapp.processEvents()
     stops = tab_stops(panel)
     spoken = stops.index(panel.spoken.chip)
-    # then Show Mandarin in's two choices (375)
+    # then Show Mandarin in's two choices
     assert stops[spoken + 1 : spoken + 3] == panel.mandarin_script.buttons
     assert stops[spoken + 3 : spoken + 5] == [panel.second["en"], panel.second["ja"]]
     panel.close()
@@ -77,8 +76,8 @@ def test_this_window_only_in_a_transcripts_rail(qapp: QApplication) -> None:
     own = WindowLanguageView(WindowLanguage("Discord", "en"))
     panel = LanguagesPanel(session, own)
     assert panel.translate_into is not None and panel.show_mic is not None
-    # the window's two rows under their heading; the session's rows under
-    # theirs, so they don't read as this window's (131)
+    # the window's two rows under their heading; the session's rows under theirs, so
+    # they don't read as this window's
     sections = [
         s.text() for s in panel.findChildren(QLabel) if s.objectName() == "SectionLabel"
     ]
@@ -127,11 +126,7 @@ def test_a_change_reaches_every_panel_and_window_within_a_click(
     def change() -> None:
         home.word_links.choose(links[view.value.word_links is WordLinks.OFF])
 
-    # Warmed up (the lab records the first, cold one), and the garbage
-    # collector held off: late in the whole suite this process holds
-    # thousands of Qt objects, and a full collection landing in one run took
-    # 91-99 ms in CI (2026-11-07; the change itself: 5-20 ms) - the test
-    # process's, not the click's (tests/budget_judge.py).
+    # Warm the path and pause garbage collection to reduce timing noise.
     within(budgets.CLICK, lambda: sampled(qapp, [change] * 7))
     assert rail.word_links.value() == view.value.word_links
     assert all(w.look == view.value for w in windows.windows.values())
@@ -158,9 +153,9 @@ def test_every_choice_is_a_tab_stop_one_at_a_time(qapp: QApplication) -> None:
 
 
 def test_no_window_flashes_while_a_panel_is_built(qapp: QApplication) -> None:
-    """A label shown before it has a parent is a top-level window for a
-    moment: on Windows' platform a flash on the screen, which may take the
-    focus (116 saw it, 2026-11-07). Building a panel shows no window."""
+    """A label shown before it has a parent is a top-level window for a moment: on
+    Windows' platform a flash on the screen, which may take the focus. Building a
+    panel shows no window."""
     from PySide6.QtCore import QObject
 
     from polyglotic_desktop.ui_next.controls import Row, SwitchRow
@@ -204,14 +199,13 @@ def test_no_window_flashes_while_a_panel_is_built(qapp: QApplication) -> None:
 def test_arrows_is_offered_again_and_a_saved_arrows_shows_as_arrows(
     qapp: QApplication,
 ) -> None:
-    """Arrows draws its curves again (249, F7; 151 had retired it while a
-    window underlined it as Colours)."""
+    """Arrows draws its curves again."""
     view = LookView(CaptionLook(word_links=WordLinks.ARROWS), on_change=lambda _: None)
     panel = WordLinksPanel(view)
     assert [b.text() for b in panel.word_links.buttons] == [
         "Off",
         "On hover",
-        "Underline",  # 248's name for 249's Colours
+        "Underline",
         "Arrows",
     ]
     assert panel.word_links.value() is WordLinks.ARROWS
@@ -222,10 +216,9 @@ def test_arrows_is_offered_again_and_a_saved_arrows_shows_as_arrows(
 def test_one_sentence_at_most_under_a_control_in_a_rail_the_rest_on_hover(
     qapp: QApplication,
 ) -> None:
-    """151's P2 (176): the Look window had nine paragraphs under its
-    controls. In a transcript's narrow rail every line is said on hover
-    and to a screen reader; Common words only kept its line until it
-    moved to Learning as word introductions (polyglotic-hq 262)."""
+    """The Look window had nine paragraphs under its controls. In a transcript's
+    narrow rail every line is said on hover and to a screen reader; Common words only
+    kept its line until it moved to Learning as word introductions."""
     from polyglotic_desktop.ui_next.controls import Row, SwitchRow
 
     view = LookView(CaptionLook())
@@ -244,10 +237,9 @@ def test_one_sentence_at_most_under_a_control_in_a_rail_the_rest_on_hover(
 def test_in_settings_every_setting_has_its_line_under_its_name(
     qapp: QApplication,
 ) -> None:
-    """248's section 2.1 and 2.4 (F18): in Settings' readings and links each
-    setting's line is under its name - tooltips need a mouse and a wait -
-    and its control says it to a screen reader, not again on hover (1013:
-    no tooltip repeats what's shown; 2890)."""
+    """In Settings' readings and links each setting's line is under its name -
+    tooltips need a mouse and a wait - and its control says it to a screen reader, not
+    again on hover."""
     from polyglotic_desktop.ui_next.controls import Row, SwitchRow
 
     view = LookView(CaptionLook())

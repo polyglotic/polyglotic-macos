@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 150391,
   "prior_ceiling": 150345,
-  "reason": "Project 2894: the end card's Review opens the caption window's Side panel as the session's review, and the card stays on the captions beside the panel."
+  "reason": "the end card's Review opens the caption window's Side panel as the session's review, and the card stays on the captions beside the panel."
 }

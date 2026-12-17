@@ -1,5 +1,5 @@
-"""Hearing a looked-up word, as plain Python (polyglotic-hq 286, decision
-0077): the language the lookup card's word is said in, the voice that says
+"""Hearing a looked-up word, as plain Python (decision 0077): the language the lookup
+card's word is said in, the voice that says
 it, and what its button shows.
 
 - **The word's language decides the voice,** never the interface's: a
@@ -12,14 +12,13 @@ it, and what its button shows.
   language; within one, Windows' own order.
 - **The button:** ready, speaking, or no voice for the language - never a
   dead button: no voice says so, and how Windows adds one - on Linux, why
-  the system's voice is missing (`system_voice`, 591).
+  the system's voice is missing (`system_voice`).
 - **The pace:** the voice's own, every time - a word sounds the same at
-  each press (polyglotic-hq 518: the slower second press, in the OS's
-  voice where the word is recorded, sounded robotic to the user).
+  each press.
 - **A better voice:** each time something plays in a basic voice (a Mac's
   compact one, `Quality.BASIC`) - never a recording - the learner is told
   a better one of the language can be added, until they tick "Don't show
-  again" for that language (`BetterVoice`, 518).
+  again" for that language (`BetterVoice`).
 """
 
 from collections.abc import Callable, Collection
@@ -35,13 +34,12 @@ NORMAL = 1.0
 """The voice's own pace: every word and selection is said at it."""
 SPEECH_SETTINGS = "ms-settings:speech"
 """Windows' Settings > Time & language > Speech, where Manage voices > Add
-voices adds a language's voices (Microsoft's ms-settings list, read
-2026-11-11)."""
+voices adds a language's voices (Microsoft's ms-settings list)."""
 MAC_SPEECH_SETTINGS = (
     "x-apple.systempreferences:com.apple.Accessibility-Settings.extension?SpokenContent"
 )
 """A Mac's System Settings > Accessibility > Spoken Content, where System
-voice > Manage Voices adds a language's voices (polyglotic-hq 428)."""
+voice > Manage Voices adds a language's voices."""
 
 
 class Say(StrEnum):
@@ -84,7 +82,7 @@ def voice_for(voices: tuple[Voice, ...], language: str) -> Voice | None:
 
 def system_voice(voices: tuple[Voice, ...]) -> bool:
     """Whether the PC's own voices answer - any voice not a recording. On
-    Linux, whether speech-dispatcher did (polyglotic-hq 591): without it
+    Linux, whether speech-dispatcher did: without it
     only recorded words are said, and the card says why."""
     return any(not v.id.startswith(RECORDED) for v in voices)
 
@@ -96,10 +94,8 @@ def notice_language(language: str) -> str:
 
 
 class BetterVoice:
-    """When to say a better voice can be added (polyglotic-hq 518; the user,
-    2026-11-18: "It should pop up everytime you play something that is not
-    the ideal voice pack available until you select a don't show again
-    checkbox"): each time a word or a selection plays in a basic voice -
+    """When to say a better voice can be added: each time a word or a selection plays
+    in a basic voice -
     never a recording - unless its language was silenced.
 
     `quiet`: the languages silenced now (the settings'); `silence`: keeps

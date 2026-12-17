@@ -1,11 +1,11 @@
-"""The Mac's system-wide hotkeys (polyglotic-hq 428; `ports.system.Hotkeys`):
+"""The Mac's system-wide hotkeys:
 ⌃⌘L, ⌃⌘P, ⌃⌘H and ⌃⌘J - lock, pause, hide, back to live - or the keys the
-learner chose (polyglotic-hq 567, decision 0273) work whatever app is in
+learner chose (decision 0273) work whatever app is in
 front, as on Windows. Each is a combination as `DictationKey` keeps it, in
 Qt's names: "ctrl" is Command and "win" Control there ("ctrl+win+l" is
-⌃⌘L; polyglotic-hq 429) - placed as `hold_key.plan` places dictation's.
+⌃⌘L) - placed as `hold_key.plan` places dictation's.
 
-**Control+Command** (polyglotic-hq DECISIONS #193's recommendation, 420):
+**Control+Command**:
 ⌥⌘H is "Hide Others" in every Mac app, and ⌥⌘L and ⌥⌘P are Finder's; no
 app of macOS's own uses ⌃⌘L, P or H. The menus show the same keys
 (`ui.app.DesktopApp`: Qt's Meta is the Control key, its Ctrl Command).

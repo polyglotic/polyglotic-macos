@@ -1,8 +1,4 @@
-"""Project 2944 (2908 Unit 7): Settings completeness across PARITY rows
-42, 44, 46, 47, 55, 61, 63 and 64.
-
-Each parity row has a dedicated test that fails on the base commit (`a1561b44d`).
-"""
+"""Settings controls, explanations and search."""
 
 from __future__ import annotations
 
@@ -76,8 +72,8 @@ def _group_summary(page: SettingsPage, group: str) -> str:
 def test_row_42_everyday_landing_has_contrast_info_and_defaults(
     qapp: QApplication,
 ) -> None:
-    """Row 42 (#settings:everyday): contrast row carries its ⓘ with default and
-    range; Japanese readings default to Both and use clear choice names."""
+    """Contrast row carries its ⓘ with default and range; Japanese readings default to
+    Both and use clear choice names."""
     _win, page, _sound = _window(qapp)
     info = page.findChild(InfoButton, "settings.contrast_info")
     assert info is not None and info.isVisible()
@@ -99,8 +95,8 @@ def test_row_42_everyday_landing_has_contrast_info_and_defaults(
 def test_row_44_everyday_app_language_menu_uses_described_combo(
     qapp: QApplication,
 ) -> None:
-    """Row 44 (#settings:everyday:menu): Everyday's App language picker is a
-    DescribedCombo explaining each highlighted choice beside the open menu."""
+    """Everyday's App language picker is a DescribedCombo explaining each highlighted
+    choice beside the open menu."""
     from polyglotic_desktop.ui_next.settings_groups import interface_language_note
 
     _win, page, _sound = _window(qapp)
@@ -128,8 +124,7 @@ def test_row_44_everyday_app_language_menu_uses_described_combo(
 def test_row_46_more_list_reconciles_groups_and_live_summaries(
     qapp: QApplication,
 ) -> None:
-    """Row 46 (The More list): retired #325 groups stay absent; Readings and
-    Words summaries track japanese_reading and word_link_coverage live."""
+    """Readings and Words summaries track the current reading and link settings."""
     assert GROUPS == (
         "app",
         "look",
@@ -169,8 +164,8 @@ def test_row_46_more_list_reconciles_groups_and_live_summaries(
 def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call_copy(
     qapp: QApplication,
 ) -> None:
-    """Row 47 (#settings:sessions): Side panel default tab (DescribedCombo + ⓘ)
-    and truthful Your own speech explanation routing to Home Sound, no call copy."""
+    """Side panel default tab (DescribedCombo + ⓘ) and truthful Your own speech
+    explanation routing to Home Sound, no call copy."""
     from polyglotic_desktop.ui.settings import SIDE_PANEL_TABS
     from polyglotic_desktop.ui_next.settings_groups import (
         side_panel_tab_note,
@@ -237,8 +232,8 @@ def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call
 def test_row_55_words_groups_link_limits_readings_and_new_words_together(
     qapp: QApplication,
 ) -> None:
-    """Row 55: Word links, per-language limits and the live Readings summary
-    stay together without a separate New words explanation."""
+    """Word links, per-language limits and the live Readings summary stay together
+    without a separate New words explanation."""
     look = LookView(
         CaptionLook(
             reading_lines=("zh",),
@@ -306,8 +301,7 @@ class _PaceAndNewWordsTranslator(QTranslator):
 def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_synonyms(
     qapp: QApplication,
 ) -> None:
-    """Row 61 (Search: found by another word): Pace/wpm and New words are
-    indexed with translated synonyms and open their real destinations."""
+    """Searching by a translated synonym opens the matching setting."""
     from polyglotic_desktop.ui_next.settings_finder import SEARCH_WORDS
 
     translator = _PaceAndNewWordsTranslator(
@@ -347,8 +341,8 @@ def test_row_61_search_finds_pace_wpm_and_new_words_by_english_and_translated_sy
 def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     qapp: QApplication,
 ) -> None:
-    """Row 63 (Search: nothing found): empty search state shows the query,
-    Search Help, and Browse all settings returning cleanly to More."""
+    """An empty result shows the query and offers Search Help and Browse all
+    settings."""
     _win, page, _sound = _window(qapp)
     # Start inside a group so returning to More is actually tested.
     page.show_section("sessions")
@@ -376,8 +370,7 @@ def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
 def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes(
     qapp: QApplication,
 ) -> None:
-    """Row 64 (A result opened: the row lit): Readings (from Search and from
-    Languages' Reading options route), Listening, and all new sub-rows flash lit."""
+    """Highlight the destination row when navigation opens a settings page."""
     _win, page, _sound = _window(qapp)
 
     # Search -> Readings lights ReadingLinesPanel.
@@ -417,8 +410,7 @@ def test_row_64_readings_listening_and_subrows_light_on_search_and_change_routes
 @pytest.mark.row(64)
 @pytest.mark.timing
 def test_row_64_warm_result_opened_within_30_ms(qapp: QApplication) -> None:
-    """Row 64 warm arrival budget: opening a pre-staged search result after
-    warm-up stays <= 16 ms (PARITY.md row 64)."""
+    """A pre-staged search result opens within 16 ms after warm-up."""
     _win, page, _sound = _window(qapp)
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None

@@ -2,5 +2,5 @@
   "date": "2026-12-12",
   "file": "src/polyglotic_desktop/app/sessions.py",
   "new_ceiling": 1727,
-  "reason": "2962: defer _Finished batching off live caption path with urgent wakeup in SessionRecorder to keep live overhead under 5%"
+  "reason": "defer _Finished batching off live caption path with urgent wakeup in SessionRecorder to keep live overhead under 5%"
 }

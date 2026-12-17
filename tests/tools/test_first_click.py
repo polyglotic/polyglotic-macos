@@ -1,12 +1,11 @@
-"""A learner's first click on a common word opens its commonest meaning
-(polyglotic-hq 402, 413): French's "est" had opened on "east", "L'" on the
+"""A learner's first click on a common word opens its commonest meaning: French's
+"est" had opened on "east", "L'" on the
 pronoun "her", Portuguese's "A" on "wing" and "é" on an interjection,
 Filipino's "May" on the month, and Italian's "dell'" on nothing."""
 
 from __future__ import annotations
 
-from pathlib import Path
-
+from tests.tools.text_inputs import text_input
 from tools.dictionaries import kaikki, packs, treebanks
 
 
@@ -295,11 +294,10 @@ def test_a_name_or_a_part_of_speech_the_lemma_lacks_moves_nothing() -> None:
     assert packs.lemma_used(words, uses) == {}
 
 
-def test_a_forms_own_uses_are_counted_as_written(tmp_path: Path) -> None:
+def test_a_forms_own_uses_are_counted_as_written() -> None:
     """Turkish's treebanks give a verb's stem as its lemma: "dedi" (said) is
     "de"'s, so by lemma "de" (too, also) was a verb, and opened on demek, "to
     say". `lemma_used` counts each form as written."""
-    bank = tmp_path / "tr.conllu"
-    bank.write_text("1\tdedi\tde\tVERB\n2\tdedi\tde\tVERB\n3\tde\tde\tCCONJ\n")
+    bank = text_input("1\tdedi\tde\tVERB\n2\tdedi\tde\tVERB\n3\tde\tde\tCCONJ\n")
     assert treebanks.uses([bank])["de"] == {"VERB": 2, "CCONJ": 1}
     assert treebanks.uses([bank], forms_only=True)["de"] == {"CCONJ": 1}

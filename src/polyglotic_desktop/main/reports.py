@@ -144,9 +144,7 @@ class Reports:
         check_result: str | None = None,
         crash_details: str | None = None,
     ) -> None:
-        """Unified "Report a problem" / "Make a suggestion" dialog, not modal.
-        One at a time: asked again, the open one comes to the front in `mode`
-        (278, 955). Suggestions can include a reply and the plain app log."""
+        """Reuse the open feedback dialog and bring it forward in the requested mode."""
         from polyglotic_desktop.ui.problem_report import ProblemReportDialog, mic_name
 
         if self._window.front(mode):

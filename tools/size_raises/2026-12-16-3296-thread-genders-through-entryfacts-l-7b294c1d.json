@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174967,
   "prior_ceiling": 174724,
-  "reason": "3296: thread genders through EntryFacts, LookupCard, Words, and Anki + core/shared/genders.py helper"
+  "reason": "thread genders through EntryFacts, LookupCard, Words, and Anki + core/shared/genders.py helper"
 }

@@ -1,7 +1,6 @@
-"""The caption window's strip buttons say what they do on hover
-(polyglotic-hq 395: "hovering caption nav bar icons should say what they
-do"). The window is never active, so Qt never showed their tooltips: the
-strip has a hover label of its own (`strip_tips`)."""
+"""The caption window's strip buttons say what they do on hover. The window is never
+active, so Qt never showed their tooltips: the strip has a hover label of its own
+(`strip_tips`)."""
 
 from collections.abc import Iterator
 
@@ -9,6 +8,7 @@ import pytest
 from PySide6.QtCore import QEvent, QPointF, QRect, Qt
 from PySide6.QtGui import QEnterEvent, QFocusEvent, QMouseEvent
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -78,11 +78,7 @@ def rest(window: CaptionWindow) -> None:
 
 
 def test_every_strip_button_says_what_it_does_on_hover(window: CaptionWindow) -> None:
-    """The user's preview-1 feedback (2026-11-16): hovering an icon said
-    nothing. Each button's own tooltip, the same words as before - each
-    one shown (Fill the width isn't on the strip: polyglotic-hq 555, 556).
-    The links button's legend went with the word-class palette's switch
-    (decision 0306)."""
+    """Every icon button needs a tooltip (decision 0306)."""
     said = {}
     for name in STRIP:
         button = window.buttons[name]
@@ -148,9 +144,7 @@ def test_from_one_button_to_the_next_while_one_shows(window: CaptionWindow) -> N
 
 
 def test_a_changed_tip_is_the_one_said(window: CaptionWindow) -> None:
-    """A button's tip as it is when it's said, changed since it was made
-    (Word links with what was said hidden said why they were off, until
-    their strip button went into the presets' dropdown: polyglotic-hq 556)."""
+    """A button's tip as it is when it's said, changed since it was made."""
     window.controls["stop"].setToolTip("Stop captioning it, said afresh")
     enter(window.buttons["stop"])
     rest(window)
@@ -232,19 +226,8 @@ def test_tip_place() -> None:
 def test_a_joined_windows_lock_and_settings_say_what_they_do(
     qapp: QApplication,
 ) -> None:
-    class Store:
-        def __init__(self) -> None:
-            self.values: dict[str, object] = {"targets": ["en"]}
-
-        def load(self) -> dict[str, object]:
-            return dict(self.values)
-
-        def save(self, values: object) -> None:
-            assert isinstance(values, dict)
-            self.values = dict(values)
-
     second = SourceId("app-2")
-    windows = CaptionWindows(Store(), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     windows.set_labels(
         {
             APP: SourceLabel("Discord", "#4dd0e1"),
@@ -309,8 +292,8 @@ def test_the_label_is_in_the_interface_language(qapp: QApplication) -> None:
 def test_caption_bar_buttons_name_their_keys_and_show_tooltips_on_keyboard_focus(
     window: CaptionWindow,
 ) -> None:
-    """2915: Side panel (P) and Open in Polyglotic (O) carry their keys in
-    tooltips, and keyboard focus shows and hides the caption bar tooltip."""
+    """Side panel (P) and Open in Polyglotic (O) carry their keys in tooltips, and
+    keyboard focus shows and hides the caption bar tooltip."""
     assert window.controls["transcript"].toolTip() == "Side panel (P)"
     assert window.controls["saved_sentences"].toolTip() == "Open in Polyglotic (O)"
 

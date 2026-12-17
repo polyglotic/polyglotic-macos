@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+from tests.tools.git_repo import commit_base
 
 from tools import literals
 
@@ -56,30 +57,13 @@ def test_warning_and_update_only_lower_a_baseline(
 def test_a_baseline_increase_cannot_hide_a_new_literal_on_a_pr(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    import subprocess
-
     monkeypatch.chdir(tmp_path)
     (literals.PACKAGE / "ui").mkdir(parents=True)
     (literals.PACKAGE / "main").mkdir()
     (literals.PACKAGE / "main" / "__init__.py").write_text("")
     feature = literals.PACKAGE / "ui" / "view.py"
     feature.write_text("OLD = 35\n")
-    subprocess.run(["git", "init", "--quiet"], check=True)
-    subprocess.run(["git", "add", "src"], check=True)
-    subprocess.run(
-        [
-            "git",
-            "-c",
-            "user.name=Test",
-            "-c",
-            "user.email=test@example.invalid",
-            "commit",
-            "--quiet",
-            "-m",
-            "base",
-        ],
-        check=True,
-    )
+    commit_base(tmp_path, monkeypatch, "src")
     feature.write_text("OLD = 35\nNEW = 22\n")
     literals.BASELINE.parent.mkdir()
     literals.BASELINE.write_text('{"ui/view.py": 2}')

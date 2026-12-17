@@ -21,12 +21,9 @@ from polyglotic_desktop.core.listening.sources import MIC, Source, SourceId
 from polyglotic_desktop.core.listening.timing import (
     CaptionTiming,
 )
-from polyglotic_desktop.main import (
-    QtListener,
-    listening_settings,
-    wire_caption_windows,
-    wire_transcripts,
-)
+from polyglotic_desktop.main import wire_caption_windows, wire_transcripts
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.platform.replay import ReplayCapture, join
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.capture import SourceCategory

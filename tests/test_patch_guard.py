@@ -1,4 +1,4 @@
-"""The patch guard (859's S3): today's patch sites pass, a facade patch fails."""
+"""The patch guard accepts existing sites and rejects ineffective facade patches."""
 
 from __future__ import annotations
 
@@ -14,26 +14,41 @@ from tests.facades import patch_guard
 from tools.facades import SPLITS
 
 TESTS = Path(__file__).parent
-PATCH_MODULES = {*SPLITS, *SPLITS.values(), "polyglotic_desktop.main.cli"}
+PATCH_MODULES = {
+    *SPLITS,
+    *SPLITS.values(),
+    "polyglotic_desktop.main.boot",
+    "polyglotic_desktop.main.capture_setup",
+    "polyglotic_desktop.main.cli",
+    "polyglotic_desktop.main.first_window",
+    "polyglotic_desktop.main.pack_start",
+    "polyglotic_desktop.main.releases_and_notices",
+    "polyglotic_desktop.main.window_wiring",
+}
 
 SITES = {
     "polyglotic_desktop.adapters.sqlite_learning.VERSION",
     "polyglotic_desktop.adapters.sqlite_learning._MIGRATIONS",
     "polyglotic_desktop.adapters.sqlite_learning.datetime",
     "polyglotic_desktop.connection.session.time",
-    "polyglotic_desktop.main.JAPANESE_DICTIONARY",
-    "polyglotic_desktop.main.QApplication",
     "polyglotic_desktop.main._start_and_run",
+    "polyglotic_desktop.main.boot.JsonSettingsStore",
+    "polyglotic_desktop.main.boot.QApplication",
+    "polyglotic_desktop.main.boot._BUILD_IDENTITY",
+    "polyglotic_desktop.main.boot.os_adapters",
+    "polyglotic_desktop.main.boot.run_installer_hooks",
+    "polyglotic_desktop.main.boot.this_copys_release",
+    "polyglotic_desktop.main.capture_setup.APP_CHECK_MS",
     "polyglotic_desktop.main.cli.command_line",
     "polyglotic_desktop.main.installed",
     "polyglotic_desktop.main.learner_tools",
     "polyglotic_desktop.main.new_interface",
     "polyglotic_desktop.main.open_learning_store",
-    "polyglotic_desktop.main.os_adapters",
     "polyglotic_desktop.main.pack_learner_tools",
-    "polyglotic_desktop.main.release_notes",
-    "polyglotic_desktop.main.run_installer_hooks",
-    "polyglotic_desktop.main.this_copys_release",
+    "polyglotic_desktop.main.pack_start.JAPANESE_DICTIONARY",
+    "polyglotic_desktop.main.releases_and_notices.datetime",
+    "polyglotic_desktop.main.releases_and_notices.release_notes",
+    "polyglotic_desktop.main.window_wiring.wire_history",
     "polyglotic_desktop.ui_next.caption_layout._arrow_curves",
     "polyglotic_desktop.ui_next.caption_layout._bar_strokes",
     "polyglotic_desktop.ui_next.caption_layout._coloured_words",
@@ -50,12 +65,12 @@ SITES = {
     "polyglotic_desktop.ui_next.caption_windows.time",
     "polyglotic_desktop.ui_next.home.QDate",
     "polyglotic_desktop.ui_next.home.QDateTime",
+    "polyglotic_desktop.ui_next.home.datetime",
     "polyglotic_desktop.ui_next.home.on_linux",
     "polyglotic_desktop.ui_next.panels.RESPELLED_WORD_LIMIT",
     "polyglotic_desktop.ui_next.transcript_canvas.declared_line_actions",
     "polyglotic_desktop.ui_next.transcript_canvas.word_rects",
     "polyglotic_desktop.ui_next.transcript_window.SECONDARY_CONTROLS_DELAY_MS",
-    # Today's sites (2026-11-27): main's and caption_window's are 859's 25 and 3, grown.
 }
 
 
@@ -67,9 +82,7 @@ def patch_sites(tests: Path = TESTS) -> Iterator[tuple[str, str, str]]:
 
 
 def test_the_baseline_lists_exactly_todays_dead_patches() -> None:
-    """Every app module's dead patches today, each with its tests: a new one
-    fails, and so does a fixed one still listed, so the list only shrinks
-    (rewrite it with `patch_guard.COMMAND`)."""
+    """Reject new dead patches and stale exceptions for patches already fixed."""
     listed = patch_guard.baseline()
     assert patch_guard.judged_here(listed) == patch_guard.dead_patches(), (
         f"the dead patches changed: run {patch_guard.COMMAND}"
@@ -175,7 +188,6 @@ def test_a_new_dead_patch_on_any_app_module_fails(
 
 
 def test_a_listed_dead_patch_still_passes(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Today's offenders pass until they're fixed (and leave the list)."""
     for patch in patch_guard.judged_here(patch_guard.baseline()):
         module, _, name = patch.rpartition(".")
         monkeypatch.setattr(

@@ -334,7 +334,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>Wortverknüpfungen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>Untertitel verkleinern (Strg+Mausrad)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>Untertitel vergrößern (Strg+Mausrad)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>Kleinere Übersetzung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>Größere Übersetzung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>Angleichen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>Größe der Übersetzung an die Untertitelgröße angleichen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>Alle Untertitelfenster sperren</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Einstellungen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>Minimieren</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>Problem melden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>Diese Sprachen für neue Fenster verwenden</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>Neue Untertitelfenster übernehmen die Sprachen dieses Fensters – auch die gesprochene, nicht Automatisch</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>Beim Öffnen eines Fensters fragen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>Jedes neue Untertitelfenster fragt nach der gesprochenen Sprache und der Zielsprache, bis du „Als mein Standard verwenden“ wählst</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>Songtexte</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>Untertitelt Gesang in Musikplayern mit automatischer Spracherkennung. Auch ohne erkannte Sprache wird der Ton in kurzen Abschnitten übertragen. Aus: Nur erkannte Sprache wird übertragen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>Meine Stimme hier zeigen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>Dein Mikrofonton wird nur für deine Untertitel und nur bei aktiver Option übertragen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>Alle Untertitel-Einstellungen…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">Farben, Schrift, Wortverknüpfungen und der Rest – für jedes Fenster, in den Einstellungen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>Alle Untertitel kopieren</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>Alle Untertitel, die dieses Fenster hält, mit Uhrzeit und Übersetzung</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">Seitenleiste</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">In Polyglotic öffnen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>Fenster zusammenlegen</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>Alle Untertitelfenster nebeneinander in einem Fenster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} nicht mehr untertiteln</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>Sprachen: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Nur Original</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>Oberen Rand ziehen für mehr Zeilen</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">Sitzungen und ihr Ton bleiben auf diesem PC, bis du sie löschst.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">Sitzungen und ihr Ton bleiben auf diesem Mac, bis du sie löschst.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Ändern</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">OK</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>Hier erscheinen die Untertitel für den gesamten PC-Ton</translation>
     </message>
@@ -357,6 +537,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>Warte auf Audio…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>Wortverknüpfungen brauchen das Gesagte: Schalte „Original über der Übersetzung zeigen“ in den Einstellungen ein</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -468,11 +653,6 @@
         <location/>
         <source>Detect</source>
         <translation>Automatisch</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Nur Original</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -646,164 +826,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">Sitzungen und ihr Ton bleiben auf diesem PC, bis du sie löschst.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">Sitzungen und ihr Ton bleiben auf diesem Mac, bis du sie löschst.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Ändern</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">OK</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>nachgesprochen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>Wortverknüpfungen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>Untertitel verkleinern (Strg+Mausrad)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>Untertitel vergrößern (Strg+Mausrad)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>Kleinere Übersetzung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>Größere Übersetzung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>Angleichen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Größe der Übersetzung an die Untertitelgröße angleichen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>Alle Untertitelfenster sperren</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Einstellungen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>Minimieren</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>Problem melden</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>Diese Sprachen für neue Fenster verwenden</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>Neue Untertitelfenster übernehmen die Sprachen dieses Fensters – auch die gesprochene, nicht Automatisch</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>Beim Öffnen eines Fensters fragen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>Jedes neue Untertitelfenster fragt nach der gesprochenen Sprache und der Zielsprache, bis du „Als mein Standard verwenden“ wählst</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>Songtexte</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>Untertitelt Gesang in Musikplayern mit automatischer Spracherkennung. Auch ohne erkannte Sprache wird der Ton in kurzen Abschnitten übertragen. Aus: Nur erkannte Sprache wird übertragen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>Meine Stimme hier zeigen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>Dein Mikrofonton wird nur für deine Untertitel und nur bei aktiver Option übertragen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>Alle Untertitel-Einstellungen…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">Farben, Schrift, Wortverknüpfungen und der Rest – für jedes Fenster, in den Einstellungen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>Alle Untertitel kopieren</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>Alle Untertitel, die dieses Fenster hält, mit Uhrzeit und Übersetzung</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">Seitenleiste</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">In Polyglotic öffnen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>Fenster zusammenlegen</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>Alle Untertitelfenster nebeneinander in einem Fenster</translation>
     </message>
     <message>
         <location/>
@@ -814,31 +839,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">Seitenleiste ausblenden</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} nicht mehr untertiteln</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>Wortverknüpfungen brauchen das Gesagte: Schalte „Original über der Übersetzung zeigen“ in den Einstellungen ein</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>Sprachen: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>Oberen Rand ziehen für mehr Zeilen</translation>
     </message>
     <message>
         <location/>
@@ -867,11 +867,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Untertitel entfernt — Rückgängig</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>Noch nichts zum Kopieren</translation>
     </message>
@@ -889,6 +884,11 @@
         <translation type="unfinished">Fahre mit der Maus über einen Untertitel und klicke zum Speichern auf das Lesezeichen.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Untertitel entfernt — Rückgängig</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Zurück zu den neuesten Untertiteln</translation>
@@ -897,7 +897,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>Neuesten Untertitel kopiert</translation>
     </message>
@@ -1242,11 +1242,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Dein Mac hat Polyglotic den Zugriff auf das Mikrofon nicht erlaubt, deshalb bekommt deine eigene Stimme keine Untertitel. Erlaube Polyglotic dafür unter Systemeinstellungen &gt; Datenschutz &amp; Sicherheit &gt; Mikrofon und schalte dann „Meine Stimme hier zeigen“ ein.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC-Audio</translation>
     </message>
@@ -1277,7 +1272,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Ein Teil deiner Lerndaten für {language} konnte nicht von diesem PC gelöscht werden. Starte Polyglotic neu und lösche sie dann erneut unter Konto.</translation>
     </message>
@@ -1287,7 +1282,7 @@
         <translation>Ein Teil deiner Lerndaten für {language} konnte nicht von diesem Mac gelöscht werden. Starte Polyglotic neu und lösche sie dann erneut unter Konto.</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Der Mac konnte die Audioquellen nicht auflisten. Prüfe in den Systemeinstellungen die Berechtigung für Bildschirm- und Systemaudioaufnahmen.</translation>
     </message>
@@ -1300,6 +1295,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Alles, was der Mac abspielt</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Dein Mac hat Polyglotic den Zugriff auf das Mikrofon nicht erlaubt, deshalb bekommt deine eigene Stimme keine Untertitel. Erlaube Polyglotic dafür unter Systemeinstellungen &gt; Datenschutz &amp; Sicherheit &gt; Mikrofon und schalte dann „Meine Stimme hier zeigen“ ein.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2152,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic darf nicht hören, was der Mac abspielt</translation>
     </message>
@@ -4621,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>Zurücksetzen</translation>
     </message>
@@ -5903,7 +5903,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Melde dich ab und bestätige die andere E-Mail-Adresse, um einen damit getätigten Kauf wiederherzustellen.</translation>
     </message>
@@ -8686,7 +8686,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">In Polyglotic öffnen</translation>
     </message>
@@ -9576,7 +9576,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Lokale Preise sind nicht verfügbar.</translation>
     </message>

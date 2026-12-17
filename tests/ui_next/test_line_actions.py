@@ -124,8 +124,8 @@ def test_listen_calls_the_speaker_port_immediately() -> None:
 
 
 def test_listen_plays_a_saved_lines_own_clip_first() -> None:
-    """One Listen (1124) through clip-first playback (1128): a saved line
-    with its own recorded clip plays that; anything else, the PC's voice."""
+    """One Listen through clip-first playback: a saved line with its own recorded clip
+    plays that; anything else, the PC's voice."""
 
     speaker = FakeSpeaker()
     clips: list[tuple[str, str, str]] = []

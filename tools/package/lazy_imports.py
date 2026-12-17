@@ -1,7 +1,7 @@
-"""Derive PyInstaller hidden imports for lazily loaded app modules (2963).
+"""Derive PyInstaller hidden imports for lazily loaded app modules.
 
 `polyglotic_desktop.main` loads a small set of modules through
-`importlib.import_module` from `_LAZY_EXPORTS` so startup stays fast (2930).
+`importlib.import_module` from `_LAZY_EXPORTS` so startup stays fast.
 Because nothing imports those modules statically, PyInstaller omits them unless
 `tools/package/polyglotic.spec` lists them in `hiddenimports`.
 

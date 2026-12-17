@@ -1,6 +1,5 @@
-"""The real app from source, through its start and the learner's Quit - run
-by `tests/test_private_desktop.py` on a desktop of its own, which Windows
-never displays (polyglotic-hq 205; `tools/private_desktop.py`).
+"""Run the app from source on a private Windows desktop for
+`tests/test_private_desktop.py` (see `tools/private_desktop.py`).
 
     python -m tests.app_on_a_desktop OUT [main's options...]   (from the repo root)
 
@@ -13,19 +12,15 @@ they'd reach the user's session from any desktop:
   the CI runners, without registering a key in the user's session;
 - **the app list:** the PC's apps with sound are the user's.
 
-A first run is answered as a learner would (the yes - no language
-or level: polyglotic-hq 293); the sign-in is closed. Once the main
-window has shown with no question over it, OUT gets `shown.json` (the windows' handles, the
-questions asked and the ID the taskbar knows the app by) and each shown window's picture (Qt's own `grab()`). The
-test says what's next by a file in OUT, so it can look from outside first:
-- `captions`: caption windows show, as when three apps are captioned
-  while signed in - the app's own windows, told they're signed in
-  (`CaptionWindows.set_connection`), for apps picked as Home's + picks
-  them (`adding_app`) - and
-  OUT gets `captions.json` (their handles). Quit has to end the app with
-  them up: Qt's `quit()` gave up when the main window, kept in the tray,
-  came before one of them in Qt's order of windows, and the app ran on
-  (polyglotic-hq 141, 215).
+The driver accepts the first-run prompt and closes sign-in. Once the
+main window is unobstructed, it writes window handles, prompts and the
+taskbar ID to `shown.json` and saves each window's Qt `grab()` in OUT.
+The test can inspect the windows before sending commands via files in OUT.
+
+- `captions` simulates sign-in and selects three apps through Home's
+  settings. It writes the separate windows' handles to `captions.json`.
+  Quit must close them even when Qt tries to close the main window first
+  and the app keeps that window in the tray.
 - `tray` (holding an action's name, `app.quit`, `app.pause`): once the
   tray's menu shows (a stand-in taskbar's right click on the icon,
   `tools/stand_in_taskbar.py`), OUT gets `tray.json` (the menu, where it
@@ -33,16 +28,13 @@ test says what's next by a file in OUT, so it can look from outside first:
   in it, and `tray` goes.
 - `hide`: the main window closed - kept in the tray, it hides - and
   `hide` goes. Whether it shows is in `main.json`, each time it changes.
-- `minimise`: the main window minimised, and `minimise` goes; `main.json`
-  says that too (polyglotic-hq 310: a second start brings it back).
-- `quit`: the app's own Quit, the action the tray and the window use -
-  pressed once, as a learner does: after it the tray icon is gone, so a
-  Quit the app turned down is one the learner can't press again (205's
-  driver pressed it every 100 ms, and the second always worked).
+- `minimise` minimises the main window and updates `main.json`. Starting
+  a second copy should restore it.
+- `quit` invokes the shared Quit action once. Retrying would hide failures
+  because the tray icon disappears on the first attempt.
 
-When `main()` ends, OUT gets `ended.json`: the windows still alive then,
-which Python would tear down as it stops - with panels bound to their
-views, the crash 261's tests hit at exit (polyglotic-hq 269).
+`ended.json` lists windows still alive when `main()` returns. Tearing down
+panels still bound to views can crash the interpreter at exit.
 """
 
 from __future__ import annotations
@@ -61,6 +53,8 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QWidget
 from tools.private_desktop import grab_windows
 
+import polyglotic_desktop.main.boot as boot_module
+import polyglotic_desktop.main.first_window as first_window_module
 from polyglotic_desktop import main as app
 from polyglotic_desktop.platform.windows import taskbar
 from polyglotic_desktop.ports.capture import PlayingApp
@@ -215,21 +209,14 @@ class Driven(QApplication):
             # a later session: the tray's one-time note was said in the first
             desktop.settings.update(tray_note_shown=True)
             windows.set_connection(None, None)  # signed in, as far as they know
-            # three apps picked, as Home's + picks them: the windows follow the
-            # settings, so a later change of any setting leaves them up. Put up
-            # behind the settings' back, they went at the next one - "Caption
-            # my own speech", turned by the windows themselves (478) - to the
-            # settings' own choice: none, or everything the PC plays (484;
-            # polyglotic-hq 500)
+            # Go through settings so the next settings change keeps these windows open.
             for name in ("discord", "chrome", "zoom"):
                 picked = app.adding_app(desktop.settings.value, name)
                 assert picked is not None
                 desktop.settings.update(**picked)
             return
         if windows.joined_window is not None:
-            # three windows of their own, as a learner who separated them has:
-            # they start joined (polyglotic-hq 554), and Quit is checked with
-            # several of the app's windows up (141, 215)
+            # Exercise Quit with multiple caption windows open.
             windows.separate()
             return
         shown = [int(w.winId()) for w in windows.windows.values() if w.isVisible()]
@@ -268,7 +255,7 @@ class Driven(QApplication):
             "pictures": [p.name for p in pictures],
             "tray": Recorded.made[0].tray is not None,
             "seconds": round(time.monotonic() - self.began, 1),
-            "taskbar_id": taskbar.explicit_app_id(),  # as Windows has it (245)
+            "taskbar_id": taskbar.explicit_app_id(),
         }
         _write(OUT / "shown.json", facts)
 
@@ -294,13 +281,13 @@ def os_adapters(system: str = sys.platform) -> app.OsAdapters:
     )
 
 
-REAL_ADAPTERS = app.os_adapters
+REAL_ADAPTERS = boot_module.os_adapters
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
-    app.os_adapters = os_adapters
-    app.QApplication = Driven  # type: ignore[misc,assignment]
-    app.DesktopApp = Recorded  # type: ignore[misc]
+    boot_module.os_adapters = os_adapters
+    boot_module.QApplication = Driven  # type: ignore[misc,assignment]
+    first_window_module.DesktopApp = Recorded  # type: ignore[misc]
     try:
         app.main(sys.argv[2:])
     finally:  # main() ends with sys.exit: the windows Python would still tear down

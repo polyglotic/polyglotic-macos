@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The desktop's manners on a Linux desktop (polyglotic-hq 571): the tray and
+# The desktop's manners on a Linux desktop: the tray and
 # its menu where the desktop has one, the window back from the launcher where
 # it has none (tools/linux_manners_check.py), on GitHub's runners only.
 #

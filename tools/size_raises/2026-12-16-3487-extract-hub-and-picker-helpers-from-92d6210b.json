@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 179627,
   "prior_ceiling": 179481,
-  "reason": "3487: extract Hub and picker helpers from main/__init__.py"
+  "reason": "extract Hub and picker helpers from main/__init__.py"
 }

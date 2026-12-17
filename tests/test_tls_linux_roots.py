@@ -1,7 +1,7 @@
 """A Linux PC's secure connections trust the distribution's own roots
-(connection.tls, polyglotic-hq 550): the packed app's OpenSSL looks for
+(connection.tls): the packed app's OpenSSL looks for
 them only where the build's Python was configured to (/etc/ssl), and
-Fedora keeps them under /etc/pki - so, as on the Mac (512), it would have
+Fedora keeps them under /etc/pki - so, as on the Mac, it would have
 trusted nothing and no one could sign in. Here a Linux PC is one whose
 OpenSSL finds no roots of its own, with the distribution's bundle holding
 the test's root; a TLS server on 127.0.0.1 serves a leaf from it."""

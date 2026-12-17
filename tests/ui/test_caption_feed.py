@@ -75,12 +75,8 @@ def test_updates_from_another_thread_are_applied_on_the_qt_thread(
 def test_a_dropped_caption_ends_with_what_it_shows_everywhere_updates_go(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 557 (529's B3): a caption whose finished caption won't
-    come stayed live for good - provisional in the caption windows, never in
-    the transcript or Copy all. `end`, from any thread, ends it on the Qt
-    thread as a finished update with what it shows, to the history and to
-    every view keeping its own captions (`applied`) - and counts its words
-    as heard, like any finished caption. A caption that isn't live is left."""
+    """End a live caption on the Qt thread using its current text. History, views and
+    word counts must all receive the finished caption."""
     tools = chinese_tools()
     feed = CaptionFeed(CaptionHistory(your_sources=[MIC]), tools)
     computer = tools.lookup("电脑")[0].entry_id
@@ -105,10 +101,8 @@ def test_a_dropped_caption_ends_with_what_it_shows_everywhere_updates_go(
 def test_a_caption_before_the_dictionary_is_ready_shows_now_and_counts_later(
     qapp: QApplication,
 ) -> None:
-    """The word split's data is read on a thread at start (0.2-0.7 s); a
-    caption that arrives first goes into the history at once, and its
-    words are counted - and the windows told to mark it - once the data is
-    read, never by reading it on the Qt thread (polyglotic-hq 136)."""
+    """Show captions immediately and defer counting and marking until the word split is
+    ready."""
     tools = chinese_tools(ready=False)
     history = CaptionHistory(your_sources=[MIC])
     feed = CaptionFeed(history, tools)
@@ -151,11 +145,8 @@ class _ReadFailsOnce(FakeDictionaryFile):
 def test_a_failed_dictionary_read_still_counts_the_captions_waiting_on_it(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The start's read on its own thread fails: `dictionary_ready` is
-    sent all the same, so the captions waiting on it are counted (the word
-    split reads again, here on the Qt thread) instead of hiding for the
-    session (polyglotic-hq 142, Low 2). The thread's error still reaches
-    the crash handler."""
+    """A failed background read still releases pending captions and reaches the crash
+    handler."""
     failed: list[type[BaseException]] = []
     monkeypatch.setattr(
         threading, "excepthook", lambda args: failed.append(args.exc_type)
@@ -169,11 +160,7 @@ def test_a_failed_dictionary_read_still_counts_the_captions_waiting_on_it(
     computer = tools.lookup("电脑")[0].entry_id
     feed.apply(finished("a", clause("我的电脑又卡了，")))
     tools.prepare()
-    # Two things to wait for, in no fixed order: the queued signal (the
-    # reading thread's `finally`) and the error reaching the hook (after
-    # the `finally`, on the reading thread). The Qt thread often handles
-    # the signal first - waiting on `marked` alone failed 10 runs in 1000
-    # (polyglotic-hq 197).
+    # The queued signal and the error hook can arrive in either order.
     for _ in range(200):
         QApplication.processEvents()
         if marked and failed:
@@ -185,10 +172,7 @@ def test_a_failed_dictionary_read_still_counts_the_captions_waiting_on_it(
 
 
 def test_captions_waiting_on_the_dictionary_are_capped(qapp: QApplication) -> None:
-    """Until the word split's data is read, updates wait to be counted -
-    at most `UNCOUNTED_MOST` of them, the oldest let go, so a read that
-    never finishes can't grow the list for the whole session
-    (polyglotic-hq 142, Low 2)."""
+    """Bound pending updates in case the word split never becomes ready."""
     tools = chinese_tools(ready=False)
     feed = CaptionFeed(CaptionHistory(your_sources=[MIC]), tools)
     for n in range(UNCOUNTED_MOST + 50):
@@ -201,12 +185,8 @@ def test_captions_waiting_on_the_dictionary_are_capped(qapp: QApplication) -> No
 def test_only_captions_in_the_language_being_learned_count(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 174: the English dictionary claims 38 % of a Spanish
-    line's words (de, el, que - here "he", Spanish for "I have"), so a
-    learner of English who heard Spanish was counted English words heard,
-    and the week's coverage with them. Only a caption in the language being
-    learned counts now - exposures and coverage; a join that turns a
-    caption into another language takes back what it counted."""
+    """Count only the language being learned. A join that changes the language must
+    reverse any previous counts."""
     tools = tools_for(EnglishDictionary(english_sample()), ENGLISH_FREQUENCY.id)
     feed = CaptionFeed(CaptionHistory(your_sources=[MIC]), tools)
     he = tools.lookup("he")[0].entry_id
@@ -232,9 +212,7 @@ def test_the_language_being_learned_whatever_its_script() -> None:
 def test_an_update_shown_leaves_a_line_in_the_caption_log_without_its_text(
     qapp: QApplication, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """polyglotic-hq 271: the caption log's last step - how long from the
-    speech's start and end until the windows had the caption, and how long
-    of that on the interface's thread."""
+    """Measure time from speech to display and the portion spent on the UI thread."""
     import dataclasses
     import logging
     import time

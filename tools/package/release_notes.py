@@ -1,4 +1,4 @@
-"""The release notes' one source: `RELEASE-NOTES.md` (polyglotic-hq RELEASING.md section 10, G7).
+"""The release notes' one source: `RELEASE-NOTES.md`.
 
     python -m tools.package.release_notes v0.1.0 [--out notes.md]
     python -m tools.package.release_notes v0.1.5 --cut --date 2026-11-14 [--dry-run]
@@ -22,8 +22,8 @@ day, given, not guessed) and leaves Unreleased's three groups empty;
 The groups are the site's (`content/releases.json`): New, Better and Fixed,
 in that order; a version leaves out a group it has nothing for, and one
 nobody would notice (0.1.1) has only its paragraph. Newest version first. A
-line under a version never sits under Unreleased too: it shipped (321,
-2026-11-14: Unreleased had kept 0.1.0-0.1.4's lines). Standard library only:
+line under a version never sits under Unreleased too: it shipped (Unreleased had
+kept 0.1.0-0.1.4's lines). Standard library only:
 the release workflow runs it without installing the app.
 """
 
@@ -129,7 +129,7 @@ def _words(line: str) -> str:
 
 def _nothing_shipped_is_unreleased(sections: list[Section]) -> None:
     """ValueError if a line under Unreleased is also under a version: it
-    shipped in that version, so the next one doesn't bring it (321)."""
+    shipped in that version, so the next one doesn't bring it."""
     shipped: dict[str, str] = {}
     for section in sections:
         if section.title != UNRELEASED:

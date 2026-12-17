@@ -1,5 +1,5 @@
 """The Mac's hotkeys, voice, menu-bar icon and login item proven on GitHub's
-Mac (polyglotic-hq 428): the macOS job's `parity` part, after `pack` and
+Mac: the macOS job's `parity` part, after `pack` and
 `capture` (it installs BlackHole itself if capture didn't run). Each check
 prints a pass, fail or unknown line and goes in a JSON file beside a
 picture of the menu-bar icon; the job fails only on a fail - unknown is
@@ -24,19 +24,17 @@ main thread (cocoa), the speaker on its own:
   pace the card uses (`av_rate`).
 - voice_moved: a word is made in a voice whose id macOS doesn't know - its
   name and language found in macOS's list, and a name it hasn't gives
-  way to the language's own voice (`voices.av_voice`; polyglotic-hq 452:
-  macOS's voices changed under a running process and the card said
-  nothing).
+  way to the language's own voice (`voices.av_voice`).
 - voice_heard: the card's whole path - `SpeakerThread` over `MacVoices`
   and `AudioPlayer` - says a word on macOS's default output, BlackHole,
   and the mic on BlackHole hears it; `sounding` and `ended` are told.
-- said_recorded (polyglotic-hq 523): a recorded word as a learner hears
+- said_recorded: a recorded word as a learner hears
   it - a stand-in recording (a tone, Ogg Opus at 24 kHz as the packs'
   words) through `RecordedVoices`, its decoder, `SpeakerThread` and
   `AudioPlayer`, out on BlackHole and heard back: not silent, not clipped,
   loud enough, and as long and as high as it was made (a wrong rate moves
   both).
-- said_by_macos (523): "Say it" in macOS's own voices - an English
+- said_by_macos: "Say it" in macOS's own voices - an English
   sentence and a Chinese phrase - made into sound first to know its
   length, then said on BlackHole and heard back: not silent, not clipped,
   loud enough, and as long as it was made.
@@ -78,7 +76,7 @@ KEYS = "LPH"
 
 def mac_key(letter: str) -> str:
     """⌃⌘ and the letter, as the app keeps it (Qt's names: "ctrl" is Command,
-    "win" Control on a Mac - polyglotic-hq 567)."""
+    "win" Control on a Mac)."""
     return f"ctrl+win+{letter.lower()}"
 
 
@@ -164,7 +162,7 @@ def run(command: list[str], seconds: int) -> dict[str, Any]:
 def warnings_of(name: str) -> Iterator[list[str]]:
     """The warnings logger `name` writes meanwhile, as text: the speaker
     says why a word wasn't said (`speaking.SpeakerThread._say`) only in its
-    log, which the check otherwise loses (polyglotic-hq 443: voice_heard's
+    log, which the check otherwise loses (voice_heard's
     "ended [False]" in two runs of five, with nothing saying why)."""
     said: list[str] = []
 
@@ -196,7 +194,7 @@ def clip_peak(pcm: bytes) -> int:
     return max((abs(s) for s in samples), default=0)
 
 
-# -- sound out (polyglotic-hq 523): measuring what was heard, on any OS ----------------
+# -- sound out: measuring what was heard, on any OS ----------------
 
 HEARD_RATE = 16_000
 """What the mic hands on (`MicCapture`: the speech detector's rate)."""
@@ -474,7 +472,7 @@ class Checks:
         english = [v for v in found if v.language.startswith("en")]
         outcome = PASS if english else FAIL
         # each language's first voice is the one used, and its quality what
-        # brings the better-voice notice (polyglotic-hq 518)
+        # brings the better-voice notice
         first = {v.language: v for v in reversed(found)}
         basic = sorted(t for t, v in first.items() if v.quality.name == "BASIC")
         self.add(
@@ -559,7 +557,7 @@ class Checks:
         made: dict[str, Any] = {}
 
         def make_them() -> None:
-            """As GitHub's Mac did to a running process (polyglotic-hq 452):
+            """As GitHub's Mac did to a running process:
             the voice the card holds has an id macOS no longer knows."""
             found = speech.found()
             english = next((v for v in found if v.language == "en-US"), None)
@@ -644,7 +642,7 @@ class Checks:
                 **facts,
             )
 
-    # -- sound out (polyglotic-hq 523): what the learner hears, measured
+    # -- sound out: what the learner hears, measured
     def _heard_saying(
         self,
         speaker: Any,

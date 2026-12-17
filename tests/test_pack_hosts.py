@@ -1,8 +1,3 @@
-"""Which hosts learn the PC's address when a dictionary pack comes down
-(decision 0122, checker's 3, 2026-11-14): only the storage's own, over
-https; a redirect elsewhere is refused before it's followed; an installed
-copy ignores the developer switches."""
-
 from __future__ import annotations
 
 import logging

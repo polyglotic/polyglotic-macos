@@ -1,6 +1,5 @@
 """Korean words as a dictionary lists them: what a word in a caption may be
-made from, for a pack that hasn't got the word itself (polyglotic-hq 448,
-510).
+made from, for a pack that hasn't got the word itself.
 
 Korean writes a word and the small words after it together, between
 spaces: 학교에서 is 학교 (school) + 에서 (at), 학생들은 학생 (student) + 들
@@ -142,8 +141,7 @@ INFIXES = ("었", "았", "였", "겠", "시", "으시", "셨", "었었")
 guess, the honorific."""
 LIGHT_VERBS = ("하다", "되다", "당하다", "시키다", "있다", "없다")
 """The verbs a noun becomes a verb with (공부하다, 마무리되다, 살해당하다),
-and 있다 and 없다 written closed after one (의미있는: 의미 있는, "meaningful";
-polyglotic-hq 516)."""
+and 있다 and 없다 written closed after one (의미있는: 의미 있는, "meaningful")."""
 _WITH_EU = "으을은음"
 """How an ending starts that takes 으 after a consonant: after a vowel or
 ㄹ it is written without it (가 + 을: 갈; 살 + 을: 살)."""
@@ -161,10 +159,10 @@ COMMON_NOUNS = frozenset(
 that noun before any predicate it might be a form of - 일을 had opened on
 일다 (to rise), 물을 on 묻다 (to ask), 집을 on 집다 (to pick up). Another
 noun of one syllable comes after the predicate (먹은 is 먹다's, not 먹,
-inkstick). Read by hand (polyglotic-hq 516)."""
+inkstick). Read by hand."""
 PARTICLES_ON_PARTICLES = 3
 """How many particles (or a particle and the copula) a noun may carry in
-turn: 월까지이다 is 월 + 까지 + 이다 (polyglotic-hq 516)."""
+turn: 월까지이다 is 월 + 까지 + 이다."""
 STACKED_LAST = frozenset(
     {
         *("은", "는", "도", "만", "의", "요", "이", "가", "을", "를", "인지"),
@@ -201,7 +199,7 @@ def _unmerged(initial: int, medial: int) -> tuple[int, ...]:
     """The vowels a stem's last syllable may have had before 어/아 merged
     into it (`_MERGED`), likeliest first: 해 and 했 are 하다's (하 + 여)
     before any stem in 해 - 해다, a rare spelling of it, had come first, so
-    했다 opened on "newborn baby" (polyglotic-hq 516)."""
+    했다 opened on "newborn baby"."""
     vowels = _MERGED.get(medial, (medial,))
     if initial == _H and medial == _AE:
         return (_A, _AE)
@@ -297,7 +295,7 @@ def _predicates(word: str) -> list[tuple[int, str]]:
         out += [(len(after) + 1, s + "다") for s in _stems(stem)]
     out += [(0, s + "다") for s in _stems(word) if s != word]  # 통해: 통하 + 여
     # a passive or "become" in 어지다 the dictionary hasn't got is its
-    # verb's: 숨겨지다 (be hidden) is 숨기다 (hide) + 어지다 (516)
+    # verb's: 숨겨지다 (be hidden) is 숨기다 (hide) + 어지다
     out += [
         (cut + 2, s + "다")
         for cut, verb in list(out)
@@ -340,14 +338,14 @@ _SMALL = frozenset(PARTICLES) | frozenset(ENDINGS)
 VERB_PREFIXES = ("내", "되", "휘", "짓", "처", "엇")
 """What a verb may start with that the dictionary may not list it with:
 내뿜다 (spew out) is 내- (out) + 뿜다 (spout); 되돌다 (turn back), 되- +
-돌다 (polyglotic-hq 516)."""
+돌다."""
 
 
 def bases_after_bracket(word: str) -> tuple[str, ...]:
     """What `word` is where it is written right after a closing bracket or
     quote: a particle or an ending there belongs to the word inside -
     (성지)이 is 성지 + -이, the subject particle, not 이 ("this") - and is
-    the dictionary's (-이); anything else, nothing said (polyglotic-hq 516)."""
+    the dictionary's (-이); anything else, nothing said."""
     return (f"-{word}",) if word in _SMALL else ()
 
 
@@ -362,7 +360,7 @@ COMPOUND_ENDS = {
 바깥층; 팀, team: 대표팀). Read by hand: only those whose first meaning is
 the compound's - not 자 ("-자" is "let's", 者 has no entry), 물 (water, not
 物 "thing"), 장 (sauce) - and not any syllable, which a name written in
-hangul ends in too (파티마, Fatima, isn't 파티 + -마) (polyglotic-hq 516)."""
+hangul ends in too (파티마, Fatima, isn't 파티 + -마)."""
 COMPOUND_STARTS = {"대": "대-", "신": "신-", "각": "", "친": ""}
 """The prefixes a Korean compound may start with as a part of one syllable,
 as `COMPOUND_ENDS`: 대- (great: 대도시), 신- (new: 신제품), 각 (each: 각국)."""
@@ -386,8 +384,7 @@ def bases(word: str) -> tuple[str, ...]:
     form (stem + 다), then another noun of one syllable (먹는 is 먹다, not
     the noun 먹, ink) - each the least cut off first. A
     particle or an ending alone (after a quote or a bracket: '브로드사이드'라고)
-    is first the dictionary's, written with a hyphen: -라고 (polyglotic-hq
-    516)."""
+    is first the dictionary's, written with a hyphen: -라고."""
     if not _is_hangul(word):
         return ()
     found = [

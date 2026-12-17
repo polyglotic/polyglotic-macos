@@ -2,22 +2,18 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, from polyglotic-hq 558's measurements (558's
-  report, "Music players always heard on Detect"), briefed as project 568.
-  It is groundwork for a songs mode, which is still the user's call
-  (polyglotic-hq DECISIONS.md #248).
 
 ## Situation
 
-A caption window's spoken language is its own (polyglotic-hq 263). A new
+A caption window's spoken language is its own. A new
 window starts on Detect unless the learner chose "Start new windows like
-this" (465, decision 0217), and Settings' Spoken language sets every
+this" (decision 0217), and Settings' Spoken language sets every
 window's at once.
 So a learner who names English for their videos also has a music player
 heard as English.
 
 Told a language, live's speech model turns music into words. With English
-fixed, 544 of 558's 580 pieces of instrumental music came back as
+fixed, 544 of 580 pieces of instrumental music came back as
 captions, mostly "The.", "Music." and "Piano.". On Detect it wrote nothing
 for any of the 580. The server now drops most of those words
 (polyglotic-server #351), but not all: with Japanese or Cantonese fixed,
@@ -46,8 +42,7 @@ can't tell from speech.
 - **Detect is what works for music:** on Detect the model wrote nothing
   for any of 580 instrumental pieces. With a language fixed it wrote
   something for most of them.
-- **It's the learner's own case:** music players are where it was seen
-  (558: Spotify).
+- **Music players** include Spotify, where this problem was observed.
 - **Honest:** the window shows what it hears. The rule changes the
   window's stored choice; it isn't applied quietly when sending.
 

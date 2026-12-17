@@ -1,9 +1,5 @@
-"""Reading lines (polyglotic-hq 364, 369; decision 0155): room for pinyin
-above Chinese in today's clause rows and in the one layout. The text is
-the same text - every character in a line, found and looked up by its row
-and character as before - taller by a band, with the room a wider reading
-needs; a reading reaches over a narrower neighbour's room; with the line
-off, nothing changes. Offscreen, made-up captions and readings."""
+"""Pinyin can change line breaks while preserving every character and
+its lookup position. Offscreen with made-up captions and readings."""
 
 from collections.abc import Sequence
 
@@ -133,9 +129,7 @@ def test_a_wide_reading_takes_room_on_both_sides_and_a_line_start_is_safe(
 
 
 def test_a_reading_reaches_over_a_narrower_neighbours_room(qapp: QApplication) -> None:
-    """张的 read zhuāng de, one word: de is narrower than 的, so zhuāng
-    reaches over the room it leaves - less room between the two than if
-    each reading kept to its own half (364's pictures: "什么 都")."""
+    """A short syllable can leave room for its neighbour to overhang."""
     big = font()
     two = reading_lines.ruby(
         "张的", [Reading(0, 1, "zhuāng", False), Reading(1, 2, "de")], big
@@ -147,7 +141,7 @@ def test_a_reading_reaches_over_a_narrower_neighbours_room(qapp: QApplication) -
     pad = reading_lines.PAD * two.font.pixelSize()
     between = two.after[0] + two.before[1]
     assert between == pytest.approx(max(0.0, wide + pad + narrow))
-    assert between < wide + pad  # 364 gave it its whole overhang and pad
+    assert between < wide + pad  # Allow for the overhang
     # the readings still don't touch: centred, with the pad between them
     assert (
         base.horizontalAdvance("张") / 2 + between + base.horizontalAdvance("的") / 2

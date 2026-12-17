@@ -1,22 +1,12 @@
 """Signing in with an invite code, and signing out.
 
-A tester types the invite code we sent them (`7KQM-X2PD-9VHT-C4RA`), or
-a learner the code in the email Plus sent when they bought it on the site
-- the same look, the same field (protocol.md, redeeming; polyglotic-hq
-185 and 193), so the words here fit both; case, spaces and dashes don't
-matter. The dialog runs the
-redeem it's given - `main` passes one that calls the connection's
-`redeem` and keeps the device token in Credential Manager - on a thread
-of its own, so the window never waits on the network, and says plainly
-what went wrong: not a code, a code that isn't valid (mistyped, used,
-expired or revoked - the server doesn't say which), too many tries, or no
-server. The code is never logged or kept.
+Invite and Plus codes share one field. Case, spaces and dashes are
+ignored. Redeem off the UI thread and never log or store the code.
+The server does not distinguish mistyped, used, expired or revoked codes.
 
-Signing out forgets the device token on this PC, and asks first. The
-same invite code signs this PC in again (polyglotic-hq 288: the server
-knows the install it signed in, server decision 0057; the app keeps the
-install id, decision 0080) - so after signing out, the dialog says so
-(`again`).
+Signing out removes the device token but retains the installation ID.
+The server recognises this installation, so the same code can sign it
+in again.
 
 `SignInProblem` is this view's own list, as `app.ConnectionState` is
 for Home: `main` maps the connection's results onto it. Every string goes
@@ -50,10 +40,8 @@ from polyglotic_desktop.ports.open_beta import AccountError
 
 
 def _tr(text: str) -> str:
-    """The sign-out question's words, beside the sign-in dialog's. Not
-    `box.tr`: PySide6 looks that up under "QMessageBox", where our
-    translations aren't - the question stayed English in every language
-    (polyglotic-hq 184)."""
+    """Use SignInDialog's translations. PySide6 resolves `box.tr` under
+    QMessageBox, which has no translations for the sign-out question."""
     return QCoreApplication.translate("SignInDialog", text)
 
 
@@ -73,8 +61,7 @@ class SignInFailed:
     problem: SignInProblem
     retry_after: int | None = None  # seconds, for too many attempts
     unreachable: Unreachable | None = None
-    """UNREACHABLE: why the server couldn't be reached, if that's known
-    (polyglotic-hq 251)."""
+    """Reason for an unreachable server, if known."""
 
 
 Redeem = Callable[[str], SignInFailed | None]
@@ -83,12 +70,12 @@ calls it off the interface's thread."""
 
 
 class AccountRelay(QObject):
-    """Carries every account request's answer to the interface thread: one
-    object for the app's whole life, never a page's. A worker emitted on its
-    page's own `AccountWork` until polyglotic-hq 999, and a page closed or a
-    test torn down mid-request deleted that object under the emit: #1262's
-    segmentation fault. Each request has a token; the answer to one whose
-    `AccountWork` is gone, or that has a newer one, is dropped."""
+    """Relay account replies to the UI thread for the lifetime of the app.
+
+    A page may close while a worker is emitting its reply. Emitting on a
+    deleted page object can crash Qt. Tokens let the relay discard replies
+    for closed pages and superseded requests.
+    """
 
     answered = Signal(int, object)
 
@@ -288,7 +275,6 @@ class SignInDialog(TextDialog):
                 ),
             )
         if failed.problem is SignInProblem.SUBSCRIPTION_ENDED:
-            # protocol.md's words for it (server #252, polyglotic-hq 256, 258)
             return self.tr(
                 "This code's subscription was cancelled before the code was used, "
                 "so it gives no Plus. To get Plus, subscribe again on our site - "
@@ -316,7 +302,6 @@ class SignInDialog(TextDialog):
             )
         if failed.problem is SignInProblem.TOO_MANY_ATTEMPTS:
             minutes = max(1, -(-(failed.retry_after or 600) // 60))
-            # English's forms: "... in a minute.", "... in 5 minutes." (137, 156)
             return self.tr(
                 "Too many tries from this network. Try again in %n minute(s).",
                 "",
@@ -325,10 +310,8 @@ class SignInDialog(TextDialog):
         return self._unreachable(failed.unreachable)
 
     def _unreachable(self, why: Unreachable | None) -> str:
-        """The server couldn't be reached: whose side it's on and what to do,
-        as Home says it (polyglotic-hq 251) - a first sign-in while our server
-        was down said to check the learner's internet."""
-        if why is Unreachable.CLOCK:  # wrong for certain (connection.tls, 313)
+        """Distinguish a server outage from a local connection problem."""
+        if why is Unreachable.CLOCK:
             today = QLocale().toString(
                 QDate.currentDate(), QLocale.FormatType.LongFormat
             )
@@ -354,7 +337,7 @@ class SignInDialog(TextDialog):
                     "in your desktop's settings, under Date & Time."
                 ),
             ).format(date=today)
-        if why is Unreachable.OUT_OF_DATE:  # an out-of-date certificate (313)
+        if why is Unreachable.OUT_OF_DATE:
             return self.tr(
                 "Something on this network is in the way with an out-of-date "
                 "certificate - most often an antivirus's HTTPS scanning, or a "
@@ -389,9 +372,7 @@ def confirm_sign_out(parent: QWidget | None = None, unsent: bool = False) -> boo
 def sign_out_question(
     parent: QWidget | None = None, unsent: bool = False
 ) -> QMessageBox:
-    """The question before signing out: signing in again takes the same
-    invite code (288); with `unsent`, what hasn't reached the server yet is
-    dropped."""
+    """Confirm sign-out and warn when unsent data will be discarded."""
     box = QMessageBox(parent)
     box.setObjectName("SignOutQuestion")
     box.setIcon(QMessageBox.Icon.Question)

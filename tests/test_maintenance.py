@@ -1,4 +1,4 @@
-"""Planned maintenance: when the app says it, and how it waits (polyglotic-hq 319, decision 0110)."""
+"""Planned maintenance: when the app says it, and how it waits."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -113,7 +113,7 @@ def test_the_window_as_the_server_wrote_it() -> None:
 def test_the_clock_difference_from_welcome() -> None:
     ahead = planned.pc_ahead_of("2026-11-15T03:30:00.000Z", NOW + timedelta(hours=2))
     assert ahead == timedelta(hours=2)
-    assert planned.pc_ahead_of(None, NOW) is None  # a server before 2026-11-14
+    assert planned.pc_ahead_of(None, NOW) is None  # legacy server
     # each welcome's network delay differs: the same window, not a moved one
     told = "2026-11-15T03:30:00.000Z"
     quick = planned.pc_ahead_of(told, NOW + timedelta(milliseconds=40))

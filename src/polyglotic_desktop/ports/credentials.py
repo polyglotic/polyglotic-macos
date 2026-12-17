@@ -6,7 +6,7 @@ with. `CredentialStore` keeps the two together - on Windows in Credential
 Manager (`adapters/windows_credentials.py`), never in a file, never
 logged. `main` hands one to the connection.
 
-**The install id outlives the token** (polyglotic-hq 288, decision 0080):
+**The install id outlives the token** (decision 0080):
 signing out, or a token the server refused, forgets the token only. The
 same invite code then signs this PC in again - the server knows the
 install it signed in (server decision 0057) - so the id must stay the one
@@ -48,7 +48,7 @@ class CredentialStore(Protocol):
 @runtime_checkable
 class InteractiveCredentialStore(CredentialStore, Protocol):
     """A `CredentialStore` whose OS prompt can block or be refused
-    (macOS Keychain, polyglotic-hq 2840)."""
+    (macOS Keychain)."""
 
     @property
     def access_refused(self) -> bool: ...

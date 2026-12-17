@@ -1,7 +1,7 @@
-"""Plain-Python model for 3055: The Save Strip (no Qt).
+"""Plain-Python model for the Save Strip (no Qt).
 
-Handles whole-sentence boundary growth across captions (end punctuation +
-tunable pause gap, RULES #40), word-snapping start/end handle state,
+Handles whole-sentence boundary growth across captions (end punctuation + tunable
+pause gap), word-snapping start/end handle state,
 1-caption context windows, difflib alignment of edited/added words onto
 original word times, and exact save/adjust payload construction.
 
@@ -11,10 +11,9 @@ Holds caption text: never log it.
 from __future__ import annotations
 
 import difflib
-import json
 import re
 import unicodedata
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 
 from polyglotic_desktop.core.learning.sentences import (
@@ -163,33 +162,11 @@ def _parse_words_json(
     """Parse ASR word timing spans and attach trailing punctuation cleanly."""
     if not raw or not text:
         return []
-    try:
-        entries = json.loads(raw)
-    except (TypeError, ValueError, RecursionError):
-        return []
-    if not isinstance(entries, list):
-        return []
+    # Save Strip models load at startup. Defer playback helpers until a timed line.
+    from polyglotic_desktop.ui_next.views.karaoke import word_timings
+
     limit = len(text)
-    parsed: list[tuple[int, int, int, int]] = []
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        span = entry.get("original")
-        start, end = entry.get("start_ms"), entry.get("end_ms")
-        if (
-            isinstance(span, list)
-            and len(span) == 2
-            and type(span[0]) is int
-            and type(span[1]) is int
-            and 0 <= span[0] < span[1] <= limit
-            and type(start) is int
-            and type(end) is int
-            and start < end
-        ):
-            parsed.append((span[0], span[1], start, end))
-    if not parsed:
-        return []
-    parsed.sort(key=lambda item: (item[0], item[2]))
+    parsed = sorted(word_timings(raw, limit), key=lambda item: (item[0], item[2]))
     out: list[tuple[str, int, int, int | None, int | None]] = []
     cursor = 0
     for a, b, s_ms, e_ms in parsed:
@@ -265,7 +242,7 @@ def align_edited_words(
     line_start_ms: int | None = None,
     line_end_ms: int | None = None,
 ) -> list[tuple[str, int | None, int | None]]:
-    """Align edited words onto original heard word times (3055).
+    """Align edited words onto original heard word times.
 
     Unchanged words keep their exact heard times; replaced words share the
     replaced span; added words inherit a bounded non-empty neighbour span.
@@ -406,64 +383,40 @@ def _build_line_words(
     heard_words_override: Sequence[tuple[str, int | None, int | None]] | None = None,
 ) -> tuple[tuple[StripWord, ...], tuple[tuple[str, int | None, int | None], ...]]:
     """Build timed StripWords for one line, aligning edited text if needed."""
-    if heard_words_override is not None:
-        heard_words = tuple(heard_words_override)
-    else:
-        parsed = _parse_words_json(words_json, heard_original)
-        if parsed:
-            heard_words = tuple((tok, s, e) for tok, _, _, s, e in parsed)
-        else:
-            raw_tokens = _tokenize_with_spans(heard_original)
-            dist = _distribute_times(raw_tokens, start_ms, end_ms)
-            heard_words = tuple((tok, s, e) for tok, _, _, s, e in dist)
-
-    if original == heard_original:
-        parsed_curr = (
-            _parse_words_json(words_json, original) if not heard_words_override else []
-        )
-        if parsed_curr:
-            words = tuple(
-                StripWord(
-                    index=base_index + w_idx,
-                    line_index=line_index,
-                    word_index=w_idx,
-                    line_id=line_id,
-                    line_key=line_key,
-                    text=tok,
-                    char_start=a,
-                    char_end=b,
-                    start_ms=s,
-                    end_ms=e,
-                )
-                for w_idx, (tok, a, b, s, e) in enumerate(parsed_curr)
-            )
-            return words, heard_words
-        spans = _tokenize_with_spans(original)
-        if len(spans) == len(heard_words):
-            words = tuple(
-                StripWord(
-                    index=base_index + w_idx,
-                    line_index=line_index,
-                    word_index=w_idx,
-                    line_id=line_id,
-                    line_key=line_key,
-                    text=tok,
-                    char_start=a,
-                    char_end=b,
-                    start_ms=heard_words[w_idx][1],
-                    end_ms=heard_words[w_idx][2],
-                )
-                for w_idx, (tok, a, b) in enumerate(spans)
-            )
-            return words, heard_words
-
-    edited_spans = _tokenize_with_spans(original)
-    aligned = align_edited_words(
-        heard_words,
-        [tok for tok, _, _ in edited_spans],
-        line_start_ms=start_ms,
-        line_end_ms=end_ms,
+    unchanged = original == heard_original
+    # An empty override preserves an empty heard-word list but still lets an
+    # unchanged line display its archived word boundaries.
+    timed = (
+        _parse_words_json(words_json, heard_original)
+        if heard_words_override is None or (unchanged and not heard_words_override)
+        else []
     )
+    if heard_words_override is None:
+        if not timed:
+            timed = _distribute_times(
+                _tokenize_with_spans(heard_original), start_ms, end_ms
+            )
+        heard_words = tuple((tok, s, e) for tok, _, _, s, e in timed)
+    else:
+        heard_words = tuple(heard_words_override)
+
+    if not unchanged or not timed:
+        spans = _tokenize_with_spans(original)
+        aligned: Sequence[tuple[str, int | None, int | None]]
+        if unchanged and len(spans) == len(heard_words):
+            aligned = heard_words
+        else:
+            aligned = align_edited_words(
+                heard_words,
+                [tok for tok, _, _ in spans],
+                line_start_ms=start_ms,
+                line_end_ms=end_ms,
+            )
+        timed = [
+            (tok, a, b, s, e)
+            for (tok, a, b), (_, s, e) in zip(spans, aligned, strict=True)
+        ]
+
     words = tuple(
         StripWord(
             index=base_index + w_idx,
@@ -477,9 +430,7 @@ def _build_line_words(
             start_ms=s,
             end_ms=e,
         )
-        for w_idx, ((_, a, b), (tok, s, e)) in enumerate(
-            zip(edited_spans, aligned, strict=True)
-        )
+        for w_idx, (tok, a, b, s, e) in enumerate(timed)
     )
     return words, heard_words
 
@@ -535,6 +486,28 @@ def build_strip_lines_from_session(
             )
         )
     return lines
+
+
+def original_bounds(
+    spans: Iterable[tuple[Line, int, int, int]],
+) -> tuple[int, int, int, int] | None:
+    """Project highlighted row spans onto the strip's joined original text."""
+    first = last = None
+    for line, index, start, end in spans:
+        row = line.rows[index]
+        text = row.text.removesuffix(LIVE_TRAIL)
+        if row.kind is not RowKind.ORIGINAL or not text[start:end].strip():
+            continue
+        prefix = join_text(
+            r.text.removesuffix(LIVE_TRAIL)
+            for r in line.rows[: index + 1]
+            if r.kind is RowKind.ORIGINAL
+        )
+        base = len(prefix) - len(text.strip())
+        lead = len(text) - len(text.lstrip())
+        first = first or (line.key, min(len(prefix), base + max(0, start - lead)))
+        last = line.key, min(len(prefix), base + max(0, end - lead))
+    return (*first, *last) if first and last else None
 
 
 def build_strip_lines_from_caption_lines(

@@ -5,7 +5,7 @@ translator with it) is starting, so the first captions may be slow;
 `translator_warming_up` - only the translator is, so captions come first
 and translations a little later. Home keeps a server notice on its banner
 for a while; a warm-up's comes off once the captions show it's over
-(polyglotic-hq 145: Home still said "The speech model is starting" after
+(Home still said "The speech model is starting" after
 captions were back).
 """
 
@@ -15,7 +15,7 @@ MODELS_WARMING_UP = "models_warming_up"
 TRANSLATOR_WARMING_UP = "translator_warming_up"
 SERVER_RESTARTING = "server_restarting"
 """The server is restarting: over once the session listens again (Home kept
-it two minutes after captions were back - polyglotic-hq 203)."""
+it two minutes after captions were back)."""
 
 
 def warm_up_over(code: str, update: CaptionUpdate) -> bool:

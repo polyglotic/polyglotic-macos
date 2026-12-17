@@ -1,8 +1,4 @@
-"""2404's journey (1663 U4): the real app from `main`, offscreen, on a
-learner's old settings file that still holds every retired dictation and
-re-speaking choice - spelling hints, a forced dictation language,
-Australian spelling, legacy re-speaking, the last own key and translated
-typing.
+"""Start the app offscreen with legacy dictation and re-speaking settings.
 
     python -m tests.sandbox.dictation_journey --work-dir DIR --out OUT.json
 
@@ -43,6 +39,7 @@ from PySide6.QtCore import QTimer
 from PySide6.QtWidgets import QApplication, QDialog
 from tests.fake_server import FakeServer
 from tests.shell import recorder as shell
+from tests.shell.probe import send_result
 
 from polyglotic_desktop.ports.capture import AudioCallback
 
@@ -64,8 +61,7 @@ OLD_SETTINGS: dict[str, object] = {
     "last_respeak_key_v2": "ctrl+alt+period",
     "type_what": "translation",
 }
-"""A learner's file from before 1663 U4, every retired key at a
-non-default, valid value (made up: no learner's file)."""
+"""Synthetic settings with a valid non-default value for each retired key."""
 
 RETIRED_NAMES = (
     "spoken_nudge",
@@ -159,7 +155,8 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
     if shared_key:
         old_file.update(respeak_key="", respeak_key_v2=None)
     old_file["changed"] = sorted(old_file)  # each a choice, as a 0.1.8+ file says
-    shell.seed_data_folder(data, settings=old_file)
+    shell.use_memory_stores(main_mod)
+    shell.seed_data_folder(data, settings=old_file, with_consent=False)
     keys: dict[str, tuple[Callable[[], None], Callable[[], None]]] = {}
     typed: list[str] = []
     heard: list[str] = []
@@ -198,7 +195,7 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
         mic_capture=lambda _device: opened(ToneCapture("mic", heard)),
         speaker_capture=lambda _device: opened(ToneCapture("speakers", heard)),
     )
-    main_mod.os_adapters = lambda system_name=sys.platform: system
+    main_mod.boot.os_adapters = lambda system_name=sys.platform: system
 
     def step(name: str) -> None:
         found["steps"].append(name)
@@ -366,11 +363,14 @@ def run(work_dir: Path, *, shared_key: bool = False) -> dict[str, Any]:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--work-dir", type=Path, required=True)
-    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--shared-key", action="store_true")
     args = parser.parse_args()
     found = run(args.work_dir, shared_key=args.shared_key)
-    args.out.write_text(json.dumps(found, indent=2, default=str), encoding="utf-8")
+    if args.out is None:
+        send_result(found)
+    else:
+        args.out.write_text(json.dumps(found, indent=2, default=str), encoding="utf-8")
 
 
 if __name__ == "__main__":

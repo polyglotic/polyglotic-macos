@@ -1,4 +1,4 @@
-"""mypy as macOS and Linux would see the code (polyglotic-hq 179; decision
+"""mypy as macOS and Linux would see the code (decision
 0038): run in CI beside the usual mypy, which checks it as Windows sees it.
 
     uv run --no-sync python -m tools.mypy_platforms           # linux and darwin

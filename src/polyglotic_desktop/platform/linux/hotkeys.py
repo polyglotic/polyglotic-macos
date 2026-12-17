@@ -1,5 +1,4 @@
-"""Linux's system-wide hotkeys (polyglotic-hq 546's slice 3, 570;
-`ports.system.Hotkeys`): lock, pause and hide from wherever the learner is.
+"""Linux's system-wide hotkeys: lock, pause and hide from wherever the learner is.
 
 **X11's key grab** (`X11Hotkeys`): the X server hands this app each
 combination grabbed on the root window, whatever window has the keyboard.
@@ -30,8 +29,8 @@ the X server's repeats (a release and a press at the same moment) are
 let go.
 
 Each binding's key is a combination as the settings keep it
-("ctrl+alt+shift+l", "f9": `core.listening.dictation_keys.DictationKey`,
-polyglotic-hq 567); Linux's own are Ctrl+Alt+Shift with the letter
+("ctrl+alt+shift+l", "f9": `core.listening.dictation_keys.DictationKey`); Linux's
+own are Ctrl+Alt+Shift with the letter
 (`core.listening.hotkeys.OWN_MODIFIERS`, decision 0293).
 
 Each combination's binding is called on the hotkeys' own thread; `main`
@@ -443,8 +442,7 @@ def grab_works_here(environ: Mapping[str, str]) -> bool:
     """Whether X11's key grab hears the keys whatever app has the keyboard:
     an Xorg session, or Plasma 6's Wayland session (KWin hands X11 apps the
     combinations with Ctrl, Alt or Meta held: `XwaylandEavesdrops`'s
-    default is `Combinations` in Plasma 6, `None` in 5.27 - 570's survey of
-    each one's kwin.kcfg)."""
+    default is `Combinations` in Plasma 6, `None` in 5.27)."""
     if not wayland_session(environ):
         return True
     version = environ.get("KDE_SESSION_VERSION", "")

@@ -1,5 +1,4 @@
-"""A selection read aloud, in its spoken form (polyglotic-hq 488, 495;
-decision 0229). Plain Python, no Qt.
+"""A selection read aloud, in its spoken form (decision 0229). Plain Python, no Qt.
 
 "Say it" reads what the learner selected - one side of it: what was said,
 or its translation - as it would be said, not as the captions cut it:
@@ -15,7 +14,7 @@ or its translation - as it would be said, not as the captions cut it:
   "since", "by"...), and 1767年 as 一七六七年 in Chinese - Windows' voices
   say both as a count (measured 2026-11-18).
 
-Nothing else changes: no rewording (a model's job, 486's). Each character
+Nothing else changes: no rewording. Each character
 of the spoken form knows the characters of the selection it came from
 (`ReadAloud.came_from`), so the word being said lights where it is shown.
 It is read a sentence at a time (`ReadAloud.chunks`).
@@ -89,7 +88,7 @@ LOWERED = frozenset(
         *("das", "und", "mit", "il", "di", "e"),
     )
 )
-"""Words a cut's capital is taken off: never names (polyglotic-hq 488)."""
+"""Words a cut's capital is taken off: never names."""
 
 YEAR_BEFORE = frozenset(
     (

@@ -1,15 +1,4 @@
-"""English as the second line by default (polyglotic-hq 555; the user,
-2026-11-20: "Default secondary language caption to english once their
-language has been selected", and "this feels like the premium feature so
-I opt in by default").
-
-A learner reading captions in a language other than English sees what is
-already said in that language translated into English; one reading
-English sees no second line. A choice - another language, or none - is
-kept; the default isn't written as one, so it can change for everyone
-who never chose (a paid feature later, the user's word). The files in
-`settings_files/` are what 0.1.9 and 0.1.10-preview.1 saved (polyglotic-hq
-project 555's `work/make_settings_files.py`)."""
+"""Use English as the default second translation language."""
 
 import json
 from pathlib import Path
@@ -22,11 +11,13 @@ from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.main import (
     languages_settings,
-    listening_settings,
     second_language_chosen,
-    second_languages,
     second_languages_changes,
     session_languages,
+)
+from polyglotic_desktop.main.settings_projection import (
+    listening_settings,
+    second_languages,
 )
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next.views.panels import LanguagesView

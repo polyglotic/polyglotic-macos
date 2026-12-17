@@ -14,8 +14,7 @@ hint it carries. Then, until stopped:
   silent, for too long (core.listening.unstable) - and its end. Every
   finished caption that won't come - failed or refused on the server,
   given up, or never sent - is told by its id (`caption_dropped`), so the
-  app ends its live caption: it stayed provisional for good (polyglotic-hq
-  557, 529's B3);
+  app ends its live caption: it stayed provisional for good;
 - **keepalive:** `ping` every `limits.ping_seconds` (25); 60 seconds
   without any message from the server is a dead connection, closed and
   opened again;
@@ -23,12 +22,12 @@ hint it carries. Then, until stopped:
   back off and try again, or stop until the user acts (a new invite code,
   an update). A token the server refuses is forgotten. Waiting, the
   status says why the server couldn't be reached or ended the session,
-  when that's known (`connection.failures`; polyglotic-hq 251). A
+  when that's known (`connection.failures`). A
   listening session that fails in the app itself - an exception nobody
   foresaw, in the session or in reading the credentials - is logged by
   the exception's type and where (never its text) and tries again after
   `Reconnects.after_failure`'s wait: it stopped for good until the
-  learner changed sources (polyglotic-hq 557, 529's B2; decision 0266);
+  learner changed sources (decision 0266);
 - **learning data, consent, usage and exposures:** what the
   `DataExchange` has waiting goes out on every session, and its answers
   (`received`, `learning_state`, `learning_deleted`) go back to it.
@@ -36,8 +35,8 @@ hint it carries. Then, until stopped:
 A listening session keeps a content-free `SessionSummary` across its
 reconnects (speech sent, captions back, errors, reconnects, and lookups
 and saves while it's open - `learned`; what is captured - `captured` -
-and what the learner did - `did`, and "Original only" from its settings,
-polyglotic-hq project 134); `ended()` gives it once the session has
+and what the learner did - `did`, and "Original only" from its settings); `ended()`
+gives it once the session has
 stopped.
 
 A **sync session** (`purpose="sync"`, no speech) sends what the exchange
@@ -61,20 +60,20 @@ An `error` naming a caption whose finished speech is unanswered answers
 it if it says it refused finished speech (`kind`, from a server since
 2026-11-11) or can only be about finished speech
 (`FINISHED_SPEECH_ONLY`); otherwise it may be one of the caption's live
-updates, refused (project 127). Finished speech that won't be answered -
+updates, refused. Finished speech that won't be answered -
 speech sent after it has been, or it's too old to show - is given up and
-counted dropped, so it doesn't hold the stall up (polyglotic-hq 271).
+counted dropped, so it doesn't hold the stall up.
 
 
 **Stopping drains:** finished speech still waiting in the pipeline (or to
 be sent again) goes out, and its answers are awaited for up to
 `Timings.drain_within`, before the session closes - so the last thing said
-before the user stops is still captioned (project 031). Live updates
+before the user stops is still captioned. Live updates
 still waiting are dropped. Stopped while the connection is down, the
 speech waiting is dropped with the session (memory only) - unless a newer
 listening session takes it on: once stopped, a session `hand_over`s the
 finished speech it never had answered, and the next one `take_on`s it
-and sends it again first (polyglotic-hq 277: when what's captured
+and sends it again first (when what's captured
 changes, the server closes the old session as the new one's `hello`
 arrives, and the old one's wait ended at once).
 
@@ -191,7 +190,7 @@ _NAMES = {"listen": "listening", "sync": "sync"}
 
 FINISHED_SPEECH_ONLY = frozenset({"processing_failed"})
 """The `error` codes naming a caption that the server sends only for its
-finished speech (protocol.md, 2026-11-07). The others that name one -
+finished speech (protocol.md). The others that name one -
 `settings_missing`, `codec_not_supported`, `speech_header_not_valid`,
 `speech_not_decodable`, `speech_limit_reached` - and any code this app
 doesn't know may be about a live update instead."""
@@ -214,17 +213,17 @@ class Status:
     know). `account_id`: the account signed in, from `welcome` (None from
     a server before 2026-11-05), for the user to quote. `server_busy`:
     waiting because the server is full (it refused `hello` with
-    `server_busy`), not because of the learner's connection (208). `tier`:
+    `server_busy`), not because of the learner's connection. `tier`:
     the tier a listening session holds until it ends - its `welcome`'s
     plan's (None: the server didn't say). A plan that lowers it mid-session
     is shown at once, but the session keeps it (protocol.md, `plan`).
     `unreachable`: waiting, why the server couldn't be reached or ended
-    the session, if that's known (connection.failures; polyglotic-hq 251).
+    the session, if that's known (connection.failures).
     `source_fields`: listening, the optional fields of a speech header's
     `source` the server uses, from `welcome` (none from a server before
-    2026-11-09); None when not listening (polyglotic-hq 263). `cohort`: the
+    2026-11-09); None when not listening. `cohort`: the
     account's test group, from `welcome` (alpha testers get "Report a
-    problem" with everything attached, polyglotic-hq 275)."""
+    problem" with everything attached)."""
 
     state: SessionState
     retry_in: float | None = None
@@ -241,7 +240,7 @@ class Status:
     clock_looks_wrong: bool = False
     """Listening, but let through only once the leaf's dates were checked
     against when the app was built, with this PC's time outside them: its
-    date or time looks wrong (connection.tls, decision 0104; 313)."""
+    date or time looks wrong (connection.tls, decision 0104)."""
 
 
 class SessionListener(Protocol):
@@ -283,23 +282,22 @@ class SessionListener(Protocol):
     def caption_dropped(self, caption_id: CaptionId) -> None:
         """A caption's finished caption won't come: it failed or was refused
         on the server, was given up, or was never sent. Its live caption, if
-        shown, is to end with what it shows (polyglotic-hq 557)."""
+        shown, is to end with what it shows."""
         return
 
     def rechecked(self, result: RecheckResult) -> None:
-        """The answer to a recheck ("Looks wrong?"): the best model's version
-        of a line, or why there's none."""
+        """The server's version of the rechecked line or why it has none."""
         return
 
     def plan_changed(self, plan: protocol.PlanState) -> None:
         """The account's plan, as the server states it: in `welcome`, then
-        again whenever it changes (polyglotic-hq 178, 185)."""
+        again whenever it changes."""
         ...
 
     def maintenance_changed(self, window: Maintenance | None) -> None:
         """The planned maintenance window the app holds changed - told in
         `welcome`, a `maintenance` message or a refusal for it - or there's
-        none now (core.listening.maintenance; polyglotic-hq 319)."""
+        none now (core.listening.maintenance)."""
         ...
 
 
@@ -316,9 +314,9 @@ class Timings:
     update_retry: float = 300.0
     """Update required, or Plus ended (4009): a listening session asks
     again this often, so the app listens again by itself once the server
-    takes its version again (polyglotic-hq 137) - each refusal sends it to
+    takes its version again - each refusal sends it to
     the updater again - or once the account has Plus again: nothing else
-    is open to bring the new plan (polyglotic-hq 203)."""
+    is open to bring the new plan."""
     speech_idle_after: float = 90.0
     """Positive seconds of unpaused detected speech without a send. Allow many
     normal segments before restarting capture, then as much again to reconnect."""
@@ -375,9 +373,9 @@ class ListeningSession:
         detailed telemetry. `capture` is what is captured as it starts (None:
         not known yet), for the session's summary; so is `capture_restarts`,
         the captures' restarts since it
-        was last called (the speech pipeline's `take_restarts`; polyglotic-hq
-        566). `maintenance`: the planned maintenance window the app
-        holds as it starts (kept between starts; polyglotic-hq 319);
+        was last called (the speech pipeline's `take_restarts`). `maintenance`: the
+        planned maintenance window the app
+        holds as it starts (kept between starts);
         `wall_clock`: this PC's time, which the window is placed against."""
         self._url = session_url(server)
         self._clock_looks_wrong = False
@@ -409,7 +407,7 @@ class ListeningSession:
         self._lost_at: float | None = None
         """When the last session open ended (time.monotonic), until the
         next `welcome`: the log says how long the learner was without
-        captions (polyglotic-hq 302)."""
+        captions."""
         self._resume: str | None = None
         """The listening session to resume on the next connection."""
         self._again: list[bytes] = []
@@ -442,7 +440,7 @@ class ListeningSession:
         self._timeline_label = timeline_label
         self._live_interval = live_interval
         # the session's caption timelines, summarised for its usage
-        # statistics (perf.trace; polyglotic-hq 543)
+        # statistics (perf.trace)
         self._timelines = SessionTimelines(trace.tracer())
         self._speech_sent: dict[tuple[str, str], tuple[float, float, float]] = {}
         # each numbered frame's speech times and when it went (perf.trace):
@@ -460,10 +458,10 @@ class ListeningSession:
         session opens again (core.listening.unreachable.after_restart)."""
         self._going_away_told = False
         """This session's server announced its close 1001 (a `notice` in
-        `failures.ANNOUNCED_GOING_AWAY`): only then is it a restart (368)."""
+        `failures.ANNOUNCED_GOING_AWAY`): only then is it a restart."""
         self._maintenance = maintenance
         """The planned maintenance window held: what the last `welcome`,
-        `maintenance` message or refusal for it said (319)."""
+        `maintenance` message or refusal for it said."""
         self._wall_clock = wall_clock
         self._ahead = maintenance.pc_ahead if maintenance else timedelta(0)
         """How far this PC's clock is ahead of the server's: from the last
@@ -486,7 +484,7 @@ class ListeningSession:
     def stop(
         self, timeout: float | None = None, reason: StopReason = StopReason.CLOSED
     ) -> None:
-        """Closes the session (normally, 1000) once finished speech still
+        """Closes the session (normally) once finished speech still
         waiting has gone out and been answered, or `drain_within` has
         passed; waits for its thread (by default as long as that and the
         closing handshake can take). Its last status says it stopped for
@@ -509,12 +507,10 @@ class ListeningSession:
         self._call(lambda: self._wake.set())
 
     def recheck(self, request: RecheckRequest) -> bool:
-        """Sends a flagged line's speech to be checked on the best models
-        (server decision 0031); the answer comes to the listener's
-        `rechecked`. False if this session can't send it: a sync session,
-        not started or over, or a frame over the limit. One waiting while
-        the session reconnects goes out once it's back, unless it has
-        waited longer than the comparison does."""
+        """Queue a finished line for rechecking (server decision 0031).
+        The listener receives the answer via `rechecked`. Return False for
+        a sync session, a missing or closed loop or an oversized frame.
+        On reconnect, drop requests that have reached `ANSWER_WITHIN_SEC`."""
         if self._purpose != "listen":
             return False
         frame = listening.recheck_frame(request)
@@ -612,7 +608,7 @@ class ListeningSession:
         """Where the session's caption time went, as the tracking plan's
         `caption_timeline_summarised` - once it has stopped (`ended`); None
         for a sync session, or one that sent nothing and had no sound go
-        unheard (polyglotic-hq 549: a session that heard no speech at all
+        unheard (a session that heard no speech at all
         in sound that went on is the one to see)."""
         summary = self._timelines.summary
         if self._purpose != "listen" or not (
@@ -749,7 +745,7 @@ class ListeningSession:
         where (the log file's `ContentFreeLog` - never its text), and how
         long to wait before trying again (decision 0266)."""
         step = self._reconnects.after_failure(time.monotonic() - began)
-        self._summary.session_failed()  # counted in its summary (566)
+        self._summary.session_failed()  # counted in its summary
         log.error(
             "%s failed (%d in a row); trying again in %.1fs",
             what,
@@ -791,7 +787,7 @@ class ListeningSession:
     ) -> RetryIn:
         """Waiting in a planned maintenance window the app holds: try again
         at most every 2 minutes, then at its end plus a random 0-60 s - not
-        every few seconds, and not all apps in the same second (319). A
+        every few seconds, and not all apps in the same second. A
         refusal for the window already waits so (`Reconnects`)."""
         window = self._maintenance
         if why is not Unreachable.MAINTENANCE or window is None or ended.refusal:
@@ -845,7 +841,7 @@ class ListeningSession:
         be nothing to update to yet. So does one Plus ending stopped (4009):
         Plus bought or renewed on the site reaches the app only in a new
         session's `welcome.plan` - Help and Home promise captions "start
-        again by themselves" (polyglotic-hq 185, 203). Every other stop
+        again by themselves". Every other stop
         waits for the user."""
         return self._purpose == "listen" and reason in (
             StopReason.UPDATE_REQUIRED,
@@ -860,7 +856,7 @@ class ListeningSession:
                 websocket = await self._connect(secure)
             except ssl.SSLCertVerificationError as error:
                 # a certificate's dates: once more, everything else still
-                # checked (connection.tls, decision 0104; polyglotic-hq 313)
+                # checked (connection.tls, decision 0104)
                 failed = tls.on_dates(error)
                 if failed is None:
                     raise
@@ -1201,7 +1197,7 @@ class ListeningSession:
 
     def _ends_the_caption(self, message: protocol.Error) -> bool:
         """Whether an `error` naming a caption means its finished caption
-        won't come, so its live caption ends (557): it refused or failed the
+        won't come, so its live caption ends: it refused or failed the
         finished speech - said so (`kind`), only ever said of finished
         speech (`FINISHED_SPEECH_ONLY`), or, from a server that doesn't say,
         about a caption whose finished speech awaits its answer. Not a live
@@ -1258,7 +1254,7 @@ class ListeningSession:
         finished speech - the caption then failed - or may be refusing one
         of its live updates. A server since 2026-11-11 says which (`kind`,
         its decision 0052): refused finished speech is answered, and isn't
-        waited for (polyglotic-hq 271: waiting, it held "Connection
+        waited for (waiting, it held "Connection
         unstable" up for good). One that doesn't say: while the caption's
         finished speech is unanswered, only `processing_failed` answers it;
         any other error (a live update refused by `speech_limit_reached`
@@ -1475,7 +1471,7 @@ class ListeningSession:
     def _give_up_for_maintenance(self) -> None:
         """A planned maintenance window: finished speech still unanswered
         from before it isn't sent after it - minutes old by then, and every
-        app at once (polyglotic-hq 319). Counted as dropped."""
+        app at once. Counted as dropped."""
         for caption_id in self.unanswered.give_up_all():
             caption_log.info(delays.line("dropped", caption_id, why="maintenance"))
             self._speech_sent.pop((caption_id, "finished"), None)

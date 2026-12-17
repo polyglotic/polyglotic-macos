@@ -1,8 +1,4 @@
-"""What the learner chose for each language they learn, beside their line
-(polyglotic-hq 323): which words are linked - a setting, per language. The
-learning window's size was one too until 0.2.0 (1663 U5): it is the
-factory one now, and a size an older version kept stays in the file.
-Made-up captions, the sample dictionaries."""
+"""Keep word link choices separate for each language."""
 
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import english_sample
@@ -59,8 +55,7 @@ def test_the_choices_are_kept_per_language_and_read_leniently() -> None:
 
 
 def test_a_window_an_older_version_kept_stays_beside_the_links() -> None:
-    """The binding migration rule (1663 section 1): a size kept before 0.2.0
-    is read by nothing, and saving a choice for that language keeps it."""
+    """Saving link choices must preserve an older window size for rollback."""
     value = AppSettings.from_stored({"language_choices": {"zh": {"window": 2000}}})
     assert value.choices_for("zh") == LanguageChoices()
     assert language_choices_changes(value, "zh", OFF) == {
@@ -87,7 +82,7 @@ def test_the_tools_follow_the_settings_for_their_own_language(
     try:
         assert tools.choices == OFF  # English's, not Chinese's
         tools.vocabulary.set_known_words(1000)
-        assert tools.vocabulary.learning_window.last == 1000 + DEFAULT_WINDOW
+        assert tools.vocabulary.estimating.window().last == 1000 + DEFAULT_WINDOW
         value = desktop.settings.value
         past = LanguageChoices(LinkChoice.PAST_KNOWN, 500)
         desktop.settings.update(**language_choices_changes(value, "en", past))
@@ -100,10 +95,10 @@ def test_the_tools_follow_the_settings_for_their_own_language(
         desktop.deleteLater()
 
 
-def test_retired_quiet_choices_survive_a_save_without_starting_the_curriculum(
+def test_retired_quiet_choices_survive_a_save_without_activating_retired_fields(
     qapp: QApplication,
 ) -> None:
-    """A legacy quiet-view file never activates the retired startup scan."""
+    """A legacy quiet-view file preserves retired keys without activating curriculum code."""
     tools = english_tools()
     legacy = {
         "quiet_words": ["curriculum", "edge"],
@@ -113,12 +108,11 @@ def test_retired_quiet_choices_survive_a_save_without_starting_the_curriculum(
     store = MemorySettingsStore(legacy)
     desktop = DesktopApp(store, tools, None)
     try:
+        assert not hasattr(tools.vocabulary, "curriculum")
+        assert not hasattr(desktop.settings.value, "quiet_words")
+        assert not hasattr(desktop.settings.value, "curriculum_size")
         assert not hasattr(desktop.settings.value, "marks_in")
-        assert not tools.vocabulary.curriculum.on
-        assert tools.vocabulary.curriculum.members() == []
         desktop.settings.update(interface_text_size="larger")
-        assert not tools.vocabulary.curriculum.on
-        assert tools.vocabulary.curriculum.members() == []
         assert store.values["interface_text_size"] == "larger"
         assert {key: store.values[key] for key in legacy} == legacy
     finally:
@@ -126,7 +120,6 @@ def test_retired_quiet_choices_survive_a_save_without_starting_the_curriculum(
 
 
 def test_which_words_are_linked_is_kept() -> None:
-    """Word links' choice for a language, and where they start (323)."""
     chosen = LanguageChoices(LinkChoice.PAST_KNOWN, 2000)
     stored = chosen.to_stored()
     assert stored == {"links": "past_known", "links_from": 2000}
@@ -141,11 +134,9 @@ def test_which_words_are_linked_is_kept() -> None:
 def test_the_window_is_the_factory_one_whatever_is_chosen(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 496: the learning window `Vocabulary` lights words at
-    your edge and takes the conversation's words by - the factory one since
-    the size stopped being the learner's (1663 U5)."""
+    """Changing which words get links leaves the learning window unchanged."""
     tools = english_tools()
     tools.vocabulary.set_known_words(1000)
-    assert tools.vocabulary.learning_window.last == 2000
+    assert tools.vocabulary.estimating.window().last == 2000
     tools.set_choices(LanguageChoices(LinkChoice.OFF))
-    assert tools.vocabulary.learning_window.last == 2000
+    assert tools.vocabulary.estimating.window().last == 2000

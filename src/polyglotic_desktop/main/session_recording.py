@@ -1,4 +1,4 @@
-"""Session-recording lifecycle coordinator wired by `main` (3357 / DECISIONS #386)."""
+"""Coordinate session recording with the lifetime of its sources."""
 
 from __future__ import annotations
 
@@ -59,9 +59,8 @@ def listening_continues_on_close(
 ) -> bool:
     """Whether listening stays open after a caption window closes.
 
-    Uses live ``windows.show_mic_anywhere`` rather than ``settings.caption_mic``
-    because ``CaptionWindows.set_captioned`` emits ``window_closed`` before
-    ``mic_wanted`` clears ``settings.caption_mic`` (3357 H1).
+    Use live mic visibility because ``CaptionWindows.set_captioned`` emits
+    ``window_closed`` before ``mic_wanted`` clears ``settings.caption_mic``.
     """
     return source_chosen or show_mic_anywhere or sample_on or dictating
 
@@ -207,7 +206,6 @@ class SessionRecordingCoordinator:
         self.clips.start(
             window.source,
             window.label.name,
-            ClipMode.SESSION,
             session_id=session_id,
             session_origin=self.history.clock_origin.monotonic_s,
         )
@@ -223,7 +221,7 @@ class SessionRecordingCoordinator:
         source = window.source
         self.auto_record_paused.discard(source)
         self.auto_recorded.discard(source)
-        self.clips.end_source_session(source)
+        self.clips.stop(source)
         self.transcripts.recording_started(source, None)
         self.sync_mic()
         if self.history is not None:
@@ -240,7 +238,7 @@ class SessionRecordingCoordinator:
             self.history_page.refresh_audio()
 
     def toggle_record(self, window: CaptionWindow, checked: bool) -> None:
-        """Record keeps the source's audio with its History session (#349)."""
+        """Keep the recorded source's audio with its History session."""
         if checked:
             self.auto_record_paused.discard(window.source)
             self.start_session_recording(window, automatic=False)

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142278,
   "prior_ceiling": 142271,
-  "reason": "2839: handle Find, brackets, Escape, and Settings sync before deferred transcript controls build"
+  "reason": "handle Find, brackets, Escape, and Settings sync before deferred transcript controls build"
 }

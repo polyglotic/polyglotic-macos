@@ -27,6 +27,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
 from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next import languages
 
@@ -34,12 +35,20 @@ GOLDEN = Path(__file__).resolve().parents[1] / "facades" / "wiring.json"
 type Snapshot = dict[str, dict[str, object]]
 
 
+def _empty_fields() -> dict[str, object]:
+    """Restore the omitted values with fresh containers for each object."""
+    return {"children": 0, "filters": [], "name": "", "receivers": {}}
+
+
 def read_records(path: Path) -> dict[str, Snapshot]:
     if not path.exists():
         return {}
     records: dict[str, Snapshot] = json.loads(path.read_bytes())
     shared = records.pop("shared")
-    return {system: shared | rows for system, rows in records.items()}
+    return {
+        system: {key: _empty_fields() | row for key, row in (shared | rows).items()}
+        for system, rows in records.items()
+    }
 
 
 def update_record(path: Path, system: str, snapshot: Snapshot) -> None:
@@ -55,8 +64,16 @@ def update_record(path: Path, system: str, snapshot: Snapshot) -> None:
         name: {key: row for key, row in record.items() if key not in shared}
         for name, record in records.items()
     }
-    # One-space indentation keeps the combined record under the 500 KiB file limit.
-    data = json.dumps({"shared": shared, **specific}, sort_keys=True, indent=1)
+    # Keep the combined record under 500 KiB without changing the full captures
+    # used for comparisons and diagnostics.
+    stored = {"shared": shared, **specific}
+    empty = _empty_fields()
+    for rows in stored.values():
+        for key, row in rows.items():
+            rows[key] = {
+                k: v for k, v in row.items() if k not in empty or v != empty[k]
+            }
+    data = json.dumps(stored, sort_keys=True, indent=1)
     path.parent.mkdir(exist_ok=True)
     path.write_bytes((data + "\n").encode())
 
@@ -134,9 +151,8 @@ def paths_for(roots: list[QObject]) -> dict[QObject, str]:
 
 
 PLANTS = ("double", "drop", "connect")
-"""Planted faults for the net's own tests, made after the real wiring on
-the app's Quit action: a doubled and a dropped `.connect`, and a new one
-on `toggled`, which has no receivers in the record (1995)."""
+"""Alter the Quit action after wiring to simulate a duplicate, missing or unexpected
+connection."""
 
 
 def capture(plant: str | None = None) -> Snapshot:
@@ -151,7 +167,7 @@ def capture(plant: str | None = None) -> Snapshot:
         desktop = DesktopApp(store, None, FakeAppList())
         interface = main.new_interface(desktop, store, None, per_app=True)
         try:
-            main.QtListener(desktop, None)
+            QtListener(desktop, None)
             main.wire_caption_windows(interface.windows, desktop, lambda: None)
             main.wire_transcripts(interface.transcripts, desktop)
             interface.windows.set_captioned([("Web Browser", SourceId("app"))])

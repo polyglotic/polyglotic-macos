@@ -1,7 +1,5 @@
-"""Mongolian and Kazakh aren't offered as targets (polyglotic-hq
-DECISIONS.md #40): a saved choice of one falls back (not pickable in the
-new interface: tests/ui_next/test_window_choices.py); and saving keeps
-the keys this version doesn't know (RELEASING.md section 5, G11)."""
+"""Fall back from unsupported translation targets without losing unrelated saved
+settings."""
 
 from tests.ui.fakes import MemorySettingsStore
 
@@ -28,7 +26,7 @@ def test_no_choice_saved_is_still_no_choice() -> None:
 
 
 def test_a_save_keeps_keys_this_version_does_not_know() -> None:
-    """A newer version's key survives an older version's save (project 107, G11)."""
+    """Preserve keys written by newer versions."""
     store = MemorySettingsStore()
     store.save({"targets": ["zh"], "from_a_newer_version": {"a": [1, 2]}})
     settings = Settings(store)
@@ -39,8 +37,7 @@ def test_a_save_keeps_keys_this_version_does_not_know() -> None:
 
 
 def test_a_save_keeps_keys_saved_since_by_another_part_of_the_app() -> None:
-    """The caption windows write their own key into the same file after the
-    settings were read: kept, at its newest value (117 Low 13)."""
+    """Keep the latest value written by a caption window after settings were loaded."""
     store = MemorySettingsStore({"targets": ["zh"], "caption_windows": {"v": 1}})
     settings = Settings(store)
     store.save({**store.load(), "caption_windows": {"v": 2}, "added_since": True})
@@ -52,7 +49,6 @@ def test_a_save_keeps_keys_saved_since_by_another_part_of_the_app() -> None:
 
 
 def test_a_save_does_not_bring_back_a_key_another_part_removed() -> None:
-    """117 Low 9: a key gone from the file stays gone."""
     store = MemorySettingsStore({"targets": ["zh"], "caption_windows": {"v": 1}})
     settings = Settings(store)
     store.save({k: v for k, v in store.load().items() if k != "caption_windows"})

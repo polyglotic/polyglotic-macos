@@ -126,7 +126,7 @@ class PackList:
         """The built-in dictionaries' riders (decision 0197) of the list
         last fetched or kept (`fetch`, `kept`)."""
         self.fonts: tuple[FontOffer, ...] = ()
-        """The caption faces it offers (polyglotic-hq 482), the same way."""
+        """The caption faces it offers, the same way."""
 
     @property
     def address(self) -> str:

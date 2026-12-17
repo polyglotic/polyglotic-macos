@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/ui_next/words_page.py",
   "new_ceiling": 1917,
-  "reason": "2879 integrates 2872 Words cards with 2874 word detail navigation"
+  "reason": "integrates Words cards with word detail navigation"
 }

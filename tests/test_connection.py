@@ -1,4 +1,5 @@
-"""The connection (connection.client) against a stand-in server: sync sessions and the outbox.
+"""The connection (connection.client) against a stand-in server: sync sessions and the
+outbox.
 
 Real WebSockets on 127.0.0.1 (tests/fake_server.py): a sync session when
 something waits with nobody listening, and what waits going out on the
@@ -6,11 +7,13 @@ listening session while it's open. Nothing is lost while the server can't
 be reached or sent twice once it can.
 """
 
+import asyncio
 import socket
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Any
+from unittest.mock import patch
 
 import pytest
 from tests.fake_server import (
@@ -66,7 +69,7 @@ class App:
         self.exchange = DataExchange(self.outbox, self.outbox, self.heard, "cedict")
         self.listener = Listener()
         self.speech = Speech()
-        self.restarts = 0  # the captures' restarts not yet taken (566)
+        self.restarts = 0  # the captures' restarts not yet taken
         self.connection = Connection(
             url,
             MemoryCredentialStore(SIGNED_IN),
@@ -84,11 +87,18 @@ class App:
         return taken
 
 
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
+def test_fake_server_closes_its_loop_once() -> None:
     fake = FakeServer()
-    yield fake
     fake.stop()
+    assert fake._loop.is_closed()
+    fake.stop()
+
+
+def test_fake_server_closes_its_loop_if_startup_fails(server: FakeServer) -> None:
+    loop = asyncio.new_event_loop()
+    with patch("asyncio.new_event_loop", return_value=loop), pytest.raises(OSError):
+        FakeServer(server.port)
+    assert loop.is_closed()
 
 
 def test_whats_new_while_nobody_listens_goes_in_a_sync_session(
@@ -129,14 +139,8 @@ def test_learning_from_the_server_reaches_the_app(server: FakeServer) -> None:
 def test_a_change_of_sources_doesnt_drop_the_captions_in_flight(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 277 (271's finding): a source removed and another
-    added mid-speech leaves nothing chosen for a moment, so the app stops
-    its listening session and opens another at once (`Connection.follow_listening`).
-    The server closes the old one (1000) as the new one's `hello` arrives,
-    and the old one's wait for its last answers ended then (64 ms in the
-    user's log): its unanswered finished speech was lost. Now the new
-    session sends it again - and every finished caption is answered and
-    shown once."""
+    """A source change can briefly leave no source selected. The new session must retry
+    outstanding finished speech exactly once."""
     server.script = [welcome_then_silence, replacing]  # the first never answers
     app = App(server.url)
     app.connection.start_listening(SETTINGS, app.speech.take)
@@ -186,9 +190,6 @@ def test_while_listening_everything_goes_on_the_listening_session(
 def test_after_listening_moved_what_waits_goes_in_a_sync_session(
     server: FakeServer,
 ) -> None:
-    """117 Low 2: close 4011 stops the listening session, which stays - Home
-    offers "Listen here", and nothing else takes listening back - but a
-    lookup or a save doesn't wait for the user: it goes in a sync session."""
     app = App(server.url)
     session = app.connection.start_listening(SETTINGS, app.speech.take)
     wait_until(app.listener.listening)
@@ -227,7 +228,7 @@ def test_learning_sync_stays_available_after_the_listening_allowance_ends(
         app.connection.close()
 
 
-def test_nothing_lost_offline_and_nothing_sent_twice(tmp_path: object) -> None:
+def test_nothing_lost_offline_and_nothing_sent_twice() -> None:
     with socket.socket() as probe:  # a free port, nobody listening on it yet
         probe.bind(("127.0.0.1", 0))
         port = probe.getsockname()[1]
@@ -265,7 +266,7 @@ def test_what_the_server_doesnt_answer_waits_for_the_next_session(
 def test_a_session_on_another_account_sends_nothing_of_the_last_ones(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 208: an account can change without signing out (the
+    """An account can change without signing out (the
     server refusing the token, then a new invite code). What waited was the
     last account's, and none of it reaches the next."""
     server.welcome = welcome_message(account_id="4f6a8c0e-2d4f-4a6b-8c0e-1f2a3b4c5d6e")
@@ -322,13 +323,13 @@ def test_a_listening_session_leaves_a_summary_only_with_consent(
         assert props["speech_minutes"] == round(2 / 60, 2)
         assert props["dropped"] == 0 and props["reconnects"] == 0
         assert props["live_interval_seconds"] == LIVE_UPDATE_INTERVAL_SEC
-        assert props["platform"] == "windows"  # content-free (051)
+        assert props["platform"] == "windows"  # content-free
     app.connection.close()
 
 
 def test_the_summary_carries_no_preset(server: FakeServer) -> None:
-    """The presets went in 0.2.0 (polyglotic-hq DECISIONS #325): a summary
-    carries none of their optional properties (556) - the server's
+    """The presets went in 0.2.0: a summary
+    carries none of their optional properties - the server's
     tracking plan still knows them, from older apps."""
     app = App(server.url)
     app.exchange.choose_consent(usage=True, crashes=False, exposures=False)
@@ -352,7 +353,7 @@ def test_a_listening_session_with_nothing_captioned_leaves_a_summary_too(
     app.exchange.choose_consent(usage=True, crashes=False, exposures=False)
     app.connection.start_listening(SETTINGS, app.speech.take)
     wait_until(app.listener.listening)
-    app.restarts = 2  # a capture failed twice, and started again (566)
+    app.restarts = 2  # a capture failed twice, and started again
     app.connection.stop_listening()
 
     def summaries() -> list[dict[str, Any]]:
@@ -371,9 +372,7 @@ def test_a_listening_session_with_nothing_captioned_leaves_a_summary_too(
 def test_lookups_and_saves_while_listening_are_counted_in_its_summary(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq DECISIONS.md #20: counts per listening session, and no
-    usage event per lookup or save. Before and after the session they're
-    learning data only."""
+    """Count lookups and saves per session without sending per-word events."""
     app = App(server.url)
     app.exchange.choose_consent(usage=True, crashes=False, exposures=False)
     app.connection.learned(WordLookedUp(WORD, AT))  # nobody listening: not counted
@@ -402,7 +401,7 @@ def test_lookups_and_saves_while_listening_are_counted_in_its_summary(
 def test_what_was_captured_and_the_first_caption_reach_the_server(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq project 134: what is captured goes into the session's
+    """What is captured goes into the session's
     summary across a change; the joined window and a transcript opened are
     counted; the install's first caption is a milestone - all usage
     statistics, with consent."""
@@ -440,11 +439,6 @@ def test_what_was_captured_and_the_first_caption_reach_the_server(
 def test_a_closing_sessions_stopped_doesnt_overwrite_its_successors_state(
     server: FakeServer,
 ) -> None:
-    """The user's live testing, 2026-11-10 01:12 (polyglotic-hq 271): what's
-    captured changed, so one listening session closed and the next opened.
-    The old one waited for its last answer, and its "stopped" arrived after
-    the new one's "listening": "Stopped - quit from the tray and start
-    again" over working captions."""
     server.script = [welcome_then_silence]  # the first never answers speech
     app = App(server.url)
     app.connection._timings = Timings(answer_within=2, close_within=1, drain_within=1)
@@ -471,8 +465,7 @@ def test_signing_out_while_listening_says_sign_in_is_needed(
     server: FakeServer,
 ) -> None:
     """The listening session's last word after a sign-out is "sign in", not
-    "stopped" - Home shows Not signed in (polyglotic-hq project 062: it
-    showed Stopped, which the help says to fix by restarting the app)."""
+    "stopped" - Home shows Not signed in."""
     app = App(server.url)
     app.connection._credentials = MemoryCredentialStore(SIGNED_IN)
     app.connection.start_listening(SETTINGS, app.speech.take)

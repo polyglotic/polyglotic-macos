@@ -1,5 +1,5 @@
 """The isolated Mac tester preview's identity, checked before its build in
-the disposable hosted Mac checkout (polyglotic-hq 1045, RULES #7).
+the disposable hosted Mac checkout.
 
 The app's own modules, in a copy stamped as the preview, must read only
 the preview's bundle ID and names, data folder, keychain entry, locks and

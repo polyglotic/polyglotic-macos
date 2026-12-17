@@ -3,7 +3,7 @@
 `ReplayCapture` implements the `AudioCapture` port, so the whole desktop
 path - speech detection, the timing rules, Ogg Opus, the connection - runs
 headless with no audio device: in CI, by hand against a local server, and
-as the benchmark's load (polyglotic-hq project 023). It delivers 16kHz
+as the benchmark's load. It delivers 16kHz
 mono float audio in 10ms pieces, stamped on the app's clock, like Windows
 capture does; when the audio runs out it stops, as a capture does when its
 app closes.

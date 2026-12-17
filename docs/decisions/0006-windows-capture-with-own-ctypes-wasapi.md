@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** project 016 (build project D2), 2026-11-04, after the
-  time-boxed probe its brief asked for; Claude reviews it with the pull
-  request.
 - **Amended by:** [0076](0076-one-app-alone-tried-on-windows-10.md)
   (2026-11-11): one app alone is tried on Windows 10 from build 19041, not
   only from Microsoft's documented 20348.
@@ -12,9 +9,9 @@
 ## Situation
 
 The MVP captions one app at a time on Windows (process loopback), with the
-whole system as the fallback and the user's mic (MVP.md). The proof of
+whole system as the fallback and the user's mic. The proof of
 concept captured the whole system and the mic with PyAudioWPatch, which
-has no per-app capture. Project 005 named the options for one app: our own
+has no per-app capture. The options for one app were our own
 ctypes code (the proof of concept's `audio_devices.py` already drives Core
 Audio through ctypes), or a young library - `flexaudio` 0.8.1 (Rust core)
 or `proc-tap` 1.1.1 ("Beta"), both MIT. It warned that the activation call

@@ -1,10 +1,9 @@
-"""Track C (3355 / DECISIONS #386): History icons, inline edit pencils, clear
-View original/Show edited toggle, and pulsing/clickable Live bar."""
+"""Track C: History icons, inline edit pencils, clear View original/Show edited
+toggle, and pulsing/clickable Live bar."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -18,9 +17,9 @@ from PySide6.QtWidgets import (
     QPushButton,
     QWidget,
 )
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.theme import MARGIN
 from polyglotic_desktop.ui_next import live_strip as live_strip_module
@@ -39,12 +38,6 @@ UTC_ZONE = QTimeZone(QByteArray(b"UTC"))
 def _theme(dark: bool) -> style.Theme:
     palette = MARGIN.dark if dark else MARGIN.light
     return style.Theme(palette.__dict__, MARGIN.heading_family, dark=dark)
-
-
-def _archive(tmp_path: Path) -> SqliteHistory:
-    return SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
 
 
 def _seed_session(
@@ -105,12 +98,12 @@ def _hover_row(page: HistoryPage, session_id: str) -> None:
 
 
 def test_session_header_back_and_export_have_theme_aware_icons(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Req 1: SessionHeaderBar Back & Export have crisp glyphs that follow Light/Dark theme."""
     assert hasattr(Glyph, "BACK")
     assert hasattr(Glyph, "EXPORT")
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _seed_session(archive, "s1", "Morning lesson", [("hola", "hello")])
     previous = style.current()
     style.use(_theme(dark=True))
@@ -150,10 +143,10 @@ def test_session_header_back_and_export_have_theme_aware_icons(
 
 
 def test_inline_edit_pencils_sit_beside_history_and_session_titles(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Req 2: Edit pencil sits directly beside the title on History rows AND Session header."""
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _seed_session(archive, "s1", "Morning review", [("hola", "hello")])
     page = _show_history(archive)
     try:
@@ -215,10 +208,10 @@ def test_inline_edit_pencils_sit_beside_history_and_session_titles(
 
 
 def test_session_page_moves_edit_to_per_caption_inline_pencil(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Req 3: Remove bottom-bar Edit button; add per-caption inline Edit pencil."""
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _seed_session(
         archive,
         "s1",
@@ -281,10 +274,10 @@ def test_session_page_moves_edit_to_per_caption_inline_pencil(
 
 
 def test_view_original_toggle_hidden_on_unedited_and_clear_on_edited(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Req 4: Hide toggle completely on unedited lines; show View original / Show edited on edited."""
-    archive = _archive(tmp_path)
+    archive = history_archive()
     header = _seed_session(
         archive,
         "s1",
@@ -410,7 +403,7 @@ def test_live_bar_and_sidebar_strip_pulse_and_show_return_affordance(
 def test_live_bar_and_sidebar_strip_respect_os_reduced_motion(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """M1 (3358): LiveSessionBar & SidebarLiveStrip stay static when OS ReducedMotion is active."""
+    """Live session bar and sidebar status."""
     reduced = True
     accessibility = SimpleNamespace(
         motionPreference=lambda: (

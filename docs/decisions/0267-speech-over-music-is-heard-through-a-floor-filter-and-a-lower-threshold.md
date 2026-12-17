@@ -2,18 +2,16 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** polyglotic-hq project 558 (brief: "speech under a music bed is heard"); Claude reviews it with the pull request. Adds to decision 0254's reset and decision 0039's gain (`platform/speech_detection.py`'s docstring); replaces neither. The mic is left as decision 0145 tuned it.
 
 ## Situation
 
-The user, on preview 1 (2026-11-20 ~19:45): "Music doesn't work still,
-not sure if it's music dependent. Maybe it just doesn't work sometimes in
-capture all PC." Earlier that day their caption log showed 28 s, 24 s and
-16 s with nothing sent. Project 549 then found 28 s of English speech
+A preview build still missed music while capturing all PC audio.
+One trace showed gaps of 28 s, 24 s and
+16 s with nothing sent. A later test found 28 s of English speech
 unheard under a rock bed "10 dB under the speech", even with decision
 0254's reset.
 
-Project 558 found that mix was not what it said: it set the bed against
+The original mix set the bed against
 the clips' *average* level, and half of FLEURS' English clips sit near
 -60 dBFS, 15-20 dB *under* that bed - three in a row made the 28 s. With
 every clip at the same level, main hears speech 10 dB over a bed (the
@@ -44,7 +42,7 @@ For every source but the mic:
   the last 2 s peaked at -45 dBFS or louder, a frame is speech at 0.25,
   not 0.5. Speech in a clean recording dips under -45 dBFS between words
   and keeps 0.5; speech recorded with noise can count as a bed too (4-49 %
-  of the frames of 558's FLEURS speech, each clip brought up to -26 dBFS),
+  of the frames of the FLEURS speech, each clip brought up to -26 dBFS),
   and it was heard and sent as before (the table below).
 
 The mic is made with `beds=False`: neither rule, as decision 0145 tuned it.
@@ -60,12 +58,12 @@ test fails before). With the bed 10 dB under, and with no bed, both pass
 
 ## Why
 
-558's bench (`polyglotic-hq/projects/558-speech-under-music-is-heard/`):
+Benchmark inputs
 FLEURS dev speech in English, Mandarin, Vietnamese and Cantonese (20 clips
 each, every clip at -26 dBFS), under nine CC BY beds (rock, ballad,
 electronic, orchestral, funk, accordion, chiptune, lounge, quirky) at 15,
-10, 5 and 0 dB under it; the beds alone; 352's noises (keyboards, chairs,
-coughs, laughs) and a game-like pink bed; 536's eight CC BY songs. The
+10, 5 and 0 dB under it; the beds alone; noises (keyboards, chairs,
+coughs, laughs) and a game-like pink bed; eight CC BY songs. The
 app's detection and caption timing (Steady), fed 10 ms at a time. At two
 frame alignments (0 and 256 samples):
 
@@ -109,9 +107,9 @@ music alone this sends in 30 minutes of instrumentals, against main's 5:
   "Okay." (2) - and one as a lone full stop, and the words are shown.
   That is about 26 such lines an hour of instrumental music, against 10
   on main (all 5 of main's are "The."). A server filter for
-  these lone words would drop them on main too (558's report).
+  these lone words would drop them on main too.
 
-The real app on the validation copy (346's loop, as a video player on
+The real app on the validation copy (as a video player on
 Detect; English speech 5 dB over a ballad, 60 s of electronic music alone,
 60 s of a rock song) showed the same lines as main plus one more of them
 whole, nothing for the music alone, and the same end-of-speech delay.
@@ -120,7 +118,7 @@ whole, nothing for the music alone, and the same end-of-speech delay.
 
 Sound that isn't speech captioned as invented lines under music - a game's
 effects over its music, crowd noise, a TV - or speech alone heard later
-or less. 558 measured these on recordings and the validation copy, not on
+or less. These were measured on recordings and the validation copy, not on
 real game audio, and only for Windows' app audio.
 
 ## How we'd reverse it

@@ -1,9 +1,4 @@
-"""A new learner's first launch captions everything the PC plays
-(polyglotic-hq 484, decision 0225; the user, 2026-11-18: "Make the first
-time launch easier, everything the PC plays should be [the default]"). It
-follows the default until changed; whoever chose before keeps their choice;
-its window is the learner's first, set up with the mic on; it says what it
-takes in, and one click on Home captions one app instead."""
+"""Caption everything the PC plays on first launch (decision 0225)."""
 
 from collections.abc import Iterator
 
@@ -26,11 +21,11 @@ from polyglotic_desktop.main import (
     Panels,
     adding_app,
     captioned_apps,
-    captioning,
     chosen_capture,
     picker_of,
     wire_caption_windows,
 )
+from polyglotic_desktop.main.listening_control import captioning
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import FOLLOW_DEFAULT, AppSettings, Settings
 from polyglotic_desktop.ui_next.caption_window import whose_captions
@@ -76,8 +71,8 @@ def test_untouched_it_follows_the_default() -> None:
 
 
 def test_apps_picked_under_the_old_default_stay_the_apps() -> None:
-    """A record begun under 478's default (off): picking an app moved
-    `apps` but not `whole_system`. Those apps were the choice."""
+    """Older settings recorded the selected apps without marking whole_system as
+    changed."""
     picked = AppSettings.from_stored(
         {"whole_system": False, "apps": ["Chat"], "changed": ["apps", "source_colors"]}
     )

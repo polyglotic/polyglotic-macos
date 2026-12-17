@@ -1,6 +1,4 @@
-""" "Fade after silence" is off for a learner who hasn't chosen (the user's
-rehearsal feedback F15, polyglotic-hq 249, 2026-11-08); a learner who
-chose a time keeps it."""
+"""Captions remain visible after silence by default."""
 
 from polyglotic_desktop.main import caption_look
 from polyglotic_desktop.ui.settings import AppSettings
@@ -14,8 +12,8 @@ def test_a_new_learner_s_captions_never_fade() -> None:
 
 
 def test_a_saved_choice_is_kept_and_the_window_never_fades() -> None:
-    """Fade is an F row fixed at never (decision 0306): a saved time stays
-    on disk, and the window reads the default."""
+    """Keep saved fade times on disk while the window uses the default (decision
+    0306)."""
     for seconds in (5.0, 8.0, 30.0):
         stored = AppSettings(fade_after=seconds).to_stored()
         assert AppSettings.from_stored(stored).fade_after == seconds

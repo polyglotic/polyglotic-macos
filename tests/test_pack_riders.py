@@ -182,9 +182,6 @@ def test_publishing_names_the_recordings_in_each_of_the_packs_entries(
 def test_recordings_go_up_beside_a_pack_already_published(
     bucket: Bucket, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2026-11-16's packs are out (min app 0.1.7): their recordings are
-    added later, the packs as they are - nothing an app reads changes but
-    the riders, which only an app that plays them takes."""
     built = tmp_path / "packs-only"
     tiny_pack(built)
     tiny_pack(built, meanings="zh")

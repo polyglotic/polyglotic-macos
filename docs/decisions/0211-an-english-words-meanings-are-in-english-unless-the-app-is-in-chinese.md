@@ -1,12 +1,7 @@
 # 0211 An English word's meanings are in English unless the app is in Chinese
 
-- **Status:** accepted (the delivery, in the installer, is Claude's
-  reversible choice; the user may prefer a download - polyglotic-hq 447's
-  report)
+- **Status:** accepted. Installer delivery can be replaced by a download.
 - **Date:** 2026-11-17
-- **Decided by:** the user asked for it (2026-11-17: "implement english
-  dictionary in english? only display the chinese if the app main
-  language is set to chinese"); the design is polyglotic-hq 447's
 
 ## Situation
 

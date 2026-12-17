@@ -1,10 +1,10 @@
 # Release builds once on a v* tag using the same build-and-pack action
-# (decisions 0050 and 0309). This manual rehearsal uses a local feed and
+# (decision records 0050 and 0309). This manual rehearsal uses a local feed and
 # a throwaway signing key. Run it on main before tagging if the packaging
 # inputs have changed since the last successful rehearsal (tools.release_check).
 # Installation and the update test require a GitHub-hosted runner or an
 # explicit opt-in on the PC in a runner's own Windows account (decision 0045).
-name: Package
+name: Windows package
 
 on:
   workflow_dispatch:
@@ -36,7 +36,7 @@ env:
 jobs:
   package:
     name: PyInstaller and Velopack (Windows)
-    # On GPUbox (gpubox-windows, polyglotic-hq 2977, DECISIONS #355) - or
+    # On GPUbox (gpubox-windows) - or
     # GitHub's, by hand (github_hosted).
     runs-on: ${{ inputs.github_hosted && 'windows-latest' || fromJSON('["gpubox"]') }}
     timeout-minutes: 40
@@ -50,7 +50,7 @@ jobs:
 
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          # the release path pins uv too (project 032, item 4); setup-uv
+          # the release path pins uv too; setup-uv
           # checks the download against its known checksums
           version: "0.13.5"
           # a check may use uv's cache; a release never does (release.yml)
@@ -87,7 +87,7 @@ jobs:
           promote_to: ${{ env.REHEARSE_PROMOTION }}
 
       # On GitHub's throwaway runner, or by hand in a runner's own account on
-      # the PC - never the user's (decisions 0025, 0045): the account is
+      # the PC - never the user's (decision records 0025, 0045): the account is
       # checked first, and nothing is installed under any other name.
       - name: This job runs in a runner's own Windows account, not the user's
         if: ${{ runner.environment != 'github-hosted' && inputs.install_here }}
@@ -98,7 +98,7 @@ jobs:
             polyglotic-runner|polyglotic-runner[0-9])
               echo "Installing in $account's own account"
               echo "IN_RUNNER_ACCOUNT=yes" >> "$GITHUB_ENV" ;; # the uninstall's condition
-            *) echo "::error::not a runner's own account (polyglotic-hq scripts/RUNNERS.md): nothing is installed"; exit 1 ;;
+            *) echo "::error::not a runner's own account: nothing is installed"; exit 1 ;;
           esac
 
       - name: Install it here, as a tester would (Setup.exe, silently)
@@ -131,7 +131,7 @@ jobs:
           echo "FEED_SIGNING_KEY=$key" >> "$GITHUB_ENV" # for the next step too
           FEED_SIGNING_KEY="$key" bash tools/package/publish.sh "$CHANNEL" "$RUNNER_TEMP/storage" releases build/package/SHA256SUMS
 
-      # The case project 042 found: the next release's own feed lists only
+      # The next release's own feed lists only
       # itself (no `vpk download` here, as before UPDATE_FEED is set), the
       # storage's merge lists both - and the merge is what's signed.
       - name: The next version published over it - the merged feed checked, signed and recorded

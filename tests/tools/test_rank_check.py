@@ -1,6 +1,3 @@
-"""A pack's ranks are refused when their top words carry the junk
-polyglotic-hq 325 found (374)."""
-
 from __future__ import annotations
 
 from dataclasses import replace
@@ -63,7 +60,7 @@ def test_names_past_their_share_are_refused() -> None:
     assert len(found) == 1
     assert found[0].startswith("41 names in the top 1,000 (at most 40): Namea Nameb")
     # forty in a thousand are real names a learner hears (Россия, Москва;
-    # Hindi's news-heavy list has 31: India, Delhi, Gandhi - polyglotic-hq 380)
+    # Hindi's news-heavy list has 31, including India, Delhi and Gandhi)
     assert rank_check.problems(names[1:] + words, "es") == []
 
 
@@ -87,8 +84,7 @@ def test_latin_words_in_a_language_not_written_in_it_are_refused() -> None:
 
 def test_filipino_by_the_apps_code_is_written_in_latin() -> None:
     """The pack is "tl", as the app and kaikki call Filipino: its own words
-    ("sa", "ng", "ang") had all been counted as foreign (polyglotic-hq
-    387: 978 of its top 1,000)."""
+    ("sa", "ng", "ang") had all been counted as foreign."""
     tagalog = ranked(*(f"sa{chr(97 + i)}" for i in range(11)))
     assert rank_check.problems(tagalog, "tl") == []
 

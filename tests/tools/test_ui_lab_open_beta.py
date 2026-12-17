@@ -21,10 +21,10 @@ def _close(state_lab: lab.Lab, widget: QWidget) -> None:
 
 
 @pytest.mark.parametrize("mainland", [False, True])
-def test_sign_in_build_always_focuses_email(tmp_path: Path, mainland: bool) -> None:
+def test_sign_in_build_always_focuses_email(test_profile: Path, mainland: bool) -> None:
     """Both photographed states establish their focus on every build."""
     for _ in range(10):
-        state_lab = lab.Lab(lab.application(), tmp_path)
+        state_lab = lab.Lab(lab.application(), test_profile)
         dialog = open_beta.sign_in(state_lab, mainland=mainland)
         try:
             assert isinstance(dialog, EmailSignIn)
@@ -34,11 +34,11 @@ def test_sign_in_build_always_focuses_email(tmp_path: Path, mainland: bool) -> N
 
 
 def test_sign_in_focus_does_not_depend_on_window_activation(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An offscreen or runner desktop may decline activation requests."""
     monkeypatch.setattr(EmailSignIn, "activateWindow", lambda _dialog: None)
-    state_lab = lab.Lab(lab.application(), tmp_path)
+    state_lab = lab.Lab(lab.application(), test_profile)
     dialog = open_beta.sign_in(state_lab, mainland=False)
     try:
         assert isinstance(dialog, EmailSignIn)
@@ -48,7 +48,7 @@ def test_sign_in_focus_does_not_depend_on_window_activation(
 
 
 def test_sign_in_focus_is_set_after_queued_activation_focus(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A queued activation side effect cannot steal the captured focus."""
     original_activate = EmailSignIn.activateWindow
@@ -62,7 +62,7 @@ def test_sign_in_focus_is_set_after_queued_activation_focus(
         QTimer.singleShot(0, competing_field.setFocus)
 
     monkeypatch.setattr(EmailSignIn, "activateWindow", activate_with_queued_focus)
-    state_lab = lab.Lab(lab.application(), tmp_path)
+    state_lab = lab.Lab(lab.application(), test_profile)
     dialog = open_beta.sign_in(state_lab, mainland=False)
     try:
         state_lab.pump()
@@ -72,8 +72,10 @@ def test_sign_in_focus_is_set_after_queued_activation_focus(
         _close(state_lab, dialog)
 
 
-def test_sign_in_focus_is_recovered_after_a_sibling_steals_it(tmp_path: Path) -> None:
-    state_lab = lab.Lab(lab.application(), tmp_path)
+def test_sign_in_focus_is_recovered_after_a_sibling_steals_it(
+    test_profile: Path,
+) -> None:
+    state_lab = lab.Lab(lab.application(), test_profile)
     dialog = open_beta.sign_in(state_lab, mainland=False)
     sibling = QLineEdit(dialog)
     sibling.show()
@@ -90,9 +92,9 @@ def test_sign_in_focus_is_recovered_after_a_sibling_steals_it(tmp_path: Path) ->
 
 
 def test_sign_in_focus_failure_is_a_named_lab_finding(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    state_lab = lab.Lab(lab.application(), tmp_path)
+    state_lab = lab.Lab(lab.application(), test_profile)
     dialog = open_beta.sign_in(state_lab, mainland=False)
     thief = QLineEdit(dialog)
     thief.show()
@@ -112,11 +114,8 @@ def test_sign_in_focus_failure_is_a_named_lab_finding(
 
 
 def test_sign_in_focus_holds_with_leftover_windows_in_the_process(
-    tmp_path: Path,
+    test_profile: Path,
 ) -> None:
-    """Windows an earlier test left behind can win activation from the lab's
-    dialog; its email field still holds the dialog's focus at every capture
-    (1722 FINDINGS item 2)."""
     leftovers = [QLineEdit() for _ in range(20)]
     for leftover in leftovers:
         leftover.show()
@@ -134,7 +133,7 @@ def test_sign_in_focus_holds_with_leftover_windows_in_the_process(
     app.focusWindowChanged.connect(runner_gives_activation_back)
     try:
         for build in range(50):
-            state_lab = lab.Lab(lab.application(), tmp_path)
+            state_lab = lab.Lab(lab.application(), test_profile)
             dialog = open_beta.sign_in(state_lab, mainland=build % 2 == 1)
             try:
                 assert isinstance(dialog, EmailSignIn)
@@ -173,14 +172,14 @@ def _email_sign_ins() -> list[QWidget]:
 
 
 def test_sign_in_focus_lands_after_a_slow_region_read(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The region's answer comes after the lab first sets the email focus,
-    which the still-disabled field dropped; the lab sets it again (1860)."""
+    which the still-disabled field dropped; the lab sets it again."""
     gate = threading.Event()
     _region_read_held_by(gate, monkeypatch)
     QTimer.singleShot(200, gate.set)
-    state_lab = lab.Lab(lab.application(), tmp_path)
+    state_lab = lab.Lab(lab.application(), test_profile)
     dialog = open_beta.sign_in(state_lab, mainland=False)
     try:
         assert gate.is_set()
@@ -191,11 +190,11 @@ def test_sign_in_focus_lands_after_a_slow_region_read(
 
 
 def test_each_sign_in_build_leaves_no_dialog_behind(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Builds across both modes, some missing their focus as on a runner too
     slow for the lab's wait, each closed as the lab closes a state: no earlier
-    build's dialog is left to win activation from the next (1860)."""
+    build's dialog is left to win activation from the next."""
     gate = threading.Event()
     _region_read_held_by(gate, monkeypatch)
     try:
@@ -206,7 +205,7 @@ def test_each_sign_in_build_leaves_no_dialog_behind(
                 gate.clear()
             else:
                 gate.set()
-            state_lab = lab.Lab(lab.application(), tmp_path)
+            state_lab = lab.Lab(lab.application(), test_profile)
             current: list[QWidget] = []
             if missed:
                 with pytest.raises(first_run.LabFocusFinding):

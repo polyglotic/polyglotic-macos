@@ -1,4 +1,4 @@
-"""Unit 0 caption-line fixtures and revision properties (projects 827/832)."""
+"""Caption-line fixtures and revision properties."""
 
 import json
 import random
@@ -19,7 +19,7 @@ EN = Language("en")
 
 
 def composer_fixtures(directory: Path) -> list[Path]:
-    """Find Unit 3 fixtures without consuming Unit 0's event fixtures."""
+    """Exclude event fixtures when collecting caption lines."""
     found: list[Path] = []
     for path in sorted(directory.glob("*.json")):
         fixture = json.loads(path.read_text(encoding="utf-8"))

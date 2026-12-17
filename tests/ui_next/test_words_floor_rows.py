@@ -1,9 +1,8 @@
-"""Words' Progress tab, its empty tabs, and every tab at the main window's
-floor and at the app's smallest and largest text size - proven as a
-learner reaches them, by clicking the tab (polyglotic-hq 1886; parity rows
-38 and 39). Progress at 1,000 words met opens on its cards, and a warm
-reopen reads nothing from the vocabulary; each tab with nothing in it says
-what to do; no tab or row is cut. Made-up learners only; offscreen."""
+"""Words' Progress tab, its empty tabs, and every tab at the main window's floor and
+at the app's smallest and largest text size - proven as a learner reaches them, by
+clicking the tab. Progress at 1,000 words met opens on its cards, and a warm reopen
+reads nothing from the vocabulary; each tab with nothing in it says what to do; no tab
+or row is cut. Made-up learners only; offscreen."""
 
 import time
 from collections.abc import Callable, Iterator
@@ -15,7 +14,7 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
-from tests.ui_next.test_words import settle, windows_deleted
+from tests.ui_next.test_words import settle
 from tests.ui_next.test_words_sentences import rows
 from tools.ui_lab import heard
 from tools.ui_lab.home import scaled
@@ -30,10 +29,8 @@ from polyglotic_desktop.ui_next.main_window import FLOOR, MainWindow
 from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL, WordBands
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["windows_deleted"]
-
 MET = 1_000
-"""Words met: the smallest of the budgets file's learners (row 38)."""
+"""Words met: the smallest of the budgets file's learners."""
 SENTENCES, WORDS, PROGRESS = range(3)
 
 

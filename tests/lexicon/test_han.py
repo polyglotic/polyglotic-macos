@@ -1,4 +1,4 @@
-"""The word split `han` (polyglotic-hq 450, decision 0160): a Cantonese
+"""The word split `han`: a Cantonese
 caption, written without spaces, cut into the pack's words - its own words
 whole, as few as possible, a phrase of two common words left to them."""
 
@@ -53,7 +53,7 @@ def said(text: str, split: HanSplit) -> list[str]:
 
 
 def test_cantonese_words_stay_whole() -> None:
-    """371: CC-CEDICT's split cut 佢哋 and 同埋 in two; the pack's words
+    """CC-CEDICT's split cut 佢哋 and 同埋 in two; the pack's words
     keep them whole."""
     split = HanSplit(canto_file(WORDS))
     assert said("佢哋而家喺銀行同埋你", split) == [

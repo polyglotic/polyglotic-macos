@@ -1,4 +1,5 @@
-name: Mac desktop QA
+name: macOS desktop integration
+run-name: macOS desktop integration · ${{ inputs.scenario }} on ${{ inputs.runner }}
 on:
   workflow_dispatch:
     inputs:
@@ -8,7 +9,10 @@ on:
         options: [macos-15, macos-26]
         default: macos-26
       scenario:
-        description: Desktop scenario to exercise
+        description: >-
+          Choose windows (move, resize and focus), audio-permission (denial and recovery),
+          capture-choice (source changes), settings (change and restore),
+          bundle (install and update), ui-lab-en (English) or ui-lab-zh (Chinese).
         type: choice
         options: [windows, audio-permission, capture-choice, settings, bundle, ui-lab-en, ui-lab-zh]
         default: windows
@@ -18,6 +22,7 @@ permissions:
 
 jobs:
   desktop:
+    name: ${{ inputs.scenario }} on ${{ inputs.runner }}
     runs-on: ${{ inputs.runner }}
     timeout-minutes: 60
     env:

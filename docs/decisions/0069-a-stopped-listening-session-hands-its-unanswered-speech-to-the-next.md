@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** Claude, for polyglotic-hq project 277 (271's finding;
-  the brief named this option). Reversible - a technical choice.
 
 ## Situation
 
@@ -15,7 +13,7 @@ thread of its own: it sends its last finished speech and waits up to
 new session from the same install for the same purpose as replacing the
 old one, and closes the old one with 1000 as the new one's `hello`
 arrives (protocol.md, `too_many_sessions`). The wait ended then - 64 ms
-in the user's log of 2026-11-10 - and the finished speech still
+in one trace - and the finished speech still
 unanswered was lost: a caption the learner never saw.
 
 ## Decision
@@ -27,7 +25,7 @@ unanswered was lost: a caption the learner never saw.
   `UnansweredSpeech.hand_over` / `take_on`).
 - The new session sends it again first, as it does after a reconnect,
   keeps it as its own unanswered speech (so a reconnect, the stall
-  notice and 271's giving up treat it like the rest), and counts its
+  notice and retry exhaustion treat it like the rest), and counts its
   wait from when it was first sent. More than `KEEP_SEC` (120 s) old,
   it isn't handed on.
 - With no listening session open - the learner stopped captioning, or

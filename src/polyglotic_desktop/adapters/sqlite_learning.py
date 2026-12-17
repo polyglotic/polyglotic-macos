@@ -11,7 +11,7 @@ The file's schema version is SQLite's `user_version`. A newer app adds to
 it with one migration per version (`_MIGRATIONS`); an older app refuses a
 file from a newer one rather than damage it.
 
-`open_learning_store` is how the app opens it (polyglotic-hq 206): a file
+`open_learning_store` is how the app opens it: a file
 that can't be read - a folder in its place, cut off, overwritten in
 places, not SQLite, not learning data - is renamed aside, never deleted or
 written over, and a new one started, rather than the app failing to
@@ -21,11 +21,11 @@ only on this PC stays in the file set aside. One found damaged after the
 start - a save or a read failing - is set aside then (`set_aside_now`),
 and the next start begins a new one. Each file set aside holds a copy of
 the learner's data, so the learner deleting their learning data on this
-PC deletes those too (`delete_set_aside`, polyglotic-hq 207).
+PC deletes those too (`delete_set_aside`).
 
 A row SQLite reads but this app can't - a value not of its column's type,
 a time or a status it can't parse - is left out of `load` and counted,
-and stays in the file (polyglotic-hq 207): a garbled row never stops the
+and stays in the file: a garbled row never stops the
 start. More of a table's rows than a few garbled ones explain
 (`too_many_unreadable`) is a fault in how this app reads them, or a newer
 app's values: the store is refused as a newer app's is, with nothing
@@ -33,14 +33,14 @@ written, rather than shown to the learner as if those rows were gone.
 
 What the learner deletes or replaces - a saved word, a deck
 word or a sentence - leaves none of its text readable in
-the file or its write-ahead log, at once (polyglotic-hq 213): SQLite's
+the file or its write-ahead log, at once: SQLite's
 `secure_delete` zeroes it, and a checkpoint after that write copies the
 log into the file and empties it (`_scrub`). A caption's counts never
 wait on a checkpoint. Another program reading the file can keep that
 checkpoint from finishing until it lets go; then it's tried again after
-each write and at close (polyglotic-hq 237).
+each write and at close.
 
-The level is kept twice (decision 0048, polyglotic-hq 237): in the store,
+The level is kept twice (decision 0048): in the store,
 and in a small file beside it (`level_file`: `learning-level.json` beside
 `learning.sqlite`), written with every change of level. A store started
 again after one was set aside takes the level from that file, so the
@@ -72,53 +72,52 @@ Tables:
   (decision 0041).
 - version 6: `load_words`: entry ID -> a word of the learning load - its
   standing, stage, meetings, whether added by hand, its place, and when it
-  entered, last counted and graduated (polyglotic-hq 324, decision 0010);
-  never sent. Unread since 0.2.0, when the load went (1872): the table
+  entered, last counted and graduated (decision 0226);
+  never sent. Unread since 0.2.0, when the load went: the table
   stays, and is still emptied with the rest of the learning data.
 - version 7: `anki_csv_exports`: entry ID -> when it was last written to a
   CSV file; `anki_exports` is the deck file's from then on - each kind of
-  file remembers its own exports (polyglotic-hq 368). It starts as a copy
+  file remembers its own exports. It starts as a copy
   of `anki_exports`: which kind wrote a word before is unknown, so both
   remember it, as "only words not exported yet" did.
 - version 8: `lookups`: entry ID -> how often the word was looked up on
   this PC, pinned (a click) and on hover, when last, and how many pinned
-  lookups since the learner last said they know it (polyglotic-hq 373,
-  DECISIONS #176 (c), (d)); never sent - the server already gets each
+  lookups since the learner last said they know it; never sent - the server already gets each
   lookup as an entry ID and a time. It starts with one pinned lookup for
   every word a pinned lookup had turned back to new (a status "new" whose
   source is "estimated": the only lookups kept before).
 - version 9: `saved_sentences`: id -> a saved sentence - what was said,
   its translation and that translation's language, its parts (each
   clause's text, links and speaker, as JSON: `_parts_json`)
-  and when it was saved (polyglotic-hq 459, decision 0216); never sent.
-- version 10 (polyglotic-hq 477, decision 0219; never sent):
+  and when it was saved (decision 0216); never sent.
+- version 10 (decision 0219; never sent):
   `curriculum_words`: entry ID -> a word of our curriculum's active set -
   in it or retired, why it came, when it entered, the days it was met on
   and the last, the sittings it sat, when it retired; `status_history`
   and `line_history`: every change of a word's status (before, after, who,
   when) and every move of the known line, appended in order and never
-  changed (474's store hooks); `set_words`: (set name, entry ID) -> a
+  changed; `set_words`: (set name, entry ID) -> a
   word of a named word set with its sources and when added - the quiet
   view's chosen words, `quiet`.
-- version 11 (polyglotic-hq 489, decision 0226; never sent):
+- version 11 (decision 0226; never sent):
   `exposures.days_heard` and `exposures.last_heard` - the separate days
   a word was heard on from what the PC played, and the last of them (the
   learner's own day), for how well each word is known. Filled in from
   the daily counts still kept (the last 8 weeks, UTC days), and at least
   1 for a word heard.
-- version 12: a learner's note on a saved word (1141).
+- version 12: a learner's note on a saved word.
 - version 13: `saved_sentence_lines`, the durable History line behind a saved
-  sentence (1160). It is a side table so the version-9 sentence table remains
+  sentence. It is a side table so the version-9 sentence table remains
   readable by an older app which uses positional inserts.
 - version 14: an index on a sentence's durable History location, so restoring a
-  caption bookmark does not read the learner's whole saved vocabulary (1451).
+  caption bookmark does not read the learner's whole saved vocabulary.
   `saved_sentences.export_revised_at` is optional Anki metadata. Both 0.1.16
   and 0.1.17 use explicit column lists and can still read and write the store.
   Replacing the same sentence with an older writer clears only this metadata.
-- version 15: `saved_sentences.spoken_language` (DECISIONS #348, 2872), add-only
+- version 15: `saved_sentences.spoken_language`, add-only
   short code filled on save and backfilled once from History where known;
   deleted with the sentence.
-- version 16: `saved_sentence_spans` (3055), add-only side table keeping a
+- version 16: `saved_sentence_spans`, add-only side table keeping a
   saved sentence's start/end `(line_id, word_index)`, recording clip span
   `(clip_start_ms, clip_end_ms)`, and `edited_text` if any; older saved
   sentences have no row here and load as whole lines unchanged.
@@ -223,7 +222,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             exported_at TEXT NOT NULL
         ) WITHOUT ROWID""",
     ),
-    (  # version 3: each day's coverage (polyglotic-hq project 163)
+    (  # version 3: each day's coverage
         """CREATE TABLE daily_coverage (
             day TEXT PRIMARY KEY,
             known INTEGER NOT NULL,
@@ -231,7 +230,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             new INTEGER NOT NULL
         ) WITHOUT ROWID""",
     ),
-    (  # version 4: each day's listening, by source category (project 163)
+    (  # version 4: each day's listening, by source category
         """CREATE TABLE daily_listening (
             day TEXT NOT NULL,
             category TEXT NOT NULL,
@@ -245,7 +244,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             day TEXT PRIMARY KEY
         ) WITHOUT ROWID""",
     ),
-    (  # version 6: the learning load's words (polyglotic-hq 324, 0010)
+    (  # version 6: the learning load's words
         """CREATE TABLE load_words (
             entry_id TEXT PRIMARY KEY,
             standing TEXT NOT NULL,
@@ -258,7 +257,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             graduated_at TEXT
         ) WITHOUT ROWID""",
     ),
-    (  # version 7: a CSV's exports apart from a deck file's (polyglotic-hq 368)
+    (  # version 7: a CSV's exports apart from a deck file's
         """CREATE TABLE anki_csv_exports (
             entry_id TEXT PRIMARY KEY,
             exported_at TEXT NOT NULL
@@ -268,7 +267,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             "SELECT entry_id, exported_at FROM anki_exports"
         ),
     ),
-    (  # version 8: lookups kept, with counts and the last time (373)
+    (  # version 8: lookups kept, with counts and the last time
         """CREATE TABLE lookups (
             entry_id TEXT PRIMARY KEY,
             pinned INTEGER NOT NULL,
@@ -283,7 +282,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             " WHERE source = 'estimated' AND status = 'new'"
         ),
     ),
-    (  # version 9: saved sentences (polyglotic-hq 459, decision 0216)
+    (  # version 9: saved sentences (decision 0216)
         """CREATE TABLE saved_sentences (
             id TEXT PRIMARY KEY,
             original TEXT NOT NULL,
@@ -294,7 +293,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             saved_at TEXT NOT NULL
         ) WITHOUT ROWID""",
     ),
-    (  # version 10: our curriculum, the histories, word sets (477, 0219)
+    (  # version 10: our curriculum, the histories, word sets
         """CREATE TABLE curriculum_words (
             entry_id TEXT PRIMARY KEY,
             standing TEXT NOT NULL,
@@ -328,7 +327,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             PRIMARY KEY (name, entry_id)
         ) WITHOUT ROWID""",
     ),
-    (  # version 11: the days a word was heard on (polyglotic-hq 489, 0226)
+    (  # version 11: the days a word was heard on
         "ALTER TABLE exposures ADD COLUMN days_heard INTEGER NOT NULL DEFAULT 0",
         "ALTER TABLE exposures ADD COLUMN last_heard TEXT",
         (
@@ -340,26 +339,26 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
         ),
         "UPDATE exposures SET last_heard = first_heard WHERE last_heard IS NULL",
     ),
-    (  # version 12: the learner's own note on a saved word (1141)
+    (  # version 12: the learner's own note on a saved word
         "ALTER TABLE saved_words ADD COLUMN note TEXT NOT NULL DEFAULT ''",
         "ALTER TABLE saved_words ADD COLUMN note_edited_at TEXT",
     ),
-    (  # version 13: a saved sentence's durable History line (1160)
+    (  # version 13: a saved sentence's durable History line
         (
             "CREATE TABLE saved_sentence_lines (sentence_id TEXT PRIMARY KEY, "
             "session_id TEXT NOT NULL, line_number INTEGER NOT NULL)"
         ),
     ),
-    (  # version 14: find a saved occurrence from a caption bookmark (1451)
+    (  # version 14: find a saved occurrence from a caption bookmark
         (
             "CREATE INDEX saved_sentence_location ON saved_sentence_lines "
             "(session_id, line_number)"
         ),
     ),
-    (  # version 15: a saved sentence's spoken language (DECISIONS #348, 2872)
+    (  # version 15: a saved sentence's spoken language
         "ALTER TABLE saved_sentences ADD COLUMN spoken_language TEXT NOT NULL DEFAULT ''",
     ),
-    (  # version 16: save-strip span, clip bounds and edited text (3055)
+    (  # version 16: save-strip span, clip bounds and edited text
         """CREATE TABLE saved_sentence_spans (
             sentence_id TEXT PRIMARY KEY,
             start_line_id TEXT,
@@ -383,7 +382,7 @@ _COLUMNS = tuple(
     for migration in _MIGRATIONS
 )
 """The columns each version adds to a table it didn't create, as (table,
-column): version 5's `exposures.first_heard` (polyglotic-hq 163, 209)."""
+column): version 5's `exposures.first_heard`."""
 _MIGRATION_DIGEST_COLUMNS: tuple[Mapping[str, Sequence[str]], ...] = (
     {},  # versions 1-6 only create tables or add an unfilled column
     {},
@@ -448,8 +447,8 @@ class LearningStoreDamagedError(Exception):
 
 class LearningStoreUnreadableError(Exception):
     """More of a table's rows can't be read than a few garbled ones explain
-    (`too_many_unreadable`): refused, nothing written, and left as it is
-    (polyglotic-hq 207). Says how many, never what they hold."""
+    (`too_many_unreadable`): refused, nothing written, and left as it is. Says how
+    many, never what they hold."""
 
     def __init__(self, table: str, unreadable: int, rows: int) -> None:
         super().__init__(f"{unreadable} of {rows} rows in {table} can't be read")
@@ -515,7 +514,7 @@ def _then_scrub[**Args, Result](
 ) -> Callable[Concatenate[SqliteLearningStore, Args], Result]:
     """A write to the store, then the checkpoint `_scrub` still owes, if it
     owes one: tried after each write until another program lets go of the
-    file (polyglotic-hq 237). It never waits, so a caption's counts don't
+    file. It never waits, so a caption's counts don't
     either."""
 
     @functools.wraps(write)
@@ -618,7 +617,7 @@ class SqliteLearningStore:
         the file as it was found. A pack language's learning data is made
         as its pack opens, the interface waiting for it: on a Ryzen 5 5600X
         a new store took 22 ms on a quiet PC (12 of them the commits) and
-        45 ms beside other work; in one transaction, 13 (polyglotic-hq 509)."""
+        45 ms beside other work; in one transaction, 13."""
         if version == VERSION:
             return
         try:
@@ -627,7 +626,7 @@ class SqliteLearningStore:
                     columns = _MIGRATION_DIGEST_COLUMNS[number]
                     before = _migration_digest(self._db, columns)
                     for statement in _MIGRATIONS[number]:
-                        # 1160's stacked pre-release briefly made this side
+                        # An earlier build briefly made this side
                         # table outside the ladder while leaving user_version
                         # at 12. Adopt that exact schema as v13 without trying
                         # to create it twice.
@@ -687,8 +686,8 @@ class SqliteLearningStore:
         self._db.close()
 
     def _scrub(self) -> None:
-        """The learner's text was just deleted or written over (polyglotic-hq
-        213). `secure_delete` has zeroed it in the page, but the file keeps
+        """The learner's text was just deleted or written over. `secure_delete` has
+        zeroed it in the page, but the file keeps
         the page as it was until a checkpoint, and the write-ahead log keeps
         earlier copies until written over: the log is copied into the file
         and emptied, so none of it stays readable in either while the app
@@ -697,8 +696,7 @@ class SqliteLearningStore:
         The checkpoint never waits. Another program reading the file - the
         app has this one connection to it, and `unreadable_in`'s immutable
         reader takes no locks - can hold an older snapshot, and the checkpoint can't finish until it
-        lets go: SQLite answers `busy` (polyglotic-hq 237, from 226's Low 2;
-        waiting, it held the learning thread 5 s and then gave up silently).
+        lets go: SQLite answers `busy`.
         Then it's owed, and tried again after each write (`_then_scrub`)
         and at close, until it finishes."""
         (waited,) = self._db.execute("PRAGMA busy_timeout").fetchone()
@@ -743,7 +741,7 @@ class SqliteLearningStore:
 
     def load(self) -> LearningSnapshot:
         """Everything stored that can be read. A row that can't be is left
-        out, kept in the file, and logged by count (polyglotic-hq 207);
+        out, kept in the file, and logged by count;
         `LearningStoreUnreadableError` if a table has too many of them."""
         snapshot, tally = _read(self._db)
         for table, (unreadable, rows) in tally.items():
@@ -785,7 +783,7 @@ class SqliteLearningStore:
             try:
                 days.append(date.fromisoformat(_text(day)))
             except (ValueError, TypeError):
-                unreadable += 1  # left in the file, as at the start (207)
+                unreadable += 1  # left in the file, as at the start
         if unreadable:
             log.warning(
                 "daily counts: %d day(s) that can't be read left out", unreadable
@@ -802,7 +800,7 @@ class SqliteLearningStore:
             try:
                 days.append(_day(day))
             except (ValueError, TypeError):
-                unreadable += 1  # left in the file, as `exposure_days` does (207)
+                unreadable += 1  # left in the file, as `exposure_days` does
         if unreadable:
             log.warning(
                 "daily counts to hand over: %d day(s) that can't be read left out",
@@ -819,7 +817,7 @@ class SqliteLearningStore:
         )
 
     def saved_sentences(self) -> Sequence[StoredSentence]:
-        """Read apart from `load`, when first wanted (polyglotic-hq 459): a
+        """Read apart from `load`, when first wanted: a
         row that can't be read is left out, kept in the file, and logged by
         count - however many, since nothing here is written back from what
         was read."""
@@ -1127,7 +1125,7 @@ class SqliteLearningStore:
 
     @_then_scrub
     def save_anki_exports(self, exports: Iterable[StoredAnkiExport]) -> None:
-        # each kind of file in its own table (368): the deck file's, the CSV's
+        # each kind of file in its own table: the deck file's, the CSV's
         rows = [(_ANKI_TABLES.get(e.kind), e) for e in exports]
         with _Transaction(self._db):
             for table in _ANKI_TABLES.values():
@@ -1203,7 +1201,7 @@ class SqliteLearningStore:
                     )
                 )
             except (ValueError, TypeError):
-                continue  # left in the file, as at the start (207)
+                continue  # left in the file, as at the start
         return found
 
     def line_changes(self) -> Sequence[StoredLineChange]:
@@ -1356,7 +1354,7 @@ class SqliteLearningStore:
                 "saved_sentence_spans",
                 "saved_sentence_lines",
                 "saved_sentences",
-                "categories",  # erase custom names from pre-2884 stores too
+                "categories",  # erase custom names from legacy stores too
                 "deck_words",
                 "anki_exports",
                 "anki_csv_exports",
@@ -1377,11 +1375,10 @@ class SqliteLearningStore:
         # a deleted row's text stays in the file's free space, and in the
         # write-ahead log, until written over: the file is rewritten
         # without it and the log emptied, so none of it can be read back
-        # (polyglotic-hq 207; about 6 ms for a 4 MB store)
         self._db.execute("VACUUM")
         self._scrub()
 
-    # -- the files set aside from it (polyglotic-hq 206, 207) ---------------------------
+    # -- the files set aside from it ---------------------------
 
     def set_aside_copies(self) -> list[Path]:
         """The files set aside from this store, beside it, oldest first - not
@@ -1398,7 +1395,7 @@ class SqliteLearningStore:
     def delete_set_aside(self) -> int:
         """Deletes the files set aside from this store, with their WAL files
         - the learner deleted their learning data on this PC, and each holds
-        a copy of it (polyglotic-hq 207). A folder set aside is kept: what's
+        a copy of it. A folder set aside is kept: what's
         in it may not be the app's. Another language's store's files are
         its own. Returns how many were deleted; one that can't be (in use)
         is logged by its name and kept. Works once the store is out too."""
@@ -1549,7 +1546,7 @@ _WAL_FILES = ("-wal", "-shm")
 def _set_aside(path: Path) -> Path:
     """`path`, with its WAL files, renamed `<name>.damaged-<time>` - this
     PC's time with its offset, as the settings file's (Home's banner names
-    it; a UTC time read as yesterday in Australia - polyglotic-hq 203) -
+    it; a UTC time read as yesterday in Australia) -
     `-2`, `-3`... after it if that's taken, so nothing is written over. The
     WAL files go first: one left beside a new store would be read into it.
     A rename that fails puts back what had moved, and raises."""
@@ -1617,7 +1614,7 @@ def set_aside_in(folder: Path) -> list[str]:
 def unreadable_in(folder: Path) -> dict[str, tuple[int, str | None]]:
     """Per learning store in `folder` (every language's), the rows the
     start leaves out because they can't be read, and the table that has too
-    many if it would be refused (polyglotic-hq 207) - counts only, never
+    many if it would be refused - counts only, never
     what they hold. Opened read-only and as unchanging (SQLite's
     `immutable`): nothing is written, migrated or made beside it, not even
     WAL files. A store the app is writing meanwhile is counted as of its
@@ -1657,8 +1654,8 @@ _STAMP = re.compile(r"\.damaged-(\d{8}T\d{6}(?:Z|[+-]\d{4}))(?:-(\d+))?$")
 
 def _set_aside_when(name: str) -> tuple[datetime, int]:
     """When a file was set aside, from its name - the oldest are removed
-    first. Names carry this PC's time and offset (UTC's before polyglotic-hq
-    203), so as text they don't sort by time across the two, a clock change
+    first. Names carry this PC's time and offset (UTC in older files), so as text
+    they don't sort by time across the two, a clock change
     or a move between time zones. A name that doesn't say counts as oldest."""
     found = _STAMP.search(name)
     if found is None:
@@ -1760,7 +1757,7 @@ def _left_out(tally: _Tally) -> str:
 
 # Each row's values, checked: one not of its column's type (SQLite keeps
 # what it's given), or a time or status this app can't parse, raises
-# ValueError or TypeError - and the row is left out (polyglotic-hq 207).
+# ValueError or TypeError - and the row is left out.
 
 
 def _text(value: object) -> str:
@@ -1795,7 +1792,7 @@ _SOURCES = frozenset(source.value for source in StatusSource)
 
 
 def _status(row: tuple[object, ...]) -> StoredStatus:
-    # the commonest rows, so checked inline (polyglotic-hq 207: 40,000 of
+    # the commonest rows, so checked inline (40,000 of
     # them load in about 10 ms more than unchecked)
     entry_id, status, source, at = row
     if (
@@ -1852,7 +1849,7 @@ def _parts_json(parts: Sequence[StoredSentencePart]) -> str:
 
 def _parts(value: object) -> tuple[StoredSentencePart, ...]:
     """`_parts_json`'s text read back - ValueError or TypeError for any
-    value not of its shape (the row is left out, 207)."""
+    value not of its shape (the row is left out)."""
     parts = json.loads(_text(value))
     if not isinstance(parts, list):
         raise TypeError("not a list of parts")
@@ -1946,11 +1943,10 @@ def _read_exposures(db: sqlite3.Connection, tally: _Tally) -> list[StoredExposur
     30,000 for a long-time learner, all read before the window shows - so
     its rows are checked here in the loop, with no call a row, and each
     day is parsed once. With the records as named tuples, the start's
-    read of a learner of 30,000 words met went from about 137 ms to 115
-    (polyglotic-hq 314)."""
+    read of a learner of 30,000 words met went from about 137 ms to 115."""
     kept: list[StoredExposures] = []
     unreadable = 0
-    # None for words heard before version 5 (polyglotic-hq 163)
+    # None for words heard before version 5
     days: dict[object, date | None] = {None: None}
     for (
         entry_id,

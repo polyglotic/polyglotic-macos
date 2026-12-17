@@ -1,8 +1,5 @@
-"""A caption window marks the caption timelines (perf.trace; polyglotic-hq 543):
-when it puts an update into its view and when it paints (the Lab's gap
-between new captions, which held some, went in 0.2.0, 2405). The
-user's "delay and then process it all at once" is visible there: the
-updates reach the window in time, and the window lets them in together."""
+"""Record both arrival and paint times to distinguish delayed updates from delayed
+rendering."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -42,9 +39,8 @@ def numbered(tracer: Tracer, updates: list[CaptionUpdate]) -> list[CaptionUpdate
 
 
 def test_the_mouse_holds_no_update(qapp: QApplication, tracer: Tracer) -> None:
-    # 583 (the user, 2026-11-21: "The mouse shouldn't hold up delivery"):
-    # with the mouse on the words, updates are windowed at once - the view
-    # holds instead - and no record says the mouse held one
+    # with the mouse on the words, updates are windowed at once - the view holds
+    # instead - and no record says the mouse held one
     window = window_of(qapp, captions=2)
     try:
         window._hold()  # the mouse on the words
@@ -64,10 +60,7 @@ def test_the_mouse_holds_no_update(qapp: QApplication, tracer: Tracer) -> None:
 
 
 def test_only_a_window_marks_an_update_on_screen(tracer: Tracer) -> None:
-    """A transcript collects each update into lines of its own, unseen (its
-    `CaptionLines`): that isn't the screen. The first real run (543, 346's
-    loop) had every update held by the mouse marked shown at once, by the
-    transcript."""
+    """Collecting transcript lines does not mean the learner has seen them."""
     (update,) = numbered(tracer, finished_updates(1, start=2))
     lines = CaptionLines((update.source_id,), None, keep=10)
     assert lines.apply(update)

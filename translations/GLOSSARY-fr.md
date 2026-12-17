@@ -1,7 +1,7 @@
 # Our French words
 
 The app's own terms in French, said one way in every string. **Reviewed and
-standardized** (project 852, 2026-11-24) for a native speaker's final pass:
+standardized** for a native speaker's final pass:
 correct a term here first, then every string using it.
 
 How the French is written:

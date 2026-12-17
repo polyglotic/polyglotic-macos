@@ -1,4 +1,4 @@
-"""The crash trace (polyglotic-hq 997): where a fatal error - an access
+"""The crash trace: where a fatal error - an access
 violation inside Qt, say - leaves every Python thread's stack. Nothing else
 records one: the process is dying, and the log's own crash hook
 (`main.CrashLog`) sees only Python's exceptions.
@@ -12,7 +12,7 @@ which sit under the user's own folder, so the file itself stays on this
 PC: a report's log (`app_log.read_log`) reads `polyglotic.log` only, and
 the offer after an improper exit (`crash_report`) sends a trace's frames
 alone, as file, line and function with the home folder hidden, and only
-when the learner presses Send (polyglotic-hq 1009).
+when the learner presses Send.
 
 On Windows, faulthandler also writes a trace for some errors a library
 catches and carries on from, so a trace isn't always a crash, and a run
@@ -20,7 +20,7 @@ could write many: past `CRASH_TRACE_BYTES` the file starts again
 (`keep_small`), as it does at each start after one that wrote a trace.
 `CRASH_TRACE_FILES` files are kept, this run's among them.
 
-Each file starts with its run's line (`header`, polyglotic-hq 1009), the
+Each file starts with its run's line (`header`), the
 same random id as the run's first log line, so the next start attaches the
 trace of the run that ended improperly and no other (`trace_of`). A file
 holding only that line held no trace: it's used again.

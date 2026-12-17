@@ -1,7 +1,5 @@
-"""Drafting a language (tools/i18n/draft.py, keep.py; polyglotic-hq 294,
-decision 0087): the work holds only what has no translation, the answers
-come back checked by machine, and a count has as many forms as Qt gives
-the language."""
+"""Translation drafts only include missing strings and must supply the plural forms Qt
+expects."""
 
 import subprocess
 from pathlib import Path

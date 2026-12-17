@@ -7,7 +7,7 @@ import time
 from collections.abc import Sequence
 from functools import partial
 
-from PySide6.QtCore import QObject, QRect, QRectF, QSize, Qt, QTimer, Signal
+from PySide6.QtCore import QEvent, QObject, QRectF, QSize, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QCloseEvent,
     QColor,
@@ -50,21 +50,21 @@ LIVE_DOT_PULSE_MS = tunable(
     60,
     "ms",
     (33, 120),
-    source="DECISIONS #386: smooth low-CPU repaint cadence for the live indicator pulse",
+    source="smooth low-CPU repaint cadence for the live indicator pulse",
 )
 LIVE_DOT_PULSE_SEC = tunable(
     "live_strip.pulse_period_sec",
     2.0,
     "seconds",
     (1.0, 4.0),
-    source="DECISIONS #386: calm breathing period for the live indicator glow",
+    source="calm breathing period for the live indicator glow",
 )
 LIVE_DOT_HALO_SCALE = tunable(
     "live_strip.halo_scale",
     2.3,
     "ratio",
     (1.4, 3.0),
-    source="DECISIONS #386: outer glow diameter relative to the live dot diameter",
+    source="outer glow diameter relative to the live dot diameter",
 )
 
 
@@ -344,7 +344,7 @@ class SidebarStartCaptionsButton(WrapButton):
 
 
 class SidebarLiveStrip(WrapButton):
-    """Status strip above Home while captioning (1017 §3); hidden when idle."""
+    """Status strip above Home while captioning; hidden when idle."""
 
     stop_wanted = Signal(str)
 
@@ -420,7 +420,7 @@ class SidebarLiveStrip(WrapButton):
 
 
 class LiveSessionBar(QPushButton):
-    """Top live bar shown on non-session pages while a session runs (3041, DECISIONS #386)."""
+    """Top live bar shown on non-session pages while a session runs."""
 
     source_chosen = Signal(str)
     stop_wanted = Signal()
@@ -444,52 +444,54 @@ class LiveSessionBar(QPushButton):
         self._position_stop()
         self.hide()
 
-    def _stop_rect(self) -> QRect:
-        sz = self.stop_button.sizeHint()
-        h = min(max(style.px(24), sz.height()), max(1, self.height() - 8))
-        w = sz.width()
-        x = max(0, self.width() - style.px(12) - w)
-        y = max(0, (self.height() - h) // 2)
-        return QRect(x, y, w, h)
+    def _bar_font(self, size: int) -> QFont:
+        font = QFont(self.font())
+        font.setPixelSize(style.px(size))
+        font.setWeight(QFont.Weight.DemiBold)
+        return font
 
     def _position_stop(self) -> None:
-        self.stop_button.setGeometry(self._stop_rect())
+        text_left = self._text_left()
+        size = self.stop_button.sizeHint()
+        h = min(size.height(), max(1, self.height() - 8))
+        label_width = QFontMetrics(self._bar_font(13)).horizontalAdvance(
+            self.text().replace("&&", "&")
+        )
+        x = min(
+            text_left + label_width + style.px(8),
+            int(self.return_pill_rect.left()) - style.px(8) - size.width(),
+        )
+        self.stop_button.setGeometry(
+            max(text_left, x), (self.height() - h) // 2, size.width(), h
+        )
+
+    def changeEvent(self, event: QEvent) -> None:
+        super().changeEvent(event)
+        if event.type() in (
+            QEvent.Type.FontChange,
+            QEvent.Type.StyleChange,
+        ) and hasattr(self, "stop_button"):
+            self._position_stop()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._position_stop()
 
+    def _text_left(self) -> int:
+        return style.px(16) + style.px(SIDEBAR_LIVE_DOT_PX) + style.px(12)
+
     @property
     def return_pill_rect(self) -> QRectF:
-        return self._return_pill_rect()[0]
+        metrics = QFontMetrics(self._bar_font(12))
+        pill_w = metrics.horizontalAdvance(self.return_cue_text) + self._cue_padding()
+        pill_h = min(max(style.px(24), metrics.height() + 8), max(1, self.height() - 8))
+        right = self.width() - style.px(12)
+        available = right - self._pill_left_limit()
+        pill_w = min(pill_w, max(0, available))
+        return QRectF(right - pill_w, (self.height() - pill_h) / 2.0, pill_w, pill_h)
 
-    def _return_pill_rect(self) -> tuple[QRectF, QFont, QFontMetrics, int, int, int]:
-        dot = max(SIDEBAR_LIVE_DOT_PX, round(SIDEBAR_LIVE_DOT_PX * style.text_scale()))
-        body_h = self.height()
-        dot_x = style.px(16)
-        chev_size = style.px(12)
-        cue_font = QFont(self.font())
-        cue_font.setPixelSize(style.px(12))
-        cue_font.setWeight(QFont.Weight.DemiBold)
-        cue_metrics = QFontMetrics(cue_font)
-        cue = self.return_cue_text
-        pill_pad_x = style.px(10)
-        pill_gap = style.px(5)
-        pill_w = (
-            pill_pad_x * 2 + cue_metrics.horizontalAdvance(cue) + pill_gap + chev_size
-        )
-        pill_h = min(max(style.px(24), cue_metrics.height() + 8), max(1, body_h - 8))
-        right_edge = self._stop_rect().left() - style.px(8)
-        pill_x = max(dot_x + dot + style.px(12), right_edge - pill_w)
-        pill_y = (body_h - pill_h) / 2.0
-        return (
-            QRectF(pill_x, pill_y, pill_w, pill_h),
-            cue_font,
-            cue_metrics,
-            pill_pad_x,
-            chev_size,
-            dot,
-        )
+    def _cue_padding(self) -> int:
+        return 2 * style.px(10) + style.px(5) + style.px(12)
 
     @property
     def pulsing(self) -> bool:
@@ -520,17 +522,22 @@ class LiveSessionBar(QPushButton):
             return
         if len(self._entries) == 1:
             _, text = self._entries[0]
-            self.setText(style.button_text(text))
-            self.setAccessibleName(f"{text} — {self.return_cue_text}")
             self.setToolTip(_tr("Return to {name}").format(name=text))
         else:
-            count = len(self._entries)
-            label_text = _trn("%n live session(s)", count)
-            self.setText(style.button_text(label_text))
-            self.setAccessibleName(f"{label_text} — {self.return_cue_text}")
+            text = _trn("%n live session(s)", len(self._entries))
             self.setToolTip(_tr("Choose a live session to return to"))
+        self.setText(style.button_text(text))
+        self.setAccessibleName(f"{text} — {self.return_cue_text}")
+        self._position_stop()
         self.updateGeometry()
         self.update()
+
+    def _pill_left_limit(self) -> int:
+        return self._text_left() + self.stop_button.sizeHint().width() + style.px(8)
+
+    def minimumSizeHint(self) -> QSize:
+        width = self._pill_left_limit() + self._cue_padding() + style.px(12)
+        return QSize(width, self.sizeHint().height())
 
     def sizeHint(self) -> QSize:
         base = super().sizeHint()
@@ -538,6 +545,7 @@ class LiveSessionBar(QPushButton):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        self._position_stop()
         self._pulse.sync(bool(self._entries))
 
     def hideEvent(self, event: QHideEvent) -> None:
@@ -579,14 +587,13 @@ class LiveSessionBar(QPushButton):
         ) or self.isDown()
         body_h = self.height()
         dot_x = style.px(16)
-        (
-            pill_rect,
-            cue_font,
-            cue_metrics,
-            pill_pad_x,
-            chev_size,
-            dot,
-        ) = self._return_pill_rect()
+        dot = style.px(SIDEBAR_LIVE_DOT_PX)
+        text_left = self._text_left()
+        pill_rect = self.return_pill_rect
+        cue_font = self._bar_font(12)
+        cue_metrics = QFontMetrics(cue_font)
+        pill_pad_x = style.px(10)
+        chev_size = style.px(12)
         cue = self.return_cue_text
         pill_h = pill_rect.height()
 
@@ -594,7 +601,6 @@ class LiveSessionBar(QPushButton):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
 
-        # 1. Glowing green live dot on the left.
         _paint_live_dot(
             painter,
             dot_x + dot / 2.0,
@@ -604,14 +610,10 @@ class LiveSessionBar(QPushButton):
             self._pulse.phase,
         )
 
-        # 2. Session title text, elided cleanly before the return pill.
         label_text = self.text().replace("&&", "&")
-        text_left = dot_x + dot + style.px(12)
-        text_avail = max(0, int(pill_rect.left()) - style.px(12) - text_left)
+        text_avail = self.stop_button.x() - style.px(8) - text_left
         if label_text and text_avail > 0:
-            label_font = QFont(self.font())
-            label_font.setPixelSize(style.px(13))
-            label_font.setWeight(QFont.Weight.DemiBold)
+            label_font = self._bar_font(13)
             label_metrics = QFontMetrics(label_font)
             elided = label_metrics.elidedText(
                 label_text, Qt.TextElideMode.ElideRight, text_avail
@@ -625,8 +627,9 @@ class LiveSessionBar(QPushButton):
                 elided,
             )
 
-        # 3. Unmistakable right-aligned clickable pill: "Return to captions" + chevron.
-        if pill_rect.right() < self._stop_rect().left():
+        cue_width = int(pill_rect.width()) - self._cue_padding()
+        if cue_width >= 0:
+            cue = cue_metrics.elidedText(cue, Qt.TextElideMode.ElideRight, cue_width)
             pill_fill = QColor(theme["SUCCESS"])
             pill_fill.setAlphaF(0.30 if hovered else 0.18)
             pill_border = QColor(theme["SUCCESS"])

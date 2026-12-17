@@ -1,5 +1,5 @@
 """The app's start holds Python's garbage collector off until its window has
-painted (decision 0233, polyglotic-hq 509): collections set off by the
+painted: collections set off by the
 start's tens of thousands of new objects went through every object the
 imports had made - 26-32 ms of the start with 30,000 words met on the
 second PC. It's on again once the window has painted, and whichever way the

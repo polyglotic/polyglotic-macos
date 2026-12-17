@@ -97,7 +97,7 @@ _KNOWN_APPS: dict[SourceCategory, dict[str, str]] = {
 COMMON_APPS = tuple(
     CommonApp(exe, title)
     for exe, title in (
-        # the browsers (the user's rehearsal feedback F12, polyglotic-hq 249)
+        # the browsers
         ("msedge.exe", "Microsoft Edge"),
         ("chrome.exe", "Google Chrome"),
         ("firefox.exe", "Firefox"),
@@ -111,7 +111,7 @@ COMMON_APPS = tuple(
         ("vlc.exe", "VLC"),
         ("microsoft.media.player.exe", "Media Player"),
         # Netflix's and Disney+'s Windows apps: names not yet seen on a PC
-        # with them (249) - a wrong one is never matched, so never listed
+        # with them - a wrong one is never matched, so never listed
         # twice; check them, and add them to the known apps once seen
         ("netflix.exe", "Netflix"),
         ("disneyplus.exe", "Disney+"),

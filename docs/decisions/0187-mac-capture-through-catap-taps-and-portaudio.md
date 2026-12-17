@@ -2,10 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** polyglotic-hq project 411 (the user, 2026-11-16: "I want
-  to port this over"; 408's report chose catap and sounddevice; 171's
-  research chose taps over ScreenCaptureKit). Claude reviews it with the
-  pull request. The Mac's side of [0006](0006-windows-capture-with-own-ctypes-wasapi.md).
+- The Mac's side of [0006](0006-windows-capture-with-own-ctypes-wasapi.md).
 
 ## Situation
 
@@ -13,14 +10,14 @@ On a Mac, one app's sound, everything else and the whole system's are
 captured with Core Audio's process taps (macOS 14.2 and later); the mic
 with a normal Core Audio input. A tap's audio arrives on Core Audio's
 real-time thread: Python there, holding the interpreter's lock, would drop
-audio (171). Windows' capture is our own ctypes code (0006), but a tap
+audio. Windows' capture is our own ctypes code (0006), but a tap
 also needs Objective-C objects (`CATapDescription`) and a private
 aggregate device. Nobody on the team has a Mac (2026-11-16).
 
 ## Decision
 
-- **Taps through catap** (0.6.1, MIT, PyPI 2026-11-05;
-  `platform/macos/capture.py`): its native library runs the real-time
+- **Taps through catap** (0.6.1 evaluated on 2026-11-16, MIT,
+  [capture adapter](../../src/polyglotic_desktop/platform/macos/capture.py)). Its native library runs the real-time
   callback into a ring and hands buffers to a Python thread of its own; we
   build the tap's description (one app's processes, a global tap leaving
   some out, or one output device's) and read its buffers.
@@ -30,8 +27,10 @@ aggregate device. Nobody on the team has a Mac (2026-11-16).
   to 16kHz (a 63-tap windowed sinc at 7.2kHz, then linear interpolation),
   stamped on `time.perf_counter` and kept continuous (`platform/timeline.py`,
   shared with Windows).
-- **Both are dependencies for `sys_platform == 'darwin'` only**, imported
-  when a capture first starts; on Windows and Linux nothing changes.
+- [Dependencies](../../pyproject.toml) for both libraries apply only on
+  macOS. Use the [lockfile](../../uv.lock) for current versions.
+  [Packed capture](0188-the-packed-mac-app-tries-its-capture-on-githubs-mac.md)
+  checks that the native libraries load from the bundle.
 - **A permission not given** records silence, not an error: the capture
   says `ports.capture.NOT_ALLOWED` after 10 s of only zeros while Core
   Audio says something it taps plays.
@@ -45,7 +44,7 @@ aggregate device. Nobody on the team has a Mac (2026-11-16).
   `bindings/device.py`, the tap description's constructors and
   `session.py`'s `RecordingSession` (not its native C, its recorder or its
   multitrack code).
-- Our own native helper (171's other option: Swift or C streaming 16kHz
+- Our own native helper (Swift or C streaming 16kHz
   over a pipe) would be more code to build, sign and ship, for the same
   calls.
 - PortAudio is the proof of concept's mic path on Windows, and its Core
@@ -58,7 +57,7 @@ aggregate device. Nobody on the team has a Mac (2026-11-16).
 
 - catap breaks on a macOS release, falls behind, or a bug in it drops
   audio we can't fix upstream.
-- Its first-run checks on a Mac (polyglotic-hq 410's job, a tester) show
+- Its first-run checks on a Mac show
   taps of Chromium's or Electron's helpers, or device switches, failing in
   ways its API can't handle.
 - Resampling costs too much CPU on a low-end Mac (it hasn't been measured

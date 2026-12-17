@@ -37,9 +37,7 @@ def test_4000_line_session_with_200_fixes_first_paints_with_every_row_and_mark(
         "",
         True,
     )
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = SqliteHistory(tmp_path / "history.db", rules=Retention(KeepFor.FOREVER))
     archive.add_session(header)
     archive.add_lines(
         header,

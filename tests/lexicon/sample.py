@@ -186,7 +186,7 @@ PHRASES_SAMPLE = """\
 龍 龙 [long2] /dragon/
 滄龍 沧龙 [cang1 long2] /(zoology) mosasaur/
 """
-"""Real CC-CEDICT lines (polyglotic-hq 359): unranked phrases of two common
+"""Real CC-CEDICT lines: unranked phrases of two common
 words (中的, 有了) beside unranked words kept whole - a name (马里), an
 idiom (自由自在), an HSK word (有的) and one with a rare part (沧龙)."""
 PHRASE_RANKS = {

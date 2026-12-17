@@ -1,5 +1,5 @@
 """Audio files: a pack's commonest words spoken ahead of time by an open
-speech model we run ourselves (decision 0133; polyglotic-hq 341, 405, 418).
+speech model we run ourselves (decision 0133).
 
     uv run --with kokoro-onnx==0.6.1 python -m tools.dictionaries.audio es \\
         --model kokoro-v1.0.onnx --voices voices-v1.0.bin --limit 10000
@@ -66,7 +66,7 @@ QUIET = 0.01
 LEAD_SEC = 0.02
 TAIL_SEC = 0.08
 SAVE_EVERY = 500
-"""Words made between saves of a run's partial file (405: a pause lost an
+"""Words made between saves of a run's partial file (a pause lost an
 Italian run at 9,000 of 10,000 words)."""
 PARTIAL = ".partial"
 
@@ -100,7 +100,7 @@ class Spoken:
     model: str = KOKORO
     stop: str = ""
     """Said after the word: "。" for Chatterbox, which ends a bare word
-    cleanly when it ends a sentence (417); Kokoro gets the bare word."""
+    cleanly when it ends a sentence; Kokoro gets the bare word."""
     watermark: str = ""
     """What the model hides in every clip, said in the file's `info`."""
 
@@ -121,7 +121,7 @@ class Spoken:
 CHATTERBOX = "Chatterbox Multilingual zh-cmn"
 CHATTERBOX_CODE = "ab55923c27757c90cfcc407baa57dc25a7d25217"
 """github.com/resemble-ai/chatterbox, pinned: Resemble AI archived it in
-August 2026 (polyglotic-hq 417). Keep a copy of the weights below too."""
+August 2026. Keep a copy of the weights below too."""
 CHATTERBOX_ZH = (
     "ResembleAI/Chatterbox-Multilingual-zh-cmn",
     "2432cb141088d54f666894996d959294a74a13ce",
@@ -130,7 +130,7 @@ CHATTERBOX_BASE = ("ResembleAI/chatterbox", "5bb1f6ee58e50c3b8d408bc82a6d3740c2d
 CHATTERBOX_T3 = "t3_zh_cmn.safetensors"
 SEED = 417
 """Chatterbox samples as it speaks: each word starts from this seed, so a
-word is said the same in every run (417's trial too)."""
+word is said the same in every run."""
 CHATTERBOX_LICENCE = (
     "Chatterbox Multilingual and its zh-cmn pack: MIT (Resemble AI; code "
     f"github.com/resemble-ai/chatterbox at {CHATTERBOX_CODE[:8]}, weights "
@@ -145,11 +145,11 @@ PERTH = (
 
 
 VOICES = {
-    # 405's listening check (Whisper large-v3, 100 random words; the bar 84):
+    # Listening check (Whisper large-v3, 100 random words; the bar 84):
     # English 94, Spanish 93, Italian 87, Portuguese 86 passed; French 85 is
     # held for the user's ear; Japanese 66 is here for comparison, not to
     # publish. Chinese: Kokoro's 40 failed; Chatterbox's zh-cmn pack passed
-    # 417's run of the same check (79 alone, 90 after the lead-in).
+    # Another run of the same check (79 alone, 90 after the lead-in).
     "en": Spoken("en-US", "af_heart", "en-us"),
     "es": Spoken("es-ES", "ef_dora", "es"),
     "it": Spoken("it-IT", "if_sara", "it"),
@@ -392,7 +392,7 @@ def kokoro(model: Path, voices: Path, spoken: Spoken, threads: int = 4) -> Synth
 
 def chatterbox(folder: Path, spoken: Spoken, threads: int = 2) -> Synth:
     """Chatterbox's zh-cmn pack on this PC's GPU (CUDA; about 1.1 s a word
-    and 3.2 GB, 417), its built-in voice, each word from `SEED` and
+    and 3.2 GB), its built-in voice, each word from `SEED` and
     followed by `spoken.stop`. `folder` is made by `chatterbox_files`.
 
     Needs Python 3.12 with `chatterbox-tts @ git+https://github.com/
@@ -422,7 +422,7 @@ def chatterbox(folder: Path, spoken: Spoken, threads: int = 2) -> Synth:
 CHATTERBOX_FIXED = ("tokenizer._mel_filters", "tokenizer.window")
 """What the zh-cmn pack's speech decoder (`s3gen_v3.pt`) lacks: two buffers
 of its speech tokenizer, computed from fixed settings, not learned - taken
-from the base model's `s3gen.pt` (polyglotic-hq 417)."""
+from the base model's `s3gen.pt`."""
 
 
 def chatterbox_files(folder: Path) -> Path:
@@ -466,7 +466,7 @@ def chatterbox_files(folder: Path) -> Path:
 
 def misaki(g2p: str) -> Callable[[str], str]:
     """misaki's text to Kokoro's phonemes for Japanese (Chinese is
-    Chatterbox's now: 417)."""
+    Chatterbox's now)."""
     import importlib
 
     classes = {"misaki-ja": ("ja", "JAG2P")}
@@ -539,7 +539,7 @@ def build(
 
 def _below_normal() -> None:
     """This process at below-normal priority on Windows: the live server's
-    word-link aligner shares the CPU (polyglotic-hq projects/README.md)."""
+    word-link aligner shares the CPU."""
     if sys.platform == "win32":
         import ctypes
 

@@ -2,15 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** Claude, for polyglotic-hq project 325 (the user,
-  2026-11-14: "word frequency should be universal standard"; "See if you
-  can expand to get frequency rankings for more languages too"). A
-  technical choice, reversible; which lists a language uses is measured
-  and said in 325's report.
 
 ## Situation
 
-Project 323 makes one scale, a word's frequency rank, decide which words
+The app uses one scale, a word's frequency rank, to decide which words
 count as known, which are pointed out and which get a word link, in every
 language a learner adds. Every dictionary file already has a
 `frequency_rank` per entry, but:
@@ -62,9 +57,9 @@ Tests hold each rule (`tests/tools/test_frequency.py`,
 ## Why
 
 - A reader that knows what ranks mean can treat a language with ranks as
-  a full participant in 323's scale and one without as one without,
+  a full participant in the scale and one without as one without,
   without guessing from the data.
-- The rules and word ranks alone matter: 325 measured Russian's pack on
+- The rules and word ranks alone matter: tests measured Russian's pack on
   held-out text - for a learner who knows the top 1,000 words, the share
   of running words known in 20,000 of Tatoeba's conversational sentences
   went from 70.2 % to 73.7 %, and in FLEURS captions of read news from
@@ -80,7 +75,7 @@ Tests hold each rule (`tests/tools/test_frequency.py`,
 
 ## What would make us reverse it
 
-- 323's learners, or testers, find the bands wrong for what they hear:
+- Learners or testers find the bands wrong for what they hear:
   measure again with their kind of captions.
 - A list with better licensing or register for a language appears.
 
@@ -88,5 +83,5 @@ Tests hold each rule (`tests/tools/test_frequency.py`,
 
 Change a pack's `frequency` (one line) and rebuild: entry IDs don't
 depend on ranks (decision 0007), so learners' words carry over. Dropping
-the `info` keys means 323's reader falls back to "ranks if any entry has
+the `info` keys means the reader falls back to "ranks if any entry has
 one".

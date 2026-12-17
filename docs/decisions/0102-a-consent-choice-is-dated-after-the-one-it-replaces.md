@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** Claude, on polyglotic-hq project 311's brief (the user, 2026-11-14 ~02:55: "also investigate this error ... consent_missing"); a reversible technical choice, reviewed with the pull request
 
 ## Situation
 
@@ -16,7 +15,7 @@ first, "usage statistics off", and refused every usage batch
 (`consent_missing`). The app answered each refusal by sending its choice
 again - every session, under a new id, at the same time: still a tie. By
 2026-11-14 the server held 223 choices for that install, two more each
-sync session (polyglotic-hq 311).
+sync session.
 
 ## Decision
 
@@ -32,7 +31,7 @@ sync session (polyglotic-hq 311).
   after the server has the consent, as before.
 - A new install's own resend (`_new_install`) is unchanged.
 - Tested in `tests/test_exchange.py` (the tie, the clock set back, the
-  affected PC's sessions against the server's rule before 311).
+  affected PC's sessions against the server's rule).
 
 ## Why
 

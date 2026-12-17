@@ -1,8 +1,7 @@
-"""The card's "Here:" line drawn (polyglotic-hq 328): from a caption
-window and from a transcript, the label faint and the words in the card's
-text colour, none for a word with no link, and a hover card wide enough for
-it. Offscreen, made-up
-captions, the sample dictionary."""
+"""The card's "Here:" line drawn: from a caption window and from a transcript, the
+label faint and the words in the card's text colour, none for a word with no link, and
+a hover card wide enough for it. Offscreen, made-up captions, the sample
+dictionary."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -59,8 +58,8 @@ def shown_card(qapp: QApplication) -> Iterator[LookupCard]:
 def test_a_word_clicked_in_a_caption_window_says_its_counterpart(
     windows: CaptionWindows,
 ) -> None:
-    """With word links off (the Look's default) nothing is drawn, and the
-    card still says it: what's drawn never decides (323 thins it)."""
+    """With word links off (the Look's default) nothing is drawn, and the card still
+    says it: what's drawn never decides."""
     shown, shared = window(windows), card(windows)
     assert shown.look.word_links is WordLinks.OFF
     _, point = find(shown, "电脑")
@@ -94,15 +93,15 @@ def test_a_word_looked_up_in_a_transcript_says_it_too(
     windows, transcripts = both
     shown, shared = listed(transcripts), card(windows)
     _, point = find_in_transcript(shown, "游戏")
-    click_list(shown, point)  # a click: looked up on the release (343)
+    click_list(shown, point)  # a click: looked up on the release
     assert shared.request is not None
     assert shared.request.context.counterpart == "game"
     assert _here(shared._painted) == ["Here: game"]
 
 
 def test_it_comes_first_under_the_word(shown_card: LookupCard) -> None:
-    """Above the dictionary's meanings (326's order): what it means here,
-    then what the dictionary says."""
+    """Above the dictionary's meanings: what it means here, then what the dictionary
+    says."""
     context = LookupContext("我的电脑", "My computer", "computer", "en")
     shown_card.model.show("电脑", context, pinned=True, at=(2, 4))
     painted = shown_card._lay_out(shown_card.model.card(), style.px(WIDTH))

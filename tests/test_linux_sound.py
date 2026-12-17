@@ -1,4 +1,4 @@
-"""The app's own sound on Linux (polyglotic-hq 591): a recorded word's clip
+"""The app's own sound on Linux: a recorded word's clip
 and Home's sample, each on a thread of its own that answers the sound
 server as it asks, through a stand-in server, on any OS. The real one,
 heard at the output's monitor, is `test_linux_voices_heard.py`."""

@@ -40,8 +40,8 @@ def both(qapp: QApplication) -> Iterator[tuple[CaptionWindows, Transcripts]]:
     for update in finished_updates(30):
         windows.apply(update)
         transcripts.apply(update)
-    # Detect, kept: the spoken-language question these captions raise would
-    # take the top rows the tests click (polyglotic-hq 350)
+    # Detect, kept: the spoken-language question these captions raise would take the
+    # top rows the tests click
     windows.windows["app"].set_spoken_language(None)
     transcripts.show("app")
     shown = transcripts.shown["app"]
@@ -92,8 +92,8 @@ def mouse(shown: CaptionLineCanvas, kind: QEvent.Type, pos: QPointF) -> None:
 
 
 def click_list(shown: CaptionLineCanvas, pos: QPointF) -> None:
-    """A click: pressed and let go where it was - a word is looked up on
-    the release, unless the mouse dragged (polyglotic-hq 343)."""
+    """A click: pressed and let go where it was - a word is looked up on the release,
+    unless the mouse dragged."""
     mouse(shown, QEvent.Type.MouseButtonPress, pos)
     mouse(shown, QEvent.Type.MouseButtonRelease, pos)
 
@@ -158,9 +158,9 @@ def test_no_learner_no_lookup(qapp: QApplication) -> None:
 def test_a_pinned_card_closes_with_the_window_it_came_from(
     both: tuple[CaptionWindows, Transcripts],
 ) -> None:
-    """polyglotic-hq 133: a card pinned from a caption window stayed up after
-    the window was closed, until Esc, a click elsewhere or 10 s. It goes with
-    the window it came from - however that closed - and only with that one."""
+    """A card pinned from a caption window stayed up after the window was closed,
+    until Esc, a click elsewhere or 10 s. It goes with the window it came from -
+    however that closed - and only with that one."""
     windows, transcripts = both
     shown, shared = listed(transcripts), card(windows)
     caption_window = windows.windows["app"]
@@ -185,9 +185,8 @@ def test_a_pinned_card_closes_with_the_window_it_came_from(
 
 
 def pinned_lookups(shared: LookupCard, monkeypatch: pytest.MonkeyPatch) -> list[bool]:
-    """Each lookup the learner's vocabulary is told of, from now: True for
-    a pinned one (a click), which is what counts towards a word turning new
-    (polyglotic-hq 397)."""
+    """Each lookup the learner's vocabulary is told of, from now: True for a pinned
+    one (a click), which is what counts towards a word turning new."""
     vocabulary = shared.model.learner.of(None).vocabulary
     told: list[bool] = []
     real = vocabulary.looked_up
@@ -224,9 +223,9 @@ def double_click(widget: QWidget, pos: QPointF) -> None:
 def test_a_double_click_is_one_lookup_and_selects_the_word(
     both: tuple[CaptionWindows, Transcripts], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 400: Qt's own double-click handler sent the press
-    again, so its release pinned the word a second time - two lookups, and
-    since 397 the second turns a word assumed known new."""
+    """Qt's own double-click handler sent the press again, so its release pinned the
+    word a second time - two lookups, and the second turns a word assumed known
+    new."""
     windows, transcripts = both
     shown, shared = listed(transcripts), card(windows)
     told = pinned_lookups(shared, monkeypatch)

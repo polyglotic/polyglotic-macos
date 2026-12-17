@@ -1,8 +1,4 @@
-"""What the learner knows, one model (polyglotic-hq 1721 section 2.6,
-2402; 349's design, built by 373): each kind of evidence, which one wins,
-how sure the answer is, the line read as a rank - and that word links and
-every word's status answer exactly as they did before it (no change a
-learner sees, DECISIONS #176 (a)). Made-up words."""
+"""Word knowledge estimates and evidence precedence for synthetic entries."""
 
 from datetime import UTC, datetime
 
@@ -75,8 +71,7 @@ def test_until_the_learner_says_anything_every_answer_is_a_guess() -> None:
 
 
 def test_the_line_is_one_number_of_words() -> None:
-    """No levels (the user, DECISIONS #176 (b)): the line is "I know about
-    N words", and a level kept from before reads as its number."""
+    """The vocabulary size replaces the level, including for previously saved levels."""
     learner = Learner()
     assert learner.knowledge.known_words == 1000  # HSK 3, the starting line
     assert not learner.knowledge.line_set
@@ -115,7 +110,7 @@ def test_a_level_in_a_scheme_that_says_no_number_is_read_by_level() -> None:
     learner = Learner()
     learner.line = KnownLine.picked(Level("hsk-2021", 3))
     assert learner.of(MIDDLE).known  # level 2
-    assert not learner.of(OUT_OF_SYLLABUS).known  # level 4, as before 323
+    assert not learner.of(OUT_OF_SYLLABUS).known  # level 4
 
 
 def test_what_the_learner_said_about_a_word_wins_and_is_sure() -> None:

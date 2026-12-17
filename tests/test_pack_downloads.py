@@ -275,7 +275,7 @@ def test_a_pack_downloads_checks_opens_and_is_installed(
         encoding="utf-8"
     ) == "# credits\n"
     assert not list((tmp_path / "packs").glob("*.part"))
-    assert seen.steps == [  # nothing ahead of it: no "waiting" (330)
+    assert seen.steps == [  # nothing ahead of it: no "waiting"
         Step.LIST,
         Step.DOWNLOADING,
         Step.CHECKING,
@@ -306,9 +306,6 @@ class Holding(Seen):
 def test_waiting_is_said_only_behind_another_download(
     server: StandIn, tmp_path: Path
 ) -> None:
-    """329's QA (D3): "Waiting for another dictionary to finish." showed
-    after Download with nothing else downloading. Alone, a download says
-    it checks the list; behind another, that it waits (330)."""
     seen = Holding()
     got = deliveries(server, tmp_path, seen)
     got.want("ru", "en")
@@ -770,8 +767,8 @@ def test_a_refresh_that_fails_never_ends_the_downloads(
     """A refresh - Learning asking for the list - that meets a tampered list,
     a signature of another list, an older list than the one kept, a 404, a
     500 or rubbish hands over the list kept and leaves the thread working:
-    the next download still runs (checker's 1, 2026-11-14) - with why it
-    wasn't read: a 404 as none published (330's addendum)."""
+    the next download still runs - with why it
+    wasn't read: a 404 as none published."""
     seen = Seen()
     listed: list[tuple[object, Problem | None]] = []
     got = deliveries(

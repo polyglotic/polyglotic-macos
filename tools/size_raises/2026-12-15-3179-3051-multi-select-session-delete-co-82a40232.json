@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/history_page.py",
   "new_ceiling": 2242,
-  "reason": "3179/3051: multi-select session delete, confirm dialog with saved-sentence option, live-session exclusion and Ctrl+Z batch undo"
+  "reason": "multi-select session delete, confirm dialog with saved-sentence option, live-session exclusion and Ctrl+Z batch undo"
 }

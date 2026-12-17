@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 460,
   "prior_ceiling": 459,
-  "reason": "Project 2941: add pure-Python ui_next/views/karaoke.py helper for speaker-tinted WCAG-AA highlight colour and saved-sentence timing projection."
+  "reason": "add pure-Python ui_next/views/karaoke.py helper for speaker-tinted WCAG-AA highlight colour and saved-sentence timing projection."
 }

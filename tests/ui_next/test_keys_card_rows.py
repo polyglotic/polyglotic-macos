@@ -1,9 +1,7 @@
-"""Settings > Hotkeys' window keys and line keys (1801, U17): each row's
-name, key, scope and Clear; the Line keys switch; a clash named with a free
-key offered and Use it here instead (rows 51-54, 59).
-
-Driven by clicks and keys on the shown card; the card's own outgoing
-signals say what it asks `main` for."""
+"""Settings > Hotkeys' window keys and line keys: each row's name, key, scope and
+Clear; the Line keys switch; a clash named with a free key offered and Use it here
+instead. Driven by clicks and keys on the shown card; the card's own outgoing signals
+say what it asks `main` for."""
 
 from collections.abc import Iterator
 

@@ -1,4 +1,4 @@
-"""What a stretch of caption timelines says (perf.trace_summary; polyglotic-hq 543):
+"""What a stretch of caption timelines says (perf.trace_summary):
 segments, hangs and their causes, bursts, drops - and the usage statistics
 and problem report made from them."""
 
@@ -87,9 +87,6 @@ def test_an_updates_segments_split_the_network_from_the_server() -> None:
 
 
 def test_a_window_holding_updates_is_a_hang_put_down_to_it() -> None:
-    """The user's symptom (2026-11-20): "delay and then process it all at
-    once". Live updates every 0.5 s reach the interface at once, but the
-    caption window lets them in 3 s later, together."""
     records = [update(n, 10.0 + n * 0.5, 10.0 + n * 0.5 + 0.2) for n in range(4)]
     held_until = 15.2
     records += [
@@ -110,10 +107,6 @@ def test_a_window_holding_updates_is_a_hang_put_down_to_it() -> None:
 
 
 def test_a_new_captions_updates_held_from_its_start_are_a_hang() -> None:
-    """346's loop with the mouse over the window (543, 2026-11-20): the last
-    caption showed at 21.5 s, the next began at 24.3 s, and its live updates
-    from 25.6 s were let in together at 34.4 s. The speech began after the
-    last update showed, so the hang runs from its start."""
     held = [
         update(
             n, 25.6 + n * 0.5, 34.4, audio=1.3 + n * 0.5, held="mouse", windowed=34.4
@@ -127,12 +120,7 @@ def test_a_new_captions_updates_held_from_its_start_are_a_hang() -> None:
 
 
 def test_a_sources_first_update_held_from_its_speechs_start_is_a_hang() -> None:
-    """polyglotic-hq 566: report 40f40850's system source (timings only).
-    Its first update in the trace, from speech that began at 268.9 s, was
-    held under the mouse until 291.0 s with the 10 after it - 20.8 s from
-    the sound to the screen - and the trace found no hang: a source's first
-    update had no update before it to measure from. It's measured from its
-    speech's start."""
+    """Measure the first update from speech onset because there is no earlier update."""
     held = [
         update(n, 270.2 + n, 291.0, "system", audio=1.32, held="mouse", windowed=291.0)
         for n in range(11)
@@ -144,7 +132,7 @@ def test_a_sources_first_update_held_from_its_speechs_start_is_a_hang() -> None:
 
 
 def test_a_sources_first_update_nothing_held_is_no_hang() -> None:
-    """566: a first update shown at once is the caption mode's schedule or
+    """A first update shown at once is the caption mode's schedule or
     the speech's length - Steady's whole sentence, a long first live update
     - not a hang, as before. Only something holding it makes one."""
     found = summarise(
@@ -240,7 +228,7 @@ def test_a_reports_timelines_keep_to_their_size_newest_first() -> None:
     assert "left out" in text
 
 
-# -- a paced mode's own pace (polyglotic-hq 551) -----------------------------------
+# -- a paced mode's own pace -----------------------------------
 
 
 def paced(
@@ -263,15 +251,11 @@ def test_steadys_pace_is_a_segment_of_its_own_not_a_windows_hold() -> None:
 
 
 def test_an_utterances_start_in_steady_is_no_hang() -> None:
-    """548's traces (2026-11-20): every utterance's first word showed 2.0-
-    2.8 s after its speech began - Steady's 1.75 s and the word's own
-    moment - and each was a hang, of the window's or "not asked". A hang
-    counts only what's beyond the pace."""
     before = update(0, 20.0, 20.3, audio=2.0)
     first = paced(1, 25.32, 26.11, 26.12)  # its speech began at 24.0
     found = summarise([before, first])
     assert found.hangs == []
-    assert summarise([before, {**first, "pace": None}]).hangs != []  # as before 551
+    assert summarise([before, {**first, "pace": None}]).hangs != []
 
 
 def test_a_hang_beyond_the_pace_is_never_put_down_to_it() -> None:
@@ -297,8 +281,6 @@ def test_a_paced_record_keeps_its_pace_in_a_report() -> None:
 
 
 def test_an_older_apps_report_rows_read_back() -> None:
-    """A problem report from an app before 551: no `released` among its
-    stages' offsets, no pace on its rows."""
     stages = [s for s in APP_STAGES if s != "released"]
     offsets = [0, 0, 10, 20, 30, 40, 50, 140, 145, 150, 195, 200]
     assert len(offsets) == len(stages)
@@ -310,9 +292,6 @@ def test_an_older_apps_report_rows_read_back() -> None:
 
 
 def test_a_reports_note_of_what_was_left_out_fits_in_its_size_too() -> None:
-    """The note saying how many were left out was added after the rows had
-    filled the room: up to its own length over (found by polyglotic-hq 549,
-    whose longer first line made the test above fail)."""
     records = [update(n, 10.0 + n * 0.5, 10.2 + n * 0.5) for n in range(200)]
     for limit in range(3000, 3300):
         text = report_text(records, limit=limit)
@@ -321,7 +300,7 @@ def test_a_reports_note_of_what_was_left_out_fits_in_its_size_too() -> None:
         assert f"# the oldest {200 - kept} left out (size)" in text
 
 
-# -- sound without speech (polyglotic-hq 549, decision 0256) -------------------
+# -- sound without speech -------------------
 
 
 def _stretch(

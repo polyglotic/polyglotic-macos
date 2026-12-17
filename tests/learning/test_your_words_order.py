@@ -1,6 +1,6 @@
 """Words' "Your words" in the list's order without a row for each word
 met, and "Words you keep hearing" - a merged entry's status as `status`
-has it (polyglotic-hq project 212)."""
+has it."""
 
 from tests.learning.words_met import (
     ENTRIES,

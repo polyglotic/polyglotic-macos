@@ -153,10 +153,7 @@ def test_blank_space_moves_the_window_and_its_edge_resizes_it(
 def test_every_gesture_restores_pointer_hit_testing(
     windows: CaptionWindows, gesture: str
 ) -> None:
-    """A completed gesture leaves no selection hover or cursor state behind.
-
-    1673 deleted the side panel, and with it this test's left and right panel
-    cases: only the caption window without one is left to point at."""
+    """A completed gesture clears selection hover and cursor state."""
     shown = window(windows)
     QApplication.processEvents()
     shown.canvas.repaint()

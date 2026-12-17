@@ -1,16 +1,10 @@
-"""History's search reads its index, and an edit never rewrites the heard line.
-
-Rows 17 and 99 (U11, 2021). A real `SqliteHistory` in `tmp_path`; every
-line here is made up.
-"""
+"""Exercise the search index through a real SQLite history store."""
 
 import re
 import sqlite3
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-
-from tests.ui_next.history_seed import save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -30,7 +24,7 @@ every line: a scan in all but name."""
 
 
 def _open(path: Path) -> SqliteHistory:
-    return SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    return SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
 
 
 def _session(store: SqliteHistory, n: int, texts: list[str]) -> SessionHeader:
@@ -57,21 +51,17 @@ def _session(store: SqliteHistory, n: int, texts: list[str]) -> SessionHeader:
     return header
 
 
-def test_a_three_letter_search_uses_the_index_not_a_scan(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
-    with closing(_open(Path(":memory:"))) as seed:
+def test_a_three_letter_search_uses_the_index_not_a_scan() -> None:
+    with closing(_open(Path(":memory:"))) as store:
         for n in range(200):
-            _session(seed, n, [f"linea {n} uno", f"otra frase {n}", "nada aqui"])
-        seed.edit_line("s007", 1, "la casa roja", "the red house", NOW.isoformat())
-        seed.edit_line("s150", 2, "una casa", "a house", NOW.isoformat())
-        exact = _session(seed, 200, ["Eine Stra\u00dfe"])
-        expanded = _session(seed, 201, ["Eine Strasse"])
-        while seed.index_search_chunk():
+            _session(store, n, [f"linea {n} uno", f"otra frase {n}", "nada aqui"])
+        store.edit_line("s007", 1, "la casa roja", "the red house", NOW.isoformat())
+        store.edit_line("s150", 2, "una casa", "a house", NOW.isoformat())
+        exact = _session(store, 200, ["Eine Stra\u00dfe"])
+        expanded = _session(store, 201, ["Eine Strasse"])
+        while store.index_search_chunk():
             pass
-        save_history(seed, path)
 
-    store = _open(path)
-    try:
         assert [row.id for row in store.search_sessions("Stra\u00dfe")] == [
             exact.id,
             expanded.id,
@@ -94,22 +84,15 @@ def test_a_three_letter_search_uses_the_index_not_a_scan(tmp_path: Path) -> None
             s for s in statements if s.lstrip().upper().startswith(("SELECT", "WITH"))
         ]
         assert selects, "search_lines ran no SELECT"
-        probe = sqlite3.connect(path)
-        probe.create_function("casefold", 1, str.casefold, deterministic=True)
-        try:
-            scans = {
-                select: [
-                    step[3]
-                    for step in probe.execute(f"EXPLAIN QUERY PLAN {select}")
-                    if READS_LINES.search(step[3]) and not BY_KEY.match(step[3])
-                ]
-                for select in selects
-            }
-        finally:
-            probe.close()
+        scans = {
+            select: [
+                step[3]
+                for step in store._db.execute(f"EXPLAIN QUERY PLAN {select}")
+                if READS_LINES.search(step[3]) and not BY_KEY.match(step[3])
+            ]
+            for select in selects
+        }
         assert {s: steps for s, steps in scans.items() if steps} == {}
-    finally:
-        store.close()
 
 
 def test_lines_on_disk_are_unchanged_by_an_edit(tmp_path: Path) -> None:

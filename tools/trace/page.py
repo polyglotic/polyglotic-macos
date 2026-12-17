@@ -4,7 +4,7 @@ Drawn as SVG with the colours written in (so Qt's renderer can make the
 same close-ups PNGs) and class names the page's own style recolours for
 dark mode. The 8 segment groups take the 8 categorical slots in a fixed
 order (the dataviz skill's reference palette); the pause is neutral.
-Each source's stretches of sound without speech (polyglotic-hq 549) have
+Each source's stretches of sound without speech have
 a lane of their own, under the moments the screen changed.
 """
 
@@ -38,7 +38,7 @@ GROUPS: tuple[tuple[str, str, str, str], ...] = (
 PAUSE = ("gp", "waiting for the pause (finished speech)", "#d4d3cd", "#4a4945")
 UNSPLIT = ("gu", "not split (an older log)", "#a9a8a2", "#6b6a64")
 PACE = ("gc", "the caption mode's pace (Steady's playout)", "#bcb9ae", "#58564f")
-"""A paced mode's planned wait (polyglotic-hq 551): neutral, as the pause
+"""A paced mode's planned wait: neutral, as the pause
 is - the mode's own, not a delay."""
 UNHEARD_LANE = ("gs", "sound without speech", "#9c8a6e", "#8a7a60")
 HANG = "#c62828"
@@ -87,7 +87,7 @@ def spans(record: Mapping[str, Any]) -> list[tuple[float, float, str]]:
             continue
         adjacent = APP_STAGES.index(b) - APP_STAGES.index(a) == 1 or (a, b) == (
             "applied",
-            "windowed",  # a mode without a pace: no `released` between (551)
+            "windowed",  # a mode without a pace: no `released` between
         )
         if (a, b) == ("sent", "received") and record.get("srv"):
             found.extend(_round_trip(ta, tb, record["srv"]))

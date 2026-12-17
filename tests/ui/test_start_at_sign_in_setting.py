@@ -1,7 +1,4 @@
-"""Start at sign-in in Settings > App (polyglotic-hq 571): shown only where
-the OS can start this copy (the installed app: `main` hands the Hub its
-`StartWithWindows`), as it is now; the switch turns it on or off there,
-and Home then needn't ask."""
+"""Offer startup at sign-in only where the OS can start the installed copy."""
 
 from collections.abc import Iterator
 
@@ -48,7 +45,6 @@ def hub(qapp: QApplication) -> Iterator[Hub]:
 
 
 def test_hidden_where_the_os_can_t_start_this_copy(hub: Hub) -> None:
-    """From source, the Store's copy, and Linux before 571: no switch."""
     assert hub.settings.start_at_sign_in.isHidden()
 
 

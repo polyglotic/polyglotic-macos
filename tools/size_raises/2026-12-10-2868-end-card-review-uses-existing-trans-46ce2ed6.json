@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146578,
   "prior_ceiling": 146162,
-  "reason": "2868 end-card review uses existing transcripts and scoped Anki export"
+  "reason": "end-card review uses existing transcripts and scoped Anki export"
 }

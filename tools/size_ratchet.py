@@ -1,6 +1,6 @@
 """Gate growth of already-large Python source files.
 
-Raises are logged. In a ledger with a `tools/size_raises/` folder (2062),
+Raises are logged. In a ledger with a `tools/size_raises/` folder,
 each raise is a file of its own there, so two pull requests that both raise
 add two new files and merge without a conflict. The total ceilings are then
 measured, not stored: the source at a base revision plus the `by` of each
@@ -38,7 +38,7 @@ TOTAL_DIMENSIONS = ("physical_lines", "files")
 
 
 def raise_dir() -> Path:
-    """One file per raise (2062): `size_raises.json`'s name without `.json`.
+    """One file per raise: `size_raises.json`'s name without `.json`.
     Its existence selects that form; the older log stays as the history."""
     return RAISES.with_suffix("")
 
@@ -206,7 +206,7 @@ def warnings(sizes: dict[str, int], baseline: dict[str, int]) -> list[str]:
         ceiling = baseline.get(name)
         if ceiling is None and lines > LARGE_FILE_LINES:
             messages.append(
-                f"{name}: baseline missing, size now {lines}; move code out (see polyglotic-hq 763's SPLIT-PLAN), or record a raise"
+                f"{name}: baseline missing, size now {lines}; move code out, or record a raise"
             )
         elif (
             ceiling is not None
@@ -214,7 +214,7 @@ def warnings(sizes: dict[str, int], baseline: dict[str, int]) -> list[str]:
             and lines > ceiling + ALLOWED_GROWTH_LINES
         ):
             messages.append(
-                f"{name}: baseline {ceiling}, size now {lines}; move code out (see polyglotic-hq 763's SPLIT-PLAN), or record a raise"
+                f"{name}: baseline {ceiling}, size now {lines}; move code out, or record a raise"
             )
     return messages
 

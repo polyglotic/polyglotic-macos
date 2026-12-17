@@ -1,4 +1,4 @@
-"""The order of an English word's Chinese meanings (polyglotic-hq 463):
+"""The order of an English word's Chinese meanings:
 the everyday meaning first in `ecdict.sqlite`.
 
 ECDICT lists a word's meanings a part of speech a line ("n. 罐头, 容器",
@@ -36,7 +36,7 @@ from pathlib import Path
 FIRST = Path(__file__).parent / "ecdict_first.txt"
 TOP = 600
 """The entries reordered: those ranked this common or more (the ranks
-`ecdict.sqlite` carries). Each was read by a person (polyglotic-hq 463);
+`ecdict.sqlite` carries). Each was read by a person;
 raise it only after reading the next ones. 600, not 500: the 500
 commonest words of wordfreq's list open entries ranked up to 596."""
 LABEL_TAGS: Mapping[str, tuple[str, ...]] = {

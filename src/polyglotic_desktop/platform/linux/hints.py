@@ -1,5 +1,5 @@
-"""What a Linux desktop says about itself over D-Bus (polyglotic-hq 546's
-slice 4, 571): whether it prefers light or dark, and whether the connection
+"""What a Linux desktop says about itself over D-Bus: whether it prefers light or
+dark, and whether the connection
 is metered - `ports/system.py`'s `LightTaskbar` and `OsAdapters.metered`,
 through jeepney, as the keyring (`secret_service.py`) asks.
 

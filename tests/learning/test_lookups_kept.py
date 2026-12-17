@@ -1,7 +1,4 @@
-"""Lookups kept on this PC with their counts and the last time
-(polyglotic-hq 373; the user, DECISIONS #176 (c): "yes, keep everything"),
-and a word the learner said they know, looked up again, offered in a check
-and never changed by the app (#176 (d)). Made-up words."""
+"""Local lookup counts and most recent lookup times."""
 
 import pytest
 from tests.learning.fakes import Clock, MemoryLearningStore
@@ -83,8 +80,7 @@ def test_saying_anything_about_the_word_again_starts_the_check_again() -> None:
 
 
 def test_a_word_only_assumed_known_turns_new_on_its_second_pinned_lookup() -> None:
-    """One click alone leaves it known (397); the second turns it new, as
-    one did before 397. Each lookup is counted; hovers never turn it."""
+    """A second lookup changes an estimated known word to new."""
     vocab = vocabulary(MemoryLearningStore(), Clock())
     vocab.set_level(Level("hsk-2025", 1))
     assert vocab.status(ME).status is WordStatus.KNOWN
@@ -105,11 +101,6 @@ def test_a_word_only_assumed_known_turns_new_on_its_second_pinned_lookup() -> No
 def test_one_click_leaves_a_common_words_learner_facing_status_unchanged(
     scheme: str,
 ) -> None:
-    """397: in preview 1 "the", "that", "you", "but" and "man" became new
-    after one click. A learner who never set a line, and one at 2,000 words,
-    click every one of the language's 1,000 commonest words once: all stay known.
-    (Chinese's are HSK 3 or below here: by level, as main reads a line
-    until 349's step 3, a commoner HSK 4 word is new without a click.)"""
     words = [
         EntryFacts(EntryId(f"test:{rank}"), 1 if rank <= 300 else 3, rank, False)
         for rank in range(1, 1001)
@@ -135,11 +126,6 @@ def test_one_click_leaves_a_common_words_learner_facing_status_unchanged(
 
 
 def test_no_number_of_clicks_makes_a_word_deep_within_the_line_new() -> None:
-    """397's loop: the harness clicked "The" on three rows and it was
-    dotted again. A word in the first half of the line (`DEEP_WITHIN`)
-    stays known however often it is clicked; one past it, up to the line,
-    turns new on the second click. With no line set, the starting one
-    (English: about 3,000 words) is the line."""
     the, cousin = (
         EntryFacts(EntryId("test:the"), 1, 1, False),
         EntryFacts(EntryId("test:cousin"), 1, 1600, False),
@@ -167,11 +153,7 @@ def test_no_number_of_clicks_makes_a_word_deep_within_the_line_new() -> None:
 
 
 def test_a_status_one_click_left_before_397_is_not_read() -> None:
-    """Learning data from before 397 keeps a status "new" (source
-    "estimated") for every word clicked once - from before lookups were
-    counted too (version 8 counted each as one pinned lookup). It isn't
-    read: the word is as the line says, and the file is left as it was. A
-    word looked up twice keeps its "new"."""
+    """Legacy profiles recorded estimated new status after a single click."""
     store, clock = MemoryLearningStore(), Clock()
     vocab = vocabulary(store, clock)
     vocab.set_level(Level("hsk-2025", 2))  # both known by the line

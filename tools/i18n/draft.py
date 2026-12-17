@@ -1,6 +1,5 @@
 """Drafting a language's interface text: every string with no translation,
-handed to a drafter and its answers checked back in (polyglotic-hq 294,
-decision 0087).
+handed to a drafter and its answers checked back in (decision 0087).
 
 python -m tools.i18n draft de                          # the work, for the drafter
 python -m tools.i18n draft de --answers answers.tsv    # its answers in, checked
@@ -17,8 +16,7 @@ first touches only what's new or changed.
 (`translations/GLOSSARY-<language>.md`: the product's terms - caption,
 lookup, "Translate into" - said one way every time) and writes **answers**:
 a TSV, each line an id, a tab, the translation (a count's forms split by
-" | "). Today the drafter is Claude, in a Claude Code session (polyglotic-hq
-294): no outside service gets the strings without the user's say.
+" | "). No outside service gets the strings without the user's say.
 
 **The answers come in** checked by machine (`keep.broken`: the `{names}`,
 the count, HTML tags, the number of forms); each good one goes into the

@@ -8,7 +8,7 @@ marks, names, levels.
 `MeaningsFile`: one dictionary's meanings in the learner's language, beside
 it (decision 0234): where it has an entry, the card shows those instead.
 
-A file that can't be read never stops the app (polyglotic-hq 199): the
+A file that can't be read never stops the app: the
 learner's dictionary is then *out* - every query answers nothing, so
 captions run without word marks or counting, and lookups say why
 (`DictionaryProblem`).
@@ -144,7 +144,7 @@ class DictionaryFile(Protocol):
         """The headwords whose own first entry (`records(headword)[0]`: the
         one a caption counts the word for) has a frequency rank past
         `after`: each with that rank, commonest first, at most `limit` -
-        the words a learning load takes in, in order (polyglotic-hq 324).
+        the words a learning load takes in, in order.
         Empty for a dictionary without frequencies."""
         ...
 

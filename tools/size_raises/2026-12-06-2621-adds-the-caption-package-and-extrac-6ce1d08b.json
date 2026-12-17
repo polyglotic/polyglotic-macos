@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 431,
   "prior_ceiling": 429,
-  "reason": "2621 adds the caption package and extracted Canvas module"
+  "reason": "adds the caption package and extracted Canvas module"
 }

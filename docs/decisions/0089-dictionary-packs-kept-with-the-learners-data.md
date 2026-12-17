@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-13
-- **Decided by:** Claude, for polyglotic-hq project 298 (the user's
-  feedback 17, 2026-11-13: "Make sure the full dictionary upgrade path
-  works if a user already installed the basic dictionary"; DECISIONS #122
-  B). Reversible - a technical choice; how packs reach a PC (a download,
-  or the installer) is the user's, in 298's report.
 
 ## Situation
 
@@ -24,7 +19,7 @@ Store's. (Today no installed copy can use a pack anyway: the word splits,
 simplemma and Sudachi, are in the `languages` dependency group, which the
 release build leaves out.)
 
-The upgrade the user asked about - a learner with a language's basic
+The upgrade - a learner with a language's basic
 dictionary getting its full one - rests on three things: where packs
 live, what a new pack replacing an old one does to the learner's words,
 and how the swap is made. The first two can be settled now; the third

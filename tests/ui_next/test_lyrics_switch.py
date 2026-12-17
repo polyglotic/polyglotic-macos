@@ -1,15 +1,14 @@
-"""The Lyrics switch (polyglotic-hq 595, DECISIONS.md #248; decision 0287):
-songs mode for music players heard on Detect, off by default. One setting,
-in two places: a music player's caption window - offered only there, and
-only while it hears Detect - and Settings > Captions > Speech. With it on,
-the music players' windows on Detect are the sources heard in songs mode;
-with it off, none."""
+"""The Lyrics switch (decision 0287): songs mode for music players heard on Detect,
+off by default. One setting, in two places: a music player's caption window - offered
+only there, and only while it hears Detect - and Settings > Captions > Speech. With it
+on, the music players' windows on Detect are the sources heard in songs mode; with it
+off, none."""
 
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, WindowStore
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId
@@ -41,22 +40,10 @@ def areas() -> list[Rect]:
     return [Rect(0, 0, 1920, 1040)]
 
 
-class Store:
-    def __init__(self) -> None:
-        self.values: dict[str, object] = {"targets": ["en"]}
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
     """Discord and Spotify captioned; Spotify is the music player."""
-    found = CaptionWindows(Store(), MIC, areas)
+    found = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     found.music_player = lambda key: key == SPOTIFY
     found.set_captioned([(DISCORD, APP), (SPOTIFY, MUSIC)])
     yield found

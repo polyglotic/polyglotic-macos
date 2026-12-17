@@ -2,5 +2,5 @@
   "date": "2026-12-12",
   "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
   "new_ceiling": 3412,
-  "reason": "2967: route CaptionLineCanvas Play, tooltips, L key, and karaoke through LineSpeaker"
+  "reason": "route CaptionLineCanvas Play, tooltips, L key, and karaoke through LineSpeaker"
 }

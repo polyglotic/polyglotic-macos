@@ -1,5 +1,5 @@
 """The level as a known line with its learning window, and statuses
-estimated from it (polyglotic-hq 323; before it, project 019's curve)."""
+estimated from it."""
 
 import math
 
@@ -48,9 +48,7 @@ def test_a_levels_window_is_the_next_level() -> None:
 
 
 def _as_the_curve_did(midpoint: float, level: int | None) -> tuple[bool, bool]:
-    """Known and within reach as the level curve gave them before 323
-    (slope 2, known from a chance of 0.6, reach one level past the
-    midpoint) - written out here, the curve being gone."""
+    """Reference curve for known words and words within reach."""
     if level is None:
         return False, False
     chance = 1.0 / (1.0 + math.exp(2.0 * (level - midpoint)))
@@ -93,7 +91,7 @@ def test_a_line_in_words_knows_the_most_common_words() -> None:
 
 
 def test_a_window_an_older_app_kept_is_read_as_nothing_and_kept() -> None:
-    """The window's size is the factory one since 0.2.0 (1663 U5): a size
+    """The window's size is the factory one since 0.2.0: a size
     kept by an older version is not read, and a new choice keeps it."""
     older = {"window": "unlimited", "links": "off", "later": 1}
     assert LanguageChoices.from_stored(older) == LanguageChoices(LinkChoice.OFF)

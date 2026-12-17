@@ -141,9 +141,7 @@ def test_a_caption_update_cannot_paint_before_its_arrival_layout_is_complete(
     monkeypatch: pytest.MonkeyPatch,
     atomic: bool,
 ) -> None:
-    """A queued paint delivered inside ``_refresh`` used to expose the new
-    text before ``_note_arrivals`` had carried the running glide forward.
-    (The paced and line-by-line routes went with the Lab in 0.2.0, 2405.)"""
+    """A queued paint inside _refresh must wait for the current glide to advance."""
     window = caption_window
     now = 10.0
     window.clock = lambda: now
@@ -194,9 +192,7 @@ def test_a_failed_caption_paint_clears_the_frame_and_logs_once_per_minute(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     window = caption_window
-    # The clock stands still below, so a caption's arrival would never finish
-    # moving in: draw it where it ends, as with animations off (flaked on
-    # GitHub's Linux machine, train #1205, 2026-11-25).
+    # The clock is frozen, so draw the final positions immediately.
     monkeypatch.setattr(caption_window_module, "reduced_motion", lambda: True)
     now = window.clock()
     window.clock = lambda: now
@@ -254,9 +250,8 @@ def test_a_failed_caption_paint_clears_the_frame_and_logs_once_per_minute(
         assert restored.alphaF() == pytest.approx(window.look.opacity, abs=0.01)
         [(line, _, _)] = window.canvas.placed
         assert line.caption_id == good.caption_id
-        # the caption that can be drawn is drawn in the same frame (where its
-        # pixels land depends on the machine's window and fonts: flaked as a
-        # pixel scan on GitHub's Linux machine, train #1205, 2026-11-25)
+        # Check the frame in which the caption appears. Pixel positions vary across
+        # platforms.
         assert str(good.caption_id) in drawn
     logged = [
         record.message
@@ -272,9 +267,7 @@ def test_a_failed_caption_paint_clears_the_frame_and_logs_once_per_minute(
         painter.fillRect(680, 160, 28, 28, fault_colour)
         raise RuntimeError("private toolbar text")
 
-    # past the once-a-minute limit as it stands now (not a literal 60: the
-    # second log went missing in GitHub's full Windows suite, train #1205,
-    # 2026-11-25, though the test passes alone there)
+    # Advance past the actual rate limit so the second log is due.
     now += PAINT_ERROR_LOG_INTERVAL_SEC.value + 1
     monkeypatch.setattr(window.canvas.engine, "paint", paint)
     monkeypatch.setattr(window.canvas, "_paint_band", broken_band)

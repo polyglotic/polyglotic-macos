@@ -1,13 +1,4 @@
-"""Every pixel of an unlocked caption window takes the mouse - its very
-corners too (the user, 2026-11-16, polyglotic-hq 398: "sometimes I can't
-modify caption window size").
-
-Windows passes the mouse through a translucent window's pixels that have
-no alpha at all. The panel's rounded corners left the outer third of each
-corner's resize zone bare, so a press on a window's very corner reached
-the app underneath (measured on a private desktop: 68 of each corner's
-100 pixels reached the window, 100 after the fix). Here, offscreen, what
-the window paints at its corners stands in for Windows' hit test."""
+"""Even the corners of an unlocked caption window must accept the mouse."""
 
 from collections.abc import Iterator
 

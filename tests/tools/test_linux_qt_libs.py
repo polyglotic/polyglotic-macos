@@ -322,8 +322,6 @@ AZURE_AND_SECURITY = (
     "Components: main universe restricted multiverse\n"
     "Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg\n"
 )
-"""GitHub's Ubuntu image's `ubuntu.sources` shape: every stanza on Azure's
-copy of the archive (1850 M10)."""
 
 
 @pytest.mark.parametrize("mirror", [None, MIRROR])

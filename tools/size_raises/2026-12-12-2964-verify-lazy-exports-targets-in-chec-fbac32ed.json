@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 165631,
   "prior_ceiling": 165607,
-  "reason": "2964: verify _LAZY_EXPORTS targets in --check-install diagnostics"
+  "reason": "verify _LAZY_EXPORTS targets in --check-install diagnostics"
 }

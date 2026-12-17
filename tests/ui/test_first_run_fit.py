@@ -1,12 +1,5 @@
-"""Every first-run screen fits a 150 % laptop (polyglotic-hq 203, 208).
-
-A 1920 x 1080 laptop at 150 % - what Windows recommends on many 13-14 inch
-laptops - has 1280 x 672 above the taskbar. #305 made the first screen fit
-there; at 150 % text the level picker's OK was still 1 px under the
-taskbar. Each first-run screen, at 100, 125 and 150 % text: at most the
-work area's height with Windows' title bar, and its whole frame - OK or
-Continue included - above the taskbar wherever Qt first put it.
-"""
+"""Check that first-run controls fit above the taskbar on a 1920 × 1080 display at 150%
+scaling."""
 
 from collections.abc import Callable, Iterator
 
@@ -45,8 +38,7 @@ FIRST_RUN: dict[str, Callable[[], QDialog]] = {
     "the first screen": ConsentDialog,
     "the code": lambda: SignInDialog(lambda typed: None),
 }
-"""The first run's screens, in order (main.py's first run) - and the level
-picker, the first run's once and Learning's and Words' now (293)."""
+"""First-run screens and the level picker share the same size constraints."""
 
 
 @pytest.fixture
@@ -77,9 +69,7 @@ def test_every_first_run_screen_fits_a_150_percent_laptop(
     percent: int,
     size: str,
 ) -> None:
-    """At Windows' text sizes, times the app's - Normal, the default, is 1.3
-    since polyglotic-hq 524: at 150 % (1.95) the level picker, 580 px wide
-    whatever its text, was 793 px tall."""
+    """Windows text scaling compounds with the app's text size."""
     style.use_app_text_size(size)
     text_size(percent)
     dialog = FIRST_RUN[screen]()
@@ -112,13 +102,7 @@ def test_nothing_on_a_first_run_screen_is_squeezed(
     screen: str,
     percent: int,
 ) -> None:
-    """Polyglotic-hq 213 (208's shot): at 150 % text the level picker's
-    drop-down cut its scheme's name off - "HSK 3.0 - the 2025 exam syllabus
-    (what the exam te". The dialog's own minimum width stood in for its
-    layout's (Qt does that), and Qt first sizes a window at most two thirds
-    of its screen's width, so the dialog was narrower than the drop-down's
-    name. Every widget at least as wide as its own minimum, whatever the
-    screen (here the test platform's, 800 px wide)."""
+    """Keep the entire scheme name visible at larger text sizes."""
     text_size(percent)
     dialog = FIRST_RUN[screen]()
     dialog.setStyleSheet(style.stylesheet(window_theme()))
@@ -156,10 +140,8 @@ class WindowsShown(QObject):
 def test_no_part_of_a_first_run_screen_shows_as_a_window_while_its_made(
     qapp: QApplication, screen: str
 ) -> None:
-    """Polyglotic-hq 273: the level picker's drop-down was shown before
-    it had a parent - a window of its own, for a moment, on the learner's
-    screen. Making it held the interface 803 ms at the user's first run
-    (2026-11-09's log); 280 ms with real windows here, 8 ms once fixed."""
+    """Parent the drop-down before showing it so it never appears as a separate
+    window."""
     watching = WindowsShown()
     qapp.installEventFilter(watching)
     try:

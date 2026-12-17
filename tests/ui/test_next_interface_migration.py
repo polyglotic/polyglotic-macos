@@ -1,7 +1,4 @@
-"""Today's caption settings moved to each caption window's own (project
-109's build step 6), with the caption windows and today's settings
-writing the same file: it runs once, today's keys stay, and whichever
-interface runs next loses nothing (117 Low 9 and 13: the second writer)."""
+"""Migrate shared caption settings to per-window settings."""
 
 from pathlib import Path
 
@@ -114,12 +111,8 @@ def test_nothing_picked_today_saves_nothing_until_a_window_opens(
 def test_a_save_while_the_file_cant_be_read_keeps_every_writers_newest_values(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Three writers on one file - today's settings, the caption windows,
-    the transcripts - each re-reading it before a save. The file unreadable
-    for a moment (locked, half-written by something else): a writer saving
-    then builds on the newest state, not on its own older copy, which would
-    bring back another writer's earlier value (project 128, 2026-11-07:
-    a window set to Original only went back to its language)."""
+    """A temporarily unreadable file must not cause any of the three writers to restore
+    another writer's stale settings."""
     store = JsonSettingsStore(tmp_path / "settings.json")
     store.save(TODAY)
     today = Settings(store)

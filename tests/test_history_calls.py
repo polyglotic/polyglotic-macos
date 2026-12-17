@@ -53,7 +53,7 @@ def open_live(
 ) -> CaptionArchiveSubscription:
     kept = rules or Retention()
     live = caption_archive(
-        lambda: SqliteHistory(path, rules=kept, now=clock()),
+        lambda: SqliteHistory(path, rules=kept),
         rules=kept,
         now=clock,
         enabled=True,
@@ -63,7 +63,7 @@ def open_live(
 
 
 def lines(path: Path) -> list[tuple[str, str]]:
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(path, rules=Retention())
     try:
         return archive._db.execute(
             "SELECT sessions.source_id, original FROM sessions JOIN lines ON id=session_id ORDER BY at, sessions.source_id"
@@ -72,10 +72,13 @@ def lines(path: Path) -> list[tuple[str, str]]:
         archive.close()
 
 
-def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_two_sources_and_microphone_are_separate_kept_sessions(
+    history_file: Path,
+) -> None:
     clock = Clock()
-    live = open_live(path, clock, Retention(never_keep_from=frozenset({"bystander"})))
+    live = open_live(
+        history_file, clock, Retention(never_keep_from=frozenset({"bystander"}))
+    )
     lookups = 0
 
     def app_of(source: str) -> PlayingApp | None:
@@ -101,16 +104,16 @@ def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -
     live(update(WHOLE_SYSTEM, "mixed"))
     live.close()
     assert lookups == 2
-    # DECISIONS #380: own-speech (MIC) attaches to the active non-mic session
+    # Own speech attaches to the active non-mic session
     # ("video") instead of spawning a separate "mic" session, while "video"
     # and "system" remain separate kept sessions.
-    assert lines(path) == [
+    assert lines(history_file) == [
         ("video", "one"),
         ("video", "mine"),
         ("video", "two"),
         ("system", "mixed"),
     ]
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(history_file, rules=Retention())
     try:
         assert {row.source_id: row.app_category for row in archive.list_sessions()} == {
             "video": "browser",
@@ -120,10 +123,9 @@ def test_two_sources_and_microphone_are_separate_kept_sessions(tmp_path: Path) -
         archive.close()
 
 
-def test_finished_caption_identity_is_the_number_written(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_finished_caption_identity_is_the_number_written(history_file: Path) -> None:
     clock = Clock()
-    live = open_live(path, clock)
+    live = open_live(history_file, clock)
     first = update("video", "one")
     second = update("video", "two")
 
@@ -136,7 +138,7 @@ def test_finished_caption_identity_is_the_number_written(tmp_path: Path) -> None
     assert (first_ref.line_number, second_ref.line_number) == (1, 2)
     live.close()
 
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(history_file, rules=Retention())
     try:
         written = archive.open_at(first_ref.session_id, 1)
         assert [(line.number, line.original) for line in written] == [

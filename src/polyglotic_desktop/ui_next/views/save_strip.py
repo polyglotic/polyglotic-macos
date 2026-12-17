@@ -1,4 +1,4 @@
-"""Plain-Python state machine and sentence-boundary growth for 3055: The Save Strip."""
+"""Plain-Python state machine and sentence-boundary growth for the Save Strip."""
 
 from __future__ import annotations
 
@@ -60,7 +60,7 @@ def sentence_bounds(
     """Grow from `anchor_line_index` to the whole sentence across captions.
 
     Uses sentence-ending punctuation where present, and `SENTENCE_PAUSE_GAP_MS`
-    (RULES #40) when captions have no end punctuation.
+     when captions have no end punctuation.
     """
     if not lines:
         raise ValueError("no strip lines")
@@ -163,7 +163,7 @@ class SaveStripState:
         self.editing_sentence_id = editing_sentence_id
         self.exact_translation: str | None = None
         self.exact_translation_for: str = ""
-        self._edit_history: list[list[StripLine]] = []
+        self._edit_history: list[tuple[list[StripLine], int, int]] = []
         self._initial_bounds: tuple[int, int] = (self.start, self.end)
         self._source_sentence: SavedSentence | None = None
         self._fallback_only: bool = all(ln.from_sentence_fallback for ln in self.lines)
@@ -242,26 +242,18 @@ class SaveStripState:
             first_line, last_line = last_line, first_line
             start_char, end_char = end_char, start_char
 
-        start_word = first_line.words[0]
-        for w in first_line.words:
-            if w.char_end > start_char:
-                start_word = w
-                break
-        end_word = last_line.words[-1]
-        for w in reversed(last_line.words):
-            if w.char_start < max(end_char, w.char_start + 1) and w.char_start <= max(
-                0, end_char - 1
-            ):
-                end_word = w
-                break
-        if end_word.index < start_word.index:
-            end_word = start_word
-        return cls(
-            lines,
-            start_word.index,
-            end_word.index,
-            note_kind="selection",
-        )
+        if first_line is last_line and start_char == end_char:
+            return None
+        selected = [
+            word
+            for line in lines[first_line.line_index : last_line.line_index + 1]
+            for word in line.words
+            if (line is not first_line or word.char_end > start_char)
+            and (line is not last_line or word.char_start < end_char)
+        ]
+        if not selected:
+            return None
+        return cls(lines, selected[0].index, selected[-1].index, note_kind="selection")
 
     # -- navigation & handles -------------------------------------------------
 
@@ -496,7 +488,7 @@ class SaveStripState:
         cleaned = new_original.strip()
         if not cleaned:
             return []
-        self._edit_history.append(list(self.lines))
+        self._edit_history.append((list(self.lines), self.start, self.end))
         touched = self.touched_lines()
         changed: list[StripLine] = []
         if len(touched) == 1:
@@ -581,8 +573,7 @@ class SaveStripState:
         if not self._edit_history:
             return []
         before_by_key = {ln.line_key: ln for ln in self.lines}
-        previous = self._edit_history.pop()
-        self.lines = previous
+        self.lines, self.start, self.end = self._edit_history.pop()
         self._rebuild_indices()
         self._invalidate_exact_translation()
         return [

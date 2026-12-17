@@ -1,6 +1,4 @@
-"""Project 2966: Desk verification and regression tests for 2962 (History batching,
-dense ref reads, SessionLine.with_number, GroupTranscript._numbers).
-"""
+"""History batching and dense sessions."""
 
 from __future__ import annotations
 
@@ -13,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
+from tests.ui_next.history_seed import history_archive
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
 from polyglotic_desktop.adapters.run_health import CleanShutdown
@@ -75,13 +74,14 @@ def _update(
     )
 
 
-def test_urgent_ops_never_overtake_pending_finished_captions(tmp_path: Path) -> None:
-    """2966: edit_line, pin, queue_mark, recent_sessions, end,
+def test_urgent_ops_never_overtake_pending_finished_captions(
+    history_file: Path,
+) -> None:
+    """Edit_line, pin, queue_mark, recent_sessions, end,
     delete, and mid-session language-header updates must never overtake or lose
     pending batched _Finished captions."""
-    archive_path = tmp_path / "history.db"
     subscription = caption_archive(
-        lambda: SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW),
+        lambda: SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER)),
         rules=Retention(KeepFor.FOREVER),
         now=lambda: NOW,
         enabled=True,
@@ -127,7 +127,7 @@ def test_urgent_ops_never_overtake_pending_finished_captions(tmp_path: Path) -> 
     finally:
         subscription.close()
 
-    reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    reopened = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
     try:
         header = reopened.get_session(session_id)
         assert header is not None
@@ -165,11 +165,11 @@ def test_clean_shutdown_drains_batched_captions_within_deadline(tmp_path: Path) 
 
 
 def _drain_batched_captions(tmp_path: Path) -> float:
-    """2966: CleanShutdown's 3 s deadline must drain every pending batched
+    """CleanShutdown's 3 s deadline must drain every pending batched
     _Finished caption cleanly on quit without losing a single line."""
     archive_path = tmp_path / "history.db"
     subscription = caption_archive(
-        lambda: SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW),
+        lambda: SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER)),
         rules=Retention(KeepFor.FOREVER),
         now=lambda: NOW,
         enabled=True,
@@ -197,7 +197,7 @@ def _drain_batched_captions(tmp_path: Path) -> float:
     assert timed_out == []
     assert forced == []
 
-    reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    reopened = SqliteHistory(archive_path, rules=Retention(KeepFor.FOREVER))
     try:
         header = reopened.get_session(session_id)
         assert header is not None
@@ -212,9 +212,6 @@ def _drain_batched_captions(tmp_path: Path) -> float:
 
 
 def test_write_batching_different_header_finished_preserves_urgent_pending() -> None:
-    """2966 regression: when _Write batching peeks a _Finished for a different
-    header, pushing it to `taken` must not convert it into _Write and decrement
-    `_urgent_pending` / clear `_urgent` while a real urgent op is still queued."""
     entered_a = threading.Event()
     release_a = threading.Event()
     urgent_during_b: list[tuple[int, bool]] = []
@@ -271,8 +268,6 @@ def test_write_batching_different_header_finished_preserves_urgent_pending() -> 
 
 
 def test_finished_caption_burst_above_batch_size_keeps_urgent_until_drained() -> None:
-    """2966 regression: when more than WRITE_BATCH_LINES finished captions are
-    queued, batch 1 must not clear `_urgent` while another full batch is waiting."""
     entered_gate = threading.Event()
     release_gate = threading.Event()
     first_batch_done = threading.Event()
@@ -316,7 +311,7 @@ def test_finished_caption_burst_above_batch_size_keeps_urgent_until_drained() ->
 def _json_each_lines_for_refs(
     archive: SqliteHistory, refs: list[LineRef]
 ) -> list[SessionLine]:
-    """Reference implementation matching the pre-2962 json_each SQL path."""
+    """Compare with the original json_each query."""
     if not refs:
         return []
     rows = archive._db.execute(
@@ -330,15 +325,8 @@ def _json_each_lines_for_refs(
     return [SessionLine(*row) for row in rows]
 
 
-def test_lines_for_dense_refs_matches_json_each_on_random_ref_sets(
-    tmp_path: Path,
-) -> None:
-    """2966 property-style check: _lines_for_dense_refs must match the json_each
-    path byte-for-byte across gaps, multiple sessions, edited/restored lines,
-    deleted/missing lines, duplicates, and unsorted refs."""
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+def test_lines_for_dense_refs_matches_json_each_on_random_ref_sets() -> None:
+    archive = history_archive()
     sessions = [_header(f"s-{i}", f"app-{i}") for i in range(4)]
     try:
         for s_idx, header in enumerate(sessions):
@@ -435,10 +423,8 @@ def test_lines_for_dense_refs_matches_json_each_on_random_ref_sets(
         archive.close()
 
 
-def test_session_line_with_number_and_group_transcript_numbering(
-    tmp_path: Path,
-) -> None:
-    """2966: SessionLine.with_number preserves every dataclass field (including
+def test_session_line_with_number_and_group_transcript_numbering() -> None:
+    """SessionLine.with_number preserves every dataclass field (including
     compare=False `matched`), and GroupTranscript._numbers preserves numbering
     across pages, source filters, marks, and search."""
     original = SessionLine(
@@ -468,9 +454,7 @@ def test_session_line_with_number_and_group_transcript_numbering(
     assert projected.matched == "hel"
 
     # GroupTranscript numbering across 3 interleaved sessions and multiple pages.
-    archive = SqliteHistory(
-        tmp_path / "group.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     h_a = _header("ga", "AppA")
     h_b = _header("gb", "AppB")
     h_c = _header("gc", "AppC")

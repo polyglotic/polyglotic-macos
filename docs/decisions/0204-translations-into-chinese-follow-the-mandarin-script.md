@@ -2,10 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** polyglotic-hq project 432's brief (Claude's call, reversible,
-  recorded there: the user chose Traditional, and still saw Simplified
-  translation lines in 427's pictures); Claude reviews before merge.
-  Replaces the "Where" of [0164](0164-mandarin-in-traditional-is-converted-as-captions-arrive.md)
+- Replaces the "Where" of [0164](0164-mandarin-in-traditional-is-converted-as-captions-arrive.md)
   ("translations stay in the language the learner picked for them").
 
 ## Situation
@@ -18,7 +15,7 @@ Chinese, or has Chinese as a language's second language (English heard
 in a window into English: the server keeps the Chinese line under
 English, protocol.md's `second_languages`), saw Mandarin captions in
 Traditional and every Chinese translation line beside them in
-Simplified: 爱的道路, 发音, 们 in polyglotic-hq 427's pictures, with the
+Simplified: 爱的道路, 发音, 们 in screenshots, with the
 user's own settings. "Traditional" plainly means every Chinese line the
 app shows.
 

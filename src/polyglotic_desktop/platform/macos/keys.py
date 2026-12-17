@@ -1,5 +1,5 @@
 """Whether Esc, Backspace or a mouse button is held now, or was pressed
-since last asked, anywhere - on a Mac (polyglotic-hq 438):
+since last asked, anywhere - on a Mac:
 `platform/windows/keys.py`'s counterpart, the `ports.system.KeyState`
 port. Dictation's Esc cancels whatever isn't typed; a settings popover and
 the pinned lookup card close on Esc or a click elsewhere, and the card

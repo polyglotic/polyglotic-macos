@@ -1,33 +1,35 @@
 # NNNN Title in plain words
 
-<!-- Write each structural decision or change in a new NNNN-short-name.md.
-Use the next number in sequence. Never reuse a retired number.
-For a partial replacement, link both records and say which rules still apply.
-For a full replacement, preserve useful reasoning in the new record, redirect
-references and remove the old file. Git retains its history. -->
+<!-- Copy to docs/decisions/NNNN-short-name.md with the next number on main.
+Never reuse a number. Write a new record when a decision changes.
+For a full replacement, carry forward useful rationale, update references
+and remove the old record. For a partial change, keep both records, link
+them both ways and identify what changed. -->
 
 - **Status:** accepted
 - **Date:** YYYY-MM-DD
-- **Decided by:** who agreed it, and where it's written down
 - **Affected repositories:** repositories, packages or boundaries affected
 
 ## Situation
 
-What we're facing, and what forces the choice.
+What we're facing and what forces the choice.
 
 ## Decision
 
-What we're doing, in a few sentences. How it's enforced, if it is (an
-import-linter contract, a test, review).
+What we're doing and how we enforce it (an import contract, a test or review).
 
 ## Why
 
-The reasons, and the alternatives we didn't take.
+Why this option fits the situation.
 
-## What would make us reverse it
+## Alternatives considered
 
-The signal or event that would show this was wrong.
+Other options we evaluated and why we ruled them out.
 
-## How we'd reverse it
+## Condition for revisiting
 
-What would have to change, and roughly how much work that is.
+The signal or event that would make us reconsider.
+
+## Cost of changing course
+
+What would have to change and roughly how much work that is.

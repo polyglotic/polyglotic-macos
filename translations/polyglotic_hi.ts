@@ -334,7 +334,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>शब्द लिंक</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>कैप्शन छोटे करें (Ctrl+स्क्रोल)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>कैप्शन बड़े करें (Ctrl+स्क्रोल)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>छोटा अनुवाद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>बड़ा अनुवाद</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>बराबर करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>अनुवाद का आकार कैप्शन के आकार के बराबर करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>सभी कैप्शन विंडो लॉक करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>सेटिंग</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>छोटा करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>समस्या बताएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>नई विंडो में यही भाषाएँ रखें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>नई कैप्शन विंडो इस विंडो की भाषाएँ लेंगी - बोली गई भाषा भी, पहचानें नहीं</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>विंडो खुलने पर पूछें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>हर नई कैप्शन विंडो ऐप की बोली और अनुवाद की भाषा पूछती है। यह सवाल छोड़ने के लिए “मेरे डिफ़ॉल्ट के रूप में इस्तेमाल करें” चुनें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>गीत के बोल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>जिन म्यूज़िक प्लेयर में भाषा अपने-आप पहचानी जाती है, उनके गानों के भी कैप्शन बनते हैं। बिना बोली की आवाज़ भी कुछ सेकंड के हिस्सों में भेजी जाती है। बंद होने पर सिर्फ़ बोली भेजी जाती है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>मेरी बोली यहाँ दिखाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>यह चालू रहने पर ही आपके कैप्शन के लिए माइक की आवाज़ भेजी जाती है</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>सभी कैप्शन सेटिंग…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">रंग, फ़ॉन्ट, शब्द लिंक और बाकी सब - हर विंडो के लिए, सेटिंग में</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>सभी कैप्शन कॉपी करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>इस विंडो में रखे सभी कैप्शन, समय और अनुवाद के साथ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">साइड पैनल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Polyglotic में खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>विंडो जोड़ें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>सभी कैप्शन विंडो एक विंडो में अगल-बगल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} का कैप्शन बंद करें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>भाषाएँ: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>केवल मूल</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>और पंक्तियों के लिए ऊपरी किनारा खींचें</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">सत्र और उनका ऑडियो इस पीसी पर तब तक रखे जाते हैं जब तक आप उन्हें न मिटाएँ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">सत्र और उनका ऑडियो इस Mac पर तब तक रखे जाते हैं जब तक आप उन्हें न मिटाएँ।</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">बदलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">ठीक है</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>पीसी की सारी आवाज़ के कैप्शन यहाँ दिखते हैं</translation>
     </message>
@@ -357,6 +537,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>आवाज़ का इंतज़ार…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>शब्द लिंक को बोली गई बात चाहिए: सेटिंग में “अनुवाद के ऊपर मूल दिखाएँ” चालू करें</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -468,11 +653,6 @@
         <location/>
         <source>Detect</source>
         <translation>पहचानें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>केवल मूल</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -646,164 +826,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">सत्र और उनका ऑडियो इस पीसी पर तब तक रखे जाते हैं जब तक आप उन्हें न मिटाएँ।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">सत्र और उनका ऑडियो इस Mac पर तब तक रखे जाते हैं जब तक आप उन्हें न मिटाएँ।</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">बदलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">ठीक है</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>दोहराया गया</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>शब्द लिंक</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>कैप्शन छोटे करें (Ctrl+स्क्रोल)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>कैप्शन बड़े करें (Ctrl+स्क्रोल)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>छोटा अनुवाद</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>बड़ा अनुवाद</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>बराबर करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>अनुवाद का आकार कैप्शन के आकार के बराबर करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>सभी कैप्शन विंडो लॉक करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>सेटिंग</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>छोटा करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>समस्या बताएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>नई विंडो में यही भाषाएँ रखें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>नई कैप्शन विंडो इस विंडो की भाषाएँ लेंगी - बोली गई भाषा भी, पहचानें नहीं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>विंडो खुलने पर पूछें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>हर नई कैप्शन विंडो ऐप की बोली और अनुवाद की भाषा पूछती है। यह सवाल छोड़ने के लिए “मेरे डिफ़ॉल्ट के रूप में इस्तेमाल करें” चुनें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>गीत के बोल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>जिन म्यूज़िक प्लेयर में भाषा अपने-आप पहचानी जाती है, उनके गानों के भी कैप्शन बनते हैं। बिना बोली की आवाज़ भी कुछ सेकंड के हिस्सों में भेजी जाती है। बंद होने पर सिर्फ़ बोली भेजी जाती है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>मेरी बोली यहाँ दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>यह चालू रहने पर ही आपके कैप्शन के लिए माइक की आवाज़ भेजी जाती है</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>सभी कैप्शन सेटिंग…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">रंग, फ़ॉन्ट, शब्द लिंक और बाकी सब - हर विंडो के लिए, सेटिंग में</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>सभी कैप्शन कॉपी करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>इस विंडो में रखे सभी कैप्शन, समय और अनुवाद के साथ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">साइड पैनल</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Polyglotic में खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>विंडो जोड़ें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>सभी कैप्शन विंडो एक विंडो में अगल-बगल</translation>
     </message>
     <message>
         <location/>
@@ -814,31 +839,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">साइड पैनल छिपाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} का कैप्शन बंद करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>शब्द लिंक को बोली गई बात चाहिए: सेटिंग में “अनुवाद के ऊपर मूल दिखाएँ” चालू करें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>भाषाएँ: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>और पंक्तियों के लिए ऊपरी किनारा खींचें</translation>
     </message>
     <message>
         <location/>
@@ -867,11 +867,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">कैप्शन हटाया गया — पहले जैसा करें</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>अभी कॉपी करने को कुछ नहीं है</translation>
     </message>
@@ -889,6 +884,11 @@
         <translation type="unfinished">कैप्शन पर कर्सर ले जाएँ और सहेजने के लिए बुकमार्क पर क्लिक करें।</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">कैप्शन हटाया गया — पहले जैसा करें</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>सबसे नए कैप्शन पर वापस</translation>
@@ -897,7 +897,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>सबसे नया कैप्शन कॉपी हो गया</translation>
     </message>
@@ -1242,11 +1242,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>आपके Mac ने Polyglotic को माइक्रोफ़ोन इस्तेमाल करने की अनुमति नहीं दी, इसलिए आपकी अपनी बोली के कैप्शन नहीं बनते। कैप्शन के लिए System Settings &gt; Privacy &amp; Security &gt; Microphone में Polyglotic को अनुमति दें, फिर &quot;मेरी बोली यहाँ दिखाएँ&quot; चालू करें।</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">पीसी ऑडियो</translation>
     </message>
@@ -1277,7 +1272,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>आपका कुछ {language} सीखने का डेटा इस पीसी से नहीं मिटाया जा सका। Polyglotic फिर से शुरू करें, फिर खाते में जाकर इसे दोबारा मिटाएँ।</translation>
     </message>
@@ -1287,7 +1282,7 @@
         <translation>आपका कुछ {language} सीखने का डेटा इस Mac से नहीं मिटाया जा सका। Polyglotic फिर से शुरू करें, फिर खाते में जाकर इसे दोबारा मिटाएँ।</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac ऑडियो स्रोतों की सूची नहीं दिखा सका। सिस्टम सेटिंग्ज़ में स्क्रीन और सिस्टम ऑडियो रिकॉर्ड करने की अनुमति जाँचें।</translation>
     </message>
@@ -1300,6 +1295,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Mac पर चलने वाला सब कुछ</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>आपके Mac ने Polyglotic को माइक्रोफ़ोन इस्तेमाल करने की अनुमति नहीं दी, इसलिए आपकी अपनी बोली के कैप्शन नहीं बनते। कैप्शन के लिए System Settings &gt; Privacy &amp; Security &gt; Microphone में Polyglotic को अनुमति दें, फिर &quot;मेरी बोली यहाँ दिखाएँ&quot; चालू करें।</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2152,7 +2152,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic को यह सुनने की अनुमति नहीं है कि Mac क्या चला रहा है</translation>
     </message>
@@ -4621,7 +4621,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>रीसेट करें</translation>
     </message>
@@ -5903,7 +5903,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>दूसरे ईमेल से की गई खरीद बहाल करने के लिए साइन आउट करें और उस ईमेल की पुष्टि करें।</translation>
     </message>
@@ -8686,7 +8686,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Polyglotic में खोलें</translation>
     </message>
@@ -9576,7 +9576,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>स्थानीय कीमतें उपलब्ध नहीं हैं।</translation>
     </message>

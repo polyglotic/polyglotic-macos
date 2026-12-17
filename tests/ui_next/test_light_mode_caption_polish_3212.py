@@ -1,9 +1,7 @@
-"""3212: Light mode caption top-bar border alignment, calm Light palette,
-and crisp Light toolbar pills / high-contrast Stop button.
-
-Proves the production path offscreen through real `CaptionWindow`,
-`JoinedWindow`, `CaptionWindows`, and rendered pixels.
-"""
+"""Light mode caption top-bar border alignment, calm Light palette, and crisp Light
+toolbar pills / high-contrast Stop button. Proves the production path offscreen
+through real `CaptionWindow`, `JoinedWindow`, `CaptionWindows`, and rendered
+pixels."""
 
 from __future__ import annotations
 
@@ -66,7 +64,7 @@ def test_light_caption_band_sits_flush_inside_painted_panel_with_no_overhang(
 ) -> None:
     """Light mode's painted band and band widget stay strictly inside the
     panel rect inset by `LIGHT_SHADOW_WIDTH`, leaving zero overhang pixels in
-    the outer shadow ring; Dark mode keeps its existing zero-inset geometry."""
+    the outer shadow ring. Dark mode reserves the same space."""
     window = window_of(qapp, captions=2, look=_light_look())
     try:
         window.resize(520, 220)
@@ -115,14 +113,11 @@ def test_light_caption_band_sits_flush_inside_painted_panel_with_no_overhang(
                     f"without={QColor.fromRgba(without_band.pixel(x, y)).getRgb()}"
                 )
 
-        # Dark mode keeps its existing un-inset geometry.
         window.set_look(CaptionLook())
         window.show_band(True)
         qapp.processEvents()
-        dark_band = window.band.geometry()
-        assert dark_band.x() == canvas.x() + placement.CORNER_ZONE
-        assert dark_band.y() == canvas.y() + placement.EDGE_ZONE - 1
-        assert window.band_bottom() == band_height()
+        assert window.band.geometry() == band
+        assert window.band_bottom() == inset + band_height()
     finally:
         window.close()
 

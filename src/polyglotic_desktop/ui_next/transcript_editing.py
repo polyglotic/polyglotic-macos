@@ -310,6 +310,8 @@ class TranscriptEditing:
         return None
 
     def begin(self, line: Line) -> None:
+        if line.live:
+            return
         if self.editor is not None and isValid(self.editor):
             if self._editing_key == line.key:
                 field = self.editor.findChild(

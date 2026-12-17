@@ -5,7 +5,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from dataclasses import asdict, replace
 from datetime import UTC, datetime
 from decimal import Decimal
@@ -13,7 +13,7 @@ from pathlib import Path
 from threading import Event, get_ident
 
 import pytest
-from PySide6.QtCore import QDate, QEvent, QLocale, Qt, QTimer, QTranslator, QUrl
+from PySide6.QtCore import QDate, QLocale, Qt, QTimer, QTranslator, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
@@ -144,16 +144,6 @@ def choose(page: UpgradePage, name: str) -> None:
         for button in page._group.buttons()
         if button.accessibleName().startswith(name)
     ).setChecked(True)
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(qapp.topLevelWidgets())
-    yield
-    for widget in qapp.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def _pumping(test: bool) -> bool:
@@ -380,9 +370,8 @@ def test_connection_can_be_checked_before_payment(
 def test_the_connection_result_takes_no_room_until_there_is_one(
     qapp: QApplication,
 ) -> None:
-    """1098: the check's result, empty, kept a gap under Check connection on
-    every Upgrade page. It shows only once there are words: Checking, then
-    the answer."""
+    """The check's result, empty, kept a gap under Check connection on every Upgrade
+    page. It shows only once there are words: Checking, then the answer."""
     answers: list[Callable[[bool], None]] = []
     page = UpgradePage(billing(connection_check=answers.append))
     assert page.connection_result.isHidden()
@@ -448,7 +437,7 @@ def test_launch_catalogue_shows_the_servers_currency_and_tax_note(
     tax_note: str,
     price: str,
 ) -> None:
-    """1364: exercise v0.1.16's decoded quote through the real Upgrade widget."""
+    """Exercise v0.1.16's decoded quote through the real Upgrade widget."""
     device = DeviceCredentials(f"install-{country}", f"device-{country}")
     wire = {
         "prices": [
@@ -494,7 +483,7 @@ def test_refresh_beta_shows_market_refusal_and_clears_quote(
     country: str,
     country_name: str,
 ) -> None:
-    """1364: the production refresh delivers the refusal to the real widget."""
+    """The production refresh delivers the refusal to the real widget."""
     result = record_in_subprocess("upgrade_market_refusal", tmp_path / country)
     refusal = result["notes"]["upgrade_refusal"]
     words = refusal["message"]
@@ -1307,12 +1296,11 @@ print("answers to closed pages:", len(answers))
 
 
 def test_a_page_closed_while_its_answer_comes_never_crashes_the_app() -> None:
-    """polyglotic-hq 999 (#1262's segmentation fault, 994): the request's
-    worker emitted on the `AccountWork` its page owns, and a page closed
-    mid-request - a test's teardown, the app closing the sign-in - deleted
-    it under the emit. In its own process, as a crash would end pytest's:
-    thousands of pages closed as their answers come. Each answer goes
-    through the app's one relay, and a closed page's is dropped."""
+    """The request's worker emitted on the `AccountWork` its page owns, and a page
+    closed mid-request - a test's teardown, the app closing the sign-in - deleted it
+    under the emit. In its own process, as a crash would end pytest's: thousands of
+    pages closed as their answers come. Each answer goes through the app's one relay,
+    and a closed page's is dropped."""
     done = subprocess.run(
         [sys.executable, "-c", RACE, "6000"],
         cwd=Path(__file__).resolve().parents[2],

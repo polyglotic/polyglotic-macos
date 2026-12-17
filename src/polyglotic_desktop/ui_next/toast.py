@@ -1,5 +1,5 @@
-"""A small, themed toast for brief copy and save confirmations (polyglotic-hq
-950): rounded, in the popover's own dark colours, with a gentle fade-out.
+"""A small, themed toast for brief copy and save confirmations: rounded, in the
+popover's own dark colours, with a gentle fade-out.
 
 Replaces Qt's default grey `QToolTip` flash for "Copied to clipboard" and
 "Saved". Never takes keyboard focus and lets mouse clicks pass straight

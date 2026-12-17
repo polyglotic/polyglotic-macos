@@ -1,8 +1,4 @@
-"""A window shortcut saved as a text field's own edit gives way to the field
-in every form `EDITING_CHORDS` names - the Shift forms and the Mac's Cmd
-(kept as "win") forms as well as plain Ctrl - and a chord that isn't an
-edit still acts while editing (1957; desk 1801-2's note 1 on #1558, 1850
-M9). Through the module's entry: `assignments` -> `resolve`."""
+"""Editing shortcuts must remain available while editing text."""
 
 import pytest
 

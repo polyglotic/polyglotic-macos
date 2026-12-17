@@ -1,71 +1,12 @@
-"""A caption window's settings popover: everything the hover strip doesn't
-hold, beside its settings button (the user, 2026-11-07: a minimal strip
-and a settings popover, instead of project 109's chips on the band).
+"""Settings and language controls for caption windows and joined columns.
 
-Seven rows (polyglotic-hq 593, 585's section 6; the user, 2026-11-21: "A
-lot of these caption window settings don't need to exist now"):
-Captioning (the app), its languages on one line - "Detect → English ▾",
-which opens They speak (Detect, or the language its app speaks: any the
-speech model hears - `spoken_list`, 317), Lyrics for a music player on Detect, Translate into (a language, or
-Original only) and "When they already speak ..." (its second language -
-only where a line can already be in the window's language: polyglotic-hq
-248's IA.md 1.9; 263; named by the window's language, 465) under it - Text
-size (A- / A+, moved here from the hover strip for word links: the user's
-rehearsal feedback F9, 249; with a slider between them in 5 % steps, 60 to
-400 %: polyglotic-hq 305), Open transcript, Join windows, Stop captioning,
-and All caption settings... - Settings > Captions in the main window,
-where every window's look, word links and timing are (248's F11: it
-replaced the small Look window). No Position: a window
-is moved by hand, and keeps its place (the user's rehearsal feedback
-F8, 249). Changes apply at once - there is
-no OK or Cancel. Every row's words start at the same place (`INSET`);
-They speak and Translate into show the choice made as a
-chip at the row's right, which opens the choices under it (the arrow
-turned while they're open), as does "When they already speak ...", its chip on
-the line under its words; Show my speech here is an on / off switch.
+A mouse-opened popover stays passive on Windows and macOS so it cannot
+minimise a game by taking focus. While open, it watches for dismissal
+through Qt events and the platform key state when available. Linux uses
+a focusable window because XWayland cannot observe input sent to Wayland
+apps (`above_all`). The keyboard shortcut requests focus on every platform.
 
-**The language chip's popover** (polyglotic-hq 465, 449's 3A): the
-window's bar has a chip, "Detect → English ▾", that opens the same
-popover with only those three rows (`LANGUAGE_ROWS`) and "Start new
-windows like this" - a new window takes this one's spoken language too.
-The first window's set-up (`caption_set_up`) is these rows again.
-
-**Spoken language, honestly** (248's Q6 A): a server from before
-2026-11-09 takes one spoken language for every window, so when the windows
-name different ones every app is heard as Detect - and a window naming one
-says so under its row (`CaptionWindow.spoken_fallback`), keeping the
-choice for when it can be used.
-
-In a joined window (109's 2a) a column's popover holds only what is that
-app's own (`COLUMN_ROWS`), and the window's own popover the rest: All
-caption settings... and Separate windows (`WINDOW_ROWS`).
-
-**A mouse-opened popover leaves focus with the app underneath** (a
-full-screen game can minimise when it loses focus):
-- it is a top-level tool window with `Qt.WindowDoesNotAcceptFocus` -
-  on Windows, `WS_EX_NOACTIVATE` on its native window, so a click in it
-  doesn't activate it (checked on a real window, 2026-11-07: Windows'
-  foreground window stayed the same, and Qt had no active window) - and
-  `WA_ShowWithoutActivating`; it is never raised (Qt's `raise_()`
-  activates a window); the caption window is the same;
-- its language lists expand inside it. The caption controls hotkey can
-  explicitly open a focusable chooser and dropdowns for keyboard use.
-
-So it never has the keyboard, and Windows doesn't tell it about clicks in
-other apps. **On Linux it does take the keyboard** while it's open
-(`above_all.POPOVERS_TAKE_THE_KEYBOARD`, polyglotic-hq 570): an ordinary
-window, brought forward and given the keyboard as it opens, closed by Esc
-or as soon as another window takes the keyboard back - a click anywhere
-else. The app can't read keys or clicks meant for other apps there. **Esc or a click elsewhere closes it** from two places: an
-event filter on this app (a click on any of its other widgets, or Esc
-while one of them has the keyboard), and - while it's open, and only then
-- a look every 40 ms at whether Esc or a mouse button is held anywhere
-(`keys`, handed over by `main` from `platform`: Windows' key state, read
-without taking the key or the click from the app that gets it).
-
-It keeps its window's hover strip shown while it's open, sits beside the
-settings button - flipped above it, or moved in, to stay on the work
-area - and closes when its window is locked, hidden or closed.
+Keep lists inside the popover so expanding them preserves its focus policy.
 """
 
 from collections.abc import Callable
@@ -212,8 +153,7 @@ def _is_light_panel(background: str) -> bool:
 
 BAR_ROWS = ("bar_languages",)
 """The bar's chip, here when it's folded away. The keyboard shortcut also
-shows the mic toggle. (The timing and preset chips went with every timing
-but Instant and the presets: polyglotic-hq DECISIONS #325.)"""
+shows the mic toggle."""
 KEYBOARD_BAR_ROWS = (*BAR_ROWS, "bar_mic")
 """Every control on the caption bar, reached through the keyboard shortcut."""
 ROWS = (
@@ -228,7 +168,7 @@ ROWS = (
     "stop",
     "all_settings",
 )
-"""The popover's rows, top to bottom (polyglotic-hq 593, 635, 655): its app,
+"""The popover's rows, top to bottom: its app,
 the bar's languages chip when it's folded away at narrow widths
 (`BAR_ROWS` - shown only when overflowed or reached by keyboard), independent
 Caption size and Translation size (with Match), panel opacity, and its
@@ -243,7 +183,7 @@ COLUMN_ROWS = (
     "transcript",
     "stop",
 )
-"""A joined window's column's popover: what is that app's own (109's 2a)."""
+"""A joined window's column's popover: what is that app's own."""
 WINDOW_ROWS = ("panel", "opacity", "separate", "all_settings")
 """The joined window's own popover: what is the whole window's."""
 ACTION_ROWS = frozenset({"transcript", "join", "stop", "separate", "all_settings"})
@@ -256,72 +196,72 @@ LANGUAGE_ROWS = (
     "start_like_this",
     "ask_set_up",
 )
-"""What the bar's language chip opens (465): the window's three language
+"""What the bar's language chip opens: the window's three language
 choices, whether new windows start like it, and whether a window that
-opens asks them (478: where the set-up comes back) - and, under They
-speak, a music player's Lyrics switch (595)."""
+opens asks them - and, under They
+speak, a music player's Lyrics switch."""
 
 
 def _style(palette: _PopoverPalette = DARK_PALETTE) -> str:
     """The popover's look, its text at the text size now.
 
-    Selectors are scoped under ``#settings_popover`` so app-wide Dark/Light
+    Scope by type so setup and language popovers can have their own object
+    names without losing the panel colours or text scale. App-wide Dark/Light
     stylesheet rules (such as ``QFrame[segmented="true"]`` and its buttons)
-    never bleed into a caption popover of the opposite polarity (3410).
+    never bleed into a caption popover of the opposite polarity.
     """
     return f"""
-QWidget#settings_popover, QWidget#settings_popover QWidget {{ color: {palette.text}; font-size: {style.px(12)}px; }}
-QWidget#settings_popover QLabel {{ color: {palette.text}; padding-left: {INSET}px; background: transparent; }}
-QWidget#settings_popover QLabel[note="true"] {{ color: {palette.dim}; font-size: {style.px(12)}px; }}
-QWidget#settings_popover QPushButton {{ background: transparent; color: {palette.text};
+SettingsPopover, SettingsPopover QWidget {{
+  color: {palette.text}; font-size: {style.px(12)}px; font-family: {style._UI_FAMILY_CSS}; }}
+SettingsPopover QLabel {{ color: {palette.text}; padding-left: {INSET}px; background: transparent; }}
+SettingsPopover QLabel[note="true"] {{ color: {palette.dim}; font-size: {style.px(12)}px; }}
+SettingsPopover QPushButton {{ background: transparent; color: {palette.text};
   border: 1px solid transparent; border-radius: 6px; padding: 4px 8px; text-align: left; }}
-QWidget#settings_popover QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
-QWidget#settings_popover QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
-QWidget#settings_popover QPushButton:hover:enabled,
-QWidget#settings_popover QPushButton[switch="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
-QWidget#settings_popover QPushButton:pressed:enabled {{ background: {palette.pressed}; color: {palette.text}; }}
-QWidget#settings_popover QPushButton:focus {{ border-color: {palette.accent}; }}
-QWidget#settings_popover QPushButton:disabled {{ color: {palette.disabled}; }}
-QWidget#settings_popover QPushButton[segment="true"] {{ background: transparent; color: {palette.text};
+SettingsPopover QPushButton[tick="true"] {{ padding-left: {INSET - 1 + style.px(TICK)}px; }}
+SettingsPopover QPushButton[switch="true"] {{ padding-right: {SWITCH[0] + 14}px; }}
+SettingsPopover QPushButton:hover:enabled,
+SettingsPopover QPushButton[switch="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
+SettingsPopover QPushButton:pressed:enabled {{ background: {palette.pressed}; color: {palette.text}; }}
+SettingsPopover QPushButton:focus {{ border-color: {palette.accent}; }}
+SettingsPopover QPushButton:disabled {{ color: {palette.disabled}; }}
+SettingsPopover QPushButton[segment="true"] {{ background: transparent; color: {palette.text};
   border: 1px solid {palette.line}; border-radius: 6px; padding: 3px 10px; text-align: center; }}
-QWidget#settings_popover QPushButton[segment="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
-QWidget#settings_popover QPushButton[segment="true"]:checked {{ background: {palette.checked}; color: {palette.text};
+SettingsPopover QPushButton[segment="true"]:hover:enabled {{ background: {palette.hover}; color: {palette.text}; }}
+SettingsPopover QPushButton[segment="true"]:checked {{ background: {palette.checked}; color: {palette.text};
   border-color: {palette.accent}; }}
-QWidget#settings_popover QFrame[segmented="true"] {{
+SettingsPopover QFrame[segmented="true"] {{
   background: {palette.segment_track}; border: 1px solid {palette.line}; border-radius: 8px; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"] {{
+SettingsPopover QFrame[segmented="true"] QPushButton,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"] {{
   background: transparent; color: {palette.dim}; border: 1px solid transparent;
   border-radius: 6px; padding: 3px 10px; text-align: center; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton:hover:enabled,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:hover:enabled {{
+SettingsPopover QFrame[segmented="true"] QPushButton:hover:enabled,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"]:hover:enabled {{
   background: {palette.hover}; color: {palette.text}; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton:pressed:enabled,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:pressed:enabled {{
+SettingsPopover QFrame[segmented="true"] QPushButton:pressed:enabled,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"]:pressed:enabled {{
   background: {palette.pressed}; color: {palette.text}; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton:checked,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:checked {{
+SettingsPopover QFrame[segmented="true"] QPushButton:checked,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"]:checked {{
   background: {palette.segment_checked}; color: {palette.text}; border: 1px solid {palette.accent}; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton:focus,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:focus {{
-  border-color: {palette.accent}; }}
-QWidget#settings_popover QFrame[segmented="true"] QPushButton:disabled,
-QWidget#settings_popover QFrame[segmented="true"] QPushButton[segment="true"]:disabled {{
-  color: {palette.disabled}; }}
-QWidget#settings_popover QListWidget {{ background: {palette.list_bg}; color: {palette.text};
+SettingsPopover QFrame[segmented="true"] QPushButton:focus,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"]:focus {{ border-color: {palette.accent}; }}
+SettingsPopover QFrame[segmented="true"] QPushButton:disabled,
+SettingsPopover QFrame[segmented="true"] QPushButton[segment="true"]:disabled {{ color: {palette.disabled}; }}
+SettingsPopover QListWidget {{ background: {palette.list_bg}; color: {palette.text};
   border: 1px solid {palette.line}; border-radius: 6px; }}
-QWidget#settings_popover QListWidget::item {{ padding: 3px 6px; color: {palette.text}; }}
-QWidget#settings_popover QListWidget::item:selected {{ background: {palette.checked}; color: {palette.text}; }}
-QWidget#settings_popover QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
-QWidget#settings_popover QScrollBar::handle:vertical {{ background: {palette.scroll}; border-radius: 3px;
+SettingsPopover QListWidget::item {{ padding: 3px 6px; color: {palette.text}; }}
+SettingsPopover QListWidget::item:selected {{ background: {palette.checked}; color: {palette.text}; }}
+SettingsPopover QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
+SettingsPopover QScrollBar::handle:vertical {{ background: {palette.scroll}; border-radius: 3px;
   min-height: 24px; }}
-QWidget#settings_popover QScrollBar::handle:vertical:hover {{ background: {palette.scroll_hover}; }}
-QWidget#settings_popover QScrollBar::add-line, QWidget#settings_popover QScrollBar::sub-line,
-QWidget#settings_popover QScrollBar::add-page, QWidget#settings_popover QScrollBar::sub-page {{
+SettingsPopover QScrollBar::handle:vertical:hover {{ background: {palette.scroll_hover}; }}
+SettingsPopover QScrollBar::add-line, SettingsPopover QScrollBar::sub-line,
+SettingsPopover QScrollBar::add-page, SettingsPopover QScrollBar::sub-page {{
   background: none; height: 0; }}
-QWidget#settings_popover QSlider::groove:horizontal {{ height: 4px; background: {palette.line}; border-radius: 2px; }}
-QWidget#settings_popover QSlider::sub-page:horizontal {{ background: {palette.sub_page}; border-radius: 2px; }}
-QWidget#settings_popover QSlider::handle:horizontal {{ background: {palette.accent}; width: 12px; margin: -5px 0;
+SettingsPopover QSlider::groove:horizontal {{ height: 4px; background: {palette.line}; border-radius: 2px; }}
+SettingsPopover QSlider::sub-page:horizontal {{ background: {palette.sub_page}; border-radius: 2px; }}
+SettingsPopover QSlider::handle:horizontal {{ background: {palette.accent}; width: 12px; margin: -5px 0;
   border-radius: 6px; }}
 """
 
@@ -341,7 +281,7 @@ def size_badge(size: float) -> str:
 
 
 def second_title(language: str) -> str:
-    """The second language's row, named by the window's language (465)."""
+    """The second language's row, named by the window's language."""
     #: A caption window's row: what to do with lines already spoken in
     #: {language}, the language this window translates into
     return in_sentence(_tr("Lines already in {language}"), language=language)
@@ -371,7 +311,7 @@ def second_text(code: str | None) -> str:
 def app_choice_text(choice: AppChoice) -> str:
     """An app as the Captioning list shows it: its name, and whether it's
     playing - or, for one not playing yet, that it's captioned when it
-    does (F12)."""
+    does."""
     if choice.state is AppState.PLAYING:
         return _tr("{app} - playing").format(app=choice.title)
     if choice.state is AppState.NOT_PLAYING_YET:
@@ -395,11 +335,11 @@ def beside(
     clear_of: QRect | None = None,
 ) -> QPoint:
     """Where a popover of `size` goes beside the button at `anchor`: under
-    it, its right edge with the button's (`from_left`: its left edge with
-    the button's - the language chip's, 465) - or above it when there's no
+    it, its right edge with the button's (`from_left`: its left edge with the button's
+    - the language chip's) - or above it when there's no
     room below; moved in to stay on the work area. `clear_of`: a window it
     mustn't cover where there's room elsewhere - its own caption window, on
-    Linux, which is drawn above it there (570) - so below or above that
+    Linux, which is drawn above it there - so below or above that
     window, else beside it."""
     width, height = size
     x = anchor.left() if from_left else anchor.right() + 1 - width
@@ -432,7 +372,7 @@ class _Follows(QObject):
     deleted, and made again, when its window joins or separates; a plain
     function connected to the action outlived it, and every later change
     of the action (A+, Panel or Strip) raised an error on the
-    deleted button (polyglotic-hq 141)."""
+    deleted button."""
 
     def __init__(self, button: QPushButton, action: QAction) -> None:
         super().__init__(button)
@@ -456,8 +396,7 @@ class WheelFreeSlider(QSlider):
 
 class SizeSlider(WheelFreeSlider):
     """A text size's slider: moved by a drag, a click on its track, or its
-    A- and A+ - never by the wheel, which passes over it (polyglotic-hq
-    304's rule: the wheel never changes a setting it passes over)."""
+    A- and A+ - never by the wheel, which passes over it."""
 
     def __init__(self, low: float, high: float, step: float, parent: QWidget) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
@@ -491,7 +430,7 @@ KEYBOARD_FLAGS = (
     | Qt.WindowType.FramelessWindowHint
     | Qt.WindowType.WindowStaysOnTopHint
 )
-"""A popover that takes the keyboard while it's open (Linux, 570): a window
+"""A popover that takes the keyboard while it's open (Linux): a window
 the window manager manages, so it can be given the keyboard."""
 
 
@@ -510,12 +449,12 @@ class SettingsPopover(QWidget):
             KEYBOARD_FLAGS if POPOVERS_TAKE_THE_KEYBOARD else FLAGS,
         )
         self.takes_the_keyboard = POPOVERS_TAKE_THE_KEYBOARD
-        """It takes the keyboard while it's open (Linux, 570)."""
+        """It takes the keyboard while it's open (Linux)."""
         self._had_the_keyboard = False
         if not self.takes_the_keyboard:
             self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # on a Mac a tool window hides while the app isn't active - and the
-        # app is never active while the learner is in another (polyglotic-hq 429)
+        # app is never active while the learner is in another
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
@@ -529,7 +468,7 @@ class SettingsPopover(QWidget):
         """Its width at 100 % text size (`WIDTH`; the set-up's is wider)."""
         self.from_left = rows == LANGUAGE_ROWS
         """Under its button from the button's left edge: the language
-        chip's, at the strip's left (465); the settings button's is at its
+        chip's, at the strip's left; the settings button's is at its
         right."""
         self.setFixedWidth(style.px(self.width_at_100))
         self.keys = keys
@@ -721,7 +660,7 @@ class SettingsPopover(QWidget):
         self.languages.itemActivated.connect(self._language_chosen)
         self.languages.hide()
         column.addWidget(self.languages)
-        # under the list while it's open, as the rail says it (DECISIONS.md #40)
+        # under the list while it's open, as the rail says it
         self.not_offered = QLabel(not_offered_note(), row)
         self.not_offered.setProperty("note", True)
         self.not_offered.setWordWrap(True)
@@ -752,9 +691,9 @@ class SettingsPopover(QWidget):
 
     def _spoken_row(self) -> QWidget:
         """Spoken language: Detect, or the language this window's app
-        speaks (263) - and, under it, when that can't be used as it is.
+        speaks - and, under it, when that can't be used as it is.
         Its list is every language the speech model hears, the recent ones
-        first (`spoken_list`; 317), made when first opened."""
+        first (`spoken_list`), made when first opened."""
         row, column, self.spoken = self._value_row(
             _tr("Spoken language"), "spoken_button", self._toggle_spoken
         )
@@ -794,7 +733,7 @@ class SettingsPopover(QWidget):
     def _lyrics_row(self) -> QWidget:
         """Lyrics: songs mode for music players heard on Detect, on or off -
         the learner's one setting, as in Settings > Captions > Speech
-        (polyglotic-hq 595, decision 0287). Shown only in a music player's
+        (decision 0287). Shown only in a music player's
         window while it hears Detect (`CaptionWindow.offers_lyrics`)."""
         row = QWidget(self)
         column = QVBoxLayout(row)
@@ -812,9 +751,7 @@ class SettingsPopover(QWidget):
         """When they already speak the window's language: those lines
         translated into another language too, or left as they are - only
         where a line can already be in it: the spoken language Detect, or
-        the window's own (IA.md 1.9). Named by the window's language (465:
-        "Why english? what if you're targetting chinese translation?" -
-        the user, 2026-11-17)."""
+        the window's own. Named by the window's language."""
         row = QWidget(self)
         column = QVBoxLayout(row)
         column.setContentsMargins(0, 0, 0, 0)
@@ -845,7 +782,7 @@ class SettingsPopover(QWidget):
     def _app_row(self) -> QWidget:
         """Captioning: the app this window captions, and the apps it can
         caption instead - found ones, then browsers and the main apps
-        before they play (F12, 249) - opened under it; and what to do when
+        before they play - opened under it; and what to do when
         an app isn't there."""
         row, column, self.app = self._value_row(
             _tr("Source"), "app_button", self._toggle_apps
@@ -892,13 +829,12 @@ class SettingsPopover(QWidget):
 
     def _start_like_this_row(self) -> QWidget:
         """Start new windows like this: a new window takes this one's
-        spoken language too, not Detect (465)."""
+        spoken language too, not Detect."""
         return self._wide(self.owner.controls["start_like_this"], switch=True)
 
     def _ask_set_up_row(self) -> QWidget:
         """Ask when a window opens: the set-up on every window that opens,
-        until Use as my default is chosen there - this brings it back
-        (478)."""
+        until Use as my default is chosen there - this brings it back."""
         return self._wide(self.owner.controls["ask_set_up"], switch=True)
 
     def _sized(
@@ -958,7 +894,7 @@ class SettingsPopover(QWidget):
 
     def _translation_size_row(self) -> QWidget:
         """Translation size: independent of caption size (60 to 400 %, slider
-        in 5 % steps), with a small Match button to match caption size (655)."""
+        in 5 % steps), with a small Match button to match caption size."""
         self.translation_slider = SizeSlider(*TRANSLATION_SIZES, FINE_STEP, self)
         self.translation_slider.setObjectName(
             "settings_popover.translation_size_slider"
@@ -1246,8 +1182,8 @@ class SettingsPopover(QWidget):
             if hasattr(self, opened):
                 getattr(self, opened).hide()
         self.refresh()
-        self.show()  # always on top, and above its window: no raise_(), which activates
-        if self.takes_the_keyboard:  # Linux: Esc and clicks elsewhere reach it (570)
+        self.show()  # Raising a passive popover would activate it.
+        if self.takes_the_keyboard:  # Linux: Esc and clicks elsewhere reach it
             self._had_the_keyboard = False
             self.raise_()
             self.activateWindow()
@@ -1280,12 +1216,12 @@ class SettingsPopover(QWidget):
         they need at that width - beside the button, on the work area.
         Not `adjustSize`, which holds a window to two thirds of the screen:
         at 200 % text size, with Position open, that squashed the rows and
-        cut their words (polyglotic-hq 176, 198).
+        cut their words.
 
         Every layout in it is asked afresh first: a list shut while the
         popover was closed (`open_beside`) is only told to its row's layout
         once the popover shows, so the height measured was the one with the
-        list open, and the rows spread out into it (246, 269)."""
+        list open, and the rows spread out into it."""
         layout = self.layout()
         assert layout is not None
         for each in self.findChildren(QWidget):
@@ -1312,7 +1248,7 @@ class SettingsPopover(QWidget):
         area = self.owner.area_at(self._anchor)
         size = (self.width(), self.height())
         clear_of = None
-        if self.takes_the_keyboard:  # Linux: its window is drawn above it (570)
+        if self.takes_the_keyboard:  # Linux: its window is drawn above it
             window = self.owner.window()
             clear_of = QRect(window.mapToGlobal(QPoint(0, 0)), window.size())
         self.move(beside(self._anchor, size, area, self.from_left, clear_of))

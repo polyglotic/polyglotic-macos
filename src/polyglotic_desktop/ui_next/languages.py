@@ -2,8 +2,8 @@
 chip, the language spoken above a caption, and the Languages panel's
 choices and notes.
 
-The same names, codes and order as today's `ui.languages` (which this
-package can't import - decision 0031; that module goes when `ui/` does).
+Match the names, codes and order in `ui.languages` without importing it
+(decision 0031).
 The codes are protocol.md's; the names go through Qt's translation tools,
 in the same "Languages" context, so one translation serves both.
 """
@@ -49,16 +49,13 @@ _NAMES = {
 # How a spoken language is named: Chinese speech is "Mandarin" - its
 # target's name describes a script.
 _SPOKEN = {"zh": QT_TRANSLATE_NOOP("Languages", "Mandarin"), "yue": "Cantonese"}
-# DECISIONS.md #40, as today's `ui.languages` says it. No line says which
-# spoken languages are captioned less accurately (#23's note): the user
-# asked it gone, 2026-11-13
 _NOT_OFFERED_NOTE = QT_TRANSLATE_NOOP(
     "Languages",
     "Mongolian and Kazakh aren't offered yet: the translation model writes "
     "them in a script most of their speakers don't read.",
 )
-# Offered once and taken off (#40): a saved choice of one falls back, and
-# Home says so once (polyglotic-hq projects 088 and 144)
+# Offered once and taken off: a saved choice of one falls back, and
+# Home says so once
 _TAKEN_OFF = {
     "mn": QT_TRANSLATE_NOOP("Languages", "Mongolian"),
     "kk": QT_TRANSLATE_NOOP("Languages", "Kazakh"),
@@ -88,7 +85,7 @@ def name_list(names: Iterable[str]) -> str:
 # contextTransforms capitalise them for a list or menu), and Vietnamese
 # writes "tiếng" in lower case mid-sentence. The others keep the name as a
 # list shows it: German's and Dutch's nouns, Indonesian's proper names,
-# scripts without case (polyglotic-hq 560)
+# scripts without case
 _LOWER_IN_SENTENCE = frozenset(
     {
         QLocale.Language.Spanish,
@@ -114,8 +111,7 @@ def in_sentence(text: str, **values: object) -> str:
     language writes them in a sentence: "Decirla en inglés", "El diccionario
     de inglés", but "Inglés: versión 2" where one starts it. `language` is
     one language's name; `languages` is one, or several to list
-    (`name_list`). Every string a language name fills goes through this
-    (polyglotic-hq 560)."""
+    (`name_list`). Every string a language name fills goes through this."""
     lower = QLocale().language() in _LOWER_IN_SENTENCE
     formatter = string.Formatter()
     written: list[str] = []
@@ -159,7 +155,7 @@ _mandarin_traditional = False
 def show_mandarin_in_traditional(on: bool) -> None:
     """Mandarin's lines are shown in Traditional characters (`on`) or
     Simplified ones from now: `main` says so at the start and whenever
-    "Show Mandarin in" changes (polyglotic-hq 433)."""
+    "Show Mandarin in" changes."""
     global _mandarin_traditional
     _mandarin_traditional = on
 
@@ -167,15 +163,14 @@ def show_mandarin_in_traditional(on: bool) -> None:
 def mandarin_in_traditional() -> bool:
     """Whether Mandarin's lines are shown in Traditional characters now
     (`show_mandarin_in_traditional`): their captions take Traditional
-    Chinese's face (polyglotic-hq 482)."""
+    Chinese's face."""
     return _mandarin_traditional
 
 
 def language_name(code: str) -> str:
     """A target language's name, to pick it or name it as a language:
     "French"; Mandarin's target is "Chinese", whatever script its lines are
-    shown in (polyglotic-hq 433: a picker saying "Chinese (Simplified)" over
-    Traditional lines); `zh-hant`'s is "Chinese (Traditional)"."""
+    shown in; `zh-hant`'s is "Chinese (Traditional)"."""
     if code == "zh":
         return _chinese()
     name = _NAMES.get(code)
@@ -211,8 +206,7 @@ def spoken_name(code: str) -> str:
 
 
 # Each spoken language in its own words, as its speakers write it: not
-# translated (polyglotic-hq 317 - a learner finds the language they hear by
-# the name they'd see on screen in it, the interface's beside it)
+# translated
 _OWN_NAMES = {
     "en": "English",
     "zh": "普通话",
@@ -269,7 +263,7 @@ def spoken_order(
     """`codes` (the spoken languages) in a list's order: the ones named
     last (`recent`, newest first), then the learner's own - `own`, else
     Windows' (`own_languages`), Chinese in either script as Mandarin -
-    then the rest by name in the interface's language (293)."""
+    then the rest by name in the interface's language."""
     offered = list(codes)
     mine = own_languages() if own is None else own
     first = [c for c in recent if c in offered]
@@ -297,7 +291,7 @@ def spoken_matches(code: str, typed: str) -> bool:
     return any(wanted in _folded(name) for name in found)
 
 
-# -- the two ways a source is heard (polyglotic-hq 317, decision 0108): Detect,
+# -- the two ways a source is heard (decision 0108): Detect,
 # or one language named - said the same way wherever the choice is
 
 
@@ -359,32 +353,31 @@ def own_languages() -> list[str]:
 def target_languages(own: Sequence[str] | None = None) -> list[Language]:
     """Every language that can be picked: the learner's own first - `own`,
     else Windows' (`own_languages`) - then the rest by name. None is pinned
-    on top for everyone (polyglotic-hq 293: English and Chinese first made
-    the app look as if it were only for them)."""
+    on top for everyone."""
     first = [c for c in (own_languages() if own is None else own) if c in _NAMES]
     rest = sorted((c for c in _NAMES if c not in first), key=language_name)
     return [Language(c) for c in [*first, *rest]]
 
 
 def not_offered_note() -> str:
-    """Why Mongolian and Kazakh can't be picked (#40)."""
+    """Why Mongolian and Kazakh can't be picked."""
     return _tr(_NOT_OFFERED_NOTE)
 
 
 def taken_off(codes: Iterable[str]) -> tuple[str, ...]:
-    """Those of `codes` that were offered once and aren't now (#40), each
+    """Those of `codes` that were offered once and aren't now, each
     once, in order."""
     return tuple(dict.fromkeys(c for c in codes if c in _TAKEN_OFF and c not in _NAMES))
 
 
 def taken_off_note(codes: Iterable[str]) -> str:
-    """Home's notice for saved languages taken off (#40), by name."""
+    """Home's notice for saved languages taken off, by name."""
     names = [_tr(_TAKEN_OFF[c]) for c in taken_off(codes)]
     return in_sentence(_tr(_TAKEN_OFF_NOTE), languages=names)
 
 
 # Spoken languages that aren't caption languages: the speech model hears
-# them, the translator isn't offered them (283)
+# them, the translator isn't offered them
 _HEARD_ONLY = {
     "sv": QT_TRANSLATE_NOOP("Languages", "Swedish"),
     "da": QT_TRANSLATE_NOOP("Languages", "Danish"),
@@ -416,8 +409,7 @@ Ukrainian voice", "a Uyghur one"."""
 
 def an_before(name: str) -> bool:
     """Whether English says "an" before `name` - by its first sound, not
-    its letter: an English voice, an Urdu one, a Ukrainian one (polyglotic-hq
-    551: the card said "Add a English voice"). A string that puts an
+    its letter: an English voice, an Urdu one, a Ukrainian one. A string that puts an
     article before a name has an "an" twin for it."""
     word = name.strip().lower()
     return word[:1] in ("a", "e", "i", "o", "u") and not word.startswith(_SAID_WITH_Y)

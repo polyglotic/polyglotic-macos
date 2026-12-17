@@ -1,6 +1,8 @@
-"""Settings for the caption window's timing and paint (plain Python). The
-names keep "card" from the card stack, which went with Steady in 0.2.0
-(polyglotic-hq DECISIONS #325)."""
+"""Caption timing and paint settings.
+
+Durations are in seconds. Convert them to milliseconds only at the
+Qt timer boundary.
+"""
 
 from polyglotic_desktop.core.shared.tunables import Applies, tunable
 
@@ -11,10 +13,10 @@ CARD_READ_SEC = tunable(
     (1.0, 4.0),
     source="552 card stack; 556 subtitles; 583 depth",
 )
-"""How long the newest card stood before the next could push it (the
-user, 2026-11-20: "lines getting pushed too much whilst I'm reading it").
-No window reads it since the cards went; reading rule R6 still checks it
-against `dwell.read_least`."""
+"""Minimum reading time for the newest card.
+
+Reading rule R6 checks this against `dwell.read_least` even though
+caption windows no longer use it to schedule motion."""
 
 TRANSLATION_WAIT_SEC = tunable(
     "caption_window.translation_wait",
@@ -32,15 +34,6 @@ PAINT_ERROR_LOG_INTERVAL_SEC = tunable(
     (60.0, 60.0),
     source="958: report a persistent paint error at most once a minute",
 )
-
-TRANSLATION_WIDTH_RATIO = tunable(
-    "caption_window.translation_width_ratio",
-    2.0,
-    "ratio",
-    (1.0, 3.0),
-    source="726: Mandarin to English can wrap at nearly twice the source width",
-)
-"""Estimated translation width over the original, at equal text sizes."""
 
 OWN_BAR_INSET_PX = tunable(
     "caption_window.own_bar_inset",
@@ -95,6 +88,10 @@ VIEW_GRACE_SEC = tunable(
     (0.2, 2.0),
     source="552 card stack; 556 subtitles; 583 depth",
 )
+"""Delay before returning to live captions after the pointer leaves.
+
+Returning to the words during this interval cancels the pending
+return to live."""
 
 LINK_FADE_SEC = tunable(
     "caption_window.link_fade_seconds",
@@ -104,12 +101,6 @@ LINK_FADE_SEC = tunable(
     source="1499: let a newly completed word link appear without a colour flash",
 )
 """Time for linked glyphs and their connector to reach their final colour."""
-"""The mouse came off the words: the view it held goes live this long
-after - one glide - unless it comes back (polyglotic-hq 583, the user,
-2026-11-21: "The mouse shouldn't hold up delivery, could hold up pushing
-text by introducing back to live / new messages alert right?"). Captions
-are never held for the mouse: until 583 they waited while it moved over
-the words, 2 s at most (554)."""
 
 CAPTION_HOVER_ALPHA = tunable(
     "caption_window.hover_tint",

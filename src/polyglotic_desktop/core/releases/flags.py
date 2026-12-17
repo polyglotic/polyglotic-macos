@@ -1,5 +1,5 @@
 """Feature flags: the one module through which the app reads a flag
-(polyglotic-hq ENGINEERING.md, "Feature flags"; decision 0263).
+(decision 0263).
 
 Every flag is declared here with an owner, an expiry date and its value
 for everyone (`Flag.default`); `tests/releases/test_flags.py` fails once
@@ -9,8 +9,8 @@ server's `welcome.features` sets none of them yet. When one needs a
 rollout, its value comes from there through `set_value` at the start,
 and nothing that reads it changes.
 
-Off today: none. `FILL_THE_WIDTH` went with its code, the poured fill
-(project 2405), and `SPOKEN_NUDGE` with the spoken nudge (2404).
+Off today: none. `FILL_THE_WIDTH` went with its code, the poured fill, and
+`SPOKEN_NUDGE` with the spoken nudge.
 """
 
 from dataclasses import dataclass

@@ -1,18 +1,4 @@
-"""The interface's compiled translations, built before any test runs
-(they aren't committed: decision 0034); Windows' fonts for Qt in every
-run (258); `windows_only` tests skipped off Windows (decision 0038); and
-the budget tests' timings in pytest's summary and, in CI, on the run's
-page (`tests/budget_judge.py`, polyglotic-hq project 140): every timed
-action's median and longest run, so a slow moment that didn't fail is
-still seen; and an English PC's languages first in the language lists,
-whatever this PC's are (293). Off Windows: a machine whose Qt can't load
-(no libEGL or libGL, and none can be installed) still runs every test that
-needs no window, and the few tests that only hold on Windows are skipped
-by name with the reason (`NOT_OFF_WINDOWS`). In a published copy of the
-source, which has no `.github/`, the tests of CI's workflows are skipped.
-On the user's PC, off CI, a run with a Qt test in it waits for the shared
-Qt lock and 3.0 GB free, holds the lock to its end, and stops under 2.0 GB
-free (`tools/qt_lock.py`, polyglotic-hq 563)."""
+"""Shared test setup for translations, Qt, platform markers and timing reports."""
 
 import os
 import re
@@ -22,13 +8,17 @@ import tempfile
 import threading
 from collections.abc import Generator, Iterator
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 import pytest
 
 from tools import qt_lock
 
+if TYPE_CHECKING:
+    from tests.fake_server import FakeServer
+
 # The learner's own Polyglotic folders are out of every test's reach
-# (polyglotic-hq 1784, from 1722's unit 3; RULES #30). Before any product
+# throughout collection and execution. Before any product
 # module or test file is imported, every variable the app's folders come
 # from points into one folder of this run's own, each variable at its own
 # subfolder so a test can tell which one a path came from. This runs at the
@@ -120,6 +110,33 @@ def test_profile() -> Path:
     return TEST_PROFILE
 
 
+@pytest.fixture
+def server() -> Iterator["FakeServer"]:
+    # Keep the protocol tests out of unrelated pytest runs.
+    from tests.fake_server import FakeServer
+
+    fake = FakeServer()
+    try:
+        yield fake
+    finally:
+        fake.stop()
+
+
+@pytest.fixture
+def in_memory_learning(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Give each language a fresh SQLite store for single-session UI tests.
+
+    Keep the real dictionary files and background workers. Tests that reopen
+    learning data or check per-language paths must use the file-backed stores.
+    """
+    from polyglotic_desktop import main
+    from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
+
+    monkeypatch.setattr(
+        main, "open_learning_store", lambda path: SqliteLearningStore(":memory:")
+    )
+
+
 def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
     """A run that changed a real Polyglotic folder fails, naming it."""
     if session.config.option.collectonly:
@@ -134,7 +151,8 @@ def pytest_sessionfinish(session: pytest.Session, exitstatus: int) -> None:
         return
     session.exitstatus = pytest.ExitCode.TESTS_FAILED
     sys.stderr.write(
-        "\nThis run changed the learner's real Polyglotic folders (RULES #30;"
+        "\nThis run changed the learner's real Polyglotic folders"
+        " (private learner-data policy;"
         " if Polyglotic itself was running, close it and run again):\n"
         + "".join(f"  {path}\n" for path in changed)
     )
@@ -145,6 +163,8 @@ def pytest_unconfigure(config: pytest.Config) -> None:
 
 
 pytest_plugins = (
+    "tests.sqlite_files",
+    "tests.release_sources",
     "tests.known_flaky_plugin",
     "tests.facades.patch_guard",
     "tests.faulthandler_kept",
@@ -152,13 +172,7 @@ pytest_plugins = (
     "tests.windows_exit",
 )
 
-# Windows' fonts for every test's Qt, whichever tests run (polyglotic-hq
-# 258). Offscreen Qt on Windows has no fonts of its own: without this, a
-# run of `tests/ui` alone drew text as boxes, and once a DesktopApp had
-# added the theme's heading face, in that one Latin face, so Chinese drew
-# nothing and 249's underline tests failed. A whole run had Windows' fonts
-# only because collecting the UI lab's tests imports `tools.ui_lab.lab`,
-# which sets the same folder. Set before any test makes the application.
+# Offscreen Qt needs Windows fonts even when the UI lab isn't collected.
 WINDOWS_FONTS = Path("C:/Windows/Fonts")
 if sys.platform == "win32" and WINDOWS_FONTS.is_dir():
     os.environ.setdefault("QT_QPA_FONTDIR", str(WINDOWS_FONTS))
@@ -224,24 +238,18 @@ NOT_OFF_WINDOWS = {
         "a read-only file is Windows' lock; Linux replaces it"
     ),
 }
-"""Tests that pass on CI's Linux runner (the "Checks (Linux)" job, with
-`tools/linux_qt_libs.sh`) and on Windows, but failed in three other Ubuntu
-24.04 containers (measured 2026-11-13, PySide6 6.12: fonts, the locale,
-the user and `.git` were each ruled out; the cause isn't found). In CI
-they run as any test. Elsewhere off Windows they may fail without failing
-the run (`xfail`, not strict), so a copy of the source on another Linux
-machine starts from a clean run. The lookup card's: there, a click or hover
-sent to a caption window doesn't reach the card."""
+"""These cases depend on the Linux CI environment. Other Linux environments can produce
+different results."""
 
 IN_CI = bool(os.environ.get("GITHUB_ACTIONS"))
 LINUX_DESKTOP = "POLYGLOTIC_LINUX_DESKTOP"
 """Set (to 1) by `.github/workflows/linux.yml` where a sound server and a
-session bus run: only there do `linux_desktop` tests run (550)."""
+session bus run: only there do `linux_desktop` tests run."""
 WINDOWS_REAL_INPUT = "POLYGLOTIC_WINDOWS_REAL_INPUT"
 """Set (to 1) when an interactive Windows desktop may be driven with real OS
 mouse input (`SendInput`): only then, and only on a visible interactive input
 desktop (never a session-0 service runner or SSH), do `windows_real_input`
-tests run (polyglotic-hq 2863)."""
+tests run."""
 
 
 def _has_interactive_windows_desktop() -> bool:
@@ -316,7 +324,7 @@ def pytest_ignore_collect(collection_path: Path, config: pytest.Config) -> bool 
 @pytest.fixture(autouse=True)
 def _an_english_pc(monkeypatch: pytest.MonkeyPatch) -> None:
     """The learner's own languages as an English Windows has them, whatever
-    the machine's are (polyglotic-hq 293): the language lists put them
+    the machine's are: the language lists put them
     first, and no test may follow the PC it runs on."""
     from polyglotic_desktop.ui_next import languages
 
@@ -325,13 +333,8 @@ def _an_english_pc(monkeypatch: pytest.MonkeyPatch) -> None:
 
 @pytest.fixture(autouse=True)
 def _at_the_design_sizes() -> Iterator[None]:
-    """Each test begins, and leaves the interface, at its design sizes: a
-    text size factor of 1.0 - Windows' 100 % and the app's Smaller, which
-    is 1.0 since decision 0244 made Normal, the default, 1.3 (polyglotic-hq
-    524). The sizes tests name are the interface's own (13 px text, a 960 x
-    680 window); a test of the default sets it (`use_app_text_size
-    ("normal")`), and the UI lab runs every state at it. Only where the
-    interface's style is loaded: a run without Qt never loads it."""
+    """Reset Qt to the design scale around each test. Tests of the default scale opt
+    into Normal explicitly."""
     _design_sizes()
     yield
     _design_sizes()
@@ -352,7 +355,7 @@ def _pack_warm_ups_end() -> Iterator[None]:
     `main.PackDelivery`) ends with the test that opened it: it runs in short
     turns at the interpreter (decision 0207), which would time the next
     test's slots differently - the watchdog's tests missed a slow slot
-    beside one (polyglotic-hq 436). `QTest.qWait` keeps the interpreter, so
+    beside one. `QTest.qWait` keeps the interpreter, so
     one can still be reading when a test ends; it's waited for here."""
     yield
     for thread in threading.enumerate():
@@ -381,11 +384,8 @@ def _needs_qt(item: pytest.Item, files: dict[Path, bool]) -> bool:
 
 @pytest.hookimpl(wrapper=True)
 def pytest_runtestloop(session: pytest.Session) -> Generator[None, object, object]:
-    """On the user's PC (off CI), a run with a Qt test in it waits for the
-    shared Qt lock and 3.0 GB free before its first test, and holds the
-    lock until its last (`tools/qt_lock.py`, polyglotic-hq 563): two
-    whole-suite runs started together took the PC to 0.5 GB free beside
-    the live server on 2026-11-20. A run of no Qt test takes nothing."""
+    """Hold the shared lock from the first Qt test through teardown. Local runs need 3
+    GB free."""
     files: dict[Path, bool] = {}
     if (
         session.config.option.collectonly
@@ -414,9 +414,7 @@ def pytest_runtestloop(session: pytest.Session) -> Generator[None, object, objec
 def pytest_runtest_protocol(
     item: pytest.Item, nextitem: pytest.Item | None
 ) -> Generator[None, object, object]:
-    """A run holding the Qt lock stops after a test that leaves the PC
-    under 2.0 GB free, as the agents' wrappers stopped theirs (the run
-    ends "interrupted", saying why)."""
+    """Interrupt a run holding the Qt lock if free memory falls below 2 GB."""
     result = yield
     if item.session.stash.get(QT_LOCK_TAKEN, False):
         why = qt_lock.too_little_memory()
@@ -439,12 +437,12 @@ def pytest_collection_modifyitems(
 
     `internet` and wall-clock `timing` tests are skipped on a shared runner
     (`tests/shared_runner.py`, Codex Cloud or `POLYGLOTIC_SHARED_RUNNER=1`).
-    `windows_only` and `macos_only` tests require their own OS (0038, 409).
-    `linux_desktop` tests require a sound server and a session bus (550),
+    `windows_only` and `macos_only` tests require their own OS.
+    `linux_desktop` tests require a sound server and a session bus,
     so they run only in a session marked with `LINUX_DESKTOP`."""
     from tests.shared_runner import skip_where_shared
 
-    skip_where_shared(items)  # CODEX_CI or POLYGLOTIC_SHARED_RUNNER=1 (1784)
+    skip_where_shared(items)  # CODEX_CI or POLYGLOTIC_SHARED_RUNNER=1
     if not (sys.platform.startswith("linux") and os.environ.get(LINUX_DESKTOP)):
         for item in items:
             if item.get_closest_marker("linux_desktop"):
@@ -490,14 +488,14 @@ def pytest_collection_modifyitems(
 
 def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
     budget_judge = sys.modules.get("tests.budget_judge")  # only if a budget test ran
-    # a start that is recorded, not judged, has notes alone (322)
+    # a start that is recorded, not judged, has notes alone
     if budget_judge is None or not (budget_judge.JUDGED or budget_judge.NOTES):
         return
     terminalreporter.section("budget tests")
     budget_judge.keep_mains_record()  # on CI's run of main (decision 0136)
     for line in budget_judge.summary_lines():
         terminalreporter.write_line(line)
-    for note in budget_judge.NOTES:  # the start's parts beside main's (314)
+    for note in budget_judge.NOTES:  # the start's parts beside main's
         terminalreporter.write_line(note)
     page = os.environ.get("GITHUB_STEP_SUMMARY")
     if page:  # in CI: the table on the run's page
@@ -510,11 +508,7 @@ def pytest_terminal_summary(terminalreporter: pytest.TerminalReporter) -> None:
 
 @pytest.fixture(scope="session", autouse=True)
 def _nothing_typed_for_real() -> Iterator[None]:
-    """No test types or pastes into whatever has the PC's keyboard (polyglotic-hq
-    DECISIONS #116). The platform modules send through the OS unless a test
-    passes a stand-in, and behave in a test run as in the app; for the run,
-    their OS call is one that sends nothing (polyglotic-hq 1784: this
-    replaces their own `PYTEST_CURRENT_TEST` checks)."""
+    """Stub OS input so tests cannot type or paste into the focused application."""
     from polyglotic_desktop.platform.linux import text_input as linux
     from polyglotic_desktop.platform.macos import text_input as macos
 

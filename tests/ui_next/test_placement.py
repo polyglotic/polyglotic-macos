@@ -1,5 +1,5 @@
-"""Where a caption window goes, and how it moves and resizes (project 109's
-structure, 10.1 and 10.3) - plain geometry, no Qt."""
+"""Where a caption window goes, and how it moves and resizes - plain geometry, no
+Qt."""
 
 from polyglotic_desktop.ui_next.views.placement import (
     BOTTOM_MARGIN,
@@ -54,7 +54,7 @@ MIN = Size(320, 120)
 
 def test_the_first_window_is_half_the_screen_wide_at_the_bottom_centre() -> None:
     size = default_size(AREA)
-    assert size == Size(960, 300)  # two real captions whole (158)
+    assert size == Size(960, 300)  # two real captions whole
     first = slot(Preset.BOTTOM_CENTRE, AREA, size)
     assert first == Rect(480, 1040 - BOTTOM_MARGIN - 300, 960, 300)
 
@@ -97,7 +97,7 @@ def test_dragging_the_top_edge_moves_only_the_top() -> None:
 
 
 def test_a_bottom_window_never_grows_off_the_screen() -> None:
-    """108's bug 2: today's corner grip grew a bottom window downwards."""
+    """Today's corner grip grew a bottom window downwards."""
     start = Rect(480, 860, 960, 180)  # hugging the work area's bottom
     after = resized(start, Edge.BOTTOM, 0, 300, Preset.CUSTOM, MIN, AREA)
     assert after.bottom == AREA.bottom
@@ -129,10 +129,8 @@ def test_an_uncentred_window_resizes_from_the_edge_dragged_only() -> None:
 
 
 def test_a_centred_preset_off_centre_widens_from_where_it_is() -> None:
-    """polyglotic-hq 586: a bottom centre joined window placed against the
-    screen's left (x 0, 1920 wide on a 2560 screen) couldn't widen at all -
-    its centre's nearer side had no room. Off centre, the dragged edge
-    follows the mouse and the other stays."""
+    """A bottom-centred joined window at the left edge needs room to widen to the
+    right."""
     wide = Rect(0, 0, 2560, 1392)
     start = Rect(0, 1002, 1920, 300)
     right = resized(start, Edge.RIGHT, 200, 0, Preset.BOTTOM_CENTRE, MIN, wide)
@@ -219,8 +217,8 @@ def test_a_window_straddling_two_screens_belongs_to_the_one_with_its_centre() ->
 
 
 def test_joining_keeps_the_commanding_windows_place_and_height() -> None:
-    """109's 2a: the place and height of the window the command came from,
-    the widths together, clamped to the screen."""
+    """The place and height of the window the command came from, the widths together,
+    clamped to the screen."""
     centred = Rect(480, 770, 960, 180)
     assert joined(centred, Preset.BOTTOM_CENTRE, 1500, AREA) == Rect(
         210, 770, 1500, 180

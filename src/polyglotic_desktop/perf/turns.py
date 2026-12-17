@@ -1,5 +1,5 @@
 """Short turns at the interpreter while a thread runs a long stretch of
-Python beside the interface (polyglotic-hq 436; decision 0207).
+Python beside the interface (decision 0207).
 
 Python runs one thread at a time. A thread busy in Python keeps the
 interpreter until it's asked for it and the switch interval (5 ms) has
@@ -21,7 +21,7 @@ from contextlib import contextmanager
 
 SHORT_TURN = 0.0005
 """The switch interval while a long stretch runs beside the interface, in
-seconds: a tenth of Python's own. On real windows, 436's pack learner's
+seconds: a tenth of Python's own. On real windows, the pack learner's
 start went from 79-174 ms busy at once to at most 66 ms (Spanish, 3 starts
 each)."""
 

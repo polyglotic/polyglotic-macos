@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/ui_next/transcript_window.py",
   "new_ceiling": 3037,
-  "reason": "2858: add saved-line navigation and line action handling to the Transcript canvas"
+  "reason": "add saved-line navigation and line action handling to the Transcript canvas"
 }

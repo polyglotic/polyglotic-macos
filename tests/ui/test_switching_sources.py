@@ -1,15 +1,5 @@
-"""From everything the PC plays to apps one by one, and apps added and taken
-off, with the windows joined and my speech shown (polyglotic-hq 290).
-
-The user, 2026-11-11, on 0.1.3: "the per app translation is buggy, it seems
-to be taking all of the system audio rather than per app" - after switching
-from everything the PC plays, with two apps joined, adding and taking off an
-app several times in minutes (the log: 1, 2, 1, 2, 0, 1, 2, 1). `main`'s
-wiring with stand-in sources: the sources captured, the caption windows,
-the joined window's columns, and what each shows when every source sends a
-caption - including one still on its way for an app just taken off. Made-up
-apps and captions only, offscreen.
-"""
+"""Switch from system audio to individual apps, join windows and change the selection
+repeatedly. Include captions still in flight for a removed source."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -56,7 +46,7 @@ class Wired:
     """The app's sources and caption windows as `main` wires them."""
 
     def __init__(self) -> None:
-        # as the user's settings were: every window showing my speech
+        # Show microphone captions in every window.
         mine = {"show_mic": True}
         store = MemorySettingsStore(
             {
@@ -185,12 +175,8 @@ def test_switching_from_everything_to_apps_leaves_nothing_of_everything(
 def test_apps_added_and_taken_off_joined_each_column_shows_its_own(
     wired: Wired,
 ) -> None:
-    """The user's sequence (polyglotic-hq 290): from everything, apps one by
-    one - 1, 2 (joined), 1, 2, 0, 1, 2, 1. At every step each window, and
-    each column of the joined window, shows its own app's captions and my
-    speech - never the whole system's, never another app's - and a caption
-    from an app just taken off shows nowhere. My speech shows in every
-    column ("Caption my own speech" turns it on in every window)."""
+    """Add and remove apps repeatedly, including a transition through zero selected
+    apps."""
     wired.choose()
     wired.choose(whole_system=False, apps=("Chat App",))
     steps: list[tuple[str, ...]] = [
@@ -206,7 +192,7 @@ def test_apps_added_and_taken_off_joined_each_column_shows_its_own(
     for step, apps in enumerate(steps):
         wired.choose(apps=apps)
         if step == 0:
-            wired.windows.join()  # the user joined the two
+            wired.windows.join()
         assert list(wired.windows.windows) == list(apps), step
         assert wired.columns() == (list(apps) if len(apps) >= 2 else []), step
         wired.every_source_speaks()
@@ -310,11 +296,10 @@ def test_the_lyrics_bar_signal_saves_and_keeps_what_else_changed(
     wired.choose()
     assert wired.windows.lyrics and settings.value.lyrics is True
     assert settings.value.opacity == 0.4
-    assert not hasattr(window, "timing")  # Instant has no view mode state (#325)
+    assert not hasattr(window, "timing")
 
 
 def test_legacy_re_speaking_light_is_gone(wired: Wired) -> None:
-    # 1663 U4: legacy re-speaking went; Type theirs picks any visible window
     wired.choose(whole_system=False, apps=("Chat App", "Web Browser"))
     windows = wired.windows
     assert not hasattr(windows, "set_respeaking")
@@ -324,8 +309,6 @@ def test_legacy_re_speaking_light_is_gone(wired: Wired) -> None:
 def test_a_recognition_miss_offers_no_re_speaking(
     wired: Wired, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # 1663 U4: the "Didn't catch that? Hold F9 and say it." hint went with
-    # legacy re-speaking; a miss says nothing, and nothing is stored
     wired.choose(whole_system=True)
     windows = wired.windows
     system = windows.windows["system"]

@@ -285,7 +285,11 @@ def probe(work: Path, case: str) -> None:
                 assert clips.has("saved-copy")
                 assert not record.isChecked()
                 if case == "expiry":
-                    main_mod.show_history_session_end(history, interface.windows)
+                    from polyglotic_desktop.main.window_wiring import (
+                        show_history_session_end,
+                    )
+
+                    show_history_session_end(history, interface.windows)
                     assert end_cards == [], "the discard showed an app exclusion card"
             except Exception as error:  # noqa: BLE001 - forward Qt callback errors to pytest
                 errors.append(error)
@@ -315,8 +319,8 @@ def probe(work: Path, case: str) -> None:
 @pytest.mark.parametrize(
     "case", ["expiry", "undo", "never", "pin", "pictures", "settings-never"]
 )
-def test_home_retention_from_live_desktop(tmp_path: Path, case: str) -> None:
-    result = run_probe(__file__, tmp_path, case)
+def test_home_retention_from_live_desktop(recording_work: Path, case: str) -> None:
+    result = run_probe(__file__, recording_work, case)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

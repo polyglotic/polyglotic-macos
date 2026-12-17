@@ -1,6 +1,6 @@
 """Dictation: hold a key, speak, let go - the words typed where the cursor is.
 
-polyglotic-hq 283 and the desktop's decision 0073. The learner's mic,
+The learner's mic,
 while they hold the dictation key, is a source of its own on the listening
 session (`DICTATION`, category mic): each piece of a hold goes to the
 server as one finished caption, never translated (no targets), heard in
@@ -11,8 +11,7 @@ never kept.
 - **One hold, one piece of speech**, sent when the key is let go, so the
   speech model sees the whole of it and punctuates and capitalises it as a
   whole. The proof of concept typed phrase by phrase as the learner spoke,
-  and every pause started a new "sentence" (the user's feedback,
-  2026-11-09). A hold longer than `PIECE_MAX_SEC` is cut into pieces at
+  and every pause started a new "sentence". A hold longer than `PIECE_MAX_SEC` is cut into pieces at
   its quietest moment near the limit (`quietest_cut`), each typed as its
   text comes back.
 - **In order:** `Dictation` keeps every piece sent, and hands out text to
@@ -26,8 +25,7 @@ never kept.
   server heard nothing worth typing (a withdrawn answer), Esc cancelled
   it, no answer came within `ANSWER_WITHIN_SEC` - or, at once, the
   listening session can't be answered (`no_server`: the server can't be
-  reached, or the session is closed - polyglotic-hq 299; it waited the
-  10 s before). `Dictation.said` names the outcome the sign shows.
+  reached, or the session is closed). `Dictation.said` names the outcome the sign shows.
 
 No I/O here: the key, the mic, the session, the typing and the sign are
 `main`'s and the interface's.
@@ -83,8 +81,7 @@ _FILLERS = re.compile(r"\b(?:um+|uh+|erm|er|hmm+)\b[,.]?\s*", re.IGNORECASE)
 
 DICTATION_LANGUAGES: tuple[Language, ...] = SPOKEN_LANGUAGES
 """Every language dictation can be set to: the spoken languages, the
-speech model's own list (`core.listening.spoken`; polyglotic-hq 317 made
-it every caption window's too). Set to one, the model is told the
+speech model's own list (`core.listening.spoken`). Set to one, the model is told the
 language and never detects another; Mandarin comes back in Simplified
 characters and Cantonese in Hong Kong Traditional (the server's
 `core/translation/scripts.py`)."""
@@ -99,12 +96,12 @@ class Said(StrEnum):
     TOO_SHORT = "too_short"
     CANCELLED = "cancelled"
     NO_ANSWER = "no_answer"
-    NO_SERVER = "no_server"  # the session can't be answered now (299)
+    NO_SERVER = "no_server"  # the session can't be answered now
     WINDOW_CHANGED = "window_changed"
     OWN_WINDOW = "own_window"
     COPIED = "copied"
     NOT_TYPED = "not_typed"  # the OS took none of it
-    NOT_ALLOWED = "not_allowed"  # the OS hasn't given the app leave to type (438)
+    NOT_ALLOWED = "not_allowed"  # the OS hasn't given the app leave to type
     SIGN_IN = "sign_in"
 
 
@@ -322,7 +319,7 @@ class Dictation:
 
     def withdraw(self) -> bool:
         """The key was part of a shortcut after all - another key went down
-        with Right Ctrl (polyglotic-hq 289): the hold being held is dropped
+        with Right Ctrl: the hold being held is dropped
         as if it never was - nothing sent, nothing said. Earlier holds'
         pieces still come. True if a hold was."""
         if self._pressed is None:

@@ -1,4 +1,4 @@
-"""Mandarin in Traditional characters (polyglotic-hq 375; decision 0164):
+"""Mandarin in Traditional characters:
 the converter keeps one character for one and takes the longest phrase,
 the shipped table is OpenCC's in Taiwan's forms, and a converted line
 splits and counts its words as the Simplified one did."""
@@ -106,7 +106,7 @@ def test_simplified_lines_split_as_before_once_traditional_is_read() -> None:
 
 
 def test_a_reading_line_follows_the_forms_told_and_forgotten() -> None:
-    """442: Traditional is told after the start's first readings (the
+    """Traditional is told after the start's first readings (the
     converter's table is read on a thread of its own) and forgotten when
     switched off - a reading worked out before either isn't kept past it."""
     dictionary = ChineseDictionary(chinese_sample("你 你 [ni3] /you/\n"))

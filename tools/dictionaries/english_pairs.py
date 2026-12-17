@@ -1,5 +1,5 @@
 """English's words with meanings in each learner's own language
-(polyglotic-hq 448, 510; decision 0234): the meanings files riding with
+(decision 0234): the meanings files riding with
 ECDICT, `ecdict-<language>.meanings`, one per interface language, so a
 Spanish speaker learning English reads Spanish, not Chinese.
 
@@ -19,8 +19,7 @@ For each language, the source that has more of English's commonest
 `COMMONEST` words is read first, and the other fills the words it hasn't
 got (`PRIMARY`'s order, measured; see `main`'s report).
 
-The order of an entry's lines is what makes its first click right
-(polyglotic-hq 448: "Wiktionary's first sense isn't the commonest"):
+The order of an entry's lines is what makes its first click right:
 - parts of speech in the order `ecdict-en.sqlite` has them - the one
   English text uses the word as most first (decision 0211);
 - within each, the senses most languages have a translation for first
@@ -66,7 +65,7 @@ LANGUAGES = (
     *("es", "pt", "ja", "ko", "vi", "id", "tr", "ru", "fr", "de"),
     *("it", "hi", "th", "pl", "uk", "nl", "cs", "ms", "fil"),
 )
-"""The interface languages English's meanings are made in, in 448's order
+"""The interface languages English's meanings are made in
 (English learners' demand first, then our interface's languages)."""
 TRANSLATION_CODES = {"fil": ("fil", "tl")}
 """The codes English Wiktionary's tables give a language by, where they

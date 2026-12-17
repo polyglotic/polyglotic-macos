@@ -1,19 +1,6 @@
-"""A word's dictionaries, tried in turn until one has it (the user,
-2026-11-15: "We can also use the various translate functions either target
-or translation language / secondary as fallbacks, these should always be
-fallback options"; polyglotic-hq 337):
-
-1. its own script's language, where that's learned;
-2. the row's language;
-3. the window's translation target;
-4. its second translation language;
-5. every other learned language with a dictionary whose writing fits.
-
-Every one of them with a dictionary here is tried before the card says
-"not in the dictionary", and the card says which answered when it wasn't
-the row's language. Through the real path: `main.learner_tools`,
-`main.tools_beside` and `main.open_pack` on files written from samples, the
-real `Lookup` and card. Made-up text; offscreen."""
+"""Try the learned language matching the script, the row language, both translation
+targets and then other compatible dictionaries. Identify the dictionary that supplied a
+fallback."""
 
 import statistics
 import time
@@ -23,7 +10,7 @@ from pathlib import Path
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
-from tests.ui.fakes import tools_beside
+from tests.ui.fakes import close_learner_dictionaries, tools_beside
 from tests.ui.test_dictionaries_together import RUSSIAN, dictionaries
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
@@ -63,14 +50,29 @@ def pack(folder: Path, name: str, language: str, entries: FakeDictionaryFile) ->
     return path
 
 
+@pytest.fixture(scope="module")
+def fallback_dictionaries(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> tuple[Path, Path]:
+    folder = dictionaries(tmp_path_factory.mktemp("fallbacks") / "dictionaries")
+    return pack(folder, "wiktru-en", "ru", RUSSIAN), pack(
+        folder, "wiktes-en", "es", SPANISH
+    )
+
+
 @pytest.fixture
-def tools(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def tools(
+    qapp: QApplication,
+    fallback_dictionaries: tuple[Path, Path],
+    memory_learning_data: Path,
+) -> Iterator[LearningTools]:
     """English main; Chinese, Russian and Spanish learned too - Russian's
     and Spanish's packs opened as a download is."""
-    folder = dictionaries(tmp_path / "dictionaries")
-    ru, ru_file = main.open_pack(pack(folder, "wiktru-en", "ru", RUSSIAN), "ru")
-    es, es_file = main.open_pack(pack(folder, "wiktes-en", "es", SPANISH), "es")
-    data = tmp_path / "data"
+    russian, spanish = fallback_dictionaries
+    folder = russian.parent
+    ru, ru_file = main.open_pack(russian, "ru")
+    es, es_file = main.open_pack(spanish, "es")
+    data = memory_learning_data
     found, store = main.learner_tools(folder, True, data, {"ru": ru, "es": es})
     languages = LearningLanguages.of("en", ("zh", "ru", "es"))
     beside = tools_beside(found, folder, data, languages)
@@ -78,6 +80,7 @@ def tools(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
     yield found
     for each in (store, *(s for _, s in beside)):
         each.close()
+    close_learner_dictionaries(found)
     ru_file.close()
     es_file.close()
 
@@ -194,9 +197,7 @@ def test_the_card_names_the_dictionary_that_answered(
 def test_a_miss_through_every_step_costs_no_visible_time(
     tools: LearningTools,
 ) -> None:
-    """Every step's dictionary tried for a word none has: a query each,
-    about a millisecond in all - far under the card's 30 ms (the samples;
-    the shipped files, through four, are measured in 337's report)."""
+    """Exhaust the fallback chain before reporting a missing word."""
     tools.of("zh").prepare()
     assert len(tools.dictionaries_for("zzyzx", "es", ("ru", "en"))) == 3
     times = []

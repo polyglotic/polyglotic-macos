@@ -2,16 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user chose delivery A, packs downloaded when wanted
-  (polyglotic-hq DECISIONS.md #125, 2026-11-14: "Yes go with A, 330mb is
-  not outrageous too can be a fallback option"). The design below is
-  Claude's, for polyglotic-hq project 327; reversible. Builds on decisions
-  0019 and 0020 (the signed feed), 0035 (basic packs) and 0089 (packs
-  kept with the learner's data).
 
 ## Situation
 
-No dictionary pack reached an installed copy (298): nothing downloaded
+No dictionary pack reached an installed copy: nothing downloaded
 them, and only the developer switch `--basic-dictionaries` opened them.
 Russian's pack is about 62 MB per meanings language; Spanish's about 30;
 Japanese's 11 plus Sudachi's 110 MB word split. Putting all of them in
@@ -98,7 +92,7 @@ start at once when the pack opens - no restart. Learning lists each pack
 on this PC with its version and size, and Remove; stopping a language
 offers to remove its pack.
 
-**Only what the app knows** (polyglotic-hq 330, 2026-11-14 - a release
+**Only what the app knows** (2026-11-14 - a release
 may come before any list is published): no line promises a download the
 app can't know exists. With none to be had - not in the list held, or
 none published at all (the storage answers 404 for the list, as before
@@ -123,8 +117,7 @@ closed, then deleted), saved words and statuses carried by entry ID
 **On this PC.** Packs are kept with the learner's data (decision 0089),
 `%APPDATA%\Polyglotic\dictionaries`, under their published names, so an
 update of the app keeps them. A download is a `.gz.part` file beside them,
-carried on from with a `Range` request, as the update's is (polyglotic-hq
-302), then unpacked to `.part` and renamed. Free space for both is checked
+carried on from with a `Range` request, as the update's is, then unpacked to `.part` and renamed. Free space for both is checked
 first. What's on this PC is
 read from each file's own `info` (language, meanings, version): no second
 record to drift from it.
@@ -134,7 +127,7 @@ this PC's IP address and the file's name - and so which language is
 wanted. We keep no record of who downloaded what; the app sends nothing
 else. The privacy notice says Cloudflare serves the app's updates; a line
 saying it also serves dictionaries, and processes the IP address to
-deliver them, is the user's call (polyglotic-hq 327's report).
+deliver them, would require a notice update.
 
 ## Why
 

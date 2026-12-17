@@ -1,5 +1,5 @@
 """`tools/ci_lock.py`: CI's timing steps run alone on the PC the Windows
-runners share (polyglotic-hq 312) - a step held alone waits for shared
+runners share - a step held alone waits for shared
 ones and keeps new ones waiting; shared steps run side by side; the
 step's exit code is kept; the lock never fails a step."""
 
@@ -58,10 +58,6 @@ def test_a_step_held_alone_waits_for_a_shared_one(tmp_path: Path) -> None:
 def test_a_shared_step_that_comes_while_one_waits_alone_waits_behind_it(
     tmp_path: Path,
 ) -> None:
-    """polyglotic-hq 344: the start with real windows waited 10 minutes and
-    gave up (2026-11-14 11:56-12:06 UTC): shared steps that started while it
-    waited took the lock beside the ones running, so it never came free. A
-    shared step that comes later now waits for the alone one."""
     lock = tmp_path / "steps.lock"
     stamp = "import time; print('at', time.time())"
     with ci_lock.held(alone=False, path=lock):  # the other runner's pytest
@@ -134,7 +130,7 @@ def test_a_step_held_alone_gives_up_with_a_clear_line_not_a_hung_job(
 def test_a_jobs_own_wait_replaces_the_default_and_the_flag_wins(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 999: the UI lab's walks gave up after the default 10
+    """The UI lab's walks gave up after the default 10
     minutes while a Checks (Windows) run held the PC shared; the lab's job
     names a longer wait once, for every step it locks."""
     lock = tmp_path / "steps.lock"
@@ -213,12 +209,6 @@ def _end(pid: int) -> None:
 @WINDOWS
 @pytest.mark.parametrize("ends", ["killed", "on its own"])
 def test_what_a_step_started_ends_with_it(tmp_path: Path, ends: str) -> None:
-    """polyglotic-hq 344: a cancelled job left the language walk's Pythons
-    running, holding the runner's work folder, and every job after it on
-    that runner failed at checkout (2026-11-15). As CI runs it - `python`
-    through the venv's launcher, a command that starts a child of its own -
-    the child ends with the step: killed, as a cancel does, or left behind
-    by a command that ended."""
     pid_file = tmp_path / "child.pid"
     child = f"import os, time; open({str(pid_file)!r}, 'w').write(str(os.getpid())); time.sleep(60)"
     command = (
@@ -248,13 +238,10 @@ def test_what_a_step_started_ends_with_it(tmp_path: Path, ends: str) -> None:
             started.kill()
 
 
-# -- memory gate and priority (polyglotic-hq 1023) ------------------------------------
+# -- memory gate and priority ------------------------------------
 
 
 def test_min_free_gb_tunable_has_metadata_and_range_check() -> None:
-    """RULES #40 / polyglotic-hq 1023: `ui_lab.min_free_gb` is declared once
-    with default 5 GB, unit GB, bounds 2-12 and reason, and rejects values
-    outside its range."""
     assert ci_lock.MIN_FREE_GB.name == "ui_lab.min_free_gb"
     assert ci_lock.MIN_FREE_GB.default == 3.5
     assert ci_lock.MIN_FREE_GB.unit == "GB"
@@ -303,7 +290,7 @@ def test_worker_min_free_gb_tunable_has_metadata_and_range_check() -> None:
 
 @pytest.mark.parametrize("free", [5.0, 5.01, 8.5])
 def test_memory_gate_continues_at_or_above_floor_with_no_wait(free: float) -> None:
-    """Performance budget (1023): zero wait when 5 GB or more is free,
+    """Performance budget: zero wait when 5 GB or more is free,
     including exactly at the floor."""
     logs: list[str] = []
     result = ci_lock.wait_for_memory(
@@ -486,7 +473,7 @@ def test_main_enforces_memory_gate_from_env_and_validates_range(
 def test_below_normal_priority_applies_to_command_and_its_children(
     tmp_path: Path,
 ) -> None:
-    """polyglotic-hq 1023: `--below-normal` starts the command at Windows'
+    """`--below-normal` starts the command at Windows'
     BELOW_NORMAL_PRIORITY_CLASS (0x4000), which its child processes inherit
     (the UI lab's parallel language workers)."""
     lock = tmp_path / "steps.lock"
@@ -517,7 +504,7 @@ def test_below_normal_priority_applies_to_command_and_its_children(
 
     # Without the flag the command keeps this test's own priority class. A
     # runner may already start pytest below normal (gpubox's runner does, as
-    # GitHub's did on 2026-11-29), so compare with ours, not with "normal".
+    # some runners do), so compare with our own priority.
     k = ctypes.WinDLL("kernel32")  # type: ignore[attr-defined,unused-ignore]
     k.GetCurrentProcess.restype = ctypes.c_void_p
     k.GetPriorityClass.argtypes = [ctypes.c_void_p]
@@ -531,7 +518,7 @@ def test_below_normal_priority_applies_to_command_and_its_children(
 
 
 def test_each_memory_floor_leaves_two_gigabytes_after_one_ui_lab_process() -> None:
-    """1023 (2026-11-29): both floors are one rule - a UI lab process (about
+    """Both floors are one rule - a UI lab process (about
     1.5 GB) started at the floor still leaves 2 GB for live, which dropped
     sessions under 1 GB free. 5 GB never let the UI lab start beside
     live; 2.5 GB per worker left 1.06 GB."""

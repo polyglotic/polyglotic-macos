@@ -1,6 +1,8 @@
 # Our Portuguese (Brazil) words
 
-The app's own terms in Brazilian Portuguese (`pt_BR`), used consistently across every string (Portugal's Windows reads it too). Reviewed in projects 852 and 863 on 2026-11-24 and refreshed for 0.1.12 in project 971: adjust a term here first, then every string using it.
+Use Brazilian Portuguese (`pt_BR`) consistently across the interface, including
+on Windows in Portugal. For the reviewed 0.1.12 catalog, adjust a term here
+first, then every string using it.
 
 Style & register:
 - Friendly, clear, idiomatic Brazilian Portuguese using "você" (and "nós" / "Fale conosco", never mixing "a gente").

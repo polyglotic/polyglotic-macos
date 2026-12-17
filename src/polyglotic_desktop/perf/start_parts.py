@@ -1,5 +1,5 @@
 """The start's parts: where the time from `main()` to the window's first
-paint goes, by name (polyglotic-hq 314).
+paint goes, by name.
 
     start_parts.begin()          # main() has begun
     ...

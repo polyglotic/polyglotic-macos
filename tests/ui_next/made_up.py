@@ -28,8 +28,7 @@ EN = Language("en")
 ZH = Language("zh")
 OTHER_APP = SourceId("other-app")
 SEPARATE = JoinedChoices(on=False, chosen=True)
-"""The learner's own "Separate windows": windows start joined since
-polyglotic-hq 554, and a test of windows on their own says so."""
+"""Windows start joined, so tests of separate windows must opt out."""
 
 
 class FakeSpeaker:
@@ -75,23 +74,19 @@ def finished_updates(
 def arriving(
     per_pass: int, source: SourceId = APP, start: int = 0
 ) -> Iterator[CaptionUpdate]:
-    """New finished captions for a timed arrival of `per_pass` captions, for
-    every try the budget judge may take: a warm-up pass and the timed one in
-    each of `busy_pc.MOST_TRIES` tries - up to 4 on a busy runner, not 2
-    (polyglotic-hq 577, 578: 40 for 10 arrivals ran out on a third try, and
-    the test failed with StopIteration rather than its budget's reason).
-    Made up front, so the timed arrivals don't time their making."""
+    """New finished captions for a timed arrival of `per_pass` captions, for every try
+    the budget judge may take: a warm-up pass and the timed one in each of
+    `busy_pc.MOST_TRIES` tries - up to 4 on a busy runner, not 2. Made up front, so
+    the timed arrivals don't time their making."""
     return iter(finished_updates(per_pass * 2 * busy_pc.MOST_TRIES, source, start))
 
 
 def at_one_moment(window: "CaptionWindow") -> None:
-    """`window` on a clock that stands still from now: the captions a test
-    gives it arrive at one moment, as on a fast PC, and step into place.
-    On a busy runner a pause of 0.1 s or more between two of them made the
-    later one slide in - drawn below the window's foot, with nothing above
-    it - and a point found on the words, or a press there, missed them
-    (polyglotic-hq 578: the hold tests 3 runs in 9, the drag tests now and
-    then, on GitHub's machines). A test of the motion moves its own clock."""
+    """`window` on a clock that stands still from now: the captions a test gives it
+    arrive at one moment, as on a fast PC, and step into place. On a busy runner a
+    pause of 0.1 s or more between two of them made the later one slide in - drawn
+    below the window's foot, with nothing above it - and a point found on the words,
+    or a press there, missed them. A test of the motion moves its own clock."""
     still = time.monotonic()
     window.clock = lambda: still
 
@@ -114,8 +109,8 @@ def tab_stops(window: QWidget) -> list[QWidget]:
 
 
 def export_written(page: "WordsPage") -> None:
-    """Words' export written on its own thread and said (polyglotic-hq
-    273): waits for the thread, then for its answer on this one."""
+    """Words' export written on its own thread and said: waits for the thread, then
+    for its answer on this one."""
     exporting = page.exporting
     if exporting is not None:
         exporting.join(timeout=30)

@@ -1,6 +1,5 @@
 """The desktop upgrade page. Prices, code offers, plan-change previews and
-checkout links all come from the server (polyglotic-hq 660, 684;
-PLAN-OPEN-BETA v11, v16, v18): the page shows them and never works a price,
+checkout links all come from the server: the page shows them and never works a price,
 a discount or an end date out itself.
 
 - **The cards:** what this account may buy, in its own currency. Lite has a
@@ -1156,7 +1155,7 @@ class UpgradePage(Page):
             self._url = result
         if on_pc and QDesktopServices.openUrl(result):
             self._say(_tr("Your plan updates when payment is confirmed."))
-        else:  # phone, or no browser opened (1905)
+        else:  # phone, or no browser opened
             self.qr.setPixmap(
                 _qr(result.toString(QUrl.ComponentFormattingOption.FullyEncoded))
             )

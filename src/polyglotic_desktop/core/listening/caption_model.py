@@ -1,44 +1,12 @@
-"""One model of a caption: its words, its word links and where it may be
-cut - built once from the server's clauses, for every layout to lay out
-(polyglotic-hq 340, decision 0132; the user, 2026-11-15: "processed data
-and word linkages should be catered to the caption window and caption
-window is dynamic").
+"""Caption text, word links and line breaks (decision 0132, docs/caption-model.md).
 
-Each feature read the server's clauses its own way: the clause rows
-numbered a clause's links from 0, the pour cut the text into words of its
-own, the cuts for line-by-line were worked out beside the rows, and the
-card's counterpart read the raw links again. Here it is done once. This
-is the first step of 340's migration (docs/caption-model.md): the model
-is here and tested, and the one layout (`ui_next.views.flow`) composes
-from it.
+Keep each unchanged clause by identity so a resize or a live update can
+reuse its measurements. The last clause of a live caption has no links
+or paired cuts yet because its words can still change. Filtering links
+for display leaves the full set available for choosing line breaks.
 
-- **A place** (`Words`): characters `[start, end)` of one clause's text on
-  one side - what was said, or its translation. Everything that points at
-  caption text - a link's end, the word under the mouse, a mark, a line's
-  run - is a place, whatever the layout.
-- **Units** (`units`): the pieces of a clause's text a line is never
-  broken inside - a word of a spaced language, a character of Chinese,
-  Japanese or Thai with the punctuation that stays with it. Cut once per
-  clause, kept while the clause is the same.
-- **Links** (`Link`): numbered across the whole caption, in reading order,
-  so no two links of a caption share a number - and a clause that comes
-  later never renumbers the ones before. One link per counterpart, as
-  `display.numbered_links` groups them; every link the server sent is here,
-  key or minor - which of them are drawn is asked of the model
-  (`shown_links`).
-- **Parts** (`ClauseModel.cuts`): where a settled clause and its
-  translation can both be cut so each part of one says what the same part
-  of the other does (`matching_cuts`).
-- **Settled** (`ClauseModel.settled`): every clause but a live caption's
-  last - its words can still change, so it has no links and no cuts yet.
-
-Built by `caption_model`; given the model built for the caption's last
-version, a clause that didn't change keeps its `ClauseModel` - the very
-object - so what a layout measured for it is kept through live updates.
-
-A word's learning state (known, in the load, saved) isn't here: that is
-the learning context's, laid over the same places by the interface.
-Plain values, no Qt. Holds caption text: never log it.
+The interface adds learning marks over the same character spans so the
+listening context stays independent of learning. Never log caption text.
 """
 
 import itertools
@@ -62,8 +30,8 @@ from polyglotic_desktop.ports.word_split import SplitWord
 
 Span = tuple[int, int]
 Unit = tuple[int, int, int]
-"""A piece of text a line is never broken inside: `text[start:end]`, and
-`text[end:after]` the spaces after it."""
+"""A wrapping unit spans `text[start:end]`, with spaces in `text[end:after]`.
+The composer can split an oversized unit at grapheme boundaries."""
 
 NO_START = frozenset(
     "，。、！？；：）」』】》〉’”,.!?;:)]}%…—～・ー々っゃゅょァィゥェォッャュョ"
@@ -86,8 +54,8 @@ def wide(char: str) -> bool:
 
 
 def units(text: str, words: Sequence[SplitWord] | None = None) -> tuple[Unit, ...]:
-    """`text` as the pieces a line is never broken inside, covering it end
-    to end; a trailing ellipsis stays with the last word."""
+    """Find wrap points, respecting supplied word boundaries in wide scripts.
+    Keep a trailing ellipsis with the last word so it cannot wrap alone."""
     word_edges = (
         {edge for word in words for edge in (word.start, word.end)}
         if words is not None
@@ -303,7 +271,7 @@ def caption_model(
         if (
             old is not None
             # equal, not only the same object: each live update is decoded
-            # anew, and an unchanged clause isn't modelled again (1941)
+            # anew, and an unchanged clause isn't modelled again
             and (old.source is clause or old.source == clause)
             and old.settled == settled
             and old.language == language

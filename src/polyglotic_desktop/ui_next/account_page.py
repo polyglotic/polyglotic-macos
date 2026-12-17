@@ -1,28 +1,8 @@
-"""Account, in the new main window (polyglotic-hq project 109's structure,
-section 7): today's Account page (project 028), unchanged in what it
-does.
+"""Show sign-in state, plan details and data sharing controls.
 
-- **This PC** - signed in or not; Sign in (an invite code) or Sign out;
-  signed in, "I have a code" - the code from a Plus email, onto this
-  account (polyglotic-hq 185);
-  once a session has opened, the start of the account ID, for the
-  learner to quote when they write to us about their data (041);
-- **Plus** - the plan as the server states it, in one line with its date
-  (`views.plan`), and "Get Plus" - the site's Plus page, in the browser -
-  when Plus ends with nothing after it (polyglotic-hq 185); hidden until a
-  session brings the plan;
-- **Shared data** - the consent screen again, to change what's shared;
-- **Your learning data** - delete it from our server, and from this PC
-  too if the learner ticks that;
-- **The privacy notice and the tester agreement** - each a button that
-  opens our website's page in the browser (polyglotic-hq 185);
-- **Feedback** - report a problem or suggest something (053; `main`
-  hands over the commands it shares with the tray and Home).
-
-Each is a named command (`QAction`) the page only shows; `main` connects
-them to today's dialogs and the connection, and tells the page whether
-this PC is signed in - the same names as today's page, so either page
-can be wired.
+`main` connects the page's actions to account services and dialogs.
+Sign-in and code redemption are separate actions. Signing out clears
+the account details and disables learning data deletion.
 """
 
 from PySide6.QtCore import Qt
@@ -215,7 +195,6 @@ class AccountPage(Page):
         return action
 
     def add_feedback(self, *actions: QAction) -> None:
-        """The feedback card (today's commands), above the page's foot."""
         card = Card(
             _tr("Feedback"),
             _tr(

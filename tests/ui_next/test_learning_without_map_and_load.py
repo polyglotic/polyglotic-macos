@@ -1,14 +1,4 @@
-"""Learning trimmed (1872, then 1663's U5 in 2402; polyglotic-hq DECISIONS
-#301, the founder 2026-12-03: "everything we remove is reversible
-anyway"): the known map, the learning load (its card, its rules and its
-words on the lookup card) and the per-language learning window are gone;
-the curriculum, exposure records and the chance stay.
-
-The binding migration rule (1663 section 1): every settings key the cut
-parts used stays on disk as it was, read by nothing - an older file opens,
-another setting is saved, and each is byte-for-byte what it was. #1631's
-desk finding, fixed here: a window size an older app saved no longer moves
-the real app's window, which is the factory one."""
+"""Removed Learning settings keep their stored values."""
 
 import json
 from collections.abc import Iterator
@@ -47,7 +37,7 @@ RETIRED_MODULES = (
 )
 
 WINDOW_NAMES = {"New words to highlight", "Number of new words to highlight"}
-"""The window editor's accessible names, as it had them before U5."""
+"""Accessible names in the window editor."""
 
 LOAD_KEYS: dict[str, object] = {
     "learning": "zh",
@@ -129,14 +119,12 @@ def test_learning_has_no_map_no_load_and_no_window_editor(qapp: QApplication) ->
 def test_the_real_app_uses_the_factory_window(
     qapp: QApplication, values: dict[str, object]
 ) -> None:
-    """#1631's desk finding: the real DesktopApp and LearningTools, from no
-    settings or from a file whose window was 2,000, give the factory
-    window - 1,000 words past the line."""
+    """The default learning window extends 1,000 words past the learner's level."""
     with learning_shown(qapp, values) as (built, _store):
         tools = built.desktop.tools
         assert tools is not None
         tools.vocabulary.set_known_words(1000)
-        assert tools.vocabulary.learning_window.last == 1000 + DEFAULT_WINDOW
+        assert tools.vocabulary.estimating.window().last == 1000 + DEFAULT_WINDOW
         assert DEFAULT_WINDOW == 1000
 
 
@@ -169,7 +157,7 @@ def test_the_link_choice_is_still_read_and_saved_beside_the_old_window(
 
 
 OLD_FILE = Path("tools/settings_corpus/files/04_v0_1_5_learning_transcripts.json")
-"""A made-up v0.1.5 settings file with Learning's keys (RULES #26, #30)."""
+"""A made-up v0.1.5 settings file with Learning's keys."""
 
 RETIRED_KEYS: dict[str, object] = {
     "learning_load": {
@@ -183,10 +171,7 @@ RETIRED_KEYS: dict[str, object] = {
     "quiet_words": ["curriculum", "load"],
     "history_game_notice_seen": True,
 }
-"""The keys 1872 and U5 stop reading or showing, at valid non-default values:
-the binding migration rule keeps every one on disk as it was. (Not zh's
-"past_known" without a place: polyglotic-hq 555 clears that once from a
-file this old, by design, before 1872 as after.)"""
+"""Non-default values make accidental resets of retired settings visible."""
 
 
 @pytest.fixture

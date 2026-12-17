@@ -63,7 +63,7 @@ def test_lines_split_into_the_fewest_most_even_words() -> None:
 
 def test_ties_between_equally_short_even_splits_go_to_the_commoner_words() -> None:
     # 是非常简单: 是非|常 and 是|非常 are both two words of 2 and 1 characters;
-    # 非常 is far commoner than 是非. Likewise 中|看到, 对|地球, 不|公平 (project 039).
+    # 非常 is far commoner than 是非. Likewise 中|看到, 对|地球, 不|公平.
     lines = """\
 是 是 [shi4] /is; are; am; yes; to be/
 非 非 [fei1] /to not be; not; wrong/
@@ -104,7 +104,7 @@ def test_ties_between_equally_short_even_splits_go_to_the_commoner_words() -> No
 
 
 def test_a_phrase_of_two_common_words_is_split_into_them() -> None:
-    # polyglotic-hq 359 (decision 0151): CC-CEDICT's 中的 ("to hit the
+    # CC-CEDICT's 中的 ("to hit the
     # target") has no frequency rank, yet as one word it beat 中 + 的 on the
     # fewest-words rule - 生活中的 read "to hit the target"; 有了 ("to be
     # pregnant") likewise. Kept whole: a name (马里, Mali), an idiom, a word
@@ -152,10 +152,6 @@ NAMES = """德克薩斯 德克萨斯 [De2 ke4 sa4 si1] /Texas, US state/
 
 
 def test_a_names_parts_are_never_cut_out_of_its_sound_spelling() -> None:
-    """346's validation loop: the card's "Inside this word" for 德克萨斯
-    (Texas) showed 萨斯 as SARS. A part of a name is shown only where it is
-    one of the name's own units (CC-CEDICT capitalises each), and never
-    cut out of a unit spelt by sound."""
     d = ChineseDictionary(chinese_sample(NAMES))
     assert d.parts("德克萨斯") == []
     assert d.parts("德克萨斯州") == ["德克萨斯"]  # not found: still no 萨斯
@@ -202,7 +198,7 @@ def test_reverse_lookup_ranks_only_the_commonest_candidates(
 def test_opening_reads_nothing_and_prepare_reads_the_split_once(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    """polyglotic-hq project 110: the word split's ~0.2 s of reading waits
+    """The word split's ~0.2 s of reading waits
     for `prepare` (main runs it off the interface thread once the window
     shows) - or for the first split, which then reads it there."""
     file = chinese_sample()
@@ -230,7 +226,7 @@ def test_opening_reads_nothing_and_prepare_reads_the_split_once(
 
 
 def test_the_split_data_is_read_once_however_many_threads_ask() -> None:
-    """`prepare` runs off the interface thread at start (polyglotic-hq 136):
+    """`prepare` runs off the interface thread at start:
     a caller on another thread meanwhile waits for it rather than reading
     the headwords again, and `ready` says when the split can answer."""
     file = chinese_sample()
@@ -257,8 +253,7 @@ def test_the_split_data_is_read_once_however_many_threads_ask() -> None:
 def test_hangul_and_other_scripts_past_the_unified_ideographs_arent_han() -> None:
     """The compatibility block was once written from a character that
     looks like U+F900 but is U+8C48: Hangul, Yi and the private use area
-    were then "Chinese", and a Korean word was looked up in CC-CEDICT
-    (polyglotic-hq 337)."""
+    were then "Chinese", and a Korean word was looked up in CC-CEDICT."""
     assert not any(chinese.is_han(c) for c in "은행에가요")  # Hangul syllables
     assert not chinese.is_han("ꀀ")  # Yi
     assert not chinese.is_han("")  # private use

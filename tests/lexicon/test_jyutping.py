@@ -1,5 +1,5 @@
-"""Jyutping over Cantonese, from its pack (polyglotic-hq 450, decision
-0160): each word as its everyday entry reads it, a syllable a character -
+"""Jyutping over Cantonese, from its pack: each word as its everyday entry reads it, a
+syllable a character -
 a word the pack hasn't got whole, character by character."""
 
 from tests.lexicon.sample import FakeDictionaryFile

@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-16",
+  "file": "src/polyglotic_desktop/ui_next/save_strip.py",
+  "new_ceiling": 831,
+  "reason": "Keep the word and translation viewports bounded and freeze word positions during mouse and touch selection."
+}

@@ -6,9 +6,9 @@ Windows, macOS and Linux implement these interfaces in `platform/<os>/`.
 - `AudioCapture` - one source's audio: an app's, the whole system's, or
   the mic's, as 16kHz mono samples stamped on the app's clock;
 - `SoundDevices` - the speakers and mics plugged in, for choosing which
-  the PC's sound and the mic come from (polyglotic-hq 372);
+  the PC's sound and the mic come from;
 - `HeldMic` - the mic while the dictation key is held, as pieces of
-  speech ready to send (`MicPiece`; polyglotic-hq 283).
+  speech ready to send (`MicPiece`).
 
 App names stay on the device, including known names and even with usage
 consent (decision #304). The app list and Listening's `Source` share
@@ -70,7 +70,7 @@ class CommonApp:
 
 @dataclass(frozen=True, slots=True)
 class SoundDevice:
-    """A speaker or a mic plugged in now (polyglotic-hq 372): the OS's id
+    """A speaker or a mic plugged in now: the OS's id
     for it - kept on this PC to choose it again - and its name, for the
     learner's eyes only ("Headphones (HyperX Cloud III)")."""
 
@@ -190,7 +190,7 @@ class AudioCapture(Protocol):
         """How many times it has failed and started again by itself, or
         tried to - an error nobody foresaw, a failed open, a stream lost
         mid-way (decision 0266) - since it was made: counted in the
-        listening session's summary (polyglotic-hq 566)."""
+        listening session's summary."""
         ...
 
 
@@ -198,7 +198,7 @@ NOT_ALLOWED = "not allowed"
 """`AudioCapture.error` while the OS gives a capture only silence because
 the learner hasn't allowed it - macOS records silence, not an error, when
 "System Audio Recording" or the microphone isn't allowed for the app in
-System Settings > Privacy & Security (polyglotic-hq 411). The capture goes
+System Settings > Privacy & Security. The capture goes
 on running; the error clears if sound comes."""
 
 APP_CLOSED = "The app has closed."
@@ -208,7 +208,7 @@ capture is over, not failing."""
 
 @dataclass(frozen=True, slots=True)
 class MicPiece:
-    """A piece of a dictation hold's speech (polyglotic-hq 283): which hold
+    """A piece of a dictation hold's speech: which hold
     (its number), from `start` to `end` on the app's clock, as Ogg Opus -
     None if the mic gave no audio (`mic_failed`: and said it had failed).
     `last`: the hold's last piece, after the key came up."""

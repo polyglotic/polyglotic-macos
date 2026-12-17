@@ -1,4 +1,4 @@
-"""The macOS job's capture part (polyglotic-hq 412): how it judges what a
+"""The macOS job's capture part: how it judges what a
 capture heard, its verdicts and its plan - here on any OS; the captures
 themselves run on GitHub's macOS machine (.github/workflows/macos.yml)."""
 
@@ -46,9 +46,6 @@ def fleurs() -> np.ndarray:
 
 
 def test_a_capture_of_the_clip_follows_its_loudness_and_noise_does_not() -> None:
-    """411's check 4: "compare the energy envelope with the clip". The tap
-    starts at an unknown moment, so a stretch of it is matched anywhere in
-    what played."""
     clip = fleurs()
     heard = np.concatenate([np.zeros(8_000, np.float32), through_a_tap(clip[40_000:])])
     played = checks.envelope(clip, 16_000)
@@ -59,7 +56,7 @@ def test_a_capture_of_the_clip_follows_its_loudness_and_noise_does_not() -> None
 
 
 def test_a_tap_that_started_late_and_ran_past_the_clip_follows_it() -> None:
-    """polyglotic-hq 419: the app tap started about 1.5 s into a clip played
+    """The app tap started about 1.5 s into a clip played
     once and listened past its end, so it heard more than the clip; judged
     only at lags where one held the other whole, it scored r = 0.14."""
     clip = fleurs()
@@ -87,7 +84,6 @@ def test_a_short_stretch_of_a_looped_clip_is_found_in_the_loop() -> None:
 
 
 def test_each_players_tone_is_told_apart_after_the_tap() -> None:
-    """411's check 6: the first player's 1kHz, the second's 3kHz."""
     both = checks.tone(1000, 2) * 0 + checks.tone(3000, 2)
     heard = through_a_tap(both, 48_000)
     low, high = (checks.tone_level(heard, 16_000, hz) for hz in checks.TONES)
@@ -126,7 +122,7 @@ def test_a_capture_of_something_playing_is_judged(
 @pytest.mark.parametrize(
     ("peak", "after", "playing", "outcome"),
     [
-        (0.0, 10.6, True, checks.PASS),  # 411's 5: within about 11 s
+        (0.0, 10.6, True, checks.PASS),  # within about 11 s
         (0.0, 14.0, True, checks.FAIL),
         (0.0, None, True, checks.FAIL),  # zeros, and never said
         (0.2, None, True, checks.UNKNOWN),  # the rows' removal didn't take
@@ -140,8 +136,6 @@ def test_the_permission_taken_away_must_be_said_within_about_eleven_seconds(
 
 
 def test_the_clocks_drift_is_a_slope_and_restarts_are_counted() -> None:
-    """411's check 9: 5 ms a minute, seen through jitter, after the first
-    seconds."""
     rng = np.random.default_rng(9)
     lags = [
         (t, 0.1 + 0.005 * t / 60 + rng.normal(0, 0.002))
@@ -169,8 +163,7 @@ def test_the_permission_is_taken_away_last_and_the_packed_app_only_when_given(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     """Run the granted checks before the denied and never-asked cases.
-    The latter restores the permission before a fresh picker and tap
-    (polyglotic-hq 419 found the never-asked tap's open could be held).
+    The latter restores the permission before a fresh picker and tap.
     """
     assert checks.main(["out.json", "--dry-run", "--app", "dist/Polyglotic.app"]) == 0
     steps = capsys.readouterr().out.splitlines()
@@ -391,7 +384,7 @@ def test_the_restored_picker_and_tap_run_in_a_fresh_child(
 def test_the_second_player_is_afplays_bytes_without_its_restricted_flag(
     tmp_path: Path,
 ) -> None:
-    """polyglotic-hq 419: `shutil.copy2` also copies a file's flags, and
+    """`shutil.copy2` also copies a file's flags, and
     macOS refuses /usr/bin's restricted flag on the copy (run 1's
     PermissionError); the bytes alone, made runnable, are the second app."""
     afplay = tmp_path / "afplay"

@@ -1,7 +1,6 @@
-"""Today's caption settings moved to each caption window's own, once
-(project 109's structure, sections 1.1 and 9; build step 6) - plain
-Python, no Qt. With the caption windows and today's settings writing the
-same file: `tests/ui/test_next_interface_migration.py`."""
+"""Today's caption settings moved to each caption window's own, once - plain Python,
+no Qt. With the caption windows and today's settings writing the same file:
+`tests/ui/test_next_interface_migration.py`."""
 
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
@@ -126,9 +125,9 @@ def test_todays_keys_are_not_touched() -> None:
         "declined_spoken",
         "reading_hinted",
         "respeaking_hinted",
-        "set_up",  # the first window's set-up answered (465)
+        "set_up",  # the first window's set-up answered
         "start_like_this",
-        "kept_languages",  # while every window shows the original only (556)
+        "kept_languages",  # while every window shows the original only
         "pending_spoken_sizes",
     }
 

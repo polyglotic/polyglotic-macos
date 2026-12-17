@@ -7,8 +7,7 @@ session that lasted 60 seconds or more, start again from n = 0. Then, by
 close code, protocol.md's table - some codes wait for the server's
 `retry_after`, some stop until the user acts. A session that failed in the
 app itself - an exception nobody foresaw - tries again too, after a longer
-capped wait (`after_failure`; polyglotic-hq 557, decision 0266: it stopped
-for good). No I/O: the session asks, this answers.
+capped wait (`after_failure`). No I/O: the session asks, this answers.
 """
 
 import math
@@ -22,14 +21,7 @@ from polyglotic_desktop.core.listening.maintenance import SPREAD_SEC
 from polyglotic_desktop.core.listening.unreachable import Unreachable
 
 MAX_WAIT_SEC = 8.0
-"""The longest wait between attempts - 60 s until polyglotic-hq 165. With
-the server down for 30 s (each try refused at once - 184 measured 28.9 s
-before captions came back), the app came back a median 13 s (p90 41 s)
-after the server; at 8 s, 2.4 s (p90 5.5 s). With the network down 2
-minutes (each try waits out the 10 s open timeout), 20 s (p90 46 s); at
-8 s, 7 s (p90 13 s) - polyglotic-hq projects/165-reachable-from-anywhere/
-scripts/backoff_sim_165.py. Attempts 0-3, a restart's herd, wait as before
-(at most 1, 2, 4, 8 s)."""
+"""Cap exponential backoff at eight seconds so recovery stays quick after an outage."""
 FAILED_MAX_SEC = 60.0
 """The longest wait after a session failed in the app itself (decision
 0266): a fault that repeats calls the server about once a minute at most,
@@ -73,8 +65,7 @@ class Ended:
     (the server couldn't be reached); `refusal` is the server's last word
     before it closed, if any; `lasted` is the seconds since `welcome` (0 if
     there was none); `unreachable`: why it couldn't be opened, or why the
-    server ended it, if that's known (connection.failures; polyglotic-hq
-    251)."""
+    server ended it, if that's known (connection.failures)."""
 
     close_code: int | None
     refusal: Refusal | None = None
@@ -89,7 +80,7 @@ class StopReason(StrEnum):
     CLOSED = "closed"  # closed normally
     UPDATE_REQUIRED = "update_required"  # update the app
     SIGN_IN_NEEDED = "sign_in_needed"  # a new invite code
-    LIMIT_REACHED = "limit_reached"  # Plus ended: no listening (193, 185)
+    LIMIT_REACHED = "limit_reached"  # Plus ended: no listening
     ALLOWANCE_EXHAUSTED = "allowance_exhausted"
     REGISTRATION_REQUIRED = "registration_required"
     CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
@@ -141,7 +132,7 @@ class Reconnects:
                 return RetryIn(float(refusal.retry_after or NO_RETRY_AFTER_SEC))
             return Stop(StopReason.SIGN_IN_NEEDED)
         if code == LIMIT_REACHED or isinstance(refusal, protocol.LimitReached):
-            # Plus ended: listening waits for the plan to change (185)
+            # Plus ended: listening waits for the plan to change
             return Stop(StopReason.LIMIT_REACHED)
         if code == LISTENING_MOVED:
             # no retry: it would take listening back, and two devices would
@@ -151,7 +142,7 @@ class Reconnects:
             return Stop(StopReason.ENDED_BY_US)
         if isinstance(refusal, protocol.ServerBusy) and refusal.reason == "maintenance":
             # a planned window: the time left (at most 2 minutes), plus a
-            # random 0-60 s, so the apps come back spread out at its end (319)
+            # random 0-60 s, so the apps come back spread out at its end
             return RetryIn(refusal.retry_after + SPREAD_SEC * self._random())
         if isinstance(refusal, protocol.ServerBusy):
             # retry_after plus a random 0-50% more

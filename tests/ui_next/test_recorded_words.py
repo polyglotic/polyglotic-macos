@@ -3,12 +3,18 @@ of time - the build that makes the file, the file, and the speaker's
 voices over it and the PC's own."""
 
 import math
+import sqlite3
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
+from unittest.mock import Mock, patch
 
 import pytest
 from tools.dictionaries import audio
 
+from polyglotic_desktop.adapters import audio_file, meanings_file
 from polyglotic_desktop.adapters.audio_file import (
     NotAnAudioFile,
     SqliteAudio,
@@ -41,12 +47,62 @@ def tone(word: str) -> tuple[Any, int]:
     return numpy.concatenate([quiet, sound, quiet]), RATE
 
 
-def built(folder: Path, name: str = "wiktfr.audio", **info: str) -> Path:
+def sample(**info: str) -> tuple[dict[str, str], bytes, list[tuple[str, bytes]]]:
     head, clips, _ = audio.record(["homme", "Paris", "rien"], tone)
-    folder.mkdir(exist_ok=True)
     facts = {"dictionary": "wiktfr", "language": "fr", "voice_language": "fr-FR"}
-    audio.write_audio(folder / name, {**facts, **info}, head, clips)
+    return {**facts, **info}, head, clips
+
+
+def built(folder: Path, name: str = "wiktfr.audio", **info: str) -> Path:
+    audio.write_audio(folder / name, *sample(**info))
     return folder / name
+
+
+@pytest.fixture(scope="module")
+def audio_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Keep a real file to check that independent readers can reopen the writer's output."""
+    return built(tmp_path_factory.mktemp("recorded-words"))
+
+
+@contextmanager
+def memory_audio(
+    info: dict[str, str], head: bytes, clips: list[tuple[str, bytes]]
+) -> Iterator[tuple[SqliteAudio, bytes]]:
+    """Read the writer's compacted bytes on a fresh connection without a file."""
+
+    @contextmanager
+    def build(path: Path) -> Iterator[sqlite3.Connection]:
+        with meanings_file._in_memory_sqlite(path) as db:
+            # VACUUM can spill even when the main database is in memory.
+            db.execute("PRAGMA temp_store = MEMORY")
+            yield db
+
+    path = Mock(spec=Path)
+    with patch.object(audio_file, "_in_memory_sqlite", build):
+        audio.write_audio(path, info, head, clips)
+    path.write_bytes.assert_called_once()
+    (image,) = path.write_bytes.call_args.args
+    uri = "file:///wiktfr.audio"
+    path.is_file.return_value = True
+    path.resolve.return_value.as_uri.return_value = uri
+    path.stat.return_value.st_size = len(image)
+
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(image)
+        db.execute("PRAGMA temp_store = MEMORY")
+        db.execute("PRAGMA query_only = ON")
+        # Only the reader's module sees this connection. Keep real SQLite errors.
+        reader_sqlite = SimpleNamespace(**vars(sqlite3))
+        reader_sqlite.connect = Mock(return_value=db)
+        with (
+            patch.object(audio_file, "sqlite3", reader_sqlite),
+            closing(SqliteAudio(path)) as file,
+        ):
+            reader_sqlite.connect.assert_called_once_with(
+                f"{uri}?mode=ro&immutable=1", uri=True, check_same_thread=False
+            )
+            assert file.size == len(image)
+            yield file, image
 
 
 def test_audio_builder_marks_synthesised_clips_in_file_metadata() -> None:
@@ -58,14 +114,14 @@ def test_audio_builder_marks_synthesised_clips_in_file_metadata() -> None:
     ("metadata", "generated"), [({}, True), ({"generated": "false"}, False)]
 )
 def test_pack_audio_is_generated_unless_explicitly_human(
-    tmp_path: Path, metadata: dict[str, str], generated: bool
+    metadata: dict[str, str],
+    generated: bool,
 ) -> None:
     recordings = Recordings()
-    file = SqliteAudio(built(tmp_path, **metadata))
-    recordings.use("fr", "fr-FR", "Kokoro", file)
-    voice = Voice(f"{RECORDED}fr", "Kokoro", "fr-FR")
-    assert recordings.generated(voice, "homme") is generated
-    file.close()
+    with memory_audio(*sample(**metadata)) as (file, _):
+        recordings.use("fr", "fr-FR", "Kokoro", file)
+        voice = Voice(f"{RECORDED}fr", "Kokoro", "fr-FR")
+        assert recordings.generated(voice, "homme") is generated
 
 
 class OsVoices:
@@ -83,13 +139,15 @@ class OsVoices:
         return Clip(b"\0\0" * 16000, 16000)
 
 
-def test_words_are_recorded_cut_and_kept_with_one_shared_start(tmp_path: Path) -> None:
+def test_words_are_recorded_cut_and_kept_with_one_shared_start(
+    audio_pack: Path,
+) -> None:
     head, clips, seconds = audio.record(["homme", "Paris", "rien"], tone)
     assert [word for word, _ in clips] == ["homme", "Paris"]  # "rien": no sound
     # about 870 bytes: the comment page names the encoder, so it varies by build
     assert 400 < len(head) < 2000 and head.startswith(b"OggS")
     assert 1.1 < seconds < 1.3  # two words of 0.5 s, a little silence kept
-    file = SqliteAudio(built(tmp_path))
+    file = SqliteAudio(audio_pack)
     assert file.info["words"] == "2" and file.info["codec"] == "ogg-opus"
     whole = file.clip("homme")
     assert whole is not None and whole.startswith(head)
@@ -108,17 +166,14 @@ def test_an_ogg_stream_that_isnt_one_is_refused() -> None:
         clip_of_ogg(b"not sound")
 
 
-def test_the_file_is_about_the_size_of_its_sound(tmp_path: Path) -> None:
-    """405: 10,000 clips of ~2.6 kB took 40 MB for 26 MB of sound on
-    SQLite's 4 kB pages - one clip a page. The file is downloaded."""
+def test_the_file_is_about_the_size_of_its_sound() -> None:
+    """10,000 clips of ~2.6 kB took 40 MB for 26 MB of sound on SQLite's 4 kB pages -
+    one clip a page. The file is downloaded."""
     clips = [(f"w{n:05d}", bytes([n % 251]) * 2600) for n in range(3000)]
-    path = tmp_path / "wiktfr.audio"
-    audio.write_audio(path, {"dictionary": "wiktfr"}, b"head", clips)
     sound = sum(len(clip) for _, clip in clips)
-    assert path.stat().st_size < sound * 1.15
-    file = SqliteAudio(path)
-    assert file.clip("w02999") == b"head" + bytes([2999 % 251]) * 2600
-    file.close()
+    with memory_audio({"dictionary": "wiktfr"}, b"head", clips) as (file, image):
+        assert len(image) < sound * 1.15
+        assert file.clip("w02999") == b"head" + bytes([2999 % 251]) * 2600
 
 
 def test_another_kind_of_file_isnt_read_and_the_newest_is(tmp_path: Path) -> None:
@@ -143,17 +198,16 @@ def test_another_kind_of_file_isnt_read_and_the_newest_is(tmp_path: Path) -> Non
 
 
 def rate(made: Made) -> int:
-    """A sound's rate: a recording is always a sound, never said by a
-    voice itself (591)."""
+    """A sound's rate: a recording is always a sound, never said by a voice itself."""
     assert isinstance(made, Clip)
     return made.rate
 
 
 def test_a_recorded_word_is_played_and_the_rest_fall_to_the_pcs_voice(
-    tmp_path: Path,
+    audio_pack: Path,
 ) -> None:
     recordings = Recordings()
-    file = SqliteAudio(built(tmp_path))
+    file = SqliteAudio(audio_pack)
     recordings.use("fr", "fr-FR", "Kokoro", file)
     os_voices = OsVoices(ZIRA, HORTENSE)
     voices = RecordedVoices(os_voices, recordings)
@@ -163,8 +217,7 @@ def test_a_recorded_word_is_played_and_the_rest_fall_to_the_pcs_voice(
     assert recordings.has(ours, "homme") and not recordings.has(ours, "femme")
     # recorded: played, the PC's voice not asked
     assert rate(voices.synthesize("homme", ours, 1.0)) == RATE and not os_voices.asked
-    # at any pace: the recording, never the PC's voice (518: the same sound
-    # at every press)
+    # at any pace: the recording, never the PC's voice
     assert rate(voices.synthesize("homme", ours, 0.7)) == RATE and not os_voices.asked
     # not recorded: the PC's French voice
     voices.synthesize("femme", ours, 1.0)
@@ -191,12 +244,12 @@ class Speaker:
 
 
 def test_the_card_takes_the_recording_for_a_word_it_has_else_the_pcs_voice(
-    tmp_path: Path, qapp: object
+    audio_pack: Path, qapp: object
 ) -> None:
     """A word nothing can say - not recorded, no voice of its language -
     shows as that, not as a button that stays silent."""
     recordings = Recordings()
-    file = SqliteAudio(built(tmp_path))
+    file = SqliteAudio(audio_pack)
     recordings.use("fr", "fr-FR", "Kokoro", file)
     ours = Voice(f"{RECORDED}fr", "Kokoro", "fr-FR")
     no_french = WordSpeech(Speaker(ours, ZIRA), recorded=recordings.has)  # type: ignore[arg-type]
@@ -212,14 +265,12 @@ def test_the_card_takes_the_recording_for_a_word_it_has_else_the_pcs_voice(
 
 
 def test_recordings_that_arrive_while_running_are_said_from_the_next_card(
-    tmp_path: Path, qapp: object
+    audio_pack: Path, qapp: object
 ) -> None:
-    """A pack's recordings that arrive while the app runs (`PackDelivery.record`)
-    are said from the next card: the speaker's list of voices is kept a few
-    seconds and was read before they came, so the card asks the recordings
-    themselves (polyglotic-hq 453: the first card after Spanish's arrived said
-    "no voice", or would have used Windows' voice). A removed pack's voice
-    goes at once too."""
+    """A pack's recordings that arrive while the app runs (`PackDelivery.record`) are
+    said from the next card: the speaker's list of voices is kept a few seconds and
+    was read before they came, so the card asks the recordings themselves. A removed
+    pack's voice goes at once too."""
     recordings = Recordings()
     ours = Voice(f"{RECORDED}fr", "Kokoro", "fr-FR")
     # the speaker's lists, read before the recordings came (or, last, after they went)
@@ -231,7 +282,7 @@ def test_recordings_that_arrive_while_running_are_said_from_the_next_card(
         french.voice("fr", "homme") == HORTENSE
         and no_french.voice("fr", "homme") is None
     )
-    file = SqliteAudio(built(tmp_path))
+    file = SqliteAudio(audio_pack)
     recordings.use("fr", "fr-FR", "Kokoro", file)  # they arrive
     assert french.voice("fr", "homme") == ours  # the recording, not Windows' voice
     assert french.voice("fr", "femme") == HORTENSE  # not recorded: the PC's

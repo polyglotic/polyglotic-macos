@@ -1,4 +1,4 @@
-"""Vietnamese's own rules for its pack (polyglotic-hq 325; decision 0121).
+"""Vietnamese's own rules for its pack (decision 0121).
 
 - **Which words:** Wiktionary lists Vietnamese words in two scripts: the
   Latin one captions are written in (chữ Quốc ngữ) and Hán Nôm's

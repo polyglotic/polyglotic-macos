@@ -6,14 +6,15 @@ Keep the slot names and memory units in sync across the two copies.
 
 from __future__ import annotations
 
-import json
 import os
 import sys
 from contextlib import AbstractContextManager
 from pathlib import Path
 from time import monotonic
 from types import TracebackType
-from typing import BinaryIO
+from typing import BinaryIO, NamedTuple
+
+from tools.ci_output import append_metric
 
 PROC = Path("/proc")
 CGROUP = Path("/sys/fs/cgroup")
@@ -40,16 +41,19 @@ def _resources() -> tuple[int, int]:
     """Usable CPUs and available bytes, including inherited cgroup v2 limits."""
     if sys.platform != "linux":
         raise OSError("Linux resource information unavailable")
-    cpus = len(os.sched_getaffinity(0))
-    meminfo = (PROC / "meminfo").read_text().splitlines()
+    return _read_resources(len(os.sched_getaffinity(0)), PROC, CGROUP)
+
+
+def _read_resources(cpus: int, proc: Path, cgroup: Path) -> tuple[int, int]:
+    meminfo = (proc / "meminfo").read_text().splitlines()
     available = next(
         int(line.split()[1]) * 1024
         for line in meminfo
         if line.startswith("MemAvailable:")
     )
-    groups = (PROC / "self/cgroup").read_text().splitlines()
+    groups = (proc / "self/cgroup").read_text().splitlines()
     group = next(line[3:] for line in groups if line.startswith("0::/"))
-    folder = CGROUP / Path(group).relative_to("/")
+    folder = cgroup / Path(group).relative_to("/")
     if ".." in folder.parts or not folder.is_dir():
         raise OSError("Cannot locate process cgroup")
     while True:
@@ -64,9 +68,28 @@ def _resources() -> tuple[int, int]:
         if memory.exists() and (cap := memory.read_text().strip()) != "max":
             used = int((folder / "memory.current").read_text())
             available = min(available, int(cap) - used)
-        if folder == CGROUP:
+        if folder == cgroup:
             return max(1, cpus), max(0, available)
         folder = folder.parent
+
+
+class _Allocation(NamedTuple):
+    memory_limit: int
+    slots: int
+    grant: int
+
+
+def _allocate(
+    cpus: int, available: int, *, previous: int, occupied: int, want: int
+) -> _Allocation:
+    # Loading workers are reserved but may not yet count against free memory.
+    # Clamp the previous ceiling so repeated polls can't spend the same reading.
+    # An idle pool starts fresh and can always run one worker.
+    free = max(0, (available - RESERVE) // PER_WORKER)
+    memory_limit = max(1, free, min(previous, occupied + free))
+    # Only the memory ceiling is shared. CPU affinity belongs to this job.
+    slots = min(cpus, memory_limit)
+    return _Allocation(memory_limit, slots, min(want, max(0, slots - occupied)))
 
 
 def _lock(file: BinaryIO, *, shared: bool = False) -> bool:
@@ -111,6 +134,9 @@ class WorkerPool(AbstractContextManager["WorkerPool"]):
         self._running_since: float | None = None
         self._running = 0.0
         self._peak_workers = 0
+        # The scheduler knows how many pytest processes should report output.
+        # Peak concurrency can be much lower as slots pass between batches.
+        self.expected_output_rows = 0
         self._slots: list[BinaryIO] = []
         self._serial = sys.platform != "linux"
         self._busy = False
@@ -195,30 +221,26 @@ class WorkerPool(AbstractContextManager["WorkerPool"]):
                 with path.open("ab") as slot:
                     occupied += not _lock(slot)
 
-        free = max(0, (available - RESERVE) // PER_WORKER)
         budget.seek(0)
         previous = int(budget.read() or b"0")
-        # A worker can be loading (already reserved) or resident (already
-        # reflected in free memory). Clamp the previous ceiling to this range
-        # so polling cannot repeatedly spend a single new reading. Recover
-        # conservatively as headroom returns. An idle pool starts fresh.
-        ceiling = max(1, free, min(previous, occupied + free))
-        if ceiling != previous:
+        allocation = _allocate(
+            cpus, available, previous=previous, occupied=occupied, want=want
+        )
+        if allocation.memory_limit != previous:
             budget.truncate(0)
-            budget.write(str(ceiling).encode())
+            budget.write(str(allocation.memory_limit).encode())
             budget.flush()
-        ceiling = min(cpus, ceiling)
         if not self._logged:
             print(
                 f"ci_workers: {cpus} CPUs, {available / GIB:.2f} GiB available, "
-                f"{ceiling} shared slots, job limit {self._limit}",
+                f"{allocation.slots} shared slots, job limit {self._limit}",
                 flush=True,
             )
             self._logged = True
-        remaining = min(want, ceiling - occupied)
-        if remaining <= 0:
+        remaining = allocation.grant
+        if not remaining:
             return
-        for index in range(ceiling):
+        for index in range(allocation.slots):
             slot = (folder / str(index)).open("ab")
             if not _lock(slot):
                 slot.close()
@@ -263,9 +285,10 @@ class WorkerPool(AbstractContextManager["WorkerPool"]):
                 "peak_workers": self._peak_workers,
                 "peak_process_kib": _peak_process_kib(),
             }
+            if self.expected_output_rows:
+                row["expected_output_rows"] = self.expected_output_rows
             try:
-                with Path(path).open("a", encoding="utf-8") as stream:
-                    stream.write(json.dumps(row) + "\n")
+                append_metric(Path(path), row)
             except (OSError, ValueError):
                 # Reporting must preserve the pytest result, including failures.
                 print("ci_workers: could not append metrics", file=sys.stderr)

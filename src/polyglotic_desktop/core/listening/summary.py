@@ -11,10 +11,9 @@ reconnects - and `ended` gives polyglotic-server's tracking plan event
   join);
 - `source_category`: the category most of that speech came from - None
   when nothing was captioned (the tracking plan's `none`);
-  no app is ever named, not even a well-known one (polyglotic-hq
-  DECISIONS.md #304, replacing #30);
+  no app is ever named, not even a well-known one;
 - `caption_mode`: the caption mode as the session started - `live`
-  (Instant) since 0.2.0 kept only it (polyglotic-hq DECISIONS #325); the
+  (Instant) since 0.2.0 kept only it; the
   tracking plan still knows `steady` and `preview` from older apps;
 - `delay_p50_ms`, `delay_p95_ms` - **caption delay as seen**: from the end
   of speech, detected on the PC, to its finished caption arriving (the
@@ -29,8 +28,8 @@ reconnects - and `ended` gives polyglotic-server's tracking plan event
   or an error;
 - `reconnects`; `live_interval_seconds`: the live-update interval the
   mode followed (None for Steady);
-- **what the app recovered from by itself** (polyglotic-hq 566, from 557;
-  decision 0266), so a tester's "it hangs" can be told apart from a
+- **what the app recovered from by itself** (decision 0266), so a tester's "it
+  hangs" can be told apart from a
   failure without their log: `session_failures`, the times the session
   failed inside the app and tried again (`session_failed`; the server
   closing it is a reconnect); `capture_restarts`, the times a capture
@@ -38,14 +37,11 @@ reconnects - and `ended` gives polyglotic-server's tracking plan event
   rows this version couldn't read, dropped since the last summary - the
   last two counted by the capture and the outbox and handed to `ended`;
 - `lookups`, `saves`: lookups shown and words saved during the session -
-  counts only, the only usage statistics about them (polyglotic-hq
-  DECISIONS.md #20: no event per lookup or save);
-- **per app vs whole system** (polyglotic-hq project 134; DECISIONS.md
-  #58): what was captured over the session (`captured`, a `Capture` - the
+  counts only, the only usage statistics about them (no event per lookup or save);
+- **per app vs whole system**: what was captured over the session (`captured`, a `Capture` - the
   mode, how many apps on their own, the learner's own speech) - how long
   in each mode (`apps_seconds`, `apps_plus_rest_seconds` - an app and
-  everything else the PC plays, DECISIONS.md #59 - and
-  `whole_system_seconds`), the mode most of
+  everything else the PC plays), the mode most of
   the time was in (`capture_mode`; `none` if nothing was chosen all
   along), changes between modes (`mode_switches`), how long at each
   number of apps (`apps_0_seconds` to `apps_3_seconds`; everything the PC
@@ -53,10 +49,10 @@ reconnects - and `ended` gives polyglotic-server's tracking plan event
   how long "Show my speech here" was on (`my_speech_seconds`) - left out
   when the summary was never told what was captured; and what the
   learner did (`SessionAction`): transcripts opened, lines flagged
-  ("Looks wrong?"), whether a source was shown in the original only, and
+  (retained for the tracking plan), original-only sources and
   whether the joined window was on. Numbers and yes/no only - never an
   app's name;
-- **songs mode** (polyglotic-hq 595, decision 0287): how long a music
+- **songs mode** (decision 0287): how long a music
   player was heard in songs mode (`lyrics_seconds`, `songs`) and how often
   the learner turned the Lyrics switch on or off (`lyrics_switches`,
   `SessionAction.LYRICS_SWITCHED`) - both left out of a session that had
@@ -139,7 +135,7 @@ class ListeningSessionEnded:
     original_only: bool = False
     joined_window: bool = False
     capture_mode: str | None = None
-    """Per app vs whole system (project 134); None, and the rest below too,
+    """Per app vs whole system; None, and the rest below too,
     when the summary was never told what was captured."""
     apps_seconds: float | None = None
     whole_system_seconds: float | None = None
@@ -152,7 +148,7 @@ class ListeningSessionEnded:
     apps_3_seconds: float | None = None
     my_speech_seconds: float | None = None
     lyrics_seconds: float | None = None
-    """How long a music player was heard in songs mode (595); None, and
+    """How long a music player was heard in songs mode; None, and
     `lyrics_switches` too, for a session that neither had it on nor
     switched it."""
     lyrics_switches: int | None = None
@@ -177,13 +173,13 @@ class SessionAction(StrEnum):
 
     TRANSCRIPT_OPENED = "transcript_opened"
     LINE_FLAGGED = "line_flagged"
-    """"Looks wrong?" asked about a line."""
+    """The retired comparison action (decision 0131). Refreshes do not count."""
     ORIGINAL_ONLY = "original_only"
     """A source was shown in the original only (no translation)."""
     JOINED_WINDOW = "joined_window"
     """The joined window was on."""
     LYRICS_SWITCHED = "lyrics_switched"
-    """The Lyrics switch turned on or off (595)."""
+    """The Lyrics switch turned on or off."""
 
 
 APP_COUNTS = 4
@@ -296,7 +292,7 @@ class SessionSummary:
         self._did[action] += 1
 
     def songs(self, on: bool, at: float) -> None:
-        """Whether a music player is heard in songs mode, from `at` (595)."""
+        """Whether a music player is heard in songs mode, from `at`."""
         if on and self._songs_since is None:
             self._songs_since = at
         elif not on and self._songs_since is not None:

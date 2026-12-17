@@ -1,13 +1,5 @@
-"""The thirteen split modules keep every old import (859's S1; Video's went in 2401).
-
-`tests/facades/<module>.txt` lists each name that `src`, `tests` and `tools`
-import from a module R1 splits, with the module that owns it. After a move
-the old path must still give **the same object** as its owner: a wrapper
-(`def X(*a): return new.X(*a)`) imports fine and breaks identity, patches
-and `isinstance`. And no module inside a split package may import its own
-facade, or the facade becomes a cycle the split can't remove.
-`python -m tools.facades --update` accepts a change.
-"""
+"""Split modules must preserve the identity of re-exported objects so that patches
+reach the owning module."""
 
 from __future__ import annotations
 

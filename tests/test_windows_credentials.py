@@ -3,8 +3,8 @@
 Uses the real Credential Manager of whoever runs the tests, under a target
 name of its own that is deleted afterwards; never the app's own entry.
 
-Signing out forgets the token and keeps the install id (polyglotic-hq 288,
-decision 0080): the same invite code signs this PC in again only with the
+Signing out forgets the token and keeps the install id: the same invite code signs
+this PC in again only with the
 install id it was used with.
 """
 
@@ -46,9 +46,6 @@ def test_saved_credentials_come_back(store: WindowsCredentialStore) -> None:
 def test_forgetting_the_token_keeps_the_install_id(
     store: WindowsCredentialStore,
 ) -> None:
-    """Before 288, signing out deleted the install id with the token, so the
-    next code came from a "new PC" - and a code that signs its install in
-    again (server decision 0057) couldn't."""
     install_id = str(uuid.uuid4())
     assert store.install_id() is None
     store.save(DeviceCredentials(install_id, TOKEN))

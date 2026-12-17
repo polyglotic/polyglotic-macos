@@ -83,9 +83,7 @@ def test_kept_row_reuses_verified_links_and_does_not_guess_language(qapp):
 
 def test_history_opens_readings_for_the_known_spoken_language_only(qapp):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(
-        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=start
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = SessionHeader(
         "readings",
         start.isoformat(),
@@ -160,7 +158,7 @@ def test_replay_lights_fast_words_and_their_translated_spans(
     monkeypatch.setattr(style, "_text_scale", 1.0)
     monkeypatch.setattr(style, "_app_text_size", style.APP_TEXT_SIZES[text_size])
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(), now=start)
+    archive = SqliteHistory(Path(":memory:"), rules=Retention())
     header = SessionHeader(
         "timed",
         start.isoformat(),
@@ -343,9 +341,7 @@ def test_4000_linked_rows_open_within_the_session_budget(
     qapp: QApplication, at_line: int | None
 ):
     start = datetime(2026, 11, 30, 12, tzinfo=UTC)
-    archive = SqliteHistory(
-        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=start
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = SessionHeader(
         "linked",
         start.isoformat(),
@@ -506,17 +502,14 @@ def _assert_visible_review_line(session, number, original):
 
 
 def test_history_opens_two_kept_transcripts_and_returns_to_the_same_row(
-    request, local_data, tmp_path
+    request, local_data, tmp_path, release_source_root: Path
 ):
     from tests.ui_next.test_history_live_and_recovery import _finished
 
     from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
 
-    writer = load_release_src(
-        LAST_RELEASE_REF,
-        tmp_path / "older-writer",
-        repo_root=Path(__file__).resolve().parents[2],
-    )
+    # A missing writer must fail this migration check even outside CI.
+    writer = load_release_src(LAST_RELEASE_REF, release_source_root / LAST_RELEASE_REF)
     script = """
 import sys
 from datetime import datetime
@@ -589,7 +582,7 @@ archive.close()
         assert session.title.text() == title
         QTest.keyClick(session.transcript, Qt.Key.Key_End)
         if session_id == "recorded":
-            # 2970: wide sessions (>= 1100 px) show the Review column beside the transcript.
+            # At 1100 px and above, Review sits beside the transcript.
             assert session._saved_rail.isVisible() and session.saved.isVisible()
         else:
             QTest.mouseClick(session.saved_tab, Qt.MouseButton.LeftButton)
@@ -659,7 +652,7 @@ def test_saved_sentence_returns_to_the_exact_line_in_the_1017_review(app, tmp_pa
     assert session.transcript.currentItem().data(Qt.ItemDataRole.UserRole) == 19
     session.resize(1100, 720)
     settle()
-    # 2970: wide sessions (>= 1100 px) show the Review column beside the transcript.
+    # At 1100 px and above, Review sits beside the transcript.
     assert session._saved_rail.isVisible() and session.saved.isVisible()
     for number in (4, 19):
         saved = next(

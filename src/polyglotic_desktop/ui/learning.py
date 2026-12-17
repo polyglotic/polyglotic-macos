@@ -1,21 +1,9 @@
-"""What the learning views share: the learner's vocabulary and dictionary,
-and a Qt signal when either changes.
+"""Share vocabulary, dictionaries and change signals across learning views.
 
-`LearningTools` is handed to every learning view (the lookup popup, the
-vocabulary page, the developer view). It holds no rules of its own: it
-asks Lexicon for the words in a line and Learning (`Vocabulary`) for
-everything about the learner, and turns `Vocabulary`'s change events into
-the `changed` signal views redraw on.
-
-One `LearningTools` per language learned that has a dictionary here - a
-full one (Chinese, English) or a pack's (Russian, Spanish...: decision
-0175) - each with its own
-dictionary and learning data; the main language's holds the others
-(`also`, DECISIONS #110, decision 0095). A view asks the main one for the
-tools of a line's language (`of`): a Chinese line is looked up, split,
-marked, counted and saved in Chinese's, an English one in English's,
-whichever is main. Their changes reach the main one's `changed` and
-`dictionary_ready`, so a view connects to the main one only.
+Each learned language with a dictionary has its own `LearningTools`.
+Views use `of` to select tools for the line's language. They only need to
+connect to the main language's signals because it forwards changes from
+the other languages in `also`.
 """
 
 import threading
@@ -80,28 +68,24 @@ class LearningTools(QObject):
     changed = Signal(str)  # a core.learning.vocabulary.Changed value
     dictionary_out = Signal()
     """The learner's dictionary went out after the start: a query failed on
-    a damaged file (polyglotic-hq 199) - `dictionary_problem` says why.
+    a damaged file - `dictionary_problem` says why.
     Emitted on the thread whose query failed - connect queued."""
     learning_damaged = Signal(object)
     """The learning data was found damaged after the start - a save or a
-    read failed (polyglotic-hq 206): nothing more is saved on this PC this
+    read failed: nothing more is saved on this PC this
     session. Its `SetAsideLearningData`, or None if it couldn't be set
     aside. Emitted on the store's thread - connect queued."""
     learning_deleted = Signal()
-    """The learner's learning data on this PC was deleted, with the files
-    set aside from it (polyglotic-hq 207): `learning_set_aside` no longer
-    names one that's gone (213). Emitted on the store's thread - connect
-    queued."""
+    """Local deletion updates `learning_set_aside` to exclude removed files.
+    Use a queued connection because the store emits this on its thread."""
     learning_not_deleted = Signal()
     """That deletion left some of this language's learning data on this PC
     - the store couldn't be emptied, or a file set aside from it couldn't
-    be deleted (polyglotic-hq 306): Home says which language. Emitted on
+    be deleted: Home says which language. Emitted on
     the store's thread, after `learning_deleted` - connect queued."""
     dictionary_ready = Signal()
-    """The word split's data is read (`prepare`): captions' words can be
-    counted and marked. Sent too when the read failed - the split then reads
-    it when first asked, rather than captions waiting for good
-    (polyglotic-hq 142). Emitted on the reading thread - connect queued."""
+    """Word split preparation finished on the reader thread. Connect queued.
+    Emit even on failure so captions can retry the read on demand."""
     read_ahead_done = Signal()
     """`prepare`'s read of what Words reads is back (`read_ahead`) - or
     failed, and Words reads what it needs itself. Emitted on this thread."""
@@ -120,13 +104,10 @@ class LearningTools(QObject):
         learning_set_aside: SetAsideLearningData | None = None,
         pack: str | None = None,
     ) -> None:
-        """`pack`: these are a pack language's (its code, "ru"): the
-        learner's dictionary is that language's pack, whichever is open
-        now (`dictionary`; decision 0175). `dictionary_problem`: why the learner's dictionary file is out, if
-        it is (`main` hands over the file's; polyglotic-hq 199).
-        `learning_data_new`: the learning data was started at this start -
-        new, or its file set aside (polyglotic-hq 206); `learning_set_aside`:
-        that file, if it was."""
+        """For a pack language, `pack` identifies the current dictionary by
+        language code. `dictionary_problem` explains a dictionary failure.
+        A fresh learning store can replace a damaged file recorded in
+        `learning_set_aside`."""
         super().__init__(parent)
         # The line cache pulls in the lexicon's composition machinery.  Keep
         # it behind construction so importing the composition root remains
@@ -138,11 +119,11 @@ class LearningTools(QObject):
         self._line_words = LineWordsCache()
         self.learning_data_new = learning_data_new
         """The learning data on this PC was started at this start: what the
-        server keeps syncs back from the start (polyglotic-hq 206)."""
+        server keeps syncs back from the start."""
         self.learning_set_aside = learning_set_aside
         """The learning data file that couldn't be read at this start, or
         was found damaged since, kept where this says - Home and Help tell
-        the learner (polyglotic-hq 206)."""
+        the learner."""
         self.learning_unsaved = False
         """Found damaged since the start: nothing is saved on this PC until
         the next start (`learning_damaged`)."""
@@ -166,9 +147,7 @@ class LearningTools(QObject):
         """What Words reads for every word met has been read ahead
         (`prepare`) and handed over."""
         self.reading_ahead = False
-        """That read is under way: Words, opened meanwhile, says it's reading
-        rather than reading it all itself alongside (polyglotic-hq 220: 425
-        ms at 10,000 words met on CC-CEDICT), until `read_ahead_done`."""
+        """Words waits for `read_ahead_done` to avoid a duplicate read."""
         self._read.connect(self._ahead)  # queued: emitted on `prepare`'s thread
         self._texts: dict[EntryId, EntryText] = {}
         self._search_lines: dict[EntryId, str] = {}
@@ -178,13 +157,11 @@ class LearningTools(QObject):
         self.texts_read_ahead = False
         """Every word met's text (`describe`) has been read ahead (`prepare`)
         and handed over: Words' first search reads nothing from the
-        dictionary (polyglotic-hq 220)."""
+        dictionary."""
         self._described.connect(self._know_texts)  # queued, as `_read`
         self.basic: dict[str, BasicDictionary] = basic if basic is not None else {}
-        """Basic dictionaries by caption language, for lookups only (decision
-        0035): `main`'s own, not a copy - a pack downloaded during the run
-        is looked up from the next hover (decision 0122). Every language's
-        tools open beside these hold the same dict (306)."""
+        """All languages share this mapping with `main` so a newly downloaded
+        pack is available on the next hover."""
         self._beside = False
         """Open beside another language's tools (`learn_beside`): the basic
         packs it shares are warmed by those."""
@@ -222,7 +199,7 @@ class LearningTools(QObject):
             return
         self.also[code] = other
         other._beside = True
-        other.set_choices(  # its own links (323), as these hold them
+        other.set_choices(
             self._choices_by_language.get(code, LanguageChoices()),
             self._choices_by_language,
         )
@@ -239,9 +216,8 @@ class LearningTools(QObject):
         )
 
     def _resolve_language(self, language: str | None) -> str | None:
-        """The language whose tools look up a line in `language`: its own,
-        or a close one's where it has none here (`LanguageRules.close_to`:
-        a line labelled Malay in an Indonesian stream; polyglotic-hq 2878)."""
+        """Fall back to a related language only when the requested one has
+        no tools here, e.g. Malay in an Indonesian stream."""
         if not language or self._has_own(language):
             return language
         fallback = rules(language).close_to
@@ -263,13 +239,8 @@ class LearningTools(QObject):
         return self
 
     def word_language(self, word: str, language: str | None) -> str | None:
-        """The language `word`, in a row in `language`, is looked up in: the
-        one its script says (`lexicon.scripts.written_in`) - a Chinese word
-        in an English row, an English one in a Chinese row, a Russian one
-        in either - when that language is learned and has its dictionary
-        here: a full one open (these' or `also`), or a basic pack opened
-        (`basic`) for a language learned (`choices_of`). Else the row's
-        (polyglotic-hq 337)."""
+        """Use the word's script if it identifies a learned language with an
+        available dictionary. Otherwise use the row's language."""
         own = written_in(word, language)
         if own is None:
             return language
@@ -297,8 +268,7 @@ class LearningTools(QObject):
     def dictionaries_for(
         self, word: str, language: str | None, fallbacks: Sequence[str] = ()
     ) -> list[str]:
-        """The languages `word`, in a row in `language`, is looked up in, in
-        turn, until one has it (the user, 2026-11-15; polyglotic-hq 337):
+        """Try dictionaries in this order until one recognises the word.
         1. its own script's language, where that's learned
            (`word_language`);
         2. the row's language;
@@ -388,18 +358,11 @@ class LearningTools(QObject):
         return all(tools.dictionary.ready for tools in self.every)
 
     def prepare(self) -> None:
-        """Reads ahead, on a thread of its own: what the word split needs
-        (about 0.2 s for CC-CEDICT), then `dictionary_ready`; then what
-        Words reads for every word met - each one's facts and the bands'
-        sizes - handed back to this thread (`read_ahead`), then each one's
-        text, which Words' search reads (`texts_read_ahead`: about 150 ms more
-        at 10,000 words met on CC-CEDICT, polyglotic-hq 220). Until the split's
-        data is read a caption shows at once, its words counted and marked
-        when it's read - never waiting on the interface thread
-        (polyglotic-hq project 136: the first Chinese caption froze the
-        interface for up to 0.9 s); Words opened first says it's reading
-        (`reading_ahead`) until it's back. Each other full language's
-        (`also`) reads on a thread of its own the same way."""
+        """Prepare each language's dictionary on its own thread.
+
+        Show captions immediately. Count and mark words after
+        `dictionary_ready`, then hand off vocabulary facts and search
+        text to the UI thread as each read completes."""
         if self.basic and not self._beside:  # the packs are shared: once
             threading.Thread(
                 target=self._warm_basic, name="basic dictionaries", daemon=True
@@ -520,12 +483,12 @@ class LearningTools(QObject):
         (`learned`) for each other language they learn, by its code: what
         captions mark and link follows, as it does a change of level
         (`changed`). Each other full language open beside these (`also`)
-        gets its own, so its lines follow its links (306)."""
+        gets its own, so its lines follow its links."""
         by_language = {**(learned or {}), self.language: choices}
         if (choices, by_language) != (self.choices, self._choices_by_language):
             self.choices, self._choices_by_language = choices, by_language
             self.changed.emit(Changed.LEVEL.value)
-        for other in self.also.values():  # each open beside: its own (306)
+        for other in self.also.values():  # each open beside: its own
             other.set_choices(
                 by_language.get(other.language, LanguageChoices()), learned
             )
@@ -556,13 +519,10 @@ class LearningTools(QObject):
         language: str | None = None,
         said: Iterable[tuple[int, int, str]] = (),
     ) -> list[WordInLine]:
-        """The words of a line in `language` (None: the main language's), by
-        the word split of its own language's tools (`of`) - or, for a
-        pack's language not learned, of its pack, with its ranks (word
-        links, 338). `said`: what a translation says for words of the line
-        (start, end, its word link's words): a Chinese word it writes by
-        its sound is a name (`ChineseDictionary.named_by_sound`: 万里 of
-        黄万里, "Huang Wanli"; polyglotic-hq 496)."""
+        """Split the line with its language's tools or the pack for an
+        unlearned language. Each `said` item maps a span to its translation.
+        A phonetic translation can identify a Chinese name, e.g. 万里 in
+        黄万里 ("Huang Wanli")."""
         language = self._resolve_language(language)
         if language is not None and self.is_basic(language):
             basic_dictionary = self.basic[language]
@@ -584,13 +544,8 @@ class LearningTools(QObject):
         )
 
     def pack_of(self, language: str | None) -> BasicDictionary | None:
-        """The pack on this PC for a row in `language`, learned or not: its
-        own tools' once its language is learned and open (`of`), else the
-        one lookups use (`basic`) - so a line heard in a language not
-        learned still gets its reading line (polyglotic-hq 1010: a tester's
-        mixed Cantonese, Japanese and English stream showed none). One
-        pack either way: a learned one's tools hold the same `basic` (327).
-        None: no pack of its language here."""
+        """Use the shared pack for readings even in languages the learner
+        isn't studying. Return None if no pack is installed."""
         resolved = self._resolve_language(language)
         if not resolved:
             return None
@@ -601,7 +556,7 @@ class LearningTools(QObject):
         learning data is open for it (it isn't learned, or its pack came
         after the start and its data opens in a moment): nothing is kept
         of its words. A pack's language learned and open is its own tools'
-        (`of`), like Chinese and English (decision 0175)."""
+        (`of`), like Chinese and English."""
         resolved = self._resolve_language(language)
         if resolved is None or resolved not in self.basic:
             return False
@@ -609,12 +564,9 @@ class LearningTools(QObject):
         return code != self.language and code not in self.also
 
     def knowledge_of(self, language: str | None) -> WordKnowledge | None:
-        """What the learner knows in a row's `language` - the one model
-        (`WordKnowledge`, polyglotic-hq 1721 §2.6): its own full
-        language's (`of`); a pack's language that isn't learned, its ranks
-        and a line only (nothing is kept for it; "Start links at" moves
-        it, `UNKNOWN_LEVEL_LINKS_FROM` until then);
-        None where no dictionary here knows its words."""
+        """Use the learned language's knowledge model when available.
+        For other installed packs use ranks and the link threshold without
+        storing progress. Return None when no dictionary covers the row."""
         resolved = self._resolve_language(language)
         if self.is_basic(resolved):
             return _BASIC_KNOWLEDGE
@@ -624,15 +576,12 @@ class LearningTools(QObject):
     def word_at(
         self, line: str, index: int, language: str | None = None
     ) -> tuple[int, int] | None:
-        """The word a lookup shows at `line[index]` of a row in `language`
-        (None: not known): by a basic dictionary's word split if there's
-        one for it; else a Chinese word by the word split, or a word of
-        any spaced language. A character whose script is another language
-        learned here is split by that language's (`word_language`; polyglotic-hq
-        337): a Chinese word in an English or Russian row is found, a
-        Russian one in an English row by its pack's. A basic row keeps its
-        own split for its own words and for Latin ones (Japanese's splits
-        "OKです" where English's wouldn't)."""
+        """Find the word at `index`, or return None if unknown.
+
+        Use the script to recognise words from other learned languages.
+        A basic pack keeps its own split for Latin text as well as its own
+        script so mixed text such as Japanese with embedded English splits
+        at the right boundary."""
         language = self._resolve_language(language)
         here = self.word_language(line[index : index + 1], language)
         if language is not None and language in self.basic and here in (language, "en"):

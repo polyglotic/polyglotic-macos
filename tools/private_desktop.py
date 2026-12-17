@@ -1,5 +1,5 @@
 r"""Real windows without the user's screen: a command run on a Windows
-desktop object of its own (polyglotic-hq project 205).
+desktop object of its own.
 
 Windows shows one desktop of the signed-in user's window station, the
 input desktop (`WinSta0\Default`), and never one made with `CreateDesktop`
@@ -7,7 +7,7 @@ unless something switches to it; nothing here does. A process started on
 such a desktop makes its windows there: real windows (Qt's `windows`
 platform, not `offscreen`), with Windows' own z-order and always-on-top
 band, hit-testing (click-through), activation and DPI, and none of them
-reaches the user's screen. What it can't stand in for (205's report):
+reaches the user's screen. What it can't stand in for:
 - **the tray:** that desktop has no taskbar (`Shell_TrayWnd`), so a tray
   icon has nowhere to go - and can't reach the user's - unless a test puts
   a stand-in there (`tools/stand_in_taskbar.py`);
@@ -322,7 +322,7 @@ def can_show_windows() -> bool:
     """Whether this process's window station can show windows at all. Only
     the signed-in user's, `WinSta0`, can: a service's in session 0 - as the
     CI runners are - can't, so a window shown there is never visible to
-    Windows (205: CI, 2026-11-08), nor found by hit-testing. The desktops
+    Windows (CI), nor found by hit-testing. The desktops
     made here are that window station's."""
     flags = _USEROBJECTFLAGS()
     needed = wintypes.DWORD()

@@ -1,4 +1,5 @@
-"""What waits to be sent, and the consent rules (connection.exchange), without a network.
+"""What waits to be sent, and the consent rules (connection.exchange), without a
+network.
 
 `DataExchange` over a real outbox in memory: what goes out when a session
 opens and in what order, batches within the server's limits, `received`
@@ -11,6 +12,7 @@ import itertools
 import json
 import logging
 from collections.abc import Sequence
+from contextlib import closing
 from datetime import UTC, date, datetime, timedelta
 from typing import Any
 
@@ -271,7 +273,7 @@ def test_empty_lookup_does_not_poison_learning_batches_across_reconnects() -> No
 
 
 def test_the_agreement_accepted_goes_with_every_consent_after_it() -> None:
-    """polyglotic-hq 185: the tester agreement accepted at start goes with
+    """The tester agreement accepted at start goes with
     the consent, as the server's example has it - and with every later
     choice and a new install's resend, so the server's latest record
     always names it."""
@@ -307,9 +309,7 @@ def test_a_choice_before_any_agreement_sends_none() -> None:
 
 
 def test_lookups_and_saves_are_learning_data_not_usage_events() -> None:
-    """polyglotic-hq DECISIONS.md #20 (accepted 2026-11-05): usage
-    statistics count lookups and saves once per listening session, in its
-    summary - no usage event per lookup or save."""
+    """Usage statistics count lookups and saves per session."""
     rig = Rig()
     rig.exchange.choose_consent(usage=True, crashes=False, exposures=False)
     rig.exchange.learning(WordLookedUp(WORD, AT))
@@ -385,7 +385,7 @@ def test_exposures_with_their_own_consent() -> None:
 
 
 def test_a_day_too_big_for_one_message_goes_in_parts() -> None:
-    """project 034: the server keeps counts per install, day and entry, so a
+    """The server keeps counts per install, day and entry, so a
     day that doesn't fit 64 KiB goes in parts - before, it was cut to its
     most-heard entries and the rest were lost."""
     rig = Rig()
@@ -561,7 +561,7 @@ def test_deleting_the_learning_data() -> None:
     assert [e["kind"] for e in learning["events"]] == ["looked_up"]
 
 
-# -- a deletion reaches every device (polyglotic-server protocol.md, 051) ------
+# Deletion across devices
 
 HOUR = timedelta(hours=1)
 
@@ -604,7 +604,7 @@ def test_deleting_asks_for_the_sync_at_once_to_learn_its_number() -> None:
     """In a session that has already synced (listening, say), the deleting
     PC asks for `learning_sync` as soon as the deletion is answered, so it
     learns the deletion's number and time at once - not at the next
-    session (polyglotic-hq project 059, Low 3)."""
+    session."""
     rig = Rig()
     rig.open()
     rig.exchange.heard(protocol.LearningState(cursor="9"))
@@ -626,15 +626,7 @@ def sent_times(messages: list[dict[str, Any]]) -> list[str]:
 def test_learning_made_after_deleting_here_counts_as_after_it_whatever_the_clock() -> (
     None
 ):
-    """polyglotic-hq project 059, Low 3: the deletion's time is the
-    server's clock, events carry this PC's. On a PC a minute behind, a word
-    saved in the minute after deleting was stamped before the deletion and
-    dropped - by the server (which still answered `received`) and here.
-    Now what this PC does after it asked to delete waits until it knows
-    the deletion's time, and goes stamped just after it if its clock put it
-    at or before - each a millisecond after the last, so the latest still
-    wins. Something stamped before the request (republished with its old
-    time) is still from before."""
+    """A deletion uses the server clock while queued events use the device clock."""
     rig = Rig()
     rig.open()
     rig.exchange.heard(protocol.LearningState(cursor="9"))
@@ -700,8 +692,6 @@ def test_learning_made_after_a_deletion_from_elsewhere_counts_as_after_it() -> N
 
 
 def test_an_older_server_naming_no_deletion_releases_what_was_held() -> None:
-    """A server before 051 answers `learning_deleted` but names no
-    deletion in `learning_state`: what was held goes as it is."""
     rig = Rig()
     rig.exchange.delete_learning()
     rig.now = AT + timedelta(seconds=1)
@@ -770,10 +760,6 @@ def test_a_new_install_sends_its_consent_again_and_syncs_from_the_start() -> Non
 
 
 def test_signing_out_drops_what_waits_so_the_next_account_gets_none_of_it() -> None:
-    """Project 042, Low 12: learning and usage events made before signing
-    out went to whichever account signed in next on this PC. Dropped; the
-    consent choice is this PC's and goes to the next account as a new
-    install's."""
     rig = Rig()
     rig.exchange.choose_consent(usage=True, crashes=False, exposures=True)
     rig.answer(rig.open())
@@ -798,11 +784,6 @@ ANOTHER = "9b1d3f5a-7c9e-4b2d-8f0a-6c8e0a2c4e6f"
 
 
 def test_another_account_gets_nothing_of_the_last_ones() -> None:
-    """polyglotic-hq 208: an account can change without signing out - the
-    server refusing this PC's token, then a new invite code; or, before
-    server #205, "I have a code" opening a new account. Signing out's
-    safeguard runs when the session opens: what waited is dropped and the
-    session starts as a new install's, before anything is sent."""
     rig = Rig()
     rig.exchange.choose_consent(usage=True, crashes=False, exposures=True)
     rig.answer(rig.open(account=MINE))
@@ -820,7 +801,7 @@ def test_another_account_gets_nothing_of_the_last_ones() -> None:
 
 
 def test_the_account_last_listened_as_is_known_before_a_session_opens() -> None:
-    """polyglotic-hq 223: Account quotes the account's ID, which came only
+    """Account quotes the account's ID, which came only
     from a session's `welcome` - so a start refused at `hello` (Plus has
     ended) showed none. What the last `welcome` said is kept, across a
     restart, until signing out."""
@@ -855,7 +836,7 @@ def test_a_server_that_doesnt_name_the_account_changes_nothing() -> None:
 
 def test_after_signing_out_the_next_account_gets_whats_made_since() -> None:
     """Signing out drops what waited already; what's made after it waits for
-    whoever signs in next, as before 208."""
+    whoever signs in next, as before."""
     rig = Rig()
     rig.answer(rig.open(account=MINE))
     rig.exchange.closed()
@@ -869,7 +850,7 @@ def test_after_signing_out_the_next_account_gets_whats_made_since() -> None:
 
 
 def test_after_signing_out_the_same_install_id_starts_as_a_new_install() -> None:
-    """polyglotic-hq 288: the install id outlives signing out now (decision
+    """The install id outlives signing out now (decision
     0080), so the same code signs this PC in again. A new install id no
     longer marks whoever signs in next; signing out does - else they got no
     consent, and a resync would send learning from before signing out (maybe
@@ -913,7 +894,7 @@ def test_consent_missing_sends_the_consent_again() -> None:
 
 
 def test_consent_missing_names_the_batch_which_goes_again_once_consent_is_in() -> None:
-    """project 034: the server names the refused batch. It stops holding a
+    """The server names the refused batch. It stops holding a
     place among the messages awaiting an answer, and goes again after the
     consent sent again is received - once a session."""
     rig = Rig()
@@ -956,14 +937,11 @@ def test_a_refused_batch_frees_its_place_for_learning_data() -> None:
     assert again["events"] == usage[0]["events"]  # the refused event, again
 
 
-# --- polyglotic-hq 311: two choices at one instant ------------------------------------
+# -- two choices at one instant ------------------------------------
 
 
 class ServerBefore311:
-    """What the server did with consent and usage before polyglotic-hq 311
-    (v0.1.2, live on 2026-11-14): the latest choice is the one with the
-    latest `at` - of two at the same millisecond, the first stored - and
-    usage is kept only if it says yes."""
+    """Model the consent and usage behaviour of server v0.1.2."""
 
     def __init__(self) -> None:
         self.choices: list[dict[str, Any]] = []
@@ -1026,9 +1004,6 @@ def test_a_new_choice_is_dated_after_the_one_it_replaces_whatever_the_clock_says
 
 
 def test_an_alpha_testers_first_run_counts_on_a_server_before_311() -> None:
-    """The first run's choice (usage off), then "diagnostics on" for an alpha
-    tester, on one clock tick: the second goes a millisecond later, so even
-    the server before 311 takes it as the latest."""
     rig = Rig()
     rig.exchange.choose_consent(usage=False, crashes=False, exposures=False)
     rig.exchange.choose_consent(usage=True, crashes=True, exposures=False)
@@ -1039,38 +1014,35 @@ def test_an_alpha_testers_first_run_counts_on_a_server_before_311() -> None:
     assert len(server.kept) == 1
 
 
-def test_the_affected_pcs_tie_on_a_server_before_311_the_choice_goes_once_a_day(
-    tmp_path: Any,
-) -> None:
-    """The PC as it was on 2026-11-14: both choices kept at one instant, on
-    the PC and on the server, which takes the "off". This app can't change
-    that (the choices are the user's, at the time they were made); it
-    sends the latest once a day instead of every session - the server's
-    fix (311) is what lets the usage in."""
-    outbox = SqliteOutbox(tmp_path / "outbox.sqlite")
-    server = ServerBefore311()
-    for choice_id, usage in (("first-run", False), ("diagnostics-on", True)):
-        # as the app before 311 kept and sent them
-        outbox.save_consent(ConsentChoice(choice_id, AT, usage, usage, False))
-        message = {"id": choice_id, "at": protocol.at(AT), "usage": usage}
-        server.choices.append(message)
-    rig = Rig(outbox)
-    rig.exchange.usage("caption_rated", {"thumbs": "up"}, AT)
-    first = a_session(rig, server)  # this app's first: a new install here
-    # its choice as a new install's, then once for consent_missing - both as
-    # the user made it, at the instant it was made
-    assert [m["at"] for m in first if m["type"] == "consent"] == [protocol.at(AT)] * 2
-    for session in range(1, 13):  # a sync session every ten minutes, two hours
-        rig.now = AT + timedelta(minutes=10 * session)
+def test_the_affected_pcs_tie_on_a_server_before_311_the_choice_goes_once_a_day() -> (
+    None
+):
+    with closing(SqliteOutbox(":memory:")) as outbox:
+        server = ServerBefore311()
+        for choice_id, usage in (("first-run", False), ("diagnostics-on", True)):
+            # Legacy clients kept and sent both choices.
+            outbox.save_consent(ConsentChoice(choice_id, AT, usage, usage, False))
+            message = {"id": choice_id, "at": protocol.at(AT), "usage": usage}
+            server.choices.append(message)
+        rig = Rig(outbox)
+        rig.exchange.usage("caption_rated", {"thumbs": "up"}, AT)
+        first = a_session(rig, server)  # this app's first: a new install here
+        # its choice as a new install's, then once for consent_missing - both as
+        # the user made it, at the instant it was made
+        assert [m["at"] for m in first if m["type"] == "consent"] == [
+            protocol.at(AT)
+        ] * 2
+        for session in range(1, 13):  # a sync session every ten minutes, two hours
+            rig.now = AT + timedelta(minutes=10 * session)
+            sent = a_session(rig, server)
+            assert "usage" in types(sent)  # tried, refused
+            assert "consent" not in types(sent)  # not again today
+        assert server.kept == []
+        rig.now = AT + timedelta(days=1)  # a day after: once more, the same choice
         sent = a_session(rig, server)
-        assert "usage" in types(sent)  # tried, refused
-        assert "consent" not in types(sent)  # not again today
-    assert server.kept == []
-    rig.now = AT + timedelta(days=1)  # a day after: once more, the same choice
-    sent = a_session(rig, server)
-    assert [m["at"] for m in sent if m["type"] == "consent"] == [protocol.at(AT)]
-    assert server.kept == []  # the tie stays: the server's fix lets it in
-    assert len(server.choices) == 2 + 2 + 1  # one a day, not two a session
+        assert [m["at"] for m in sent if m["type"] == "consent"] == [protocol.at(AT)]
+        assert server.kept == []  # the tie stays: the server's fix lets it in
+        assert len(server.choices) == 2 + 2 + 1  # one a day, not two a session
 
 
 def test_consent_missing_sends_nothing_for_what_the_choice_no_longer_allows() -> None:
@@ -1083,7 +1055,7 @@ def test_consent_missing_sends_nothing_for_what_the_choice_no_longer_allows() ->
     (consent,) = rig.more()  # the "no"
     rig.answer([consent])
     # the batch sent before it, refused: the "no" doesn't allow it, so the
-    # choice doesn't go again (before 311 it did, whatever was refused)
+    # choice isn't sent again.
     refused = protocol.Error(code="consent_missing", batch=exposures["batch"])
     rig.exchange.heard(refused)
     assert rig.more() == []
@@ -1132,8 +1104,8 @@ def test_whats_kept_survives_closing_the_app(tmp_path: Any, kind: str) -> None:
 def test_words_that_arrive_while_the_dictionary_is_out_arrive_again_once_whole() -> (
     None
 ):
-    """A word saved on another PC while this PC's dictionary is out
-    (polyglotic-hq 199) is left out - it can't be described - yet the
+    """A word saved on another PC while this PC's dictionary is out is left out - it
+    can't be described - yet the
     cursor moves past it. The first start with the dictionary whole again
     syncs it from the start, once; the other language's cursor is kept."""
     outbox = SqliteOutbox(":memory:")
@@ -1184,7 +1156,7 @@ def test_a_dictionary_never_out_keeps_its_cursor() -> None:
 
 def test_new_learning_data_syncs_from_the_start_once() -> None:
     """Learning data on this PC started afresh - its file set aside because
-    it couldn't be read (polyglotic-hq 206) - gets what the server keeps
+    it couldn't be read - gets what the server keeps
     back: the cursor, kept in the outbox, is forgotten once. Another
     language's cursor is kept."""
     outbox = SqliteOutbox(":memory:")
@@ -1215,7 +1187,7 @@ def test_new_learning_data_syncs_from_the_start_once() -> None:
 def test_rows_this_version_cant_read_are_dropped_counted_and_logged(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """polyglotic-hq 557 (529's B2): a learning event, exposure day or usage
+    """A learning event, exposure day or usage
     event another version wrote that this one can't read raised at every
     session's open, and the listening session stopped. Each is dropped from
     the outbox and counted (`unreadable_dropped`); the rest still go, and
@@ -1241,7 +1213,7 @@ def test_rows_this_version_cant_read_are_dropped_counted_and_logged(
 
 
 def test_rows_dropped_unread_go_in_the_next_summary_once() -> None:
-    """polyglotic-hq 566: the listening session's summary counts the rows
+    """The listening session's summary counts the rows
     dropped unread since the last summary - those dropped as the app
     started, before any listening, too - each once. Kept in the outbox's
     notes, so a restart of the app doesn't lose or repeat them."""
@@ -1263,7 +1235,7 @@ def test_rows_dropped_unread_go_in_the_next_summary_once() -> None:
 def test_damaged_cursors_start_again_once_and_the_session_opens(
     kept: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """polyglotic-hq 566 (from 557): the cursors are JSON in the outbox's
+    """The cursors are JSON in the outbox's
     notes, read with no try. One damaged on disk raised at every session's
     open - after decision 0266 every minute, for good. It is cleared and
     said once by its name, and the dictionary syncs from the start."""
@@ -1289,7 +1261,7 @@ def test_damaged_cursors_start_again_once_and_the_session_opens(
 def test_damaged_dictionaries_out_start_again_and_every_cursor_with_them(
     kept: str, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """566: the dictionaries out since their last sync, damaged, raised as
+    """The dictionaries out since their last sync, damaged, raised as
     the app started (`dictionary_whole`) and at every open. Which were out
     is lost, so every dictionary syncs from the start, once: none misses a
     word saved elsewhere while it was out."""

@@ -1,18 +1,13 @@
-# 0230 Words at your edge; a conversation's word retires when known; names stay names in Chinese
+# 0230 Recognise Chinese names independently of the quiet view
 
-- **Status:** accepted
+- **Status:** Chinese name detection remains active. The quiet view's edge
+  filter and retirement rules ended with the [active curriculum](0219-our-curriculum-an-active-set-and-the-learning-files-histories.md).
 - **Date:** 2026-11-18
-- **Decided by:** Claude, from the user's direction ("2-10 words on each
-  screen", "alternate word selection methods", "go with safe defaults
-  but take into account my direction" - polyglotic-hq DECISIONS #215 and
-  #214's note); polyglotic-hq 496's brief and report, on 491's live
-  captions. Amends decision 0227 (the conversation's words) in one place
-  and 0219 (our curriculum) in one, said below.
 
 ## Situation
 
-On 491's live captions a learner of 1,000 words saw 0.67 blue words a
-quiet-view screen in Mandarin (16 % of screens in the user's 2-10) and 3.3
+On live captions a learner of 1,000 words saw 0.67 blue words a
+quiet-view screen in Mandarin (16 % of screens in the target of 2-10) and 3.3
 in English (79 %). A Mandarin talk repeats too few words at that edge for
 our curriculum's set to light more, and no setting of the set raised it.
 Across a series (one learner, 20 Mandarin meetings a day apart) the set's
@@ -23,68 +18,46 @@ met on 3 days and retired. And names lit and were coloured as words: 万里 of
 
 ## Decision
 
-- **Words at your edge** (`ChosenWords.EDGE`, `Vocabulary.at_edge`, `lit`):
-  the fourth choice in the former quiet view. Any word in the
-  learner's learning window, new or in the deck, each time it is said -
-  never a name, a number (in numerals or spelled out), everyday talk or a
-  filler, nor a word heard so often the learner knows it (491's filters);
-  in a language whose capitals inside a sentence mark only names
-  (English), never a word written with one there ("Agency" of the Central
-  Intelligence Agency).
-  It lights while a caption shows fewer than `EDGE_PER_CAPTION` (2) blue
-  words, the commonest first: the user's "a couple per sentence". The
-  other chosen words always light. The rule survives in
-  [Vocabulary](../../src/polyglotic_desktop/core/learning/vocabulary.py).
-  Since 0.2.0 the app keeps the old quiet view choices for rollback
-  and uses the fixed learning window in [0114](0114-the-level-is-a-known-line-with-a-learning-window.md).
-- **A conversation's word retires when the learner knows it** (amends
-  0227 and 0219): a theme or stretch word met while 489's chance says
-  green (0.85 or more; `WordKnowledge.known`, decision 0226) retires; set known
-  or ignored it leaves, as before. It no longer retires on its 3rd day
-  met. A word that came by being heard or by the load's order keeps
-  #859's 3-day rule. Hearing alone never makes a word green, so in
-  practice a conversation's word lights until the learner says they know
-  it or their line passes it.
-- **Names stay names in Chinese** (`core/lexicon/chinese.py`): a run of
-  word-split pieces side by side made only of the characters Chinese
-  spells foreign names with (`SOUND_CHARACTERS`), with a lone character
-  rarer than the 2,000th word, is a name (`names_spelt_by_sound`, in
-  `words_in`); and a word its translation writes by its sound,
-  capitalised (Wanli for 万里, Nai for 乃) is a name
-  (`named_by_sound`, through the caption's word links: `LearningTools.words_in(said=...)`,
-  `CaptionFeed`'s words for Learning and the caption window's marks). A
-  name is neither coloured by how well it's known nor lit blue, and our
-  curriculum never takes it.
+The quiet view highlighted words near the learner's known line. Every
+two minutes of speech it selected conversation words from each source's
+last ten minutes of finished captions, excluding the learner's microphone.
+It skipped names, numbers and everyday fillers such as “um”, which were
+more common in speech than their written ranks suggested. The edge filter
+was the last use of separate Mandarin and English spoken ranks.
+
+Conversation words stayed highlighted until the learner marked them
+known or ignored, or their
+[knowledge estimate](0226-how-well-each-word-is-known-a-chance-that-colours-captions.md)
+reached 0.85. Other words left the set after three days of exposure.
+The selector and its edge filter are gone. [Saved choices](../../tests/ui/test_language_choices.py)
+leave the set inactive. The [learning window](0114-the-level-is-a-known-line-with-a-learning-window.md)
+still follows a fixed rule.
+
+[Chinese name detection](../../src/polyglotic_desktop/core/lexicon/chinese.py)
+works independently of the quiet view. The word split recognises runs of
+characters used to spell foreign names, such as 杜|瓦|尔. At least one
+single-character piece must be unranked or rarer than the 2,000th word.
+A linked translation can also identify a name when a capitalised word
+matches its pinyin, such as “Wanli” for 万里. The
+[caption feed](../../tests/ui_next/test_names_stay_names.py) passes
+these names to Learning with the name flag set.
 
 ## Why
 
-- The edge words are the supply 491 measured: 0.57 a caption in Mandarin
-  and 1.09 in English for a learner of 1,000 words. With them Mandarin
-  reaches the user's 2-10 on about 60 % of screens (from 15 %); the cap of
-  2 a caption keeps English at 93 % (without it 82 %, with 18 % of screens
-  over 10).
-- The series keeps its blue: 0.38 a caption in the second half of the
-  Mandarin meetings (0.15 with the 3-day rule).
-- Every word the translation's sound found in 491's 282 live clauses with
-  word links was a name or a place; of the 33 sound runs found in 491's
-  live captions, 100 FLEURS sentences and 485's 10,540 meeting lines, 31
+- For a learner of 1,000 words, the filter found 0.57 words per caption
+  in Mandarin and 1.09 in English. About 60 % of Mandarin screens met
+  the target of 2–10 highlights, up from 15 %. A cap of two per caption
+  put 93 % of English screens in that range, up from 82 %.
+- In the second half of the Mandarin meetings the new retirement rule
+  kept 0.38 highlights per caption, up from 0.15 with the three-day rule.
+- Every word the translation's sound found in the 282 live clauses with
+  word links was a name or a place; of the 33 sound runs found in the
+  live captions, 100 FLEURS sentences and 10,540 meeting lines, 31
   were names, one a name with a word stuck to it (埃里克因, 因 "because")
   and one not a name (沙什) - without a new data file.
 
-## What would make us reverse it
+## When to revisit
 
-- Edge words crowd out the words a learner needs most.
-- A conversation's word that never retires crowds the set: 474's test gives
-  answered words, and the chance can turn green from them; or a cap on a
-  word's days could come back for conversation words.
-- A name rule that hides real words often enough to matter (a common
-  word translated as its pinyin, a run of sound characters that is a
-  phrase).
-
-## How we'd reverse it
-
-- Adjust `EDGE_PER_CAPTION` in the learning rules.
-- `Curriculum._retires`: one line brings back the days for conversation
-  words.
-- `ChineseDictionary.words_in` returns the split's facts as they were;
-  `LearningTools.words_in` ignores `said`.
+Change [the name rules](../../src/polyglotic_desktop/core/lexicon/chinese.py)
+if they hide ordinary words such as a phrase that resembles
+a transliterated name.

@@ -1,23 +1,25 @@
 """Keeping the caption windows above a game that is itself always on top
-(platform.windows.on_top; polyglotic-hq project 141): what counts as such a
+(platform.windows.on_top): what counts as such a
 game, putting windows at the top of Windows' always-on-top band in order,
 and the foreground watch. No window is activated, and none is shown on the
 user's screen: the ordering test shows its windows on a desktop of its own,
 which Windows never displays."""
 
 import ctypes
-import os
 import sys
 import threading
+import uuid
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from ctypes import wintypes
+from unittest.mock import patch
 
 import pytest
 
 if sys.platform != "win32":
     pytest.skip("Windows only", allow_module_level=True)
 
+from polyglotic_desktop.platform.windows import on_top as native
 from polyglotic_desktop.platform.windows.on_top import (
     ForegroundWatch,
     WindowsOnTop,
@@ -87,6 +89,7 @@ _user32.CreateDesktopW.restype = wintypes.HANDLE
 _user32.SetThreadDesktop.argtypes = [wintypes.HANDLE]
 _user32.CloseDesktop.argtypes = [wintypes.HANDLE]
 WS_POPUP, GW_HWNDNEXT, GWL_EXSTYLE, WS_EX_TOPMOST = 0x80000000, 2, -20, 0x8
+GWL_STYLE, WS_VISIBLE, WS_CHILD = -16, 0x10000000, 0x40000000
 SW_SHOWNOACTIVATE, GENERIC_ALL = 4, 0x10000000
 
 
@@ -106,14 +109,8 @@ def _rect(hwnd: int) -> tuple[int, int, int, int]:
 
 
 def _on_a_desktop_of_its_own(work: Callable[[], None]) -> None:
-    """Runs `work` on a thread attached to a desktop made for it, which
-    Windows never displays, so its windows can be shown as the caption
-    windows are without reaching the user's screen. Hidden windows aren't
-    enough: on the signed-in user's window station, Windows silently left
-    the lower of two hidden windows out of the always-on-top band (every
-    run in an agent's shell, 2026-11-08), while the CI runners' services
-    took it (polyglotic-hq 197). The app only puts shown windows on top."""
-    name = f"polyglotic-test-{os.getpid()}-{threading.get_ident()}"
+    """Check whether a window stays on top under different Windows launch conditions."""
+    name = f"polyglotic-test-{uuid.uuid4().hex}"
     desktop = _user32.CreateDesktopW(name, None, None, 0, GENERIC_ALL, None)
     if not desktop:
         pytest.skip(
@@ -151,6 +148,7 @@ def test_windows_go_on_top_in_order_without_being_activated_or_moved() -> None:
         try:
             for hwnd in (first, second):
                 _user32.ShowWindow(hwnd, SW_SHOWNOACTIVATE)
+                assert _user32.GetWindowLongW(hwnd, GWL_STYLE) & WS_VISIBLE
             active, rects = _user32.GetActiveWindow(), [_rect(first), _rect(second)]
             on_top = WindowsOnTop()
             on_top.put_on_top([first, second])  # bottom first
@@ -172,10 +170,45 @@ def test_windows_go_on_top_in_order_without_being_activated_or_moved() -> None:
 def test_a_hidden_window_put_on_top_stays_hidden() -> None:
     hwnd = _hidden_window()
     try:
-        WindowsOnTop().put_on_top([hwnd])
+        with patch.object(
+            native._user32, "SetWindowPos", wraps=native._user32.SetWindowPos
+        ) as position:
+            WindowsOnTop().put_on_top([hwnd])
+            position.assert_not_called()
         assert not _user32.IsWindowVisible(hwnd)
+        assert not _user32.GetWindowLongW(hwnd, GWL_EXSTYLE) & WS_EX_TOPMOST
     finally:
         _user32.DestroyWindow(hwnd)
+
+
+def test_a_visible_child_is_never_raised() -> None:
+    def work() -> None:
+        parent = _hidden_window()
+        try:
+            _user32.ShowWindow(parent, SW_SHOWNOACTIVATE)
+            child = _user32.CreateWindowExW(
+                0,
+                "STATIC",
+                "",
+                WS_CHILD | WS_VISIBLE,
+                0,
+                0,
+                1,
+                1,
+                parent,
+                None,
+                None,
+                None,
+            )
+            assert child
+            assert _user32.GetWindowLongW(child, GWL_STYLE) & WS_VISIBLE
+            with patch.object(native._user32, "SetWindowPos") as position:
+                WindowsOnTop().put_on_top([], [child])
+                position.assert_not_called()
+        finally:
+            _user32.DestroyWindow(parent)
+
+    _on_a_desktop_of_its_own(work)
 
 
 def test_the_window_in_front_is_read_without_failing() -> None:

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 171081,
   "prior_ceiling": 171068,
-  "reason": "3203: PR #2048 review fixes (H1 vocab/StudyPage teardown guards, M1-M3, L1-L5)"
+  "reason": "PR #2048 review fixes (H1 vocab/StudyPage teardown guards, M1-M3, L1-L5)"
 }

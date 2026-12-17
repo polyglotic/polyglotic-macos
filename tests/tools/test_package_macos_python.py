@@ -1,5 +1,4 @@
-"""The Mac build's Python against its pin (polyglotic-hq 523; 512's finding:
-0.1.7 was packed with the runner image's python.org Python)."""
+"""The Mac build's Python against its pin."""
 
 from tools.package.macos_python import problems
 

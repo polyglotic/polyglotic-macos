@@ -1,6 +1,4 @@
-"""What's new after an update (polyglotic-hq 345), wired by `main`: every
-version's notes the app carries, in Help. Home's card went with the
-flattened Settings (decision 0306). Made-up notes; offscreen."""
+"""Show bundled release notes in Help after an update (decision 0306)."""
 
 from collections.abc import Iterator
 from typing import Any
@@ -12,7 +10,7 @@ from tests.lexicon.sample import chinese_sample
 from tests.releases.test_notes import FILE
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_for
 
-from polyglotic_desktop import main
+import polyglotic_desktop.main.releases_and_notices as releases
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.main import Hub, Panels, show_whats_new
@@ -25,7 +23,7 @@ Rig = tuple[DesktopApp, Hub]
 
 @pytest.fixture
 def rig(qapp: QApplication, monkeypatch: pytest.MonkeyPatch) -> Iterator[Any]:
-    monkeypatch.setattr(main, "release_notes", lambda: FILE)
+    monkeypatch.setattr(releases, "release_notes", lambda: FILE)
     made: list[tuple[DesktopApp, Hub, CaptionWindows]] = []
 
     def make(seen: str | None) -> Rig:
@@ -74,7 +72,7 @@ def test_after_an_update_help_has_every_versions_notes_and_home_no_card(
 def test_no_notes_file_no_help_section(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(main, "release_notes", lambda: "")
+    monkeypatch.setattr(releases, "release_notes", lambda: "")
     desktop, hub = rig("0.1.5")
     show_whats_new(hub, desktop.settings, "0.1.6", fresh=False, english=True)
     assert hub.help.whats_new.isHidden()
@@ -83,10 +81,7 @@ def test_no_notes_file_no_help_section(
 def test_helps_notes_are_built_when_help_is_first_shown_not_at_the_start(
     rig: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Every version's notes laid out in Help took about 100 ms of each
-    start on the interface thread, right after the first paint, Help unseen
-    (361: the packed app's watchdog, every start). They're built when Help
-    is first shown - or All the changes, or anything that reads them."""
+    """Defer laying out release notes until Help needs them."""
     from pathlib import Path
 
     from polyglotic_desktop.ui_next.help_page import Topic
@@ -94,7 +89,7 @@ def test_helps_notes_are_built_when_help_is_first_shown_not_at_the_start(
     real = (Path(__file__).resolve().parents[2] / "RELEASE-NOTES.md").read_text(
         encoding="utf-8"
     )
-    monkeypatch.setattr(main, "release_notes", lambda: real)
+    monkeypatch.setattr(releases, "release_notes", lambda: real)
     desktop, hub = rig("0.1.6")
     hub.window.show()
     QApplication.processEvents()

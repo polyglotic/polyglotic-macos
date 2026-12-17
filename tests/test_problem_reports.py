@@ -1,4 +1,4 @@
-"""Report a problem (polyglotic-hq 275): what listening offers (captions as shown,
+"""Report a problem: what listening offers (captions as shown,
 each source's held speech), the request as protocol.md's example, kept on
 the PC until sent, and sent to a stand-in for `POST /v1/problem-reports`.
 
@@ -204,7 +204,7 @@ def stand_in() -> Iterator[str]:
         (403, Outcome.REFUSED),  # captions or audio from outside the alpha
         (413, Outcome.REFUSED),
         (400, Outcome.REFUSED),
-        (404, Outcome.WAITING),  # a server before 275
+        (404, Outcome.WAITING),  # a server without this field
         (429, Outcome.WAITING),
         (500, Outcome.WAITING),
     ],

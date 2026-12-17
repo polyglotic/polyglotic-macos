@@ -1,4 +1,4 @@
-"""The Anki deck file (project 099): built, then read back as Anki reads
+"""The Anki deck file: built, then read back as Anki reads
 it - the zip, the collection's SQLite - with no Anki installed. Checks the
 note types, decks and GUIDs are fixed across exports, the CSV's words are
 the deck's, both Chinese and English work, 行 háng and 行 xíng stay two
@@ -13,7 +13,8 @@ import re
 import sqlite3
 import tempfile
 import zipfile
-from contextlib import closing
+from collections.abc import Iterator
+from contextlib import closing, contextmanager
 from dataclasses import dataclass, replace
 from datetime import UTC, datetime
 from pathlib import Path
@@ -85,39 +86,38 @@ def _read_media(archive: zipfile.ZipFile, count: int) -> dict[str, bytes]:
     return {name: archive.read(index) for index, name in names.items()}
 
 
+@contextmanager
+def _collection_db(archive: zipfile.ZipFile) -> Iterator[sqlite3.Connection]:
+    with closing(sqlite3.connect(":memory:")) as db:
+        db.deserialize(archive.read("collection.anki2"))
+        yield db
+
+
 def read_apkg(data: bytes, *, media_count: int = 0) -> Collection:
-    with zipfile.ZipFile(io.BytesIO(data)) as archive:
+    with (
+        zipfile.ZipFile(io.BytesIO(data)) as archive,
+        _collection_db(archive) as db,
+    ):
         media = _read_media(archive, media_count)
-        with tempfile.TemporaryDirectory() as folder:
-            path = Path(folder) / "c.anki2"
-            path.write_bytes(archive.read("collection.anki2"))
-            db = sqlite3.connect(path)
-            try:
-                models_json, decks_json = db.execute(
-                    "SELECT models, decks FROM col"
-                ).fetchone()
-                models = json.loads(models_json)
-                decks = {k: v["name"] for k, v in json.loads(decks_json).items()}
-                names = {k: v["name"] for k, v in models.items()}
-                field_names = {
-                    k: [f["name"] for f in v["flds"]] for k, v in models.items()
-                }
-                notes, tags, note_models, ids, field_bytes = {}, {}, {}, {}, {}
-                for nid, guid_, mid, tag, flds in db.execute(
-                    "SELECT id, guid, mid, tags, flds FROM notes"
-                ):
-                    notes[guid_] = dict(
-                        zip(field_names[str(mid)], flds.split("\x1f"), strict=True)
-                    )
-                    field_bytes[guid_] = flds.encode("utf-8")
-                    tags[guid_] = tag.strip()
-                    note_models[guid_] = names[str(mid)]
-                    ids[nid] = guid_
-                cards: dict[str, list[int]] = {g: [] for g in notes}
-                for nid, ord_ in db.execute("SELECT nid, ord FROM cards"):
-                    cards[ids[nid]].append(ord_)
-            finally:
-                db.close()
+        models_json, decks_json = db.execute("SELECT models, decks FROM col").fetchone()
+        models = json.loads(models_json)
+        decks = {k: v["name"] for k, v in json.loads(decks_json).items()}
+        names = {k: v["name"] for k, v in models.items()}
+        field_names = {k: [f["name"] for f in v["flds"]] for k, v in models.items()}
+        notes, tags, note_models, ids, field_bytes = {}, {}, {}, {}, {}
+        for nid, guid_, mid, tag, flds in db.execute(
+            "SELECT id, guid, mid, tags, flds FROM notes"
+        ):
+            notes[guid_] = dict(
+                zip(field_names[str(mid)], flds.split("\x1f"), strict=True)
+            )
+            field_bytes[guid_] = flds.encode("utf-8")
+            tags[guid_] = tag.strip()
+            note_models[guid_] = names[str(mid)]
+            ids[nid] = guid_
+        cards: dict[str, list[int]] = {g: [] for g in notes}
+        for nid, ord_ in db.execute("SELECT nid, ord FROM cards"):
+            cards[ids[nid]].append(ord_)
     return Collection(
         {names[k]: models[k] for k in models},
         decks,
@@ -215,16 +215,10 @@ def times(data: bytes) -> tuple[dict[str, int], dict[str, int]]:
     """Each note's time by GUID and each note type's by name, in seconds."""
     with (
         zipfile.ZipFile(io.BytesIO(data)) as archive,
-        tempfile.TemporaryDirectory() as folder,
+        _collection_db(archive) as db,
     ):
-        path = Path(folder) / "c.anki2"
-        path.write_bytes(archive.read("collection.anki2"))
-        db = sqlite3.connect(path)
-        try:
-            notes = dict(db.execute("SELECT guid, mod FROM notes").fetchall())
-            (models,) = db.execute("SELECT models FROM col").fetchone()
-        finally:
-            db.close()
+        notes = dict(db.execute("SELECT guid, mod FROM notes").fetchall())
+        (models,) = db.execute("SELECT models FROM col").fetchone()
     return notes, {m["name"]: m["mod"] for m in json.loads(models).values()}
 
 
@@ -274,7 +268,7 @@ def test_nothing_is_left_in_the_temp_folder(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """The collection is built in memory: nothing touches the PC's temp
-    folder (polyglotic-hq 197)."""
+    folder."""
     monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
     made: list[str] = []
     real_dir = tempfile.TemporaryDirectory
@@ -412,7 +406,7 @@ def test_saved_word_note_reexports_under_meaning_in_csv_and_apkg() -> None:
     assert after_package.field_bytes[guid(HANG)] == unrelated_package
 
 
-# -- a pack language's words (decision 0175; polyglotic-hq 391) --------------
+# -- a pack language's words --------------
 
 HOUSE = EntryId("wiktru:дом")
 EAT = EntryId("jmdict:食べる")
@@ -455,15 +449,9 @@ def ids(data: bytes) -> tuple[set[str], set[str]]:
     deck, 1, left out)."""
     with (
         zipfile.ZipFile(io.BytesIO(data)) as archive,
-        tempfile.TemporaryDirectory() as folder,
+        _collection_db(archive) as db,
     ):
-        path = Path(folder) / "c.anki2"
-        path.write_bytes(archive.read("collection.anki2"))
-        db = sqlite3.connect(path)
-        try:
-            models, decks = db.execute("SELECT models, decks FROM col").fetchone()
-        finally:
-            db.close()
+        models, decks = db.execute("SELECT models, decks FROM col").fetchone()
     return set(json.loads(models)), set(json.loads(decks)) - {"1"}
 
 
@@ -498,8 +486,8 @@ def test_a_language_with_no_name_here_yet_still_exports() -> None:
 
 
 SENTENCE_TYPE = (datetime(2026, 11, 7, 12, 5, tzinfo=UTC), "c0b34a6b5fd2166c")
-"""`NOTE_TYPES_CHANGED` and the sentence note type's fingerprint then
-(polyglotic-hq 459): a change to its cards or style needs a new time too."""
+"""`NOTE_TYPES_CHANGED` and the sentence note type's fingerprint then: a change to its
+cards or style needs a new time too."""
 
 
 def test_a_changed_sentence_card_carries_a_new_note_types_changed() -> None:
@@ -616,8 +604,8 @@ def test_sentence_package_refuses_more_audio_than_the_clip_store_can_hold() -> N
 @pytest.mark.row(33)
 def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
     tmp_path: Path,
+    learning_file: Path,
 ) -> None:
-    learning = tmp_path / "learning.sqlite"
     clock = Clock(WHEN)
     writer = GenankiDeckWriter()
     deck_path = tmp_path / "sentences.apkg"
@@ -649,7 +637,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
                 by_guid[note.guid] = (int(note.id), note["Sentence"], note.mod)
             return by_guid
 
-        with closing(SqliteLearningStore(learning)) as store:
+        with closing(SqliteLearningStore(learning_file)) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             sentence = vocabulary.save_sentence(
                 (SentencePart("As heard.", "Comme entendu."),),
@@ -668,7 +656,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
             assert store._db.execute("PRAGMA user_version").fetchone() == (VERSION,)
             vocabulary.edit_sentence(sentence.id, "Edited.", "Corrigé.")
 
-        with closing(SqliteLearningStore(learning)) as store:
+        with closing(SqliteLearningStore(learning_file)) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             saved = store.saved_sentence_at("kept", 4)
             assert saved is not None and saved.saved_at == WHEN
@@ -688,7 +676,7 @@ def test_edit_and_restore_update_the_same_anki_sentence_within_one_second(
             assert collection_notes() == changed
             vocabulary.restore_as_heard(sentence.id)
 
-        with closing(SqliteLearningStore(learning)) as store:
+        with closing(SqliteLearningStore(learning_file)) as store:
             vocabulary = Vocabulary(store, _facts, "hsk-2025", clock)
             assert export_and_import(vocabulary, only_new=True) == (0, 1, 0)
             assert collection_notes() == {

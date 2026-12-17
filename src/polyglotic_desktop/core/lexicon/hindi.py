@@ -1,9 +1,8 @@
 """Hindi in Latin letters: the reading line over Hindi, each word as
-Wiktionary romanizes it (kitāb, hindī), by rule (polyglotic-hq 370 and
-511).
+Wiktionary romanizes it (kitāb, hindī), by rule.
 
 Devanagari is read letter by letter, but a consonant's own a (the schwa)
-isn't always said: कमरा is kamrā, not kamarā. The rule (370's): a word's
+isn't always said: कमरा is kamrā, not kamarā. The rule: a word's
 last consonant drops its a, and so does a consonant between a vowel and
 a consonant that has one (कमरा: ka-m-rā) - but y, r and v keep it after
 a cluster (सामान्य sāmānya, क्षेत्र kṣetra), as a last y does after i
@@ -11,9 +10,9 @@ a cluster (सामान्य sāmānya, क्षेत्र kṣetra), as 
 long vowels with a macron (ā ī ū), the retroflexes with a dot (ṭ ḍ ṇ ṣ ṛ),
 ś for श, c for च, ŕ for ृ, a nasal vowel with a tilde (हैं: haĩ), and ं
 as the nasal its next consonant takes (हिंदी hindī, रंग raṅg, संबंध
-sambandh). 370 measured the rule against Wiktionary's own romanization
+sambandh). Tests compared the rule against Wiktionary's own romanization
 on FLEURS's Hindi without the marks: 96.1 % of the words Wiktionary has;
-with 511's letters and rules, its report. What it misses: compounds
+with these letters and rules. What it misses: compounds
 (लोकप्रिय lokpriya) and a word written without its nukta (खास, xās).
 
 Holds caption text's sound: never log it.

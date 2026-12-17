@@ -8,7 +8,7 @@ call to the interface's thread.
 
 Each binding is a key as `core.listening.dictation_keys.DictationKey` keeps it
 ("ctrl+alt+l", "f9", "space", "media_play"): any non-modifier key with any
-modifiers (polyglotic-hq 567, 966).
+modifiers.
 
 - **Normal global hotkeys** try `RegisterHotKey` first (zero hook overhead).
 - **Refused by `RegisterHotKey` (another program holds it):** `start` still
@@ -17,23 +17,22 @@ modifiers (polyglotic-hq 567, 966).
   low-level keyboard hook (`WH_KEYBOARD_LL`) on the hotkeys thread, matching
   only our exact chord, running our action asynchronously via `PostThreadMessageW`,
   and swallowing ONLY that chord (`hooked` lists the keys handled by fallback).
-- **Pass-through hotkeys** (a typing key chosen for `Everywhere`, polyglotic-hq
-  966): never registered with `RegisterHotKey` (which would swallow typing);
+- **Pass-through hotkeys** (a typing key chosen for `Everywhere`): never registered
+  with `RegisterHotKey` (which would swallow typing);
   watched via `WH_KEYBOARD_LL` with `swallow=False` so our action runs and the
   key is ALWAYS passed on to the active app via `CallNextHookEx`.
 - When every hotkey succeeds with `RegisterHotKey` and none is pass-through,
   no keyboard hook is installed. Injected keystrokes (`LLKHF_INJECTED`) are
   ignored so dictation typing never fires hotkeys. Nothing pressed is ever logged.
 
-`HoldKey` is dictation's key or combination, held (polyglotic-hq 283, 289;
-decision 0081).
+`HoldKey` is dictation's key or combination, held (decision 0081).
 """
 
 import ctypes
-import ctypes.wintypes
 import logging
 import threading
-from collections.abc import Callable, Collection, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from ctypes import byref, wintypes
 from dataclasses import dataclass
 
 from polyglotic_desktop.core.listening.dictation_keys import (
@@ -58,46 +57,63 @@ _PROBE_BASE_ID = 0x7000
 
 _user32 = ctypes.WinDLL("user32", use_last_error=True)
 _user32.RegisterHotKey.argtypes = [
-    ctypes.wintypes.HWND,
+    wintypes.HWND,
     ctypes.c_int,
-    ctypes.wintypes.UINT,
-    ctypes.wintypes.UINT,
+    wintypes.UINT,
+    wintypes.UINT,
 ]
-_user32.RegisterHotKey.restype = ctypes.wintypes.BOOL
-_user32.UnregisterHotKey.argtypes = [ctypes.wintypes.HWND, ctypes.c_int]
-_user32.UnregisterHotKey.restype = ctypes.wintypes.BOOL
-_user32.GetMessageW.argtypes = [
-    ctypes.POINTER(ctypes.wintypes.MSG),
-    ctypes.wintypes.HWND,
-    ctypes.wintypes.UINT,
-    ctypes.wintypes.UINT,
+_user32.RegisterHotKey.restype = wintypes.BOOL
+_user32.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+_user32.UnregisterHotKey.restype = wintypes.BOOL
+_kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+_kernel32.CreateEventW.argtypes = [
+    ctypes.c_void_p,
+    wintypes.BOOL,
+    wintypes.BOOL,
+    wintypes.LPCWSTR,
 ]
-_user32.GetMessageW.restype = ctypes.wintypes.BOOL
+_kernel32.CreateEventW.restype = wintypes.HANDLE
+_kernel32.SetEvent.argtypes = [wintypes.HANDLE]
+_kernel32.SetEvent.restype = wintypes.BOOL
+_kernel32.CloseHandle.argtypes = [wintypes.HANDLE]
+_kernel32.CloseHandle.restype = wintypes.BOOL
+_kernel32.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+_kernel32.WaitForSingleObject.restype = wintypes.DWORD
+_user32.MsgWaitForMultipleObjectsEx.argtypes = [
+    wintypes.DWORD,
+    ctypes.POINTER(wintypes.HANDLE),
+    wintypes.DWORD,
+    wintypes.DWORD,
+    wintypes.DWORD,
+]
+_user32.MsgWaitForMultipleObjectsEx.restype = wintypes.DWORD
+_INFINITE, _QS_ALLINPUT, _MWMO_INPUTAVAILABLE = 0xFFFFFFFF, 0x04FF, 0x0004
+_WAIT_TIMEOUT = 258
 _user32.PeekMessageW.argtypes = [
-    ctypes.POINTER(ctypes.wintypes.MSG),
-    ctypes.wintypes.HWND,
-    ctypes.wintypes.UINT,
-    ctypes.wintypes.UINT,
-    ctypes.wintypes.UINT,
+    ctypes.POINTER(wintypes.MSG),
+    wintypes.HWND,
+    wintypes.UINT,
+    wintypes.UINT,
+    wintypes.UINT,
 ]
-_user32.PeekMessageW.restype = ctypes.wintypes.BOOL
+_user32.PeekMessageW.restype = wintypes.BOOL
 _user32.PostThreadMessageW.argtypes = [
-    ctypes.wintypes.DWORD,
-    ctypes.wintypes.UINT,
-    ctypes.wintypes.WPARAM,
-    ctypes.wintypes.LPARAM,
+    wintypes.DWORD,
+    wintypes.UINT,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
 ]
-_user32.PostThreadMessageW.restype = ctypes.wintypes.BOOL
+_user32.PostThreadMessageW.restype = wintypes.BOOL
 _user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
 _user32.GetAsyncKeyState.restype = ctypes.c_short
 
 
 class _KBDLLHOOKSTRUCT(ctypes.Structure):
     _fields_ = (
-        ("vkCode", ctypes.wintypes.DWORD),
-        ("scanCode", ctypes.wintypes.DWORD),
-        ("flags", ctypes.wintypes.DWORD),
-        ("time", ctypes.wintypes.DWORD),
+        ("vkCode", wintypes.DWORD),
+        ("scanCode", wintypes.DWORD),
+        ("flags", wintypes.DWORD),
+        ("time", wintypes.DWORD),
         ("dwExtraInfo", ctypes.c_size_t),
     )
 
@@ -105,23 +121,23 @@ class _KBDLLHOOKSTRUCT(ctypes.Structure):
 _HOOKPROC = ctypes.WINFUNCTYPE(
     ctypes.c_ssize_t,
     ctypes.c_int,
-    ctypes.wintypes.WPARAM,
-    ctypes.wintypes.LPARAM,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
 )
 _user32.SetWindowsHookExW.argtypes = [
     ctypes.c_int,
     _HOOKPROC,
-    ctypes.wintypes.HINSTANCE,
-    ctypes.wintypes.DWORD,
+    wintypes.HINSTANCE,
+    wintypes.DWORD,
 ]
 _user32.SetWindowsHookExW.restype = ctypes.c_void_p
 _user32.UnhookWindowsHookEx.argtypes = [ctypes.c_void_p]
-_user32.UnhookWindowsHookEx.restype = ctypes.wintypes.BOOL
+_user32.UnhookWindowsHookEx.restype = wintypes.BOOL
 _user32.CallNextHookEx.argtypes = [
     ctypes.c_void_p,
     ctypes.c_int,
-    ctypes.wintypes.WPARAM,
-    ctypes.wintypes.LPARAM,
+    wintypes.WPARAM,
+    wintypes.LPARAM,
 ]
 _user32.CallNextHookEx.restype = ctypes.c_ssize_t
 
@@ -228,6 +244,63 @@ def _default_unregister(hotkey_id: int) -> None:
     _user32.UnregisterHotKey(None, hotkey_id)
 
 
+class _HotkeyWorker:
+    """Wake even when the message queue is full and cannot accept WM_QUIT."""
+
+    def __init__(self) -> None:
+        self.ready = threading.Event()
+        self._thread: threading.Thread | None = None
+        self._stop = wintypes.HANDLE()
+
+    def start(self, run: Callable[[], None], name: str) -> None:
+        if self._thread is not None:
+            raise RuntimeError("already started")
+        self.ready.clear()
+        thread = threading.Thread(target=run, name=name, daemon=True)
+        self._stop = wintypes.HANDLE(_kernel32.CreateEventW(None, True, False, None))
+        if not self._stop:
+            raise ctypes.WinError(ctypes.get_last_error())
+        try:
+            thread.start()
+        except BaseException:
+            _kernel32.CloseHandle(self._stop)
+            self._stop = wintypes.HANDLE()
+            raise
+        self._thread = thread
+        self.ready.wait()
+
+    def stop(self) -> None:
+        if self._thread is None:
+            return
+        if not _kernel32.SetEvent(self._stop):
+            raise ctypes.WinError(ctypes.get_last_error())
+        self._thread.join()
+        _kernel32.CloseHandle(self._stop)
+        self._stop = wintypes.HANDLE()
+        self._thread = None
+
+    def stopping(self, seconds: float = 0) -> bool:
+        timeout_ms = max(1, round(seconds * 1000)) if seconds > 0 else 0
+        return _kernel32.WaitForSingleObject(self._stop, timeout_ms) != _WAIT_TIMEOUT
+
+    def messages(self) -> Iterator[wintypes.MSG]:
+        msg = wintypes.MSG()
+        while not self.stopping():
+            # Queued input can win even with stop signaled. Peek also pumps
+            # sent hook calls, so recheck stop before dispatch.
+            result = _user32.MsgWaitForMultipleObjectsEx(
+                1, byref(self._stop), _INFINITE, _QS_ALLINPUT, _MWMO_INPUTAVAILABLE
+            )
+            if result not in (0, 1):
+                raise ctypes.WinError(ctypes.get_last_error())
+            if result == 0 or self.stopping():
+                return
+            if _user32.PeekMessageW(byref(msg), None, 0, 0, _PM_REMOVE):
+                if msg.message == WM_QUIT or self.stopping():
+                    return
+                yield msg
+
+
 class GlobalHotkeys:
     """Hotkeys for the whole system, each a combination as kept
     ("ctrl+alt+l", "space", "media_play"), on a thread of their own."""
@@ -256,9 +329,8 @@ class GlobalHotkeys:
         self._install_hook = install_hook
         self._remove_hook = remove_hook
         self._key_down = key_down
-        self._thread: threading.Thread | None = None
+        self._worker = _HotkeyWorker()
         self._thread_id = 0
-        self._ready = threading.Event()
         self._matcher: LowLevelMatcher | None = None
         self._hook_handle: int | None = None
         self._hook_proc: object | None = None
@@ -270,21 +342,12 @@ class GlobalHotkeys:
     def start(self) -> list[str]:
         """Registers the hotkeys and starts listening; returns the keys
         another app already has (refused by `RegisterHotKey`)."""
-        if self._thread is not None:
-            raise RuntimeError("already started")
-        self._thread = threading.Thread(target=self._run, name="hotkeys", daemon=True)
-        self._thread.start()
-        self._ready.wait()
+        self._worker.start(self._run, "hotkeys")
         return self.taken
 
     def stop(self) -> None:
         """Unregisters the hotkeys, removes any hook, and ends their thread."""
-        thread = self._thread
-        if thread is None:
-            return
-        _user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
-        thread.join(timeout=5)
-        self._thread = None
+        self._worker.stop()
 
     def probe(self, keys: Sequence[str]) -> list[str]:
         """Return which of `keys` cannot be registered right now via
@@ -337,11 +400,12 @@ class GlobalHotkeys:
         return int(_user32.CallNextHookEx(self._hook_handle, ncode, wparam, lparam))
 
     def _run(self) -> None:
-        msg = ctypes.wintypes.MSG()
-        # the thread's message queue exists from its first message call:
-        # before it, a stop's WM_QUIT would be lost
-        _user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, _PM_NOREMOVE)
+        msg = wintypes.MSG()
+        # Create the queue before callers can post actions.
+        _user32.PeekMessageW(byref(msg), None, 0, 0, _PM_NOREMOVE)
         self._thread_id = threading.get_native_id()
+        self.taken = []
+        self.hooked = []
         done: list[int] = []
         hook_entries: list[HookEntry] = []
         for hotkey_id, (key, (modifiers, vk)) in enumerate(
@@ -382,9 +446,9 @@ class GlobalHotkeys:
                     "hotkey(s) sharing keys via low-level keyboard hook: %s",
                     ", ".join(combination(key) for key in self.hooked),
                 )
-        self._ready.set()
+        self._worker.ready.set()
         try:
-            while _user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            for msg in self._worker.messages():
                 if msg.message not in (WM_HOTKEY, WM_APP_HOOK_HOTKEY):
                     continue
                 call = self._calls.get(msg.wParam)
@@ -480,7 +544,7 @@ shortcut - read only while it's held."""
 POLL_SEC = 0.015
 """How often the key's state is read: while it's held until it comes up;
 for a key held alone, all the time dictation is on (measured 2026-11-12:
-0.2-0.6% of one core, polyglotic-hq 289)."""
+0.2-0.6% of one core)."""
 OTHERS_EVERY = 3
 """While a key held alone is down, the other keys are read every this
 many reads (45 ms - shorter than a key's tap): all 250 each time cost 4%
@@ -489,7 +553,7 @@ _HOLD_ID = 0x283  # its own id, apart from GlobalHotkeys' 1, 2, 3...
 
 
 class HoldKey:
-    """Dictation's key or combination, held (polyglotic-hq 283, 289):
+    """Dictation's key or combination, held:
     `on_down` when the whole of it is down, `on_up` when any of its keys
     comes up, all on a thread of its own. Two ways, by the key:
 
@@ -553,32 +617,21 @@ class HoldKey:
             if release_polls is None
             else release_polls,
         )
-        self._thread: threading.Thread | None = None
+        self._worker = _HotkeyWorker()
         self._thread_id = 0
-        self._ready = threading.Event()
-        self._stopping = threading.Event()
         self._ours = False
 
     def start(self) -> bool:
         """Takes the key and starts listening; False if another program has
         it (a key held alone is never another's)."""
-        if self._thread is not None:
-            raise RuntimeError("already started")
         run = self._watch if self.held_alone else self._run
-        self._thread = threading.Thread(target=run, name="hold-key", daemon=True)
-        self._thread.start()
-        self._ready.wait()
+        self._worker.start(run, "hold-key")
+        if not self._ours:
+            self.stop()
         return self._ours
 
     def stop(self) -> None:
-        thread = self._thread
-        if thread is None:
-            return
-        self._stopping.set()
-        if self._thread_id:
-            _user32.PostThreadMessageW(self._thread_id, WM_QUIT, 0, 0)
-        thread.join(timeout=5)
-        self._thread = None
+        self._worker.stop()
 
     def post(self) -> None:
         """As if a registered key had gone down - for tests, without
@@ -593,10 +646,10 @@ class HoldKey:
 
     def _drain_hotkeys(self) -> bool:
         """Remove any queued WM_HOTKEY messages for this key; True if any arrived."""
-        msg = ctypes.wintypes.MSG()
+        msg = wintypes.MSG()
         found = False
-        while _user32.PeekMessageW(
-            ctypes.byref(msg), None, WM_HOTKEY, WM_HOTKEY, _PM_REMOVE
+        while not self._worker.stopping() and _user32.PeekMessageW(
+            byref(msg), None, WM_HOTKEY, WM_HOTKEY, _PM_REMOVE
         ):
             if msg.wParam == _HOLD_ID:
                 found = True
@@ -604,8 +657,8 @@ class HoldKey:
 
     def _run(self) -> None:
         """A registered key: down when Windows says, up when a key is."""
-        msg = ctypes.wintypes.MSG()
-        _user32.PeekMessageW(ctypes.byref(msg), None, 0, 0, _PM_NOREMOVE)
+        msg = wintypes.MSG()
+        _user32.PeekMessageW(byref(msg), None, 0, 0, _PM_NOREMOVE)
         self._thread_id = threading.get_native_id()
         self._ours = bool(
             _user32.RegisterHotKey(
@@ -614,20 +667,21 @@ class HoldKey:
         )
         if not self._ours:
             log.warning("the dictation key is already taken by another app")
-        self._ready.set()
+        self._worker.ready.set()
         if not self._ours:
             return
         try:
-            while _user32.GetMessageW(ctypes.byref(msg), None, 0, 0) > 0:
+            for msg in self._worker.messages():
+                if self._worker.stopping():
+                    break
                 if msg.message != WM_HOTKEY or msg.wParam != _HOLD_ID:
                     continue
                 self._drain_hotkeys()
+                if self._worker.stopping():
+                    break
                 self._call(self._on_down)
                 up_polls = 0
-                while not self._stopping.is_set():
-                    self._stopping.wait(self._poll)
-                    if self._stopping.is_set():
-                        break
+                while not self._worker.stopping(self._poll):
                     repeated = self._drain_hotkeys()
                     if self._all_down() or repeated:
                         up_polls = 0
@@ -643,11 +697,11 @@ class HoldKey:
     def _watch(self) -> None:
         """A key held alone: its state read until stopped."""
         self._ours = True
-        self._ready.set()
+        self._worker.ready.set()
         held = False  # down for dictation
         apart = False  # down as part of a shortcut: waits to come up
         reads = 0  # while held: the other keys are read every OTHERS_EVERY
-        while not self._stopping.wait(self._poll):
+        while not self._worker.stopping(self._poll):
             if not self._all_down():
                 if held:
                     self._call(self._on_up)

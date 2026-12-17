@@ -1,7 +1,8 @@
 """Our curriculum's set, the histories and named word sets in the learning
-file (polyglotic-hq 477, version 10; decision 0219)."""
+file."""
 
 import sqlite3
+from contextlib import closing
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -24,7 +25,7 @@ RETIRED = StoredCurriculumWord(
 SET_WORD = StoredSetWord("quiet", "cedict:a", ("curriculum", "saved"), AT)
 
 
-def _filled(path: Path) -> SqliteLearningStore:
+def _filled(path: Path | str) -> SqliteLearningStore:
     store = SqliteLearningStore(path)
     store.save_status(StoredStatus("cedict:a", "learning", "learner", AT))
     store.save_curriculum_words([WORD, RETIRED])
@@ -37,36 +38,31 @@ def _filled(path: Path) -> SqliteLearningStore:
     return store
 
 
-def _rows(path: Path, table: str) -> list[tuple[object, ...]]:
-    db = sqlite3.connect(path)
-    try:
-        return db.execute(f"SELECT * FROM {table}").fetchall()
-    finally:
-        db.close()
-
-
-def test_the_set_and_word_sets_come_back_whole_after_reopening(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    _filled(path).close()
-    data = SqliteLearningStore(path).load()
+def test_the_set_and_word_sets_come_back_whole_after_reopening(
+    learning_file: Path,
+) -> None:
+    _filled(learning_file).close()
+    store = SqliteLearningStore(learning_file)
+    data = store.load()
+    store.close()
     assert sorted(data.curriculum_words) == [WORD, RETIRED]
     assert list(data.set_words) == [SET_WORD]
 
 
-def test_the_histories_are_kept_in_order(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    _filled(path).close()
-    assert [r[1:] for r in _rows(path, "status_history")] == [
-        ("cedict:a", "new", "learning", "learner", AT.isoformat())
-    ]
-    assert [r[1:] for r in _rows(path, "line_history")] == [
-        ("hsk-2025", 3.5, "picked", AT.isoformat()),
-        (None, None, "restored", AT.isoformat()),
-    ]
+def test_the_histories_are_kept_in_order() -> None:
+    with closing(_filled(":memory:")) as store:
+        assert not store._db.in_transaction
+        assert [r[1:] for r in store._db.execute("SELECT * FROM status_history")] == [
+            ("cedict:a", "new", "learning", "learner", AT.isoformat())
+        ]
+        assert [r[1:] for r in store._db.execute("SELECT * FROM line_history")] == [
+            ("hsk-2025", 3.5, "picked", AT.isoformat()),
+            (None, None, "restored", AT.isoformat()),
+        ]
 
 
-def test_words_leave_the_set_and_a_word_set(tmp_path: Path) -> None:
-    store = _filled(tmp_path / "learning.sqlite")
+def test_words_leave_the_set_and_a_word_set() -> None:
+    store = _filled(":memory:")
     store.delete_curriculum_words(["cedict:a"])
     store.delete_set_words("quiet", ["cedict:a"])
     data = store.load()
@@ -74,17 +70,21 @@ def test_words_leave_the_set_and_a_word_set(tmp_path: Path) -> None:
     store.close()
 
 
-def test_deleting_learning_data_deletes_all_of_it(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    store = _filled(path)
-    store.delete_learning_data()
-    store.close()
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        assert _rows(path, table) == [], table
+def test_deleting_learning_data_deletes_all_of_it() -> None:
+    with closing(_filled(":memory:")) as store:
+        store.delete_learning_data()
+        assert not store._db.in_transaction
+        for table in (
+            "curriculum_words",
+            "status_history",
+            "line_history",
+            "set_words",
+        ):
+            assert store._db.execute(f"SELECT * FROM {table}").fetchall() == [], table
 
 
-def test_a_merged_entry_leaves_the_set_and_word_sets(tmp_path: Path) -> None:
-    store = _filled(tmp_path / "learning.sqlite")
+def test_a_merged_entry_leaves_the_set_and_word_sets() -> None:
+    store = _filled(":memory:")
     store.forget_entry("cedict:a")
     data = store.load()
     assert list(data.curriculum_words) == [RETIRED] and not data.set_words
@@ -97,7 +97,7 @@ def test_a_version_9_file_gains_the_tables_and_keeps_its_data(tmp_path: Path) ->
     store = SqliteLearningStore(path)
     store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
     store.close()
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(path, autocommit=False)
     for column in ("note", "note_edited_at"):  # version 12's
         db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
     db.execute("DROP TABLE saved_sentence_spans")  # version 16's
@@ -133,6 +133,7 @@ def test_a_garbled_row_is_left_out_and_kept(tmp_path: Path) -> None:
     )
     db.commit()
     db.close()
-    data = SqliteLearningStore(path).load()
-    assert sorted(data.curriculum_words) == [WORD, RETIRED]
-    assert len(_rows(path, "curriculum_words")) == 3
+    with closing(SqliteLearningStore(path)) as store:
+        assert sorted(store.load().curriculum_words) == [WORD, RETIRED]
+    with closing(sqlite3.connect(path)) as db:
+        assert db.execute("SELECT count(*) FROM curriculum_words").fetchone() == (3,)

@@ -2,13 +2,12 @@
 
 - **Status:** accepted (reversible)
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 322 (brief: "the font database: don't list every family at start; a warm-up off the interface thread where it truly overlaps; the fallback query ... without changing how any text looks"). Claude reviews it with the pull request.
 
 ## Situation
 
 With real windows the start took 0.74-0.91 s at every release since
 2026-11-08, and about 0.3 s of it was Qt reading Windows' fonts on the
-interface thread (322's measurements, this PC, 340 font families):
+interface thread (this PC, 340 font families):
 
 - **The list of families, about 0.1 s,** at the first use of the font database. That was `style.use_chinese_behind_every_font`, which lists every family to put the interface's Chinese faces behind each.
 - **Every family's faces, about 0.2 s,** the first time a font list needs a fallback. Qt's `QPlatformFontDatabase::fallbacksForFamily` goes through every family and has each one read, whatever the script. The interface's own list (Segoe UI first) asks at Home's first label. 314 took this for the cost of "the first Chinese text"; it is paid once, by the first font list of more than one family, in any script.

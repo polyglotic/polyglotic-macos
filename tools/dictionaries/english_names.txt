@@ -1,5 +1,4 @@
-# Given names that ECDICT has only as another word, in lower case
-# (polyglotic-hq 464): "John" opened john, 厕所 ("toilet"); "Peter" opened
+# Given names that ECDICT has only as another word, in lower case: "John" opened john, 厕所 ("toilet"); "Peter" opened
 # peter, 逐渐消失 ("to peter out"); "Bill" opened bill, 帐单. Each gets a
 # name entry of our own, written capitalised, so it is a name (never shown
 # as unfamiliar, never counted as heard). Read by a person.

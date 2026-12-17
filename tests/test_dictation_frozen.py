@@ -1,4 +1,4 @@
-"""Dictation's retired choices (unit 1871, DECISIONS #301): Australian
+"""Dictation's retired choices: Australian
 spelling, a forced dictation language, spelling hints and translated typing
 freeze at their defaults. A learner's file keeps every one of them on disk,
 unchanged; the app no longer reads them.
@@ -43,10 +43,10 @@ from polyglotic_desktop.main import (
     Hub,
     Panels,
     languages_settings,
-    listening_settings,
     session_languages,
     wire_caption_windows,
 )
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.ports.capture import MicPiece
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.dictation import Dictating
@@ -208,11 +208,11 @@ def test_spelling_hints_in_the_file_stay_off_the_wire_but_the_field_stays(
     try:
         sent = listening.settings(listening_settings(learner.settings.value), LIMIT)
         assert sent.spelling_hints == ()
-        assert "spelling_hints" in sent.model_dump()  # the field stays (RULES #8)
+        assert "spelling_hints" in sent.model_dump()  # the field stays
         # a change in the Languages panel saves the file: the hints stay
         value = learner.settings.value
         panel = session_languages(value, ("en",))
-        assert not hasattr(panel, "spelling_hints")  # the row went (1663 U4)
+        assert not hasattr(panel, "spelling_hints")  # the row was removed
         learner.settings.update(
             **{**languages_settings(value, panel), "mandarin_script": "traditional"}
         )
@@ -309,10 +309,12 @@ def test_old_file_with_every_dictation_key_loads_and_keeps_them(
 
 
 @pytest.fixture(scope="module")
-def last_release_src(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    dest = tmp_path_factory.mktemp("release_0_1_12")
+def last_release_src(release_source_root: Path) -> Path:
+    # Dictation only uses a locally available writer, without provisioning.
     try:
-        return extract_release_src(LAST_RELEASE_REF, dest)
+        return extract_release_src(
+            LAST_RELEASE_REF, release_source_root / LAST_RELEASE_REF
+        )
     except ReleaseSourceUnavailable as exc:
         if os.environ.get("GITHUB_REPOSITORY", "").endswith("/polyglotic-desktop"):
             pytest.fail(str(exc))

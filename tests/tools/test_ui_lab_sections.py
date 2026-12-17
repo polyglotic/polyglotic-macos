@@ -1,5 +1,5 @@
 """Settings' switch between its rows and a caption window's readings and
-links in the UI lab (polyglotic-hq 381; decision 0306): the details' first
+links in the UI lab: the details' first
 show is timed as its own action, held to a first show's budget, and
 `section_switch` - held to a warm switch's 8 ms - times only switches to
 a view already shown."""
@@ -50,7 +50,7 @@ def test_a_sections_first_show_is_timed_apart_from_its_warm_switches(
     monkeypatch.setattr(SettingsPage, "show_section", recorded_show)
     monkeypatch.setattr(lab.Lab, "time", recorded_time)
     # one try: a slow PC's first try over budget runs the state again, its
-    # sections shown already (polyglotic-hq 420: GitHub's Mac, run 43827502097)
+    # sections shown already
     monkeypatch.setattr(busy_pc, "MOST_TRIES", 1)
     state = next(s for s in pages.STATES if s.name == state_name)
     (result,) = lab.run([state], tmp_path)

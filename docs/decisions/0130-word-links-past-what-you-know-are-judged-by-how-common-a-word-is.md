@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** Claude, after the user's report on 0.1.5 (polyglotic-hq
-  338: "So many basic words continue to be linked"); a reversible choice
-  within 323's agreed design, recorded for review.
 
 ## Situation
 
@@ -52,15 +49,14 @@ the link rule (`tests/ui/test_links_by_what_is_known.py`).
 ### Whose choice: the captioned language decides
 
 A link pairs a word with its translation, and each row's language may
-have a say. 323 showed a link if any row with a say kept it. On real
-captions (Claude's validation loop, 346) that kept known words linked for
+have a say. The previous rule showed a link if any row with a say kept it. On real
+captions that kept known words linked for
 a learner of Chinese and English: 目前 (known at 5,000 Chinese words) kept
 by "currently", "is" kept by 身处 on English speech, and - with Chinese
-at "Every word", as every language learned before 323 kept, and English
+at "Every word", as every language previously kept, and English
 added since at "Past what you know" - every link of an English caption.
 
-The user decided (2026-11-15 ~11:10): "it should be determined by
-captioned language not by translated language". When the learner learns
+When the learner learns
 the language heard, its row's say alone shows or hides a link
 (`views.links.hidden_links`); a translation row's say counts only when
 the language heard isn't learned (hearing Japanese while learning
@@ -69,7 +65,7 @@ Chinese: the Chinese words decide).
 ### A basic dictionary's language: by its pack's ranks
 
 A language looked up in a basic dictionary keeps no learning data
-(decision 0035), so no level. 323 showed only key links there, trusting
+(decision 0035), so no level. The previous rule showed only key links there, trusting
 the server to mark function words minor; the server's lists are Chinese
 and English only, so every Russian, Spanish or Japanese word came marked
 key and every word was linked (99 % of a Russian caption's words). Its
@@ -96,11 +92,9 @@ words (the learner's level is theirs to set, decision 0114).
 words (at 500, 51 %; at 2,000, 31 %) - the same share as Chinese at 1,000
 words (44 %). The card offers 500 to 8,000.
 
-The captioned language deciding is the user's rule, and the simplest:
-one row decides, the one in the language heard. (338 first made only a
-translation row's "every word" lose its say; the user's rule covers that
-case and the known words kept by a "past what you know" translation.) A
-first-principles design of word links is 340's.
+One row decides, the one in the language heard. This covers both the
+translation's "every word" setting and known words kept by a translation
+set to "past what you know".
 
 ## What would make us reverse it
 

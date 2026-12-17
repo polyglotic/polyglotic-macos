@@ -1,11 +1,11 @@
-"""Mac app categories and local display names (polyglotic-hq 411).
+"""Mac app categories and local display names.
 
 Bundle IDs such as `com.hnc.Discord` stay stable across languages. The
 picker can use a shared label such as Discord or a Mac-specific one such
 as Safari. All labels stay on the device, including when usage statistics
 are enabled (#304).
 
-Bundle IDs are from knowledge, not checked on a Mac (no Mac on 2026-11-16):
+Bundle IDs are from knowledge, not checked on a Mac:
 a wrong one is never matched, so the app is "other" with its own name. Add
 apps as testers use them. Games not on the list are told by where they're
 installed (Steam's and the launchers' folders).
@@ -73,7 +73,7 @@ and listed as Safari, so choosing Safari captures it."""
 COMMON_APPS = tuple(
     CommonApp(bundle_id, title)
     for bundle_id, title in (
-        # the browsers (as Windows' list: polyglotic-hq 249, F12)
+        # the browsers (as Windows' list)
         ("com.apple.Safari", "Safari"),
         ("com.google.Chrome", "Google Chrome"),
         ("org.mozilla.firefox", "Firefox"),

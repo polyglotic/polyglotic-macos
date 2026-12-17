@@ -93,7 +93,7 @@ class FakeCapture:
     def error(self) -> str | None:
         return None
 
-    restarts = 0  # never fails (566)
+    restarts = 0  # never fails
 
 
 def pattern(*stretches: tuple[float, bool]) -> Audio:
@@ -144,7 +144,7 @@ def test_speech_comes_out_as_requests_with_ogg_opus() -> None:
 
 
 def test_finished_speech_never_sent_is_told_so_its_caption_ends() -> None:
-    """polyglotic-hq 557 (529's B3): finished speech dropped before it was
+    """Finished speech dropped before it was
     sent - held through a planned maintenance window, or waiting too long -
     left its live caption provisional for good. Each is told (`dropped`),
     from whichever thread dropped it, with the lock let go."""
@@ -169,7 +169,7 @@ def test_finished_speech_never_sent_is_told_so_its_caption_ends() -> None:
 
 
 def test_the_pieces_of_a_cut_meet_without_overlapping() -> None:
-    """polyglotic-hq 291: nonstop speech cut at the 6s breath limit was sent
+    """Nonstop speech cut at the 6s breath limit was sent
     with 0.2s more audio each side of every cut, so 0.4s - a word or two of
     fast speech - went to both pieces. Now the audio has no margin at a cut:
     the pieces' audio adds up to the whole stretch, with its two margins."""
@@ -222,7 +222,7 @@ def test_the_mic_is_checked_against_the_reference() -> None:
 def test_each_mic_check_is_a_line_of_numbers_in_the_caption_log(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """polyglotic-hq 290: so the next "my speakers are captioned as me" can
+    """So the next "my speakers are captioned as me" can
     be seen without content - each stretch of the mic checked for bleed is
     one line in the caption log: its seconds, the best correlation and its
     lag, whether what played was silent, how many outputs played, and the
@@ -247,7 +247,7 @@ def test_each_mic_check_is_a_line_of_numbers_in_the_caption_log(
 
 
 def test_several_apps_each_have_their_own_detection_and_timing() -> None:
-    """Two apps at once (project 054): each speaks on its own, and each
+    """Two apps at once: each speaks on its own, and each
     caption comes from its own source - their speech isn't joined."""
     pipeline = SpeechPipeline(
         LoudnessDetector, CaptionTiming(live_update_interval=None)
@@ -266,7 +266,7 @@ def test_several_apps_each_have_their_own_detection_and_timing() -> None:
 def test_a_turn_cut_sends_the_other_sources_own_audio() -> None:
     """With the turn-cut rule on, a source starting to speak finishes the
     other's hanging speech: that finished caption's audio is cut from the
-    other source's buffer, not the speaker's (polyglotic-hq 142)."""
+    other source's buffer, not the speaker's."""
     rules = TimingRules(turn_cut=0.2)
     pipeline = SpeechPipeline(
         LoudnessDetector, CaptionTiming(live_update_interval=None, rules=rules)
@@ -303,7 +303,7 @@ def test_a_reference_can_be_stopped_on_its_own() -> None:
 
 
 def test_the_pipeline_notes_when_sound_and_speech_were_heard() -> None:
-    """Project 096: what the "no captions?" check looks at, per source."""
+    """What the "no captions?" check looks at, per source."""
     pipeline = SpeechPipeline(LoudnessDetector, CaptionTiming())
     pipeline.add_source(APP, FakeCapture(pattern((2.0, False))))
     quiet = pipeline.activity()[APP.id]
@@ -316,7 +316,7 @@ def test_the_pipeline_notes_when_sound_and_speech_were_heard() -> None:
 
 
 class NotAllowedCapture(FakeCapture):
-    """A capture the OS gives only silence, saying it isn't allowed (411)."""
+    """A capture the OS gives only silence, saying it isn't allowed."""
 
     @property
     def error(self) -> str | None:
@@ -324,7 +324,7 @@ class NotAllowedCapture(FakeCapture):
 
 
 def test_a_capture_the_os_does_not_allow_is_noted_for_the_check() -> None:
-    """polyglotic-hq 411: macOS records silence when its permission isn't
+    """MacOS records silence when its permission isn't
     given; the capture says so, and the "no captions?" check hears it."""
     pipeline = SpeechPipeline(LoudnessDetector, CaptionTiming())
     pipeline.add_source(APP, NotAllowedCapture(pattern((1.0, False))))
@@ -350,7 +350,7 @@ class StateCapture(FakeCapture):
 
 
 def test_a_capture_that_failed_is_noted_as_stopped_for_the_check() -> None:
-    """polyglotic-hq 557 (529's B1): a capture whose thread failed captured
+    """A capture whose thread failed captured
     nothing while the check said the app was quiet. It has stopped - and is
     trying again (decision 0266) - when it captures nothing and gives an
     error other than not being allowed or its app having closed."""
@@ -369,7 +369,7 @@ def test_a_capture_that_failed_is_noted_as_stopped_for_the_check() -> None:
 
 
 def test_the_captures_restarts_are_taken_once_each_removed_sources_too() -> None:
-    """polyglotic-hq 566: each listening session's summary counts the
+    """Each listening session's summary counts the
     times its captures failed and started again (decision 0266), so the
     pipeline gives those since it was last asked - a source removed
     meanwhile (the learner chose another app) included, none twice."""
@@ -398,12 +398,14 @@ def test_finished_speech_is_kept_as_sent_and_cleared_on_delete_and_close() -> No
     )
     (request, speech), *_ = drain(pipeline)
     assert isinstance(request, TranscriptionRequest) and speech is not None
-    held = pipeline.recent.get(request.caption_id)
-    assert held is not None and held.audio == speech
+    held = pipeline.get(request.caption_id)
+    assert pipeline.get(CaptionId("unknown")) is None
+    assert held is not None and held.caption_id == request.caption_id
+    assert held.audio == speech
     assert (held.start, held.end) == (request.speech_start, request.speech_end)
     assert held.source_id == APP.id and held.category == APP.category
     pipeline.forget_recent()
-    assert pipeline.recent.get(request.caption_id) is None
+    assert pipeline.get(request.caption_id) is None
 
 
 def test_live_updates_and_closing_leave_nothing_held() -> None:
@@ -426,7 +428,7 @@ def test_live_updates_and_closing_leave_nothing_held() -> None:
     assert pipeline.recent.size() == 0
 
 
-# -- the interface thread never waits on the pipeline (polyglotic-hq 136) ------------------
+# -- the interface thread never waits on the pipeline ------------------
 
 
 class LaterCapture(FakeCapture):
@@ -465,7 +467,7 @@ def test_the_detector_is_made_on_the_captures_thread_at_its_first_audio() -> Non
 
 def test_adding_a_source_prepares_the_speech_model_before_its_first_audio() -> None:
     """The speech model loads once something is captioned, not at the app's
-    start (polyglotic-hq 513): adding a source starts it loading, so it's
+    start: adding a source starts it loading, so it's
     loading while the capture starts; nothing before that asks for it."""
     calls: list[str] = []
     pipeline = SpeechPipeline(
@@ -525,7 +527,7 @@ def test_the_listening_mark_reads_hearing_without_the_lock() -> None:
     assert pipeline.hearing() == frozenset()
 
 
-# -- the app's own word left out (polyglotic-hq 286, decision 0077) -------------------
+# -- the app's own word left out -------------------
 
 SYSTEM = Source(SourceId("system"), SourceCategory.SYSTEM)
 WORD_AT, WORD_SEC = T0 + 1.0, 0.6
@@ -704,9 +706,6 @@ def test_paused_and_absent_sources_cannot_supply_a_hold() -> None:
 
 
 def test_the_mic_has_a_detector_of_its_own_and_every_other_source_the_same() -> None:
-    """polyglotic-hq 352, decision 0145: the mic's speech detection raises
-    quiet audio less (`new_mic_detector`); every other source's is made by
-    `new_detector`. Without a mic's own, the mic's is `new_detector`'s too."""
     made: list[str] = []
 
     def detector(kind: str) -> Callable[[], LoudnessDetector]:
@@ -762,7 +761,7 @@ class DeafDetector:
 
 
 def test_sound_heard_as_not_speech_goes_to_the_caption_timelines() -> None:
-    """polyglotic-hq 549: a stretch over 3 s of sound nothing heard as
+    """A stretch over 3 s of sound nothing heard as
     speech is in the timelines - done when the sound stops, as it stands
     while it goes on, and done as stopped when its source is removed."""
     made = trace.Tracer(clock=lambda: T0 + 10.0)  # the captures' clock

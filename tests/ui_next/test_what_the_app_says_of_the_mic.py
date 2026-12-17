@@ -1,12 +1,6 @@
-"""What the interface says about when the mic is sent (polyglotic-hq 576).
-
-Since a new learner's first window shows their speech from the start
-(decision 0220), and dictation and re-speaking open the mic while their key
-is held (0274), no switch is the only way the mic reaches the server. Seven
-notes said "sent to the server only while this is on" (or "while you hold
-the key") as if it were; each now says what it covers - "for your
-captions", "For dictation" - as the privacy notice 3.4 and Help's mic topic
-do."""
+"""A mic notice must say which feature it covers. Own-speech captions
+and dictation can each use the microphone, and a dictation hold can share
+an active caption source (decision 0300)."""
 
 import re
 
@@ -35,7 +29,7 @@ def test_no_note_says_one_switch_is_the_only_way_the_mic_is_sent() -> None:
 
 
 def test_the_check_finds_the_old_claims() -> None:
-    """The notes as they were before 576, which the check must refuse."""
+    """The check must reject obsolete wording."""
     for old in (
         "Your microphone is sent to the server only while this is on",
         'Shown as "You". Your mic is sent to the server only while it\'s on.',

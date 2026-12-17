@@ -1,4 +1,4 @@
-"""Linux's adapters (polyglotic-hq 546, 547, 550; decision 0038):
+"""Linux's adapters:
 `os_adapters` gives Linux a whole record without loading anything of
 Windows' or the Mac's, and each piece's logic holds on any OS - what needs
 Linux itself (a sound server, a session bus) is `linux_desktop`, run by
@@ -43,7 +43,7 @@ NOT_ON_LINUX_YET = (
 )
 """The record's pieces Linux has none of: None, so the app leaves them out
 (Linux asks no permission to type or to hear the mic). Starting at sign-in
-is an XDG autostart entry (571); the word card's voice is slice 5's (591)."""
+is an XDG autostart entry; the word card's voice is slice 5's."""
 
 
 def test_linux_gets_a_whole_record() -> None:
@@ -58,15 +58,15 @@ def test_linux_gets_a_whole_record() -> None:
             assert piece is None
         elif field.name == "translocation":
             assert not piece, field.name
-        elif field.name == "common_apps":  # listed before they play (561)
+        elif field.name == "common_apps":  # listed before they play
             assert piece, field.name
         elif field.name == "platform_kind":
             assert piece in {"linux", "crostini"}
-        elif field.name == "qt_platform":  # X11, through XWayland (0258)
+        elif field.name == "qt_platform":  # X11, through XWayland
             assert piece == "xcb"
         elif (
             field.name == "dictation" or field.name == "list_voices_at_start"
-        ):  # none until 546's slice 8 (574)
+        ):  # Both are opt-in on Linux.
             assert piece is False
         elif field.name in {"unlock_spot", "clipboard_typing"}:
             assert isinstance(piece, bool)
@@ -107,10 +107,6 @@ def test_the_taskbar_keeps_the_name_when_running_from_source(
 
 
 def test_the_voice_and_the_sample_are_linuxs_own() -> None:
-    """Slice 5 (591): a word said in a pack's recording, else
-    speech-dispatcher's voice, played through the sound server; Home's
-    sample played aloud there too. Nothing is asked of speech-dispatcher
-    until the voices are."""
     from polyglotic_desktop.platform.linux import sound
     from polyglotic_desktop.platform.linux.voices import DispatcherVoices
     from polyglotic_desktop.platform.recorded_voices import RecordedVoices, Recordings
@@ -130,10 +126,10 @@ def test_the_voice_and_the_sample_are_linuxs_own() -> None:
 
 
 def test_linux_starts_speech_dispatcher_only_on_demand_not_at_start() -> None:
-    """646: listing voices at app start spawns speech-dispatcher and its
+    """Listing voices at app start spawns speech-dispatcher and its
     never-paused dummy stream; Linux leaves `list_voices_at_start` False while
     Windows and macOS keep pre-listing after start."""
-    from polyglotic_desktop import main
+    import polyglotic_desktop.main.voices as voice_startup
 
     default = next(
         field.default
@@ -145,14 +141,11 @@ def test_linux_starts_speech_dispatcher_only_on_demand_not_at_start() -> None:
     assert os_adapters("darwin").list_voices_at_start is True
     if sys.platform == "win32":
         assert os_adapters("win32").list_voices_at_start is True
-    source = Path(main.__file__).read_text(encoding="utf-8")
+    source = Path(voice_startup.__file__).read_text(encoding="utf-8")
     assert "if speaker is not None and system.list_voices_at_start:" in source
 
 
 def test_one_app_at_a_time_is_linuxs_own() -> None:
-    """Slice 2 (561): one app and everything else captured from the apps'
-    own streams, the apps listed from the sound server's, the known apps
-    by their Linux executables."""
     linux = os_adapters("linux")
     assert linux.app_capture_support is capture.app_capture_support
     assert capture.app_capture_support(lambda: None) is AppCaptureSupport.YES
@@ -198,8 +191,7 @@ def hello(os_: str, channel: str = "linux-x64-alpha") -> Hello:
 
 
 def test_linux_says_hello_as_the_server_accepts() -> None:
-    """The server's `os` pattern and `linux-x64-*` channels (server
-    `api/protocol/v1.py`, read 2026-11-20; its smoke test says `linux-6`)."""
+    """Match the server's OS pattern and Linux release channels."""
     sent = hello(system.os_name("6.8.0-49-generic"))
     assert (sent.os, sent.channel) == ("linux-6", "linux-x64-alpha")
     for channel in ("linux-x64-beta", "linux-x64-stable"):
@@ -212,9 +204,9 @@ def test_a_linux_os_the_server_wouldnt_take_isnt_sent(os_: str) -> None:
         hello(os_)
 
 
-def test_linux_from_source_is_on_linuxs_first_channel(tmp_path: Path) -> None:
+def test_linux_from_source_is_on_linuxs_first_channel(test_profile: Path) -> None:
     assert first_channel("linux-6") == "linux-x64-alpha"
-    missing = tmp_path / "release.json"
+    missing = test_profile / "release.json"
     assert this_release(missing, first_channel("linux-6")).channel == "linux-x64-alpha"
     assert AppInfo("0.0.0", "linux-6").platform == "linux"
     assert this_copys_release("linux").channel == "linux-x64-alpha"
@@ -223,26 +215,29 @@ def test_linux_from_source_is_on_linuxs_first_channel(tmp_path: Path) -> None:
 # --- system ----------------------------------------------------------------------
 
 
-def test_folders_follow_xdg(tmp_path: Path) -> None:
-    home = tmp_path / "home"
+PROFILE = Path("profile").absolute()
+
+
+def test_folders_follow_xdg() -> None:
+    home = PROFILE / "home"
     assert system.data_folder({}, home) == home / ".local/share/Polyglotic"
     assert system.cache_folder({}, home) == home / ".cache/Polyglotic"
     given = {
-        "XDG_DATA_HOME": str(tmp_path / "d"),
-        "XDG_CACHE_HOME": str(tmp_path / "c"),
+        "XDG_DATA_HOME": str(PROFILE / "d"),
+        "XDG_CACHE_HOME": str(PROFILE / "c"),
     }
-    assert system.data_folder(given, home) == tmp_path / "d" / "Polyglotic"
-    assert system.cache_folder(given, home) == tmp_path / "c" / "Polyglotic"
+    assert system.data_folder(given, home) == PROFILE / "d" / "Polyglotic"
+    assert system.cache_folder(given, home) == PROFILE / "c" / "Polyglotic"
     # a relative path is ignored, as the XDG specification says
     relative = {"XDG_DATA_HOME": "relative/data"}
     assert system.data_folder(relative, home) == home / ".local/share/Polyglotic"
 
 
-def test_the_lock_lives_in_the_runtime_folder(tmp_path: Path) -> None:
-    runtime = {"XDG_RUNTIME_DIR": str(tmp_path / "run")}
-    assert system.runtime_folder(runtime, tmp_path) == tmp_path / "run" / "Polyglotic"
-    without = system.runtime_folder({}, tmp_path)
-    assert without == tmp_path / ".local/share/Polyglotic/locks"
+def test_the_lock_lives_in_the_runtime_folder() -> None:
+    runtime = {"XDG_RUNTIME_DIR": str(PROFILE / "run")}
+    assert system.runtime_folder(runtime, PROFILE) == PROFILE / "run" / "Polyglotic"
+    without = system.runtime_folder({}, PROFILE)
+    assert without == PROFILE / ".local/share/Polyglotic/locks"
 
 
 def test_os_version_names_the_distribution_desktop_and_session(tmp_path: Path) -> None:
@@ -263,7 +258,7 @@ def test_launch_clock_reads_proc() -> None:
 def test_a_program_of_the_desktops_gets_the_systems_libraries() -> None:
     """PyInstaller's loader points LD_LIBRARY_PATH at the app's own folder
     and keeps the one before in LD_LIBRARY_PATH_ORIG: zenity or kdialog
-    must get the system's (550)."""
+    must get the system's."""
     env = system.outside_environment(
         {"LD_LIBRARY_PATH": "/tmp/_MEI/app", "LD_LIBRARY_PATH_ORIG": "/usr/lib/x"}
     )
@@ -271,10 +266,6 @@ def test_a_program_of_the_desktops_gets_the_systems_libraries() -> None:
 
 
 def test_the_packed_app_leaves_its_library_path_to_itself() -> None:
-    """A link opened in the packed app started the browser through
-    `xdg-open` with LD_LIBRARY_PATH naming the app's own folder, so the
-    browser loaded the app's copies of libraries (550's finding): the start
-    puts the outside path back for every program started after it (561)."""
     env = {
         "LD_LIBRARY_PATH": "/tmp/.mount_Poly/usr/bin/_internal:/opt/x",
         "LD_LIBRARY_PATH_ORIG": "/opt/x",
@@ -293,11 +284,6 @@ def test_the_packed_app_leaves_its_library_path_to_itself() -> None:
 
 
 def test_a_program_the_app_starts_gets_none_of_the_loaders_variables() -> None:
-    """PyInstaller's loader tells a process it starts of itself who its
-    parent is (`_PYI_*`): Velopack's updater, started by the app, starts the
-    new AppImage after an update, which then took itself for this one's
-    child (561's proposal, 574). Neither a desktop's program nor anything
-    started after the start gets them; the app's other variables stay."""
     loader = {
         "_PYI_APPLICATION_HOME_DIR": "/tmp/.mount_Poly/usr/bin/_internal",
         "_PYI_ARCHIVE_FILE": "/tmp/.mount_Poly/usr/bin/Polyglotic",
@@ -325,12 +311,13 @@ def test_the_start_leaves_the_packed_environment_on_linux_only() -> None:
 
 
 def test_the_install_check_says_whose_libraries_a_program_gets(
-    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     from polyglotic_desktop.main import programs_library_path
 
-    monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
-    inside = {"LD_LIBRARY_PATH": f"{tmp_path}{os.pathsep}/opt/x"}
+    bundle = Path("bundle").absolute()
+    monkeypatch.setattr(sys, "_MEIPASS", str(bundle), raising=False)
+    inside = {"LD_LIBRARY_PATH": f"{bundle}{os.pathsep}/opt/x"}
     assert programs_library_path(inside) == "the app's"
     assert programs_library_path({"LD_LIBRARY_PATH": "/opt/x"}) == "the system's"
     assert programs_library_path({}) == "the system's"
@@ -450,8 +437,6 @@ def test_no_keyring_keeps_it_in_a_file_only_the_user_can_read(tmp_path: Path) ->
 def test_a_keyring_that_wont_open_is_not_signed_in_not_a_crash(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Locked, and its password box dismissed: not signed in yet, and the log
-    says why - once (546 section 1.6)."""
     store = SecretServiceStore(
         "e", FakeKeyring(KeyringRefused("dismissed")), FakeKeyring()
     )
@@ -469,10 +454,10 @@ def test_no_session_bus_is_no_keyring(monkeypatch: pytest.MonkeyPatch) -> None:
         SecretService().read("e")
 
 
-def test_the_state_folder_follows_xdg(tmp_path: Path) -> None:
-    assert state_folder({}, tmp_path) == tmp_path / ".local/state/Polyglotic"
-    given = {"XDG_STATE_HOME": str(tmp_path / "s")}
-    assert state_folder(given, tmp_path) == tmp_path / "s" / "Polyglotic"
+def test_the_state_folder_follows_xdg() -> None:
+    assert state_folder({}, PROFILE) == PROFILE / ".local/state/Polyglotic"
+    given = {"XDG_STATE_HOME": str(PROFILE / "s")}
+    assert state_folder(given, PROFILE) == PROFILE / "s" / "Polyglotic"
 
 
 @pytest.mark.linux_desktop
@@ -486,7 +471,7 @@ def test_the_real_keyring_keeps_and_forgets_a_token() -> None:
         assert store.load() == TOKEN
         store.forget()
         assert store.load() is None and store.install_id() == "install-550"
-        # a store of its own reads the keyring afresh (561: once a run)
+        # A separate store reads the keyring again.
         fresh = SecretServiceStore(entry, SecretService(), FakeKeyring())
         assert fresh.install_id() == "install-550" and fresh.load() is None
     finally:
@@ -499,9 +484,6 @@ def test_the_real_keyring_keeps_and_forgets_a_token() -> None:
 
 
 def test_the_windows_given_go_up_first_then_the_popovers_above_them() -> None:
-    """A caption window shown again comes up over the popover it opened
-    (they're override-redirect: no window manager orders them), so the
-    popover goes back above it (550, as the Mac's `lifted`)."""
     shown = {11: False, 12: True, 13: True, 14: False}  # 12 a popover, 13 a menu
     assert on_top.raising_order([14, 11], shown) == [14, 11, 12, 13]
     assert on_top.raising_order([99], shown) == [12, 13]  # 99 isn't showing
@@ -517,7 +499,7 @@ def test_the_caption_windows_are_always_put_in_order() -> None:
 def test_linux_runs_on_x11_whatever_the_session_picks() -> None:
     """On a Wayland desktop Qt would pick its Wayland platform, where a
     window can't stay on top or place itself - and the packed app carries
-    none (550): the app asks for X11 (XWayland) before Qt starts."""
+    none: the app asks for X11 (XWayland) before Qt starts."""
     from polyglotic_desktop.main import use_qt_platform
 
     assert os_adapters("linux").qt_platform == "xcb"
@@ -541,8 +523,8 @@ def test_linux_runs_on_x11_whatever_the_session_picks() -> None:
 def test_a_locked_windows_corner_takes_the_mouse_only_on_a_wayland_desktop(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The X server can't say where the mouse is over a Wayland app's window
-    (547); in an Xorg session it can, anywhere (570)."""
+    """The X server can't say where the mouse is over a Wayland app's window; in an
+    Xorg session it can, anywhere."""
     monkeypatch.setenv("XDG_SESSION_TYPE", "wayland")
     assert os_adapters("linux").unlock_spot
     monkeypatch.setenv("XDG_SESSION_TYPE", "x11")

@@ -1,6 +1,5 @@
-"""Dictation's key, held, on a Mac (polyglotic-hq 429) - the counterpart of
-`HoldKey` in `platform/windows/hotkeys.py` (polyglotic-hq 283, 289;
-decision 0081).
+"""Dictation's key, held, on a Mac - the counterpart of
+`HoldKey` in `platform/windows/hotkeys.py` (decision 0081).
 
 A key is kept by Qt's names, and on a Mac Qt's Ctrl is Command (Settings'
 key box hears Command as Qt's Control): "ctrl" is Command, "alt" Option,
@@ -47,7 +46,7 @@ POLL_SEC = 0.015
 """How often the modifiers are read: Windows' rate."""
 SIGNATURE = int.from_bytes(b"PGdk", "big")
 """Dictation's hotkey signature: an event carrying another's (the app's
-own hotkeys', polyglotic-hq 428) isn't this key's."""
+own hotkeys') isn't this key's."""
 _NOT_HANDLED = -9874  # eventNotHandledErr: the next handler gets it
 _EXCLUSIVE = 1 << 0  # kEventHotKeyExclusive: refused if another app has it
 _KEYBOARD = int.from_bytes(b"keyb", "big")

@@ -1,6 +1,5 @@
-"""The plan line (polyglotic-hq 185, from 191's P3): each state of the plan
-record as the server states it - its own examples - in one line, with
-"Get Plus" only where Plus ends with nothing after it."""
+"""The plan line: each state of the plan record as the server states it - its own
+examples - in one line, with "Get Plus" only where Plus ends with nothing after it."""
 
 import json
 from datetime import UTC, datetime
@@ -17,7 +16,8 @@ from polyglotic_desktop.connection.protocol import Plan, PlanState, parse_at
 from polyglotic_desktop.connection.reconnect import StopReason
 from polyglotic_desktop.connection.session import SessionState, Status
 from polyglotic_desktop.core.shared.papers import PLUS
-from polyglotic_desktop.main import QtListener, plan_shown
+from polyglotic_desktop.main import plan_shown
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next.account_page import AccountPage
 from polyglotic_desktop.ui_next.caption_window import notice_text
@@ -83,10 +83,7 @@ def test_a_cohort_says_its_end_and_offers_plus() -> None:
 
 
 def test_a_cohorts_line_fits_any_cohort(qapp: QApplication) -> None:
-    """polyglotic-hq 228 (224's finding 2; DECISIONS.md #93): a cohort with
-    an end date read "Plus for the beta, until ..." - the alpha's testers
-    too. The line fits the alpha, the beta's cohorts and any later one,
-    with no date, a date, and once Plus has ended."""
+    """The Plus end date must fit without clipping."""
     before = QLocale()
     QLocale.setDefault(QLocale(QLocale.Language.English, QLocale.Country.Australia))
     try:
@@ -115,10 +112,9 @@ def test_ended_and_no_plus_offer_plus_and_say_why_when_told() -> None:
 
 
 def test_a_refunds_line_never_says_the_money_is_back() -> None:
-    """polyglotic-hq 237 (223's QA, medium 2): "Plus has ended with a
-    refund" after the payment provider refused the refund - the buyer had
-    neither Plus nor the money. The server ends Plus as the refund is asked
-    for (`plus_ended_refund`), so the line says that, in every language."""
+    """ "Plus has ended with a refund" after the payment provider refused the refund -
+    the buyer had neither Plus nor the money. The server ends Plus as the refund is
+    asked for (`plus_ended_refund`), so the line says that, in every language."""
     from tools.i18n import __main__ as i18n
     from tools.i18n import ts
 
@@ -192,9 +188,7 @@ def test_home_says_the_line_under_the_state(qapp: QApplication) -> None:
 def test_plus_ended_says_what_ended_what_stays_and_what_to_do(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 185 (191's P3): the 4009 close is "Plus has ended",
-    with what the learner keeps and "Get Plus" in the place of Pause -
-    never a generic "Stopped"."""
+    """A 4009 close explains that Plus has ended and offers Get Plus."""
     line = state_line(HomeState(ListeningState.PLUS_ENDED, chosen=True))
     assert (line.title, line.action) == (Title.PLUS_ENDED, Action.GET_PLUS)
     card = StateCard(QAction("Pause"))
@@ -241,9 +235,8 @@ def test_a_plan_with_plus_again_is_plus_and_an_ended_one_isnt() -> None:
 
 
 def test_no_plus_while_a_session_holding_plus_is_open_ends_with_it() -> None:
-    """polyglotic-hq 237 (223's QA, medium 1): a cancel mid-session said
-    "Plus has ended" over captions that carried on - by the protocol's
-    design the session keeps its tier until it ends."""
+    """A cancel mid-session said "Plus has ended" over captions that carried on - by
+    the protocol's design the session keeps its tier until it ends."""
     cancelled = PlanShown("free", "subscription", "ended")
     ends = PlanLine(PlanWords.ENDS_WITH_SESSION, get_plus=True, has_plus=False)
     assert plan_line(cancelled, held="plus") == ends

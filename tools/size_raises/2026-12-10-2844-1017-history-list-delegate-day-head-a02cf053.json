@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 145576,
   "prior_ceiling": 145075,
-  "reason": "2844: 1017 History list delegate, day headers, rows, and app search"
+  "reason": "History list delegate, day headers, rows, and app search"
 }

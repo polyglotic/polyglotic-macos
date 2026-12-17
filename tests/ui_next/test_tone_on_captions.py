@@ -1,6 +1,6 @@
-"""Contrast and vibrance on synthetic captions (polyglotic-hq 481).
-Exercise each preset on dark and light panels, including the contrast
-floor, full ink and word-link colours at both ends of the ranges."""
+"""Contrast and vibrance on synthetic captions. Exercise each preset on dark and light
+panels, including the contrast floor, full ink and word-link colours at both ends of
+the ranges."""
 
 from collections.abc import Iterator
 from dataclasses import asdict, replace
@@ -170,10 +170,7 @@ def test_a_link_coloured_word_comes_down_to_the_floor_with_the_rest() -> None:
 
 
 SOFT_APART = 11.5
-"""Word links' colours as words, at every soft contrast: over the 11.1 at
-which the user found orange and brown "not that distinguishable" (446) -
-the 13 of the middle (`TOLD_APART`) isn't kept as everything fades (today's
-older captions, at 72 %, have red and pink 7.3 apart on Classic)."""
+"""Orange and brown are hard to distinguish at a distance of 11.1."""
 
 
 @pytest.mark.parametrize("end", [-100, -75, -50, -25])
@@ -272,9 +269,7 @@ def test_word_links_keep_their_colours_at_every_vibrance(
 def test_every_two_link_colours_are_told_apart_at_every_vibrance(
     preset: ColourPreset, vibrance: int
 ) -> None:
-    """As drawn - lines and words - with the colours the marks give at
-    `vibrance`: at least 13 apart (446), orange and olive (the user's
-    orange and brown) at least 23."""
+    """Check the colours as drawn at the selected vibrance."""
     marks = CaptionMarks(None)
     marks.set_look(
         WordLinks.COLOURS,
@@ -374,10 +369,9 @@ def test_thickness_is_the_captions_weight_and_their_readings_a_step_above() -> N
 
 
 def test_a_weight_windows_keeps_in_a_face_of_its_own_is_asked_of_it() -> None:
-    """Segoe UI Variable Display's Light and Semibold are families of their
-    own on Windows: named before it at those weights only - after the
-    caption's own faces since 482 - and never for a reading, which asks
-    another weight (a made-up one, else: in its face's own only, 479)."""
+    """Segoe UI Variable Display's Light and Semibold are families of their own on
+    Windows: named before it at those weights only - after the caption's own faces -
+    and never for a reading, which asks another weight."""
     from polyglotic_desktop.core.listening.display import CaptionRow
     from polyglotic_desktop.ui_next import caption_faces
     from polyglotic_desktop.ui_next.caption_layout import (
@@ -402,7 +396,7 @@ def test_a_weight_windows_keeps_in_a_face_of_its_own_is_asked_of_it() -> None:
         own_bold = caption_faces.has_weight(small.families()[0], 700)
         assert small.weight() == (QFont.Weight.Bold if own_bold else font.weight())
     today = CaptionLayout(CaptionStyle())._font(row, 1.0, False)
-    assert today.families() == list(caption_families("en"))  # 482's faces
+    assert today.families() == list(caption_families("en"))  # Caption faces
 
 
 def test_thickness_is_kept_and_read_leniently() -> None:

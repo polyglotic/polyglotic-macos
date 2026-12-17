@@ -1,33 +1,26 @@
-"""No widget in the app flashes up as a window of its own (2060).
-
-A widget made with no parent and shown before a layout gives it one is a
-top-level window for that moment: Qt shows it, it takes the focus, and the
-main window's keys (Back, `[`, `]`, E, Ctrl+F) go dead until the learner
-clicks (#1722, `session_page.py`'s "Keep key word"). This walks the app as
-`tests/ui/fakes.py`'s `Built` makes it - every sidebar page by its button,
-each Settings section, the Account page, and a kept History session with a
-suggested key word - recording every window shown that isn't one of the
-app's own.
-
-Not walked: Sign in's flow. Its handler is connected in `main`'s full run
-(`_start_and_run`, with the network), which `Built` doesn't make, so the
-Account page's Sign in button does nothing here.
-"""
+"""No widget in the app flashes up as a window of its own. A widget made with no
+parent and shown before a layout gives it one is a top-level window for that moment:
+Qt shows it, it takes the focus, and the main window's keys (Back, `[`, `]`, E,
+Ctrl+F) go dead until the learner clicks. This walks the app as `tests/ui/fakes.py`'s
+`Built` makes it - every sidebar page by its button, each Settings section, the
+Account page, and a kept History session with a suggested key word - recording every
+window shown that isn't one of the app's own. Not walked: Sign in's flow. Its handler
+is connected in `main`'s full run (`_start_and_run`, with the network), which `Built`
+doesn't make, so the Account page's Sign in button does nothing here."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtWidgets import QApplication, QDialog, QMenu, QWidget
 from tests.ui.fakes import Built
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.history_page import HistoryPage
@@ -83,11 +76,9 @@ class Walked:
     main_active: bool = False
 
 
-def _kept_session(path: Path) -> SqliteHistory:
-    """A kept session whose first line suggests a key word (as #1722's)."""
-    archive = SqliteHistory(
-        path, rules=Retention(KeepFor.FOREVER), now=datetime(2026, 11, 29, tzinfo=UTC)
-    )
+def _kept_session() -> SqliteHistory:
+    """A kept session whose first line suggests a key word."""
+    archive = history_archive()
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     header = SessionHeader(
         "one",
@@ -110,9 +101,7 @@ def _kept_session(path: Path) -> SqliteHistory:
 
 
 @pytest.fixture(scope="module")
-def walked(
-    qapp: QApplication, tmp_path_factory: pytest.TempPathFactory
-) -> Iterator[Walked]:
+def walked(qapp: QApplication) -> Iterator[Walked]:
     """One `Built()` for the module: the whole walk, recorded once."""
     before = set(QApplication.topLevelWidgets())
     shows = _StrayShows()
@@ -122,7 +111,7 @@ def walked(
     qapp.installEventFilter(shows)
     built = Built(tools=True)
     hub = built.hub
-    archive = _kept_session(tmp_path_factory.mktemp("history") / "history.db")
+    archive = _kept_session()
     try:
         history = HistoryPage(archive)
         hub.window.add_history_page(history, history_kept=True)

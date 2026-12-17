@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174621,
   "prior_ceiling": 174472,
-  "reason": "3422: WordTable selection/paint caching and Library rename"
+  "reason": "WordTable selection/paint caching and Library rename"
 }

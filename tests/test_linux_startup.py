@@ -1,8 +1,8 @@
-"""Starting at sign-in on Linux (polyglotic-hq 571): an XDG autostart entry
+"""Starting at sign-in on Linux: an XDG autostart entry
 for the AppImage, off by default, set from Settings > App (and Home's
 question), rewritten at each start while it's on so a moved file still
 starts. Its folder is handed in, so these run on any OS; the packed
-AppImage writing one for real is `.github/workflows/linux-manners.yml`'s."""
+AppImage check runs in the Linux desktop integration `manners` scenario."""
 
 import sys
 from pathlib import Path
@@ -129,16 +129,15 @@ def test_a_folder_that_can_t_be_written_is_quietly_not_on(tmp_path: Path) -> Non
     assert not startup.enabled()
 
 
-def test_the_config_folder_is_xdg_s(tmp_path: Path) -> None:
+def test_the_config_folder_is_xdg_s() -> None:
     home = Path("/home/learner")
     assert config_home({}, home) == home / ".config"
     assert config_home({"XDG_CONFIG_HOME": "relative"}, home) == home / ".config"
-    assert config_home({"XDG_CONFIG_HOME": str(tmp_path)}, home) == tmp_path
+    config = Path("config").absolute()
+    assert config_home({"XDG_CONFIG_HOME": str(config)}, home) == config
 
 
 def test_linux_offers_starting_at_sign_in() -> None:
-    """Before 571 Linux had none (`start_at_sign_in=None`): Home never asked
-    and Settings had no switch."""
     found = main.linux_adapters()
     assert found.start_at_sign_in is not None
     made = found.start_at_sign_in(sys.executable)

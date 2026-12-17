@@ -1,6 +1,5 @@
-"""A caption window's own state (project 109's structure, sections 1.1 and
-2): what it remembers by source, and the notice line - plain Python, no
-Qt. Today's values moved over on first use: `test_migration`."""
+"""A caption window's own state: what it remembers by source, and the notice line -
+plain Python, no Qt. Today's values moved over on first use: `test_migration`."""
 
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
@@ -79,9 +78,9 @@ def test_todays_interface_keeps_its_own_values() -> None:
         "declined_spoken",
         "reading_hinted",
         "respeaking_hinted",
-        "set_up",  # the first window's set-up answered (465)
+        "set_up",  # the first window's set-up answered
         "start_like_this",
-        "kept_languages",  # while every window shows the original only (556)
+        "kept_languages",  # while every window shows the original only
     }
 
 
@@ -90,7 +89,7 @@ def test_joined_or_separate_is_remembered_with_the_joined_place() -> None:
     stored = StoredWindows(joined=joined)
     back = stored_windows({STORED_KEY: stored.to_stored()})
     assert back.joined == joined
-    assert stored_windows({}).joined.on  # joined, at first (554)
+    assert stored_windows({}).joined.on  # joined, at first
     # the setting from before the joined window: the default, joined
     assert stored_windows({STORED_KEY: {"windows": {}}}).joined.on
 
@@ -150,8 +149,8 @@ def test_captions_failing_after_minutes_used_before_the_connection() -> None:
 
 
 def test_an_unstable_connection_only_while_the_state_says_nothing() -> None:
-    """polyglotic-hq 165: "Reconnecting" says more while it's down; between
-    drops, listening, the unstable connection is said - under the others."""
+    """ "Reconnecting" says more while it's down; between drops, listening, the
+    unstable connection is said - under the others."""
     notices = Notices()
     notices.unstable = True
     assert notices.showing(0.0) == (Notice.UNSTABLE, None)
@@ -189,7 +188,7 @@ def test_the_notice_line_says_when_it_changes_by_itself() -> None:
     assert notices.next_change(0.0) == 1.0  # the count ticks down
 
 
-# -- showing or fading (DECISIONS.md #56) -----------------------------------------------
+# -- showing or fading -----------------------------------------------
 
 
 def _shows(**given: object) -> bool:
@@ -204,10 +203,7 @@ def _shows(**given: object) -> bool:
 
 
 def test_a_window_with_nothing_to_read_shows_waiting_for_audio() -> None:
-    """123's finding: a window with no captions yet was invisible, so a
-    learner who ticked an app couldn't tell it worked, or where it was -
-    and the user (polyglotic-hq 272): it stays, waiting for audio, until
-    its first captions, not only for its first seconds."""
+    """An empty window stays visible while waiting for speech."""
     assert _shows(empty=True)
     assert _shows(empty=True, quiet=1e6)
     assert _shows(empty=True, quiet=1e6, fade_after=None)
@@ -226,15 +222,15 @@ def test_a_new_window_shows_for_the_fade_after_time_or_8_s() -> None:
     assert intro_seconds(None) == 8.0  # fading off: the default's time
 
 
-# -- a language not offered (117 Low 10) -----------------------------------------------------
+# -- a language not offered -----------------------------------------------------
 
 OFFERED = {"en", "zh", "ja", "fr"}
 """The translation languages that can be picked (the interface passes its list)."""
 
 
 def test_a_language_not_offered_takes_the_last_windows_or_the_default() -> None:
-    """Taken off the list (Mongolian, Kazakh: DECISIONS.md #40), a newer
-    version's, edited by hand: not sent to the server as a source's targets."""
+    """Taken off the list, a newer version's, edited by hand: not sent to the server
+    as a source's targets."""
     stored = StoredWindows(
         {
             "kept": WindowChoices("ja"),

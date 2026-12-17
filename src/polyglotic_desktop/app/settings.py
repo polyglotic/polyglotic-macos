@@ -7,7 +7,7 @@ from polyglotic_desktop.ports.settings import SettingsStore, SettingsStoreWithRe
 HISTORY_ASK_ENABLED = "history_ask_enabled"
 SETTINGS_VERSION_KEY = "settings_version"
 SETTINGS_VERSION = 1
-"""Written by 0.2.0 and later (add-only, RULES #8): a file with it was
+"""Written by 0.2.0 and later (add-only): a file with it was
 saved after the presets went, so the timing migration that the presets'
 `built_ins` (7) used to mark done is done (`_before_built_ins_7`)."""
 
@@ -24,8 +24,8 @@ class SettingsSection:
     """The shared profile's latest document, with a save path for each section.
 
     A plain store read may find nothing when the file is gone or unreadable
-    for a moment. Keep the section's last document as the base in that case
-    (polyglotic-hq 121, 127), as these UI sections have always done.
+    for a moment. Keep the section's last document as the base in that case, as
+    these UI sections have always done.
     """
 
     def __init__(self, store: SettingsStore | None) -> None:

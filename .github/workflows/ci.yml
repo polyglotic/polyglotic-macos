@@ -1,15 +1,14 @@
-# Trunk-based CI (decision 0310, polyglotic-docs/engineering/ci.md).
+# Trunk-based CI (decision 0311, polyglotic-docs/engineering/ci.md).
 # - Ready, non-stacked PRs in this repository run Static checks (Linux) and Checks
 #   (Linux) on sola-linux-lg when the branch and path filters match.
 # - Linux timing budgets run on version tags, PRs targeting
 #   release/* and manual dispatch.
-#   timing.yml handles nightly checks and opt-in measurements on a PR branch.
-# - Windows checks and the UI lab run on a three-hour schedule when main
-#   changes, on version tags and manual dispatch
-#   (DECISIONS #378). windows-parts.yml also runs them for Windows CI edits.
+#   Use timing.yml for a standalone measurement.
+# - Windows checks and the UI lab run on version tags and manual dispatch.
+#   windows.yml also runs directly on PRs changing Windows CI machinery.
 # - Draft pull requests wait until they're marked ready.
 #
-# Skip prose-only edits (polyglotic-hq 055), but run for Markdown used
+# Skip prose-only edits, but run for Markdown used
 # by tests. Ordered paths restore those inputs after the broad exclusions.
 # The separate scan in secrets.yml covers ready PRs regardless of paths
 # or target branch, and every push to main.
@@ -36,20 +35,19 @@ on:
     branches: [main]
     tags: ["v*"]  # Match Release. GitHub skips path filters for tag pushes.
     paths: *checked-paths
-  schedule:
-    # DECISIONS #378 (2026-12-15): run Windows Checks and UI lab on main every
-    # 3 hours when main has new commits since the last Windows run.
-    - cron: "0 */3 * * *"
   workflow_dispatch:
 
-# A newer run on the same branch or pull request cancels the older one.
+# Only newer pushes to main or to the same PR supersede checks.
+# Give every dispatch and version tag its own group for qualification.
 #
-# Lower PRs labelled `stacked` skip this workflow's jobs because the top
-# PR tests the whole tree (polyglotic-hq 344, 50 runs queued for three
-# runners on 2026-11-15). The label matters because even the top PR can
-# target a branch other than main. Label changes alone start no checks.
+# Only the top PR in a stack needs to test the whole tree. Use the
+# stacked label for lower PRs since the top PR can also target a branch
+# other than main. Label changes alone do not start checks.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    ci-${{ github.event_name }}-${{ github.event.pull_request.number
+    || (github.event_name == 'push' && github.ref == 'refs/heads/main' && 'main')
+    || github.run_id }}
   cancel-in-progress: true
 
 permissions:
@@ -60,8 +58,7 @@ jobs:
     # Only refs in this repository may run on the shared private pool.
     name: Checks (Linux)
     if: &linux-events >-
-      ${{ github.event_name != 'schedule'
-      && !github.event.pull_request.draft
+      ${{ !github.event.pull_request.draft
       && !contains(github.event.pull_request.labels.*.name, 'stacked')
       && (github.event_name != 'pull_request'
           || github.event.pull_request.head.repo.full_name == github.repository) }}
@@ -78,6 +75,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0  # release compatibility tests read historical writers
+
+      - name: Prepare disposable Python caches
+        id: python_cache
+        if: ${{ runner.environment == 'self-hosted' }}
+        continue-on-error: true
+        run: python3 -B -m tools.ci_cache setup
 
       - &setup-uv
         uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
@@ -113,7 +116,12 @@ jobs:
         if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
         env:
           CI_METRICS_PATH: &metrics ${{ runner.temp }}/ci-metrics-${{ github.run_id }}-${{ github.run_attempt }}.jsonl
-        run: uv run --no-sync python -m tools.linux_ci functional
+        run: uv run --no-sync python -m tools.ci_syncs -- python -m tools.linux_ci functional
+
+      # Linux rejects nested ptrace, so these cases skip inside the traced suite.
+      - name: Sync tracer integration tests
+        if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
+        run: uv run --no-sync python -m pytest -q tests/test_ci_syncs.py -k test_real_strace_
 
       - name: Timing tests
         if: >-
@@ -123,7 +131,7 @@ jobs:
               || startsWith(github.base_ref, 'release/')) }}
         env:
           CI_METRICS_PATH: *metrics
-        run: uv run --no-sync python -m tools.linux_ci timing
+        run: uv run --no-sync python -m tools.linux_ci timing --quiet
 
       # Always test the real dictionary, even when timing is skipped.
       - if: ${{ !cancelled() && steps.qt_smoke.outcome == 'success' && steps.qm.outcome == 'success' }}
@@ -164,7 +172,16 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ci-report-${{ github.run_id }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/ci-report.html
+          path: |
+            ${{ runner.temp }}/ci-report.html
+            ${{ runner.temp }}/ci-report.json
+
+      - &cleanup-python-cache
+        name: Remove disposable Python caches
+        if: ${{ always() && steps.python_cache.outputs.root != '' }}
+        env:
+          CACHE_ROOT: ${{ steps.python_cache.outputs.root }}
+        run: python3 -B -m tools.ci_cache cleanup "$CACHE_ROOT"
 
   static:
     name: Static checks (Linux)
@@ -179,24 +196,28 @@ jobs:
           # The size gate needs HEAD^1, also the PR base for ledger and literal checks.
           fetch-depth: 2
 
+      - name: Prepare disposable Python caches
+        id: python_cache
+        if: ${{ runner.environment == 'self-hosted' }}
+        continue-on-error: true
+        run: python3 -B -m tools.ci_cache setup --types
+
       - *setup-uv
 
       # The size and literal checks need only the standard library.
-      - name: Gate growth of large Python source files (847)
+      - name: Gate growth of large Python source files
         run: uv run --no-project --python 3.12 python -m tools.size_ratchet
 
       # Comparing against the base catches hand-edited ceilings with no
-      # matching entry in tools/size_raises/ (1802-8, 2062).
-      # Each check below runs even when one above failed, once what it needs
-      # is installed (polyglotic-hq 2831, 2026-12-09): one run shows every
-      # failure, not the first job step's.
-      - name: Check the size ledger against the base (1802)
+      # matching entry in tools/size_raises/. Run independent checks even
+      # after a failure so a single run reports all problems.
+      - name: Check the size ledger against the base
         if: ${{ !cancelled() && github.event_name == 'pull_request' }}
         env:
           SIZE_BASE: ${{ github.event.pull_request.base.sha }}
         run: uv run --no-project --python 3.12 python -m tools.size_ledger --base "$SIZE_BASE"
 
-      - name: Warn when a file gains unregistered literals (597)
+      - name: Warn when a file gains unregistered literals
         if: ${{ !cancelled() }}
         env:
           LITERALS_BASE: ${{ github.event.pull_request.base.sha }}
@@ -206,13 +227,14 @@ jobs:
 
       # Each commit can extend the latest compatible main cache, including
       # the Linux and macOS subdirectories from tools.mypy_platforms.
+      # Archive the children so tar never stores the job-specific symlink.
       - name: Restore mypy cache
         id: mypy_cache
         if: ${{ !cancelled() && steps.install.outcome == 'success' }}
         continue-on-error: true
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .mypy_cache
+          path: .mypy_cache/*
           key: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-${{ github.sha }}
           restore-keys: mypy-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('.python-version', 'pyproject.toml', 'uv.lock') }}-
 
@@ -233,68 +255,14 @@ jobs:
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: .mypy_cache
+          path: .mypy_cache/*
           key: ${{ steps.mypy_cache.outputs.cache-primary-key }}
 
-  windows_gate:
-    name: Windows gate
-    if: >-
-      ${{ github.event_name == 'schedule'
-      || github.event_name == 'workflow_dispatch'
-      || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
-    runs-on: [sola-linux-lg]
-    permissions:
-      actions: read
-      contents: read
-    timeout-minutes: 5
-    outputs:
-      run: ${{ steps.decide.outputs.run }}
-    steps:
-      - name: Decide whether Windows checks should run
-        id: decide
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-          EVENT_NAME: ${{ github.event_name }}
-          REPO: ${{ github.repository }}
-          HEAD_SHA: ${{ github.sha }}
-        run: |
-          if [ "$EVENT_NAME" != "schedule" ]; then
-            echo "run=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          should_run=$(python3 - <<'PY'
-          import json, os, urllib.request
-          repo = os.environ["REPO"]
-          head = os.environ["HEAD_SHA"]
-          token = os.environ["GITHUB_TOKEN"]
-          req = urllib.request.Request(
-              f"https://api.github.com/repos/{repo}/actions/workflows/ci.yml/runs?branch=main&status=completed&per_page=20",
-              headers={
-                  "Authorization": f"Bearer {token}",
-                  "Accept": "application/vnd.github+json",
-              },
-          )
-          try:
-              with urllib.request.urlopen(req, timeout=15) as resp:
-                  runs = json.load(resp).get("workflow_runs", [])
-              for run in runs:
-                  if run.get("conclusion") == "cancelled":
-                      continue
-                  if run.get("event") in ("schedule", "workflow_dispatch"):
-                      if run.get("head_sha") == head:
-                          print("false")
-                      else:
-                          print("true")
-                      raise SystemExit(0)
-          except Exception:
-              pass
-          print("true")
-          PY
-          )
-          echo "run=${should_run}" >> "$GITHUB_OUTPUT"
+      - *cleanup-python-cache
 
   windows:
     name: Windows
-    needs: [windows_gate]
-    if: ${{ needs.windows_gate.outputs.run == 'true' }}
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch'
+      || (github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')) }}
     uses: ./.github/workflows/windows.yml

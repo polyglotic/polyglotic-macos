@@ -2,13 +2,6 @@
 
 - **Status:** accepted; amended by [0090](0090-a-downloaded-update-is-offered-with-restart-now.md) (a downloaded update offered, with Restart now)
 - **Date:** 2026-11-05
-- **Decided by:** the rules - updates download quietly and apply at the
-  next start, never during a capture; forced only by "update required";
-  testers may follow another channel - the user, 2026-11-04 (polyglotic-hq
-  ENGINEERING.md, "Releases"; project 010). `AllowVersionDowngrade` only in
-  a change of channel: project 032's checklist for D5 (item 9). The
-  mechanism: project 035 (D5), 2026-11-05. Claude reviews it with the pull
-  request.
 
 ## Situation
 
@@ -57,7 +50,7 @@ download, apply). The server's `welcome` names the channel to follow, and
 - **Safe defaults:** Velopack checks every package's size and SHA-256
   against the feed and won't downgrade unless told; we tell it only in a
   change of channel. What the feed itself can't prove - that we published
-  it - is the signed feed's job (project 032, section 2; next step).
+  it - is the signed feed's job.
 - **Alternatives not taken:** checking only at start (an app left running
   for days would never see an update); applying on quit for every update
   (Velopack's "next start" is its documented default, and quitting then
@@ -68,8 +61,8 @@ download, apply). The server's `welcome` names the channel to follow, and
 - Testers finding the restart at start disruptive: apply at quit instead
   (`apply_at_exit` for every update).
 - Percentage rollouts or pausing a rollout: the feed comes from our server
-  (project 010) - the adapter's address changes, the rules don't.
-- The signed feed (DECISIONS.md #13): the adapter fetches and verifies the
+  - the adapter's address changes, the rules don't.
+- The signed feed: the adapter fetches and verifies the
   feed itself, then gives Velopack a verified local folder; the port and
   the rules stay.
 
@@ -79,7 +72,7 @@ The rules are one module; the installer one adapter; `main` wires them in a
 dozen lines. Replacing Velopack is a new adapter plus the release
 workflow's packing step - a few days with testing.
 
-## Added: on a metered connection, an update waits for the learner (2026-11-15, polyglotic-hq 345)
+## Added: on a metered connection, an update waits for the learner (2026-11-15)
 
 - A look on a connection Windows calls metered (the dictionary packs'
   check, `platform.windows.network_cost`, decision 0122) finds the update
@@ -98,10 +91,10 @@ workflow's packing step - a few days with testing.
   with `package=False`); the package is fetched and checked into Velopack's
   folder by the download step (`fetch_package`). Before, the look fetched
   the ~90 MB package itself, so holding back Velopack's download alone
-  saved nothing: 345's rehearsal on a local signed feed caught it.
+  saved nothing: a rehearsal on a local signed feed caught it.
 - "Update required" downloads on any connection: without it there are no
   captions at all.
 - Not taken: asking again during the download as the packs do (Velopack's
   download can't be paused). The former six-hour interval no longer holds:
-  the founder wants new versions seen within the hour without a restart, and
+  new versions should appear within the hour without a restart, and
   a look reads only the small feed index (2026-12-03).

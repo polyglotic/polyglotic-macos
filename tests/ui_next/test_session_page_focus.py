@@ -1,14 +1,10 @@
-"""Opening a kept session shows no window of its own (2040).
-
-The suggested key word's "Keep key word" button was made without a parent
-and shown before the page's layout gave it one, so Qt showed it for a moment
-as a top-level window. That window took the focus from the main window, and
-the session's window shortcuts (Back, ``[``, ``]``, E, Ctrl+F) stayed dead
-until the learner clicked the main window.
-
-Each test builds the page through the app's route: a shown main window with
-History in it, and ``HistoryPage.open_session``.
-"""
+"""Opening a kept session shows no window of its own. The suggested key word's "Keep
+key word" button was made without a parent and shown before the page's layout gave it
+one, so Qt showed it for a moment as a top-level window. That window took the focus
+from the main window, and the session's window shortcuts (Back, ``[``, ``]``, E,
+Ctrl+F) stayed dead until the learner clicked the main window. Each test builds the
+page through the app's route: a shown main window with History in it, and
+``HistoryPage.open_session``."""
 
 import sys
 from datetime import UTC, datetime, timedelta
@@ -54,11 +50,7 @@ class _WindowShows(QObject):
 
 
 def _app_with_a_kept_session(qapp, first_line: str):
-    archive = SqliteHistory(
-        Path(":memory:"),
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 29, tzinfo=UTC),
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     header = SessionHeader(
         "one",
@@ -372,15 +364,11 @@ def test_session_saved_return_and_keypad_enter_activate_once_without_native_acti
 def test_session_new_words_return_and_keypad_enter_activate_once_and_respect_row_buttons(
     qapp,
 ):
-    """3258: SessionPage.new_words jumps to the word's transcript line on
-    unmodified Return/Keypad Enter without native QListWidget activation
-    (Cocoa), avoids double-activation on Windows/Linux, and never steals
-    Return from focused child buttons inside SessionWordRow."""
-    archive = SqliteHistory(
-        Path(":memory:"),
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 29, tzinfo=UTC),
-    )
+    """SessionPage.new_words jumps to the word's transcript line on unmodified
+    Return/Keypad Enter without native QListWidget activation (Cocoa), avoids
+    double-activation on Windows/Linux, and never steals Return from focused child
+    buttons inside SessionWordRow."""
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     header = SessionHeader(
         "one",

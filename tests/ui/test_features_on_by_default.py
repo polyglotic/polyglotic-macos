@@ -1,9 +1,5 @@
-"""Every feature on for a new learner (polyglotic-hq 478; the user,
-2026-11-18: "Default all functional features as on"): dictation, word
-links, a hidden window shown again when speech starts. Readings stay over
-every word (readings past what you know off: DECISIONS #206). Whoever saved settings keeps what they had; from this version
-on the file records what was changed, so a switch nobody touched follows
-the app's default (decision 0220)."""
+"""Follow feature defaults until the learner makes an explicit choice (decision
+0220)."""
 
 from tests.ui.fakes import MemorySettingsStore
 
@@ -39,8 +35,6 @@ def test_a_new_learner_has_them_on() -> None:
 
 
 def test_what_stays_off() -> None:
-    """Diagnostics, a spelling variant, consent and capture choices beyond
-    everything the PC plays (on since 484: test_everything_from_the_start)."""
     new = AppSettings()
     assert not new.show_delay
     assert not new.caption_mic  # the windows' own switch says (the first's: on)
@@ -93,10 +87,8 @@ def test_a_change_is_recorded_once_and_back_and_forth_stays_chosen() -> None:
 
 
 def test_a_panel_nobody_moved_follows_the_new_default() -> None:
-    """How solid the panel is: 72 % until polyglotic-hq 584, 88 % since -
-    for whoever never moved it (a file with the record of changes that
-    doesn't name it, or one from before the record at the old default);
-    a panel the learner chose stays theirs, even at 72 %."""
+    """Migrate an implicit opacity of 72% to 88% while preserving an explicit choice of
+    72%."""
     stored = AppSettings().to_stored()
     assert OPACITY == 0.88 and OLD_OPACITY == 0.72
     untouched = stored | {"opacity": OLD_OPACITY, "changed": []}

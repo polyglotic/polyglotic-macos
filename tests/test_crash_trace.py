@@ -1,4 +1,4 @@
-"""The crash trace (polyglotic-hq 997): a fatal error - one no Python
+"""The crash trace: a fatal error - one no Python
 `except` can catch, as an access violation inside Qt is - leaves every
 thread's Python stack in `logs/crash.log`, file, line and function only,
 never a value; earlier runs' traces are kept, a few, and the file stays
@@ -120,7 +120,7 @@ def test_a_run_that_writes_too_much_starts_its_file_again(tmp_path: Path) -> Non
 
 def test_a_report_never_attaches_the_trace(tmp_path: Path) -> None:
     """Report a problem's log only: a trace's frames go solely in the offer
-    after an improper exit, when the learner presses Send (1009)."""
+    after an improper exit, when the learner presses Send."""
     (tmp_path / "polyglotic.log").write_text("the app's own line\n", "utf-8")
     crashed(tmp_path)
     attached = read_log(tmp_path) or ""

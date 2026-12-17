@@ -1,7 +1,4 @@
-"""Day 2 (polyglotic-hq 176, from 160's journey): after a good first
-session, Home asks once whether to start Polyglotic with Windows - off
-unless the learner says yes; the installed app only. The Run key through a
-made-up registry: the PC's is never touched."""
+"""Offer to start with Windows once after a successful first session."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager

@@ -1,6 +1,5 @@
 """Audio files: a language's words recorded ahead of time, so a word can
-be said on a PC with no voice for its language (decision 0133;
-polyglotic-hq 341).
+be said on a PC with no voice for its language (decision 0133).
 
 Windows says a word only in the voices a PC has, and most PCs have their
 own language's alone. So the commonest words of a pack are spoken once, by
@@ -115,8 +114,8 @@ def write_audio(
     kept = sorted(clips)
     with _in_memory_sqlite(path) as db:
         # A clip is ~2.6 kB: on SQLite's default 4 kB pages each one fills a
-        # page of its own, and 10,000 words took 40 MB for 26 MB of sound
-        # (polyglotic-hq 405). On 64 kB pages the file is the sound and ~5 %.
+        # page of its own, and 10,000 words took 40 MB for 26 MB of sound. On 64 kB
+        # pages the file is the sound and ~5 %.
         db.execute(f"PRAGMA page_size = {PAGE_SIZE}")
         db.executescript(SCHEMA)
         facts = {**info, "kind": KIND, "format": FORMAT}

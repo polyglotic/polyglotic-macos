@@ -1,4 +1,4 @@
-"""Speaker - a word said aloud, in a voice the PC has (polyglotic-hq 286).
+"""Speaker - a word said aloud, in a voice the PC has.
 
 The lookup card's "say it" asks a `Speaker` which voices exist, then to say
 the word in one of them; the voice's language is what the word is in, chosen
@@ -44,7 +44,7 @@ the voice gone). From the speaker's own thread."""
 
 
 class Quality(IntEnum):
-    """How good a voice sounds, as its OS ranks it (polyglotic-hq 518): a
+    """How good a voice sounds, as its OS ranks it: a
     Mac's `AVSpeechSynthesisVoiceQuality`, whose numbers these are."""
 
     BASIC = 1
@@ -113,7 +113,7 @@ class ClipSpeaker(Protocol):
 
 
 class Reader(Protocol):
-    """Reads a selection aloud (polyglotic-hq 495, decision 0229): the same
+    """Reads a selection aloud (decision 0229): the same
     voices as `Speaker`, one thing at a time across both - a reading stops
     a word being said, and a word stops a reading."""
 

@@ -1,5 +1,5 @@
-"""Closed rows mark notes with a pill. The detail view shows the whole
-note and the row's More menu opens the note editor (rows 103–105)."""
+"""Closed rows mark notes with a pill. The detail view shows the whole note and the
+row's More menu opens the note editor."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
@@ -37,7 +37,7 @@ class Words:
     vocabulary: Vocabulary
     dictionary: ChineseDictionary
     entry_id: EntryId
-    path: Path
+    path: Path | str
 
     def table(self) -> WordTable:
         open_tab(self.page, SAVED_TAB)
@@ -76,10 +76,11 @@ class Words:
 
 
 @contextmanager
-def words_with_a_saved_word(tmp_path: Path, note: str = "") -> Iterator[Words]:
+def words_with_a_saved_word(
+    path: Path | str = ":memory:", note: str = ""
+) -> Iterator[Words]:
     dictionary = ChineseDictionary(chinese_sample())
     dictionary.prepare()
-    path = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(path)
     shown = Words(None, None, None, dictionary, EntryId(""), path)  # type: ignore[arg-type]
     vocabulary = Vocabulary(store, shown.facts, "hsk-2025", Clock())
@@ -162,9 +163,9 @@ def edit_at_the_row(
 
 @pytest.mark.row(103)
 def test_row103_a_saved_word_without_a_note_invites_one_above_its_meaning(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    with words_with_a_saved_word(tmp_path) as words:
+    with words_with_a_saved_word() as words:
         assert words.said(words.table()) == words.meaning()
         words.page.open_word(words.entry_id)
         settle()
@@ -174,7 +175,7 @@ def test_row103_a_saved_word_without_a_note_invites_one_above_its_meaning(
 
 @pytest.mark.row(105)
 def test_row105_a_saved_note_shows_edited_above_the_unchanged_meaning(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from PySide6.QtGui import QFontMetrics
 
@@ -189,7 +190,7 @@ def test_row105_a_saved_note_shows_edited_above_the_unchanged_meaning(
     multiline_note = (
         f"{NOTE}\nSecond line of the note.\nThird line of the note.\nFourth line."
     )
-    with words_with_a_saved_word(tmp_path) as words:
+    with words_with_a_saved_word() as words:
         words.vocabulary.edit_saved_word_note(words.entry_id, multiline_note)
         settle()
         table = words.table()
@@ -300,13 +301,13 @@ def test_row105_closed_row_note_pill_reserves_width_with_language_tag(
 
 @pytest.mark.row(105)
 def test_row105_pinned_lookup_card_shows_saved_note_above_senses(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     from polyglotic_desktop.ui_next.lookup_card import LookupCard
     from polyglotic_desktop.ui_next.views.lookup import WordAt
     from polyglotic_desktop.ui_next.views.placement import Rect
 
-    with words_with_a_saved_word(tmp_path, NOTE) as words:
+    with words_with_a_saved_word(note=NOTE) as words:
         card = LookupCard(words.learner)
         try:
             target = WordAt(
@@ -336,9 +337,9 @@ def test_row105_pinned_lookup_card_shows_saved_note_above_senses(
             settle()
 
 
-def test_your_words_rows_carry_no_note_line(qapp: QApplication, tmp_path: Path) -> None:
-    """2909: unsaved words carry no note line in the unified Words table."""
-    with words_with_a_saved_word(tmp_path) as words:
+def test_your_words_rows_carry_no_note_line(qapp: QApplication) -> None:
+    """Unsaved words carry no note line in the unified Words table."""
+    with words_with_a_saved_word() as words:
         other = words.learner.lookup("足球")[0].entry_id
         words.vocabulary.set_status(
             other, words.vocabulary.status_of_entry(other).status
@@ -356,13 +357,13 @@ def test_your_words_rows_carry_no_note_line(qapp: QApplication, tmp_path: Path) 
 
 @pytest.mark.row(104)
 def test_row104_the_note_editor_opens_at_the_row_and_ctrl_enter_saves(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_file: Path
 ) -> None:
     def write_and_save(_dialog: QDialog, field: QPlainTextEdit) -> None:
         QTest.keyClicks(field, NOTE)
         QTest.keyClick(field, Qt.Key.Key_Return, Qt.KeyboardModifier.ControlModifier)
 
-    with words_with_a_saved_word(tmp_path) as words:
+    with words_with_a_saved_word(learning_file) as words:
         cell, frame = edit_at_the_row(words, write_and_save)
         # The editor opens to the right of More or moves left to fit the screen.
         assert abs(cell.top() - frame.top()) <= 8, (cell, frame)
@@ -372,12 +373,12 @@ def test_row104_the_note_editor_opens_at_the_row_and_ctrl_enter_saves(
 
 @pytest.mark.row(104)
 def test_row104_escape_leaves_the_note_as_it_was(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_file: Path
 ) -> None:
     def write_and_escape(_dialog: QDialog, field: QPlainTextEdit) -> None:
         QTest.keyClicks(field, " and nothing else")
         QTest.keyClick(field, Qt.Key.Key_Escape)
 
-    with words_with_a_saved_word(tmp_path, NOTE) as words:
+    with words_with_a_saved_word(learning_file, NOTE) as words:
         edit_at_the_row(words, write_and_escape)
         assert words.kept_note() == NOTE

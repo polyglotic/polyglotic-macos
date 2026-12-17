@@ -1,5 +1,5 @@
 """The Mac's leave to hear the microphone (Privacy & Security >
-Microphone; polyglotic-hq 478), through AVFoundation's `AVCaptureDevice`
+Microphone), through AVFoundation's `AVCaptureDevice`
 (`objc`, no extra dependency: decision 0006).
 
 A new learner's first caption window shows their speech: the app asks

@@ -1,4 +1,4 @@
-"""The app's release check, before the tag (polyglotic-hq RELEASING.md section 2).
+"""The app's release check, before the tag.
 
     uv run python -m tools.release_check v0.1.0 [--commit origin/main]
         [--server ../polyglotic-server]
@@ -6,7 +6,7 @@
 Reports the checklist's items that the repos can answer, each PASS or FAIL
 with its evidence, and exits 1 on any FAIL:
 
-1. the commit is on `main`, full manual CI passed on it, and a manual Package
+1. the commit is on `main`, full manual CI passed on it, and a manual Windows package
    run on main passed `--check-install` on it or on an ancestor with the same
    build inputs;
 2. `RELEASE-NOTES.md` at the commit has the version's notes;
@@ -103,11 +103,11 @@ def latest(runs: list[dict[str, object]]) -> dict[str, object] | None:
 
 
 def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
-    item = Item(1, "main is green, and Package's --check-install passed")
+    item = Item(1, "main is green, and Windows package's --check-install passed")
     if git("merge-base", "--is-ancestor", sha, "origin/main") is None:
         item.fail(f"{sha[:7]} isn't on origin/main: a release is a tag on main")
         return item
-    # A push checks functional behavior, and the schedule can be Windows-only.
+    # A main push checks functional behavior without timing or Windows.
     # A partial success cannot qualify a release. A newer failed or pending
     # check on main still blocks it until the next full dispatch passes.
     ci = latest(
@@ -146,11 +146,11 @@ def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
             continue  # newer than the commit, or not under it
         if run.get("status") != "completed":
             item.fail(
-                f"Package on {head[:7]} is {run.get('status')} (run {run.get('databaseId')})"
+                f"Windows package on {head[:7]} is {run.get('status')} (run {run.get('databaseId')})"
             )
         elif run.get("conclusion") != "success":
             item.fail(
-                f"Package on {head[:7]}: {run.get('conclusion')} (run {run.get('databaseId')})"
+                f"Windows package on {head[:7]}: {run.get('conclusion')} (run {run.get('databaseId')})"
             )
         else:
             changed = (
@@ -160,17 +160,19 @@ def main_is_green(sha: str, git: Git, runs: Runs) -> Item:
             )
             if changed is None:
                 item.fail(
-                    f"Could not compare Package inputs since {head[:7]}. {dispatch}"
+                    f"Could not compare Windows package inputs since {head[:7]}. {dispatch}"
                 )
             elif changed.strip():
-                item.fail(f"Package inputs changed since {head[:7]}. {dispatch}")
+                item.fail(
+                    f"Windows package inputs changed since {head[:7]}. {dispatch}"
+                )
             else:
                 item.evidence.append(
-                    f"Package passed on {head[:7]} (run {run.get('databaseId')}),"
+                    f"Windows package passed on {head[:7]} (run {run.get('databaseId')}),"
                     " with --check-install on the packed app and unchanged build inputs"
                 )
         return item
-    item.fail(f"no Package run on main at or before the commit. {dispatch}")
+    item.fail(f"no Windows package run on main at or before the commit. {dispatch}")
     return item
 
 
@@ -366,7 +368,7 @@ def what_the_app_needs(sha: str, version: str, git: Git, server_git: Git) -> Ite
         + (
             ""
             if keys
-            else " - the feed's signature isn't checked (DECISIONS #13: before the beta)"
+            else " - the feed's signature isn't checked (required before beta)"
         )
     )
     protocol = app.get("PROTOCOL")

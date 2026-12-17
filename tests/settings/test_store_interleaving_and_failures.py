@@ -1,22 +1,20 @@
-"""Interleaved puts and removes, failed reads and failed replaces on `JsonSettingsStore`.
+"""Interleaved puts and removes, failed reads and failed replaces on
+`JsonSettingsStore`.
 
 Tests multi-owner document merging (`Settings` beside `caption_windows`,
 `transcripts`, `save_folder`, `words_open` and unknown future keys), transient
 read failures, atomic `os.replace` failures (cross-platform via monkeypatch),
-corrupt file set-aside, and reopening the recovered file in 0.1.12 (`c51062c4a`).
+corrupt file set-aside, and reopening the recovered file in the last release.
 """
 
 import json
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 import pytest
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
-    PROVISION_COMMAND,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
     reopen_batch,
 )
 
@@ -27,7 +25,8 @@ from polyglotic_desktop.ui_next.save_folder import SaveFolder
 
 
 def _side_owner_put(store: JsonSettingsStore, key: str, value: object) -> None:
-    """Simulate a side-store writer (`caption_windows`, `transcripts`, etc.) putting `key`."""
+    """Simulate a side-store writer (`caption_windows`, `transcripts`, etc.) putting
+    `key`."""
     current = store.load()
     store.save({**current, key: value})
 
@@ -37,15 +36,6 @@ def _side_owner_remove(store: JsonSettingsStore, key: str) -> None:
     current = store.load()
     current.pop(key, None)
     store.save(current)
-
-
-def _extract_or_skip(dest: Path) -> Path:
-    try:
-        return load_release_src(LAST_RELEASE_REF, dest)
-    except ReleaseSourceUnavailable as exc:
-        if release_writer_required():
-            pytest.fail(f"{exc} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(exc))
 
 
 OWN_PRESET: dict[str, object] = {
@@ -60,18 +50,19 @@ OWN_PRESET: dict[str, object] = {
 
 
 def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
+    release_source: Callable[[str], Path],
     tmp_path: Path,
 ) -> None:
     """Interleaved puts and removes across `Settings` and side-store owners never
     clobber each other or resurrect removed keys, and the resulting file reopens
-    cleanly in 0.1.12."""
+    cleanly in the last release."""
     path = tmp_path / "settings.json"
     exports = tmp_path / "interleaved-exports"
     exports.mkdir()
     store = JsonSettingsStore(path)
     try:
         # Initial seed with an unknown future key already on disk, and a
-        # 0.1.x learner's own preset, which 0.2.0 keeps raw (DECISIONS #325).
+        # 0.1.x learner's own preset, which 0.2.0 keeps raw.
         store.save(
             {
                 "future_owner_v2": {"revision": 1, "flags": ["a", "b"]},
@@ -146,7 +137,7 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
     for key, value in OWN_PRESET.items():  # never dropped
         if key != "preset":
             assert reloaded[key] == value, key
-    assert reloaded["preset"] == "everyday"  # the one setup 0.2.0 has (2301)
+    assert reloaded["preset"] == "everyday"  # the one setup 0.2.0 has
     assert reloaded["save_folder"] == str(exports)
     assert reloaded["words_open"] == {"zh": True}
     assert reloaded["future_owner_v2"] == {"revision": 1, "flags": ["a", "b"]}
@@ -157,8 +148,8 @@ def test_interleaved_puts_and_removes_across_owners_and_reopen_in_last_release(
     assert isinstance(reloaded_transcripts, dict)
     assert list(reloaded_transcripts) == ["Sample Player"]
 
-    # Reopen and save the interleaved document in 0.1.12's own process.
-    old_src = _extract_or_skip(tmp_path / "v0_1_12")
+    # Reopen and save the interleaved document in the last release's own process.
+    old_src = release_source(LAST_RELEASE_REF)
     outcome = reopen_batch(
         old_src, [("interleaved", reloaded)], tmp_path / "work", stem="interleaved"
     )[0]
@@ -230,7 +221,9 @@ def test_failed_read_mid_session_preserves_last_known_state(
 
 
 def test_failed_replace_keeps_latest_values_and_recovers_on_next_save(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    release_source: Callable[[str], Path],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """When atomic `os.replace` fails, the previous on-disk file stays intact,
     no `.tmp` file is left behind, in-memory puts/removes keep accumulating, and
@@ -287,8 +280,8 @@ def test_failed_replace_keeps_latest_values_and_recovers_on_next_save(
     assert "drop_me" not in recovered
     assert recovered["future_during_fail"] == [1, 2, 3]
 
-    # Verify the recovered file also reopens cleanly in 0.1.12.
-    old_src = _extract_or_skip(tmp_path / "v0_1_12")
+    # Verify the recovered file also reopens cleanly in the last release.
+    old_src = release_source(LAST_RELEASE_REF)
     outcome = reopen_batch(
         old_src, [("recovered", recovered)], tmp_path / "work", stem="recovered"
     )[0]

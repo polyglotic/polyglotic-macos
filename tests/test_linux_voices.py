@@ -1,4 +1,4 @@
-"""Linux's voice (polyglotic-hq 591, decision 0294): speech-dispatcher talked
+"""Linux's voice: speech-dispatcher talked
 to over its socket - its voices listed, a word said, stopped, a connection
 lost, speech-dispatcher started where nothing listens, and missing - with
 a stand-in speech-dispatcher on a socket pair (`Dispatcher`), on any OS.
@@ -44,10 +44,6 @@ OPENJTALK = ["Default\tja\tnone"]
 
 
 class Dispatcher:
-    """A stand-in speech-dispatcher on one end of a socket pair: answers
-    SSIP as 0.12.0 did on GitHub's Ubuntu 24.04 runner (591's probe); a
-    message ends `length` seconds after it begins, unless cancelled."""
-
     def __init__(self, length: float = 0.2, default: str = "espeak-ng") -> None:
         self.app, self._end = socket.socketpair()
         self.length = length
@@ -178,7 +174,7 @@ def test_its_voices_are_the_plain_ones_the_systems_module_first(
     assert tags["Chinese (Mandarin, latin as English)"] == "zh-CN"
     assert tags["Chinese (Cantonese)"] == "zh-HK"
     assert tags["Spanish (Spain)"] == "es-ES" and tags["Default"] == "ja"
-    assert {v.quality for v in found} == {Quality.BASIC}  # 518's notice: basic
+    assert {v.quality for v in found} == {Quality.BASIC}  # basic notice
     assert found[3].id == "speechd:espeak-ng:English (America)"
     # the voices listed once a connection; the modules each time
     assert voices.found() == found
@@ -287,8 +283,8 @@ def test_a_voice_not_its_own_is_refused(dispatcher: Dispatcher) -> None:
         voices.synthesize("x", Voice("zh-1", "Microsoft Huihui", "zh-CN"), 1.0)
 
 
-def test_the_socket_is_where_its_own_library_looks(tmp_path: Path) -> None:
-    run = str(tmp_path / "run")
+def test_the_socket_is_where_its_own_library_looks() -> None:
+    run = "/run/user/1000"
     assert (
         socket_path({"XDG_RUNTIME_DIR": run})
         == Path(run) / "speech-dispatcher" / "speechd.sock"
@@ -302,14 +298,14 @@ def test_the_socket_is_where_its_own_library_looks(tmp_path: Path) -> None:
         )
         == Path(run) / "speech-dispatcher" / "speechd.sock"
     )
-    cache = str(tmp_path / "cache")
+    cache = "/home/learner/.cache"
     assert (
         socket_path({"XDG_CACHE_HOME": cache})
         == Path(cache) / "speech-dispatcher" / "speechd.sock"
     )
 
 
-def test_nothing_listening_starts_it_as_its_own_library_does(tmp_path: Path) -> None:
+def test_nothing_listening_starts_it_as_its_own_library_does() -> None:
     started = Dispatcher()
     tries: list[Path] = []
     ran: list[list[str]] = []
@@ -324,7 +320,7 @@ def test_nothing_listening_starts_it_as_its_own_library_does(tmp_path: Path) -> 
         ran.append(command)
         return subprocess.CompletedProcess(command, 0, b"", b"")
 
-    env = {"XDG_RUNTIME_DIR": str(tmp_path)}
+    env = {"XDG_RUNTIME_DIR": "/run/user/1000"}
     try:
         made = connect(env, which=lambda _: "/usr/bin/speech-dispatcher", run=run,
                        open_socket=open_socket)  # fmt: skip
@@ -401,8 +397,7 @@ class OneWord:
 
 
 def test_without_speech_dispatcher_the_recordings_still_play() -> None:
-    """The brief's "degrade gracefully": no speech-dispatcher, and a pack's
-    recorded word is still said; the rest have no voice."""
+    """Pack recordings still play when speech-dispatcher is unavailable."""
     recordings = Recordings()
     recordings.use("fr", "fr-FR", "Kokoro", OneWord())
 

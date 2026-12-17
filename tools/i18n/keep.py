@@ -1,12 +1,12 @@
 """What a translation must keep from its English, checked by machine
-(decision 0034; polyglotic-hq 294, decision 0087).
+(decision 0034).
 
 - **Its `{names}`**, each exactly as written: the app fills them in with
   `.format()`, which fails on one lost or renamed.
 - **The count** (`%n`, `%Ln`) in every form of a count's text.
 - **Its HTML tags**, in the same order: a tag changed or lost breaks the
   text a label shows as rich text.
-- **Its line breaks**, as many as the English has (2065: a footnote on a
+- **Its line breaks**, as many as the English has (a footnote on a
   line of its own stays on one); never a tab.
 - **How many forms a count has** in the language (`PLURAL_FORMS`, Qt's
   rules: Japanese one, German two, Polish three) - any other number and

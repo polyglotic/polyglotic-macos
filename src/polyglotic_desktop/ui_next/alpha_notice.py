@@ -1,4 +1,4 @@
-"""Home's notice of the alpha's end (polyglotic-hq 1353, 2064).
+"""Home's notice of the alpha's end.
 
 The server says when an account's alpha ends and from when to say so (the
 plan's optional `alpha`); the app only shows it. Before the end the notice
@@ -70,7 +70,7 @@ class DismissalKept(Protocol):
 
 def on_plus(plan: PlanFacts) -> bool:
     """On Plus other than the alpha's own: by a subscription, a pass or a
-    gift, active, ending or in grace (Claude, 2026-12-05 13:11)."""
+    gift, active, ending or in grace."""
     return (
         plan.tier in _PAID
         and plan.status not in _NOT_PLUS_NOW

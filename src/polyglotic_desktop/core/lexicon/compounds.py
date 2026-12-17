@@ -1,4 +1,4 @@
-"""Look up a word absent from its pack by its parts (polyglotic-hq 390).
+"""Look up a word absent from its pack by its parts.
 
 Spaced languages join words with a hyphen; German also closes compounds
 up, sometimes with linking letters or a shortened first part. A word the
@@ -26,8 +26,7 @@ MIN_PART = 3
 """The fewest letters a closed compound's part has: Eis, Tag, Ort."""
 MIN_CUT_SHORT = 4
 """The fewest letters a part cut short has as written (Schul, Grenz): on
-FLEURS' German, "Bod" was cut as Boden and "nen" as nenn (polyglotic-hq
-390)."""
+FLEURS' German, "Bod" was cut as Boden and "nen" as nenn."""
 MAX_PARTS = 4
 UNRANKED = 1_000_000
 """The rank a part's entry without one is weighed at."""
@@ -67,7 +66,7 @@ def parts(word: str, language: str, find: Find) -> list[Part]:
 
 
 def _korean(word: str, find: Find) -> list[Part]:
-    """A Korean word's parts (polyglotic-hq 516): Korean closes compounds up
+    """A Korean word's parts: Korean closes compounds up
     (국립공원, national park; 연구진, research team) and Wiktionary lists
     few. Its noun - the word without its particles, or the word - is cut
     into words of two syllables or more, then a one-syllable suffix or

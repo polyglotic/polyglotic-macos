@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/platform/clip_recorder.py",
   "new_ceiling": 1057,
-  "reason": "3201: release session holds on delete (H1), cut pending spans across prevent_playback (H2), guard playback (L3)"
+  "reason": "release session holds on delete (H1), cut pending spans across prevent_playback (H2), guard playback (L3)"
 }

@@ -1,7 +1,6 @@
-"""A long headword never runs under the lookup card's Say it and Close
-(polyglotic-hq 522's picture of a long selection's card, 533): it shrinks,
-then wraps, clear of the buttons - at any text size. A stand-in speaker:
-nothing is played."""
+"""A long headword never runs under the lookup card's Say it and Close: it shrinks,
+then wraps, clear of the buttons - at any text size. A stand-in speaker: nothing is
+played."""
 
 from collections.abc import Iterator
 

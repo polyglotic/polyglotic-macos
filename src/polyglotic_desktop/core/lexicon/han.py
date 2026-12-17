@@ -1,5 +1,5 @@
 """Words in Chinese characters, by a dictionary pack's own words: the word
-split `han` (polyglotic-hq 371 and 450; decision 0160).
+split `han` (decision 0160).
 
 Cantonese is written in Chinese characters without spaces, as Mandarin is,
 so a caption's words are found by the pack's written forms, as Chinese's
@@ -14,7 +14,7 @@ among the `COMMON_PARTS` commonest is left to its words - 你嘅 ("your")
 is 你 + 嘅, 非常重要 is 非常 + 重要. A run in another script (an English word in a Cantonese
 line) is one word, as the row's.
 
-371 measured it on HKCanCor's own word split (119,696 words of
+Tests measured it on HKCanCor's own word split (119,696 words of
 conversation): with the Cantonese pack's words it keeps 86.6 % of the
 words of two characters or more whole (CC-CEDICT's words alone: 53.0 %).
 

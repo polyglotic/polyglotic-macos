@@ -1,4 +1,4 @@
-"""The UI lab's reference images (polyglotic-hq 108, 119).
+"""The UI lab's reference images.
 
 Each reference machine in `machines.toml` keeps its PNGs and the rendering
 fingerprint (PySide6, Qt and fonts) in `goldens/<machine>/`. Storing PNGs
@@ -12,7 +12,7 @@ fail the gate based on the machine's approval status.
 
 See `JUDGE.md` for approving and pruning pictures. Approval only writes
 new or changed pictures. Keeping pruning separate prevents a partial run
-from deleting every unselected golden (polyglotic-hq 258).
+from deleting every unselected golden.
 """
 
 import json
@@ -33,8 +33,7 @@ GOLDENS = DEFAULT_GOLDENS
 MADE_WITH = "goldens.json"
 APPROVALS = "APPROVALS.md"
 """The approval log, beside the goldens: each approval's day, why, and the
-states it changed - a golden is approved only for a named, intended change
-(polyglotic-hq 999)."""
+states it changed - a golden is approved only for a named, intended change."""
 CHANNEL_TOLERANCE = 8
 """Out of 255: a channel within this is the same (anti-aliasing's noise)."""
 ALLOWED = {
@@ -44,8 +43,8 @@ ALLOWED = {
 }
 """Pixels a state may differ by, with the reason: the listening mark's
 lit part sweeps along its bar with the clock (164 pixels at most between
-two moments, measured 2026-11-09; 267). Not `w1_listening_still`: its
-bar stands still (reduced motion, 260)."""
+two moments, measured 2026-11-09). Not `w1_listening_still`: its
+bar stands still (reduced motion)."""
 
 
 @dataclass(frozen=True)

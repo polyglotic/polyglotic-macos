@@ -261,7 +261,7 @@ class SessionPlayback(QWidget):
         self._panel_mode = False
 
     def use_panel_transport(self) -> None:
-        """Slim transport for the docked panel: prev/play/next over full-width timeline (DECISIONS #380)."""
+        """Slim transport for the docked panel: prev/play/next over full-width timeline."""
         self._panel_mode = True
         self.previous_caption.show()
         self.next_caption.show()
@@ -341,7 +341,7 @@ class SessionPlayback(QWidget):
 
     def _refresh_timeline_activity(self) -> None:
         self.timeline.set_caption_activity(
-            caption_activity_segments(self._caption_ranges, self._ranges),
+            caption_activity_segments(self._caption_ranges, self._ranges, merge=False),
             has_captions=bool(self._caption_ranges),
         )
 

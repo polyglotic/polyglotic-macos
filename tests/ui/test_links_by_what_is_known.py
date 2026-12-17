@@ -1,7 +1,4 @@
-"""Word links by what the learner knows (polyglotic-hq 323): every word,
-only words past what they know, or none - per language learned - and, in
-a language with no full dictionary, key links only. Made-up captions, the
-sample dictionaries."""
+"""Filter word links using the learner's choices for the caption language."""
 
 from PySide6.QtGui import QTextCharFormat
 from PySide6.QtWidgets import QApplication
@@ -66,8 +63,7 @@ def test_a_link_shows_unless_every_word_under_it_is_known() -> None:
 
 
 def test_a_number_needs_no_link() -> None:
-    """1940 has no letters: no word past what anyone knows (polyglotic-hq
-    338 - real captions linked every number); M16 has one, not known."""
+    """Ignore numbers without letters but allow words containing digits."""
     text = "In 1940 an M16"
     said = row(text, 0, LinkedWords(3, 7, 0), LinkedWords(11, 14, 1))
     assert hidden_links([said], [RowLinks()]) == {(0, 0)}  # past what you know
@@ -76,9 +72,7 @@ def test_a_number_needs_no_link() -> None:
 
 
 def test_the_captioned_language_decides_for_a_learner_of_both() -> None:
-    """The user (2026-11-15, 338): "it should be determined by captioned
-    language not by translated language". Before, either row keeping a
-    link showed it."""
+    """The caption language determines which words are known."""
     knows_they = RowLinks(known=[(0, 4)])
     # heard in English, learned: its say alone, whatever the Chinese row's
     assert hidden_links([SAID, MEANT], [knows_they, RowLinks()]) == {(0, 0)}
@@ -94,9 +88,7 @@ def test_the_captioned_language_decides_for_a_learner_of_both() -> None:
 
 
 def test_real_lines_where_the_translation_kept_a_known_word_linked() -> None:
-    """Claude's validation loop (346), real captions from the real models:
-    目前 (known at 5,000 Chinese words) kept by "currently", and "is" (known)
-    kept by 身处 on English speech."""
+    """An unfamiliar translation must not restore a link for a known word."""
     zh = row("目前他在北京", 0, LinkedWords(0, 2, 0))
     en = row("He is currently in Beijing", 0, LinkedWords(6, 15, 0), said=False)
     knows_muqian = RowLinks(known=[(0, 2), (3, 4)])
@@ -109,16 +101,13 @@ def test_real_lines_where_the_translation_kept_a_known_word_linked() -> None:
 
 
 def test_a_translations_every_word_has_no_say() -> None:
-    """A learner of Chinese (every word) who added English (past what you
-    know) saw every link on an English caption: its Chinese translation
-    kept them all (polyglotic-hq 338). Every word is said of a language's
-    words where it was heard."""
+    """Use the English caption's setting even when Chinese translations show every
+    link."""
     knows_they = RowLinks(known=[(0, 4)])
     every = RowLinks(every=True)
     assert hidden_links([SAID, MEANT], [knows_they, every]) == {(0, 0)}
     # heard in the language of every word: every link, whatever the other says
     assert hidden_links([SAID, MEANT], [every, RowLinks(known=[(0, 2)])]) == set()
-    # nobody else says: every link shows, as before 323
     assert hidden_links([SAID, MEANT], [None, every]) == set()
 
 
@@ -180,9 +169,8 @@ def marks_for(tools: LearningTools) -> CaptionMarks:
 
 
 def test_links_only_on_words_past_what_the_learner_knows(qapp: QApplication) -> None:
-    """A learner of about 1,000 English words: They, keep and running are
-    known, so only "awkward" is linked - on its row and on the
-    translation's. Before the fix every word was, whatever was known."""
+    """For this vocabulary estimate only the unfamiliar word should remain linked on
+    both rows."""
     tools = english_tools(PAST)
     marks, line = marks_for(tools), line_of()
     assert linked(marks, line) == ["awkward"]
@@ -196,9 +184,8 @@ def test_links_only_on_words_past_what_the_learner_knows(qapp: QApplication) -> 
 def test_chinese_every_word_doesnt_link_every_word_of_english(
     qapp: QApplication,
 ) -> None:
-    """The user's case (2026-11-15, 338): Chinese learned before 323 (every
-    word) and English added since (past what you know). On an English
-    caption the Chinese translation's choice kept every link."""
+    """The translation's more permissive link setting must not override the spoken
+    language's."""
     tools = english_tools(PAST)
     tools.set_choices(PAST, {"zh": LanguageChoices()})  # Chinese: every word
     marks, line = marks_for(tools), line_of()
@@ -252,10 +239,8 @@ def test_a_language_learned_without_a_full_dictionary_links_key_words(
 def test_a_language_with_its_pack_links_past_the_packs_ranks(
     qapp: QApplication,
 ) -> None:
-    """Russian with its pack (polyglotic-hq 338): only key links showed, and
-    the server marks every Russian word key - every word was linked, и and
-    в too. The pack ranks its words (decision 0120): links start past the
-    1,000 commonest for a pack's language without a learning level."""
+    """Use the Russian pack's ranks even when every word is marked as key (decision
+    0120)."""
     tools = english_tools(LanguageChoices())
     tools.basic["es"] = BasicDictionary(SPANISH, FakeSplit(), "es")
     view = CaptionLines(
@@ -285,11 +270,7 @@ def test_a_language_with_its_pack_links_past_the_packs_ranks(
 
 
 def test_marking_either_form_known_hides_both(qapp: QApplication) -> None:
-    """The user (2026-11-15, 338): does marking "thousands" known hide it? A
-    status is kept by the entry a caption's word counts for - its base
-    word's - and the card marks that same entry: marking "thousands" or
-    "thousand" known hides both. (Before 338's base words, "thousands" was
-    in no dictionary: it couldn't be marked at all.)"""
+    """A word and its inflections share the same status through their base entry."""
     records = [
         EntryRecord("ecdict:thousand", "thousand", "", "", ("num. 千",), 2457),
         EntryRecord("ecdict:many", "many", "", "", ("a. 许多",), 90),

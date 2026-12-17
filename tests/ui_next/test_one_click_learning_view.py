@@ -1,11 +1,4 @@
-"""The whole learning view in one click: a caption window's word links
-button turns on word links with their lines, linked words in their link's
-colour on both sides, pinyin in its word link's colour - and, for a
-Chinese window, pinyin itself; off again, back exactly (the user,
-2026-11-17, polyglotic-hq 446: "the word linkage caption window nav bar
-option should default switch on with arrows ... also showing pinyin
-colour, translation text colour matching and caption colour matching ...
-essentially this should be the one click default")."""
+"""A single click enables the complete word-link display."""
 
 from dataclasses import replace
 
@@ -75,9 +68,7 @@ def test_the_way_last_chosen_in_look_is_kept() -> None:
 
 
 def test_a_saved_underline_from_the_old_button_gets_the_lines() -> None:
-    """Before 446 the button itself saved Underline (Colours): after an
-    update, a tester's next click shows the lines; a way chosen in this
-    run, or a saved On hover, is kept."""
+    """Preserve an explicit link style while allowing the default to change."""
     view = LookView(replace(PLAIN, word_links=WordLinks.COLOURS))
     view.set_links_shown(False)
     view.set_links_shown(True)
@@ -99,12 +90,12 @@ def test_turned_on_in_settings_off_turns_only_the_links_off() -> None:
 
 def test_a_chinese_window_asks_for_pinyin(qapp: QApplication) -> None:
     asked: list[tuple[bool, tuple[str, ...]]] = []
-    # furigana comes on by its own switch only, not with the links (511)
+    # furigana comes on by its own switch only, not with the links
     for spoken, readings in (("zh", ("zh",)), ("ja", ())):
         window = window_of(qapp, captions=0, spoken_language=spoken)
         try:
             window.links_wanted.connect(lambda on, found: asked.append((on, found)))
-            window.controls["links"].trigger()  # the dropdown's (556)
+            window.controls["links"].trigger()  # the dropdown's
             assert asked[-1] == (True, readings)
         finally:
             window.close()
@@ -129,4 +120,4 @@ def test_a_new_install_shows_it_all_once_links_are_on() -> None:
     assert look.reading_colour is ReadingColour.GREY  # links' colours where linked
     view = LookView(look)
     view.set_links_shown(True, ("zh",))
-    assert view.value.reading_colour is ReadingColour.GREY  # kept (532)
+    assert view.value.reading_colour is ReadingColour.GREY  # kept

@@ -1,8 +1,4 @@
-"""About how many words do you know? (polyglotic-hq 323): the one question
-a language asks when it's added on Learning, and what Change your level
-asks after - a few choices in words, an HSK level beside each for Chinese,
-"Not sure" a middle one. On Languages a card's Change opens its level list
-instead, the same choices, with an ⓘ (1032 §2). Offscreen."""
+"""Check the vocabulary estimate when a language is added on Learning."""
 
 from collections.abc import Iterator
 
@@ -171,9 +167,7 @@ def answers(monkeypatch: pytest.MonkeyPatch) -> list[int | None]:
 def test_adding_the_language_in_use_asks_how_many_words_once(
     qapp: QApplication, answers: list[int | None]
 ) -> None:
-    """No language chosen yet (the first run asks none): choosing the one
-    whose dictionary is in use asks about how many words, and the answer is
-    the line. Before 323 nothing was asked; Home's line waited."""
+    """Ask for a level even if the selected dictionary is already open."""
     store = MemorySettingsStore()
     built = Built(store, tools=True)
     tools = built.desktop.tools
@@ -183,8 +177,6 @@ def test_adding_the_language_in_use_asks_how_many_words_once(
     assert answers == []  # asked
     assert tools.vocabulary.line == KnownLine.words(2000)
     assert store.values["learning"] == tools.language
-    # and every word of it is linked (polyglotic-hq 555; past what's known
-    # from 323 until then)
     assert built.desktop.settings.value.choices_for(tools.language).links is (
         LinkChoice.EVERY
     )
@@ -213,8 +205,7 @@ def test_a_skipped_question_leaves_the_level_unset(
 def test_change_your_level_opens_on_the_level_now_and_makes_it_words(
     qapp: QApplication, answers: list[int | None], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A learner at HSK 3 from before 323: the picker opens on "About 1,000
-    - HSK 3"; OK without touching it makes the same line one in words."""
+    """Opening and accepting an existing HSK level must preserve the estimate."""
     built = Built(MemorySettingsStore({"learning": "zh"}), tools=True)
     tools = built.desktop.tools
     assert tools is not None and tools.language == "zh"
@@ -235,10 +226,8 @@ def test_change_your_level_opens_on_the_level_now_and_makes_it_words(
 
 
 def test_a_language_added_links_every_word() -> None:
-    """A language added writes no choice of links for it: every word is
-    linked, as in a language learned before (polyglotic-hq 555; 323 wrote
-    "past what you know" for each language added until then). One stopped
-    and added again keeps the choice it had."""
+    """Default to all links for a new language and restore previous choices when
+    re-adding one."""
     value = AppSettings.from_stored({"learning": "zh", "also_learning": ["ja"]})
     changes = learning_changes(value.learning_languages.added("vi"))
     assert "language_choices" not in changes
@@ -251,10 +240,7 @@ def test_a_language_added_links_every_word() -> None:
 
 
 def test_the_choices_scroll_on_the_dialogs_own_background(qapp: QApplication) -> None:
-    """Its choices are in a scroll area for a short screen (polyglotic-hq
-    524), which paints nothing of its own: Qt's `setWidget` turns the
-    choices' background on, and a dark theme's light text sat on Qt's
-    light grey (the UI lab's contrast check, 1.03:1)."""
+    """The scroll area must leave the page background visible."""
     picker = picker_for("zh", None)
     holder = picker.choices.widget()
     assert holder is not None and not holder.autoFillBackground()
@@ -262,8 +248,6 @@ def test_the_choices_scroll_on_the_dialogs_own_background(qapp: QApplication) ->
     assert len(holder.findChildren(QRadioButton)) == 9
     picker.deleteLater()
 
-
-# -- a language card's level list (polyglotic-hq 1032 §2) ------------------------------
 
 CHINESE_LEVELS = [
     "I'm just starting",
@@ -338,7 +322,7 @@ def test_change_on_a_card_opens_one_list_the_levels_then_mark_the_first(
     ticked, then "Mark the first … words as known"."""
     tools = on_languages.desktop.tools
     assert tools is not None
-    tools.vocabulary.set_level(Level("hsk-2025", 4))  # picked before 323
+    tools.vocabulary.set_level(Level("hsk-2025", 4))
     change = chinese(on_languages).change_level
     assert change is not None and change.text() == "Change"
     menu = level_list(on_languages)
@@ -371,8 +355,7 @@ def test_a_level_not_set_says_set_it_and_its_list_ticks_nothing(
 def test_a_level_chosen_in_the_list_is_the_line_and_ends_undo_and_reset(
     on_languages: Built, answers: list[int | None]
 ) -> None:
-    """Choosing in the list says the level another way, as the picker's OK
-    does (342): a line in words, and quick marks' Undo and Reset go."""
+    """Show the selected level and offer Undo as for a choice made in the picker."""
     tools, settings = on_languages.desktop.tools, on_languages.desktop.settings
     assert tools is not None
     mark(on_languages, 5000)

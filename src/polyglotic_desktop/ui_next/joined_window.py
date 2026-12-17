@@ -1,38 +1,11 @@
-"""W1j, the joined window: up to three apps' caption windows side by side in
-one window (polyglotic-hq project 109's structure, section 2a, and 10.6;
-the user, 2026-11-07: "the caption window per app could be joined into a
-unified window too, where they display 3 side by side").
+"""Host caption windows as resizable columns.
 
-**Its columns are the apps' own caption windows** (`CaptionWindow`), held
-as child widgets in the apps' order, equal widths, a 1 px divider. Each
-keeps what is its own - its captions and scroll-back, label, language (or
-Original only), text size, Show my speech here, Back to live, empty text,
-listening mark, the lookup over its words, and its strip: dot and label,
-A- / A+, its settings and close (stop captioning that app). They are the
-same objects, so joining and separating lose nothing and lay nothing out
-again.
+Reparent the existing windows so joining and separating preserve each
+source's captions, scroll position and choices. The host owns placement,
+dividers and shared controls. Show it without activation so the foreground
+app keeps the keyboard until the learner interacts with a column.
 
-**The window has what is the window's:**
-- one place and preset. Each window's own place is kept, for separating;
-- at the right of the band, its controls: lock (every window), and its
-  settings - Separate windows and All caption settings...
-  (no Position:
-  it's moved by hand, F8, 249)
-  (`settings_popover.WINDOW_ROWS`);
-- the hover band as one band: every column's strip and its controls
-  together, 80 ms after the mouse comes and 300 ms after it leaves;
-- the notice line, once (its first column's: every window hears the
-  same notices); and the fade - it fades when every column would.
-
-Every edge and corner resizes as W1 (10.1): anchored, clamped, laid out
-again in the same frame, the width divided equally - or as the learner
-dragged the dividers between columns (polyglotic-hq 284), kept in its
-choices - at least `placement.MIN_COLUMN` a column. Moving snaps to the presets with the
-joined width (10.3). Like W1 it never takes the focus.
-
-`CaptionWindows` joins and separates (`join`, `separate`); this window
-says what changed (`changed`) and what the learner asked for. Holds
-caption text through its columns: never log it.
+Never log caption text.
 """
 
 import logging
@@ -108,8 +81,8 @@ from polyglotic_desktop.ui_next.views.placement import Edge, Preset, Rect, Size
 CONTROLS = ("lock", "settings", "minimise") if CAPTION_TASKBAR else ("lock", "settings")
 """The window's controls at the right of the band, left to right."""
 GLYPHS = {"lock": Glyph.LOCK, "settings": Glyph.MORE, "minimise": Glyph.MINIMISE}
-"""The controls' icons; the window's settings are "More" (the wireframe's
-"..."), so they aren't taken for the last column's own settings beside them."""
+"""Use More to distinguish window settings from the last
+column's settings."""
 GAP = 10
 """Pixels between the last column's strip and the window's controls."""
 
@@ -139,12 +112,12 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
     ) -> None:
         """`choices`: its place (set by `place_at`
         once it has its columns); `keys`: Esc and the mouse buttons, for
-        closing its settings popover (as W1's)."""
+        closing its settings popover."""
         super().__init__()
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # on a Mac a tool window hides while the app isn't active - and the
-        # app is never active while the learner is in another (polyglotic-hq 429)
+        # app is never active while the learner is in another
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setObjectName("joined_window")
         self.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
@@ -230,7 +203,8 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             for window in leaving:
                 if window.host is self:
                     window.set_host(None)
-                window.set_side_panel_open(window._side_panel is not None)
+                panel = window._side_panel
+                window.set_side_panel_open(panel is not None and not panel.isHidden())
             for window in windows:
                 window.set_host(self, notify=False)
                 window.set_locked(self.locked)
@@ -291,9 +265,11 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def follow_alpha(self) -> None:
         """Faded as its least faded column: shown while any column is."""
-        alpha = max((c.alpha for c in self.columns), default=1.0)
-        if not math.isclose(alpha, self.windowOpacity(), abs_tol=0.002):
-            self.setWindowOpacity(alpha)
+        self._alpha = max((c.alpha for c in self.columns), default=1.0)
+        if not self.in_study and not math.isclose(
+            self._alpha, self.windowOpacity(), abs_tol=0.002
+        ):
+            self.setWindowOpacity(self._alpha)
 
     # -- the controls ---------------------------------------------------------------------
 
@@ -368,7 +344,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             button.setAccessibleName(self.controls[name].text())
             self.buttons[name] = button
             row.addWidget(button)
-        # never active, so Qt never shows their tooltips (polyglotic-hq 395)
+        # never active, so Qt never shows their tooltips
         self.tips = StripTips(self)
         for button in self.buttons.values():
             self.tips.watch(button)
@@ -536,8 +512,9 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def came_over(self) -> None:
         """The mouse came over it - or moved over a column not hovered: its
-        arrival lost, as after locking and unlocking Windows (a caption
-        window's `came_over`, polyglotic-hq 272)."""
+        arrival lost, as after locking and unlocking Windows (a
+        caption window's
+        `came_over`)."""
         if self.locked:
             return
         self._band_out.stop()
@@ -560,7 +537,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             self.resize_hint.hide()
         self._still_over.stop()
         for column in self.columns:  # a view the mouse held goes live
-            column.let_go()  # (as each column's own leave does: 543, 554, 583)
+            column.let_go()  # (as each column's own leave does)
         self._band_in.stop()
         if self._drag is None:
             self._band_out.start()
@@ -580,12 +557,12 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         zones, and the window's controls beside it on the last column
         (`controls_width`) - at Windows' 200 % and the app's Normal (2.25,
         decision 0244) the last column's buttons were squashed past its
-        MIN_COLUMN (polyglotic-hq 524). The minimum includes the chip icons."""
+        MIN_COLUMN. The minimum includes the chip icons."""
         return column.strip_least() + self.controls_width(column)
 
     def strips_changed(self) -> None:
         """Keep the window and Qt's minimum wide enough for all columns
-        when the mic mark or report button changes (polyglotic-hq 635)."""
+        when the mic mark or report button changes."""
         self._widen()
         self._keep_minimum()
         self.lay_out()
@@ -656,7 +633,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
                 Preset.BOTTOM_CENTRE, area, Size(self.caption_rect().width(), height)
             )
         )
-        for column in self.columns:  # shown where it now is (DECISIONS.md #56)
+        for column in self.columns:  # shown where it now is
             column.introduce()
         self._saved()
         self._sync_controls()
@@ -667,7 +644,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def set_unlock_keys(self, keys: str) -> None:
         """The hotkey that unlocks now ("" if it doesn't work here): the
-        lock button's tip says it, or how else to unlock (398)."""
+        lock button's tip says it, or how else to unlock."""
         self.controls["lock"].setToolTip(lock_tip(keys))
 
     def set_locked(self, locked: bool) -> None:
@@ -676,7 +653,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             return
         self.locked = locked
         if self.isWindow():
-            set_click_through(self, locked)  # re-mapped, never live (550)
+            set_click_through(self, locked)  # re-mapped, never live
         if locked:
             if self.resize_hint is not None:
                 self.resize_hint.hide()
@@ -703,8 +680,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
 
     def divider_at(self, pos: QPointF) -> int | None:
         """The divider between two columns at `pos` (in the window), which
-        a drag moves (284: "For joint windows, you should be able to
-        select the size of each window") - None elsewhere, or locked."""
+        a drag moves - None elsewhere, or locked."""
         if self.locked or len(self.columns) < 2:
             return None
         caption = self.caption_rect()
@@ -743,7 +719,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
                     self.lay_out()
                     # the window painted once, as a resize step is: a
                     # column's own repaint painted its neighbour too (both
-                    # moved), so three columns were four paints (355)
+                    # moved), so three columns were four paints
                     self.repaint()
             return
         self._system_move.drag_to(at)
@@ -774,7 +750,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.lay_out()
 
     def moveEvent(self, event: object) -> None:
-        """A column's set-up still asked goes with the window (554): the
+        """A column's set-up still asked goes with the window: the
         column itself doesn't move in it, so it hears no move of its own."""
         for column in self.columns:
             if column.set_up is not None:
@@ -787,7 +763,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
             and event.type() is QEvent.Type.WindowStateChange
             and self.isMinimized()
         ):
-            # as a caption window: no taskbar button to come back from (272)
+            # as a caption window: no taskbar button to come back from
             log.info("joined caption window minimised by Windows: restored")
             QTimer.singleShot(0, self, restore_minimised(self))
 
@@ -803,7 +779,7 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
                 self.release()
             return
         if not self.dragging and self.columns and not self.columns[0].hovered:
-            self.came_over()  # its arrival lost (272)
+            self.came_over()  # its arrival lost
         if not self.dragging and not self.locked:
             edges = self.edges_at(event.position())
             fallback = (

@@ -1,10 +1,8 @@
 """Recent speech: the audio of lately finished captions, held in memory.
 
-Three features need a finished caption's audio after it was sent: "Looks
-wrong?" (a re-run on the best model), clips for cards and, for alpha
-testers, "Report a problem" (`held`, polyglotic-hq 275). The store keeps
-each finished caption's Ogg Opus exactly as it was sent, by caption id,
-with its start and end on the app's clock and its source's category.
+Caption refresh uses a finished caption's audio by ID. "Report a problem"
+offers alpha testers the held audio grouped by source. Both use the Ogg
+Opus bytes as sent, with speech times and source category.
 
 - Memory only: nothing is written anywhere; `clear` empties it (listening
   data deleted), and it ends with the app.
@@ -14,14 +12,10 @@ with its start and end on the app's clock and its source's category.
 - A joined caption's audio covers the whole joined stretch, so the
   captions it replaces are dropped when it arrives.
 - `max_bytes` per source is a hard bound whatever the settings say.
-
-Users see only `RecentSpeechPort`: audio by id, or None for "not held any
-more".
 """
 
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Protocol
 
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
@@ -29,7 +23,7 @@ from polyglotic_desktop.ports.capture import SourceCategory
 
 HOLD_MINUTES: int = 2
 HOLD_SECONDS = HOLD_MINUTES * 60.0
-"""How long finished speech is held, per source (DECISIONS.md #42)."""
+"""How long finished speech is held, per source."""
 MAX_BYTES_PER_SOURCE = 4_000_000
 """About 25 minutes at Ogg Opus 24 kbps: a bound, never reached at 2 minutes."""
 
@@ -44,14 +38,6 @@ class HeldSpeech:
     start: float
     end: float
     audio: bytes
-
-
-class RecentSpeechPort(Protocol):
-    """What "Looks wrong?" and clips use."""
-
-    def get(self, caption_id: CaptionId) -> HeldSpeech | None:
-        """The caption's audio, or None: not held any more."""
-        ...
 
 
 class RecentSpeech:
@@ -90,7 +76,7 @@ class RecentSpeech:
 
     def held(self) -> tuple[HeldSpeech, ...]:
         """Everything held now, each source's oldest first: what "Report a
-        problem" offers to send (polyglotic-hq 275)."""
+        problem" offers to send."""
         for source_id in list(self._by_source):
             self._trim(source_id)
         return tuple(s for held in self._by_source.values() for s in held.values())

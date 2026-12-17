@@ -7,8 +7,8 @@ Control Panel > Credential Manager > Windows Credentials. Called through
 ctypes (`advapi32`'s `CredWriteW`, `CredReadW`, `CredDeleteW`), as the
 capture code calls Windows (decision 0006) - no extra dependency.
 
-**Signing out keeps the credential with an empty secret** (polyglotic-hq
-288, decision 0080): the install id stays, so the same invite code signs
+**Signing out keeps the credential with an empty secret** (decision 0080): the
+install id stays, so the same invite code signs
 this PC in again. Kept per Windows user, on this PC only (not roamed), and
 untouched by the installer: updating, reinstalling and uninstalling keep
 it. Deleting it in Credential Manager - or the Windows user, or a reset -
@@ -100,7 +100,7 @@ class WindowsCredentialStore:
 
     def forget(self) -> None:
         """The token goes; the credential stays with the install id and an
-        empty secret (an app before 288 reads that as signed out)."""
+        empty secret (older versions read that as signed out)."""
         install_id = self.install_id()
         if install_id is None:  # nothing kept, or nothing worth keeping
             self.delete()

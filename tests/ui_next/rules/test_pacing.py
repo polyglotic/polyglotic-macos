@@ -1,6 +1,4 @@
-"""The display rulebook's repaint and pacing family: newness repaints only
-its row. The Lab's gaps between new captions and new lines, and the longest
-wait that bounded them, went in 0.2.0 (2405)."""
+"""New captions repaint only their own row."""
 
 from unittest.mock import patch
 
@@ -16,8 +14,8 @@ def _newness_window(qapp: QApplication) -> tuple[CaptionWindow, QRect]:
     window = window_of(qapp, captions=2)
     key = window.view.lines[-1].key
     area = QRect(4, 5, 60, 20)
-    window._arrived = {key: 0.0}
-    window._newness_drawn = ()
+    window.frames._arrived = {key: 0.0}
+    window.frames._newness_drawn = ()
     return window, area
 
 
@@ -29,7 +27,7 @@ def test_newness_repaints_only_the_changed_row(qapp: QApplication) -> None:
             patch.object(window.canvas, "line_area", return_value=area),
             patch.object(window.canvas, "update") as update,
         ):
-            window._newness(1.0)
+            window.frames._newness(1.0)
             update.assert_called_once_with(area)
     finally:
         window.close()
@@ -43,7 +41,7 @@ def test_a_whole_canvas_newness_repaint_is_seen(qapp: QApplication) -> None:
             patch.object(window.canvas, "line_area", return_value=None),
             patch.object(window.canvas, "update") as update,
         ):
-            window._newness(1.0)
+            window.frames._newness(1.0)
             update.assert_called_once_with()
     finally:
         window.close()

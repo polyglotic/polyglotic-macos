@@ -1,4 +1,4 @@
-"""Recorded words beside the OS's voices (decision 0133; polyglotic-hq 341).
+"""Recorded words beside the OS's voices (decision 0133).
 
 A PC says a word only in the voices it has. A language's audio file
 (`adapters.audio_file`) holds its commonest words spoken ahead of time, so
@@ -8,7 +8,7 @@ voices (`speaking.Voices`) over both:
 - each language with recordings is a voice of its own (its id starts
   `ports.speaker.RECORDED`), listed before the OS's;
 - asked for a word in a recorded voice, it plays the recording, as it is
-  at any pace asked (polyglotic-hq 518: a word sounds the same at every
+  at any pace asked (a word sounds the same at every
   press - an OS voice for the slower press sounded robotic);
 - a word that isn't recorded is said by an OS voice of the language, or
   not at all (OSError, as a voice that has gone).

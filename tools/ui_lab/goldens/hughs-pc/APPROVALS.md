@@ -4,7 +4,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 98 golden(s)
 
-#1232 (964, 413c2aae1 on the 0.1.13 candidate branch): the sidebar's icons in soft section hues and a tinted pill on the selected page (RELEASE-NOTES, Unreleased: 'Sidebar icons now stand out with soft section colours and a matching highlight on the selected page'). 964 approved the sidebar's own states; every hub page shows the sidebar too. Judged 2026-11-27: in all 98 the differing pixels lie in the sidebar column only (x 0-307 of pictures 760-2080 px wide), the page's content unchanged; looked at w4_help, w4_settings_app and beta_account.
+#1232 (413c2aae1 on the 0.1.13 candidate branch): the sidebar's icons in soft section hues and a tinted pill on the selected page (RELEASE-NOTES, Unreleased: 'Sidebar icons now stand out with soft section colours and a matching highlight on the selected page'). Visual review approved the sidebar's own states; every hub page shows the sidebar too. Judged 2026-11-27: in all 98 the differing pixels lie in the sidebar column only (x 0-307 of pictures 760-2080 px wide), the page's content unchanged; looked at w4_help, w4_settings_app and beta_account.
 
 - ui_next.beta_account: 9364 pixels differ (0.75 %) - approved
 - ui_next.beta_exhausted: 616 pixels differ (0.05 %) - approved
@@ -107,7 +107,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 27 golden(s)
 
-952 (7ed5ae630, 'Chinese captions default to the platform's plain face', in 0.1.12, which the user tried; RELEASE-NOTES 0.1.12: 'Chinese captions now default to your system's plain font, with calligraphy still available in Look'). The lab's made-up conversation is Chinese, so every state with captions moved from Ma Shan Zheng to the plain CJK face, and the rows under it with the new line heights. Judged by rendering 952's merge and its first parent: these states changed at that merge alone (a merge's difference is its change), nothing before it or after it on main or the candidate branch; looked at w1_idle and w1_flow_selected.
+Plain Chinese caption font (7ed5ae630, 'Chinese captions default to the platform's plain face', in 0.1.12; RELEASE-NOTES 0.1.12: 'Chinese captions now default to your system's plain font, with calligraphy still available in Look'). The lab's made-up conversation is Chinese, so every state with captions moved from Ma Shan Zheng to the plain CJK face, and the rows under it with the new line heights. Judged by rendering the merge and its first parent: these states changed at that merge alone (a merge's difference is its change), nothing before it or after it on main or the candidate branch; looked at w1_idle and w1_flow_selected.
 
 - ui_next.caption_window_1000: 13123 pixels differ (6.31 %) - approved
 - ui_next.caption_window_captions_only: 14425 pixels differ (6.94 %) - approved
@@ -139,7 +139,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 44 golden(s)
 
-953 (8997c5aae, 'use speaker and microphone icons in speaking-pace readout', in 0.1.12 with the readout's move below the caption bar; RELEASE-NOTES 0.1.12: 'See speaking pace below the caption bar and beside each caption's time'). The pace readout's 'Them' became a speaker icon. Judged by rendering 952's merge and main: these states changed only between them, and only in the pace readout's box (at most 190 x 40 px at the top right; 773 px for one line, 1,634 for two, 1,469 at Largest); looked at w1_empty, look_broadcast and w1_idle.
+Speaker and microphone icons (8997c5aae, 'use speaker and microphone icons in speaking-pace readout', in 0.1.12 with the readout's move below the caption bar; RELEASE-NOTES 0.1.12: 'See speaking pace below the caption bar and beside each caption's time'). The pace readout's 'Them' became a speaker icon. Judged by rendering the merge and main: these states changed only between them, and only in the pace readout's box (at most 190 x 40 px at the top right; 773 px for one line, 1,634 for two, 1,469 at Largest); looked at w1_empty, look_broadcast and w1_idle.
 
 - ui_next.look_broadcast: 779 pixels differ (0.23 %) - approved
 - ui_next.look_quiet: 989 pixels differ (0.29 %) - approved
@@ -188,7 +188,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 140 golden(s)
 
-952 and 953, both: 952 (7ed5ae630, 'Chinese captions default to the platform's plain face', in 0.1.12, which the user tried; RELEASE-NOTES 0.1.12: 'Chinese captions now default to your system's plain font, with calligraphy still available in Look'). The lab's made-up conversation is Chinese, so every state with captions moved from Ma Shan Zheng to the plain CJK face, and the rows under it with the new line heights. Judged by rendering 952's merge and its first parent: these states changed at that merge alone (a merge's difference is its change), nothing before it or after it on main or the candidate branch; looked at w1_idle and w1_flow_selected. Then 953 (8997c5aae, 'use speaker and microphone icons in speaking-pace readout', in 0.1.12 with the readout's move below the caption bar; RELEASE-NOTES 0.1.12: 'See speaking pace below the caption bar and beside each caption's time'). The pace readout's 'Them' became a speaker icon. Judged by rendering 952's merge and main: these states changed only between them, and only in the pace readout's box (at most 190 x 40 px at the top right; 773 px for one line, 1,634 for two, 1,469 at Largest); looked at w1_empty, look_broadcast and w1_idle.
+Plain Chinese caption font (7ed5ae630, 'Chinese captions default to the platform's plain face', in 0.1.12; RELEASE-NOTES 0.1.12: 'Chinese captions now default to your system's plain font, with calligraphy still available in Look'). The lab's made-up conversation is Chinese, so every state with captions moved from Ma Shan Zheng to the plain CJK face, and the rows under it with the new line heights. Judged by rendering the merge and its first parent: these states changed at that merge alone (a merge's difference is its change), nothing before it or after it on main or the candidate branch; looked at w1_idle and w1_flow_selected. Then the speaker and microphone icons (8997c5aae, 'use speaker and microphone icons in speaking-pace readout', in 0.1.12 with the readout's move below the caption bar; RELEASE-NOTES 0.1.12: 'See speaking pace below the caption bar and beside each caption's time'). The pace readout's 'Them' became a speaker icon. Judged by rendering the merge and main: these states changed only between them, and only in the pace readout's box (at most 190 x 40 px at the top right; 773 px for one line, 1,634 for two, 1,469 at Largest); looked at w1_empty, look_broadcast and w1_idle.
 
 - ui_next.known_beginner: 17723 pixels differ (5.13 %) - approved
 - ui_next.known_intermediate: 17717 pixels differ (5.13 %) - approved
@@ -333,13 +333,13 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 1 golden(s)
 
-#1236 (966, b9e367c6f on the 0.1.13 candidate branch): Hotkeys - every key valid with a scope (In Polyglotic's windows / Everywhere) and conflict suggestions. Judged 2026-11-27 by rendering main and the candidate branch: the page's change is between them; looked at it before and after.
+#1236 (b9e367c6f on the 0.1.13 candidate branch): Hotkeys - every key valid with a scope (In Polyglotic's windows / Everywhere) and conflict suggestions. Judged 2026-11-27 by rendering main and the candidate branch: the page's change is between them; looked at it before and after.
 
 - ui_next.w4_settings_hotkeys: 153180 pixels differ (12.25 %) - approved
 
 ## 2026-11-27: 3 golden(s)
 
-952 (7ed5ae630, the plain Chinese face, 0.1.12) at its merge, then #1232 (964) on the candidate branch: the sidebar's icon hues only (x 31-48). Judged by rendering 952's merge, its parent, main and the candidate branch.
+Plain Chinese caption font (7ed5ae630, the plain Chinese face, 0.1.12) at its merge, then #1232 on the candidate branch: the sidebar's icon hues only (x 31-48). Judged by rendering merge, its parent, main and the candidate branch.
 
 - ui_next.w4_settings: 19545 pixels differ (1.56 %) - approved
 - ui_next.w4_settings_lab: 28036 pixels differ (2.24 %) - approved
@@ -347,7 +347,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 11 golden(s)
 
-952 (the plain Chinese face) at its merge, then 953 (8997c5aae, the pace readout's speaker icon) in every window or column: the joined windows' columns (773 px a line each), three stacked windows, and in a narrow window one more caption row showing beside the shorter readout. Judged by rendering 952's merge and main; looked at w1_narrow, w1_narrow_menu and w1_three_windows.
+Plain Chinese caption font at its merge, then the speaker and microphone icons (8997c5aae, the pace readout's speaker icon) in every window or column: the joined windows' columns (773 px a line each), three stacked windows, and in a narrow window one more caption row showing beside the shorter readout. Judged by rendering the merge and main; looked at w1_narrow, w1_narrow_menu and w1_three_windows.
 
 - ui_next.w1_narrow: 7181 pixels differ (9.59 %) - approved
 - ui_next.w1_narrow_menu: 11385 pixels differ (3.41 %) - approved
@@ -363,7 +363,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 3 golden(s)
 
-952 (the plain Chinese face) and 953 (the pace readout's icon), as their family; the listening mark's sweep adds 10-118 px between renders, within its allowance (goldens.ALLOWED, 250).
+The same font and icon changes as in related states apply here. the listening mark's sweep adds 10-118 px between renders, within its allowance (goldens.ALLOWED, 250).
 
 - ui_next.w1_listening: 12328 pixels differ (4.28 %) - approved
 - ui_next.w1_listening_live: 13500 pixels differ (4.69 %) - approved
@@ -371,46 +371,46 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-11-27: 2 golden(s)
 
-953 (8997c5aae): the pace readout's speaker icon, 773 px in its box, as w1_empty; 950's hover states came after 952, so no 952 picture.
+Speaker and microphone icons (8997c5aae): the pace readout's speaker icon, 773 px in its box, as w1_empty; hover states came after the font change, so no earlier picture.
 
 - ui_next.w1_caption_hovered: 773 pixels differ (0.27 %) - approved
 - ui_next.w1_copied_toast: 773 pixels differ (0.27 %) - approved
 
 ## 2026-11-27: 2 golden(s)
 
-952 and 953 (0.1.12), then #1237 (bc0637c0d on the 0.1.13 candidate branch: visible caption words no longer fall after revisions): the rows' layout. Judged by rendering #1237's merge and its first parent: the parent draws as main, the merge as the candidate branch.
+The caption font and pace icon changes (0.1.12), then #1237 (bc0637c0d on the 0.1.13 candidate branch: visible caption words no longer fall after revisions): the rows' layout. Judged by rendering #1237's merge and its first parent: the parent draws as main, the merge as the candidate branch.
 
 - ui_next.w1_idle: 13131 pixels differ (4.56 %) - approved
 - ui_next.w1_steady_follow: 21482 pixels differ (6.22 %) - approved
 
 ## 2026-11-27: 1 golden(s)
 
-952 (the plain Chinese face) and 953 (8997c5aae): its commit alone makes the 3,357 px change, the speaker icon, and the Update needed and Stopped notices now show the readout because the shorter readout fits beside them (the never-covers-a-control rule, as in w1_narrow). Judged by rendering 953's commit and its parent.
+The speaker icon commit (8997c5aae) alone accounts for the 3,357 px change, and the Update needed and Stopped notices now show the readout because the shorter readout fits beside them (the never-covers-a-control rule, as in w1_narrow). Judged by rendering commit and its parent.
 
 - ui_next.w1_notices: 24075 pixels differ (3.29 %) - approved
 
 ## 2026-11-27: 1 golden(s)
 
-0.1.13's new hotkey rows ('Jump to the first caption', 'Back to live in a caption or transcript window', #1236/966 on the candidate branch) lengthen the page, so the scrolled view sits differently. Judged by Claude from the golden beside the candidate build's render (2026-11-28): no defect. The old golden matched no recorded commit (999).
+0.1.13's new hotkey rows ('Jump to the first caption', 'Back to live in a caption or transcript window', #1236 on the candidate branch) lengthen the page, so the scrolled view sits differently. Judged from the golden beside the candidate build's render (2026-11-28): no defect. The old golden matched no recorded commit.
 
 - ui_next.w4_settings_hotkeys_scrolled: 112853 pixels differ (10.23 %) - approved
 
 ## 2026-11-27: 1 golden(s)
 
-952's plain Chinese face and 953's speaker pace icon (0.1.12), and more recent history shown in the stack. Judged by Claude from the golden beside the candidate build's render (2026-11-28): no defect; the 140 px pre-952 drift wasn't bisected (999).
+plain Chinese face and speaker pace icon (0.1.12), and more recent history shown in the stack. Judged from the golden beside the candidate build's render (2026-11-28): no defect; the 140 px earlier drift wasn't bisected.
 
 - ui_next.w1_steady_cards: 24319 pixels differ (7.04 %) - approved
 
 ## 2026-11-27: 2 golden(s)
 
-The page title in the default heading face (Literata), as the app draws it: the lab now loads the face as it starts (1004). Only the title changes, 5 px taller; judged beside the render from run 46022895713.
+The page title in the default heading face (Literata), as the app draws it: the lab now loads the face as it starts. Only the title changes, 5 px taller; judged beside the render from run 46022895713.
 
 - ui_next.qt_feedback_suggestion: a different size from its golden - approved
 - ui_next.qt_problem_report: a different size from its golden - approved
 
 ## 2026-11-29: 217 golden(s)
 
-#1295 (1010), the caption window for 0.1.14: no speaking pace unless chosen, the language named only when it changes, Saved sentences and Open Polyglotic on the bar (92 px wider where a picture is the bar's own width), Japanese readings drawn and Both by default, and Settings > Readings' notes. Pixel-equal to #1295's own render on GitHub's Windows (1010-cloud run 46143618693, its base equal to these goldens), but for the listening mark's sweep, glyphs only GitHub's runner draws differently, and Settings > Readings, whose notes changed after that render (3b473de7). Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1295, the caption window for 0.1.14: no speaking pace unless chosen, the language named only when it changes, Saved sentences and Open Polyglotic on the bar (92 px wider where a picture is the bar's own width), Japanese readings drawn and Both by default, and Settings > Readings' notes. Pixel-equal to #1295's own render on GitHub's Windows (cloud run 46143618693, its base equal to these goldens), but for the listening mark's sweep, glyphs only GitHub's runner draws differently, and Settings > Readings, whose notes changed after that render (3b473de7). Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.known_beginner: 1469 pixels differ (0.43 %) - approved
 - ui_next.known_intermediate: 1469 pixels differ (0.43 %) - approved
@@ -632,7 +632,7 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 3 golden(s)
 
-#1295 (1010): at the least width (416 px) the language, preset and timing chips fold into the gear menu, where they stay reachable; Saved sentences and Open Polyglotic are never folded (`DESTINATIONS`). The intended trade: #1282's least width holds (1010's brief, item 3). Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1295: at the least width (416 px) the language, preset and timing chips fold into the gear menu, where they stay reachable; Saved sentences and Open Polyglotic are never folded (`DESTINATIONS`). The intended trade: #1282's least width holds. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.w1_narrow: 1888 pixels differ (2.52 %) - approved
 - ui_next.w1_pace_minimum: 1369 pixels differ (1.65 %) - approved
@@ -640,7 +640,7 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 3 golden(s)
 
-#1295 (1010): with the bar's two new buttons, the chips' intended step-down at 800 px (the language as its code, the preset cut) and 900 px (the source's name cut). They change again with #1356, where the source's name gives way last. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1295: with the bar's two new buttons, the chips' intended step-down at 800 px (the language as its code, the preset cut) and 900 px (the source's name cut). They change again with #1356, where the source's name gives way last. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.w1_sizes_apart: 5998 pixels differ (0.93 %) - approved
 - ui_next.w1_type_theirs_held: 3820 pixels differ (1.33 %) - approved
@@ -648,13 +648,13 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 1 golden(s)
 
-#1295 (1010): at the default width (960 px), "Everything the PC plays" is cut to "Everything the P..." - a defect, fixed by #1356 (the source's name gives way last); approved now so the next home run shows that fix as its own change. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1295: at the default width (960 px), "Everything the PC plays" is cut to "Everything the P..." - a defect, fixed by #1356 (the source's name gives way last); approved now so the next home run shows that fix as its own change. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.w1_everything_empty: 4979 pixels differ (1.73 %) - approved
 
 ## 2026-11-29: 15 golden(s)
 
-#1320 (1043, on 1012): Words' section links with their counts, and Play on saved words and saved sentences. "Your level (0)" beside the learner's level is a defect, fixed by #1355 (1098); approved now so the next home run shows that fix as its own change. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1320: Words' section links with their counts, and Play on saved words and saved sentences. "Your level (0)" beside the learner's level is a defect, fixed by #1355; approved now so the next home run shows that fix as its own change. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.sidebar_selected_words: 202735 pixels differ (16.21 %) - approved
 - ui_next.text_largest_w4_words_full: 80884 pixels differ (6.47 %) - approved
@@ -674,7 +674,7 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 18 golden(s)
 
-#1310 (1036): word introductions off by default and moved to the Lab - the Learning page without its card and with a shorter introduction; the Lab with it. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1310: word introductions off by default and moved to the Lab - the Learning page without its card and with a shorter introduction; the Lab with it. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.sidebar_selected_learning: 8721 pixels differ (0.70 %) - approved
 - ui_next.w4_learning: 99345 pixels differ (7.94 %) - approved
@@ -697,7 +697,7 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 19 golden(s)
 
-#1312 (1040), the app's public words without call mentions (RULES #34, #60): Help's "Captioning other people", Home's line without "a call's voices too", the Conversation preset's description. The preset line also lists Learning's word introductions, now that Everyday has them off (#1310); the presets popover also moves with #1295's two bar buttons. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1312, the app's public words without call mentions: Help's "Captioning other people", Home's line without "a call's voices too", the Conversation preset's description. The preset line also lists Learning's word introductions, now that Everyday has them off (#1310); the presets popover also moves with #1295's two bar buttons. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.beta_exhausted: 2933 pixels differ (0.23 %) - approved
 - ui_next.sidebar_dark: 2933 pixels differ (0.23 %) - approved
@@ -721,7 +721,7 @@ The page title in the default heading face (Literata), as the app draws it: the 
 
 ## 2026-11-29: 7 golden(s)
 
-Your data: "You choose what to share" (#1313, 1041: usage statistics on by default in AU, US, CA and NZ), the example apps Chrome, Spotify or Steam (#1312, 1040), and the fourth choice, Help improve the dictionaries (#1318, 1056), below the fold at the lab's 760 px as the golden already scrolled. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+Your data: "You choose what to share" (#1313: usage statistics on by default in AU, US, CA and NZ), the example apps Chrome, Spotify or Steam (#1312), and the fourth choice, Help improve the dictionaries (#1318), below the fold at the lab's 760 px as the golden already scrolled. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.first_run_consent_glaze_dark: 7589 pixels differ (1.39 %) - approved
 - ui_next.first_run_consent_glaze_light: 7598 pixels differ (1.39 %) - approved
@@ -733,7 +733,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 10 golden(s)
 
-#1316 (1051), the app for the world: Upgrade's Check connection, and the mainland sign-in's age step (14) and its notice in Chinese with the contact. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1316, the app for the world: Upgrade's Check connection, and the mainland sign-in's age step (14) and its notice in Chinese with the contact. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.beta_sign_in_mainland: a different size from its golden - approved
 - ui_next.beta_upgrade_code: 5820 pixels differ (0.47 %) - approved
@@ -748,13 +748,13 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 1 golden(s)
 
-#1316 (1051): Upgrade's Check connection. The empty band under it (its result label always takes a slot) is a defect, fixed by #1353 (1098); approved now so the next home run shows that fix as its own change. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1316: Upgrade's Check connection. The empty band under it (its result label always takes a slot) is a defect, fixed by #1353; approved now so the next home run shows that fix as its own change. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.beta_upgrade: 55910 pixels differ (4.47 %) - approved
 
 ## 2026-11-29: 3 golden(s)
 
-#1294 (1009): the crash offer, new - short, with its details, and right to left. Judged by 1097 from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff, and by Claude by eye.
+#1294: the crash offer, new - short, with its details, and right to left. Judged from the home run for 0.1.14 (run 46202843813, renders at b990081d3, Normal text size) beside each change's diff.
 
 - ui_next.crash_offer: no golden yet - approved
 - ui_next.crash_offer_details: no golden yet - approved
@@ -762,7 +762,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 10 golden(s)
 
-#1353 (1098): the connection result takes no room until there's one, so no gap under Check connection. Judged by Claude by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
+#1353: the connection result takes no room until there's one, so no gap under Check connection. Judged by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
 
 - ui_next.beta_upgrade: 36418 pixels differ (2.91 %) - approved
 - ui_next.beta_upgrade_code: 202 pixels differ (0.02 %) - approved
@@ -777,7 +777,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 13 golden(s)
 
-#1355 (1098): Your level's link is its name alone, with no "(0)". The links re-wrap. Judged by Claude by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
+#1355: Your level's link is its name alone, with no "(0)". The links re-wrap. Judged by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
 
 - ui_next.sidebar_selected_words: 5642 pixels differ (0.45 %) - approved
 - ui_next.text_largest_w4_words_full: 6375 pixels differ (0.51 %) - approved
@@ -795,7 +795,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 17 golden(s)
 
-#1357 (1098): the dictionary lines no longer list word introductions (they're the Lab's). Judged by Claude by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
+#1357: the dictionary lines no longer list word introductions (they're the Lab's). Judged by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
 
 - ui_next.sidebar_selected_learning: 2732 pixels differ (0.22 %) - approved
 - ui_next.w4_learning: 2732 pixels differ (0.22 %) - approved
@@ -817,14 +817,14 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 2 golden(s)
 
-#1358 (1098): the link reads "Hide what's sent" while the details show. Judged by Claude by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
+#1358: the link reads "Hide what's sent" while the details show. Judged by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
 
 - ui_next.crash_offer_details: 939 pixels differ (0.39 %) - approved
 - ui_next.crash_offer_right_to_left: 502 pixels differ (0.21 %) - approved
 
 ## 2026-11-29: 4 golden(s)
 
-#1356 (1097): the source's name is the last to shorten; the language chip steps to "→ EN" first. Judged by Claude by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
+#1356: the source's name is the last to shorten; the language chip steps to "→ EN" first. Judged by eye (2026-11-29 13:15) from the home run for 0.1.14 (run 46211485608, renders at 8697584fd, Normal text size).
 
 - ui_next.w1_everything_empty: 1276 pixels differ (0.44 %) - approved
 - ui_next.w1_sizes_apart: 1243 pixels differ (0.19 %) - approved
@@ -833,7 +833,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 3 golden(s)
 
-#1362 (1100): Back to live stands whole in the caption window, sized by its words' line height and its keycap; #1354 (1097) added the keycap to both windows' pills. Judged by Claude by eye (2026-11-29 14:55) from the home run for 0.1.14 (run 46219194333, renders at 2416a388a, Normal text size).
+#1362: Back to live stands whole in the caption window, sized by its words' line height and its keycap; #1354 added the keycap to both windows' pills. Judged by eye (2026-11-29 14:55) from the home run for 0.1.14 (run 46219194333, renders at 2416a388a, Normal text size).
 
 - ui_next.w1_scrollbar: 2101 pixels differ (0.73 %) - approved
 - ui_next.w1_scrolled_back: 5528 pixels differ (1.92 %) - approved
@@ -841,7 +841,7 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-29: 49 golden(s)
 
-0.1.14 build: polyglotic-hq 1132 (#1381) removed the caption bar's Open Polyglotic button - bars lose one button, narrow bars are narrower, popovers anchored to the bar shift
+0.1.14 build: #1381 removed the caption bar's Open Polyglotic button - bars lose one button, narrow bars are narrower, popovers anchored to the bar shift
 
 - ui_next.preset_broadcast_bar: 2867 pixels differ (1.00 %) - approved
 - ui_next.preset_classic_bar: 2851 pixels differ (0.99 %) - approved
@@ -895,13 +895,13 @@ Your data: "You choose what to share" (#1313, 1041: usage statistics on by defau
 
 ## 2026-11-30: 1 golden(s)
 
-1110: the Look preview pinned over the Look tab, a new state
+the Look preview pinned over the Look tab, a new state
 
 - ui_next.w4_settings_look_pinned: no golden yet - approved
 
 ## 2026-11-30: 7 golden(s)
 
-First run's consent step has no Back button (picture desk I, 1242). Main's goldens show the same; tracked for after the preview. The diffs are the build's own look changes.
+First run's consent step has no Back button. Main's goldens show the same; tracked for after the preview. The diffs are the build's own look changes.
 
 - ui_next.first_run_consent_glaze_dark: 99858 pixels differ (18.25 %) - approved
 - ui_next.first_run_consent_glaze_light: 90883 pixels differ (16.61 %) - approved
@@ -913,7 +913,7 @@ First run's consent step has no Back button (picture desk I, 1242). Main's golde
 
 ## 2026-11-30: 15 golden(s)
 
-Picture desk I (polyglotic-hq 1242) looked at each picture against main's golden and judged it consistent with the intended changes in this build (EXPECTED or NEW-OK). These pictures are unchanged since its run.
+Visual review looked at each picture against main's golden and judged it consistent with the intended changes in this build (EXPECTED or NEW-OK). These pictures are unchanged since its run.
 
 - ui_next.first_run_language_dark: a different size from its golden - approved
 - ui_next.first_run_language_light: a different size from its golden - approved
@@ -933,7 +933,7 @@ Picture desk I (polyglotic-hq 1242) looked at each picture against main's golden
 
 ## 2026-11-30: 58 golden(s)
 
-The lab run at `0624aed9b` (UI lab, 2026-11-30). Picture desk K (polyglotic-hq 1260) looked at each picture against main's golden and the units in this build, and judged it as the units intend (EXPECTED or NEW-OK): mostly 1253's single recording ring, 1250's History-keep footers and the 0.1.16 bar.
+The lab run at `0624aed9b` (UI lab, 2026-11-30). Visual review looked at each picture against main's golden and the units in this build, and judged it as the units intend (EXPECTED or NEW-OK): mostly single recording ring, History-keep footers and the 0.1.16 bar.
 
 - ui_next.preset_broadcast_bar: 64 pixels differ (0.02 %) - approved
 - ui_next.preset_classic_bar: 62 pixels differ (0.02 %) - approved
@@ -996,7 +996,7 @@ The lab run at `0624aed9b` (UI lab, 2026-11-30). Picture desk K (polyglotic-hq 1
 
 ## 2026-11-30: 19 golden(s)
 
-History's pages and session pictures (picture desk K, 1260). History is off and hidden in this preview (`history_enabled`, a start-time release gate). Desk K's findings on these pictures are polyglotic-hq 1262, to be re-approved when it lands.
+History's pages and session pictures. History is off and hidden in this preview (`history_enabled`, a start-time release gate). These pictures need re-approval after fixes.
 
 - ui_next.sidebar_selected_history: no golden yet - approved
 - ui_next.w4_history: no golden yet - approved
@@ -1020,7 +1020,7 @@ History's pages and session pictures (picture desk K, 1260). History is off and 
 
 ## 2026-11-30: 16 golden(s)
 
-Picture desk G (polyglotic-hq 1240) looked at each picture, and at its golden and diff where there is one, and judged it consistent with the intended changes in this build.
+Visual review looked at each picture, and at its golden and diff where there is one, and judged it consistent with the intended changes in this build.
 
 - ui_next.text_largest_w4_settings_app: 400 pixels differ (0.03 %) - approved
 - ui_next.w1_caption_hovered: 2329 pixels differ (0.81 %) - approved
@@ -1041,20 +1041,20 @@ Picture desk G (polyglotic-hq 1240) looked at each picture, and at its golden an
 
 ## 2026-11-30: 1 golden(s)
 
-The text-size variant scales the page without changing the setting, so Text size shows Normal at Smaller (pictures desks H and G). Main's golden shows the same. The diff is the build's 10-pixel scrollbar (1105, 1110).
+The text-size variant scales the page without changing the setting, so Text size shows Normal at Smaller (pictures desks H and G). Main's golden shows the same. The diff is the build's 10-pixel scrollbar.
 
 - ui_next.text_smaller_w4_settings_app: 346 pixels differ (0.05 %) - approved
 
 ## 2026-11-30: 2 golden(s)
 
-Known and tracked: desk K's findings on these two pictures are polyglotic-hq 1263.
+Known and tracked: these two pictures have outstanding findings.
 
 - ui_next.w1_pace_short: 375 pixels differ (0.75 %) - approved
 - ui_next.w2_rail_open: 1220 pixels differ (0.23 %) - approved
 
 ## 2026-11-30: 20 golden(s)
 
-The lab run at `b1657d6c3` (UI lab, run 46404374162, 2026-11-30): the Words and Help pictures held from the last batch until 1258 (Words' Progress) and 1261 (History's wording) were merged. Picture desk L (polyglotic-hq 1270) looked at each against main's golden and the units' intent. Claude looked at the suspects: `w4_words_sentences` is approved, because the disabled transcript button carries its reason in its tooltip. `w4_words_two_languages` and `w4_words_word_open` are held for polyglotic-hq 1272.
+The lab run at `b1657d6c3` (UI lab, run 46404374162, 2026-11-30): the Words and Help pictures held from the last batch until the Words progress and History wording changes were merged. Visual review looked at each against main's golden and the units' intent. Review covered the suspects: `w4_words_sentences` is approved, because the disabled transcript button carries its reason in its tooltip. `w4_words_two_languages` and `w4_words_word_open` are held for review.
 
 - ui_next.sidebar_selected_help: 6315 pixels differ (0.50 %) - approved
 - ui_next.sidebar_selected_words: 120649 pixels differ (9.65 %) - approved
@@ -1079,13 +1079,13 @@ The lab run at `b1657d6c3` (UI lab, run 46404374162, 2026-11-30): the Words and 
 
 ## 2026-11-30: 1 golden(s)
 
-The lab run at `2f5e4b34a` (UI lab, run 46415824689, 2026-11-30). 1272's open-word state, looked at by Claude: "Heard in: 日月", the word filter names the word, and 1 of 5 saved sentences is listed with Listen and its actions. Picture desk L (polyglotic-hq 1270) had held the earlier picture, where the filter was blank.
+The lab run at `2f5e4b34a` (UI lab, run 46415824689, 2026-11-30). open-word state, looked at: "Heard in: 日月", the word filter names the word, and 1 of 5 saved sentences is listed with Listen and its actions. Visual review had held the earlier picture, where the filter was blank.
 
 - ui_next.w4_words_word_open: no golden yet - approved
 
 ## 2026-12-01: 8 golden(s)
 
-The lab run at `2f5e4b34a` (UI lab, run 46415824689, 2026-12-01). Picture desk M (polyglotic-hq 1273) looked at each new side-panel and word-note picture against 1266's fixes and picture desk G's findings (1240), and found each as intended: the drawer fits, Saved reflows with Unsave visible, the transcript follows the latest line, the save key is named, and only one source is selected.
+The lab run at `2f5e4b34a` (UI lab, run 46415824689, 2026-12-01). Visual review looked at each new side-panel and word-note picture against fixes and findings, and found each as intended: the drawer fits, Saved reflows with Unsave visible, the transcript follows the latest line, the save key is named, and only one source is selected.
 
 - ui_next.w1_side_saved: no golden yet - approved (G4 fixed. Saved shows the weekend-games sentence and the start of a second entry about supermarket fruit.)
 - ui_next.w1_side_saved_empty: no golden yet - approved (G12 fixed. The empty panel reads “Save a caption to keep it here (S)”.)
@@ -1098,7 +1098,7 @@ The lab run at `2f5e4b34a` (UI lab, run 46415824689, 2026-12-01). Picture desk M
 
 ## 2026-12-01: 3 golden(s)
 
-Picture desk M (1273) judged these three as framed too tight to show what they're for: the joined transcript's source headings, the learner's "You" heading, and two windows' Saved buttons. Claude looked at `w1_side_with_you`: the panel is drawn in a 300 px window, so the transcript shows only its last lines. They're approved as correct renders; polyglotic-hq 1275 reframes them, tests that the joined transcript names each source, and re-approves them.
+Visual review judged these three as framed too tight to show what they're for: the joined transcript's source headings, the learner's "You" heading, and two windows' Saved buttons. Review covered `w1_side_with_you`: the panel is drawn in a 300 px window, so the transcript shows only its last lines. They're approved as correct renders; a follow-up reframes them, tests that the joined transcript names each source, and re-approves them.
 
 - ui_next.w1_side_with_you: no golden yet - approved (G8 partly fixed. Transcript is open and “You” labels only the filter, leaving the visible speech unattributed.)
 - ui_next.w1_two_side: no golden yet - approved (G6 partly fixed. Two separate windows have open panels, with both caption bars’ Saved buttons and counts out of view.)
@@ -1106,19 +1106,19 @@ Picture desk M (1273) judged these three as framed too tight to show what they'r
 
 ## 2026-12-01: 1 golden(s)
 
-The lab run at `8fa5f2f6d` (2026-12-01). Claude looked at it: the old golden predates the tabbed Words page. 1271 rework 2 counts the tabs when Words shows, and 1272 counts each language's heading.
+The lab run at `8fa5f2f6d` (2026-12-01). The old golden predates the tabbed Words page. The revised check counts the tabs when Words shows, and the language check counts each language's heading.
 
 - ui_next.w4_words_two_languages: Words opened on Sentences with two languages: the tabs read "Sentences (0)", "Saved words (40)", "Repeated (40)" and "Progress"; Chinese is open as "Chinese · 360 words met" with the empty saved-sentences prompt, and English is closed as "English · 5 words met" - approved
 
 ## 2026-12-01: 1 golden(s)
 
-The lab run at `53356cdca` (2026-12-01). Claude looked at it: only the scroll bar differs (922 pixels, 0.07 %). The old golden was grabbed before Export's deferred show (`BELOW_FOLD_DELAY_MS`), so the page was shorter; the state now waits for it, as `words_minimum` does, and asserts Export is shown.
+The lab run at `53356cdca` (2026-12-01). Only the scroll bar differs (922 pixels, 0.07 %). The old golden was grabbed before Export's deferred show (`BELOW_FOLD_DELAY_MS`), so the page was shorter; the state now waits for it, as `words_minimum` does, and asserts Export is shown.
 
 - ui_next.w4_words_tab_saved: Words on Saved words, with the three categories (Saved, Tricky, Food), the category field and the word rows with their category, Play and remove; the scroll bar is shorter because Export, below the fold, is now in the page.
 
 ## 2026-12-01: 4 golden(s)
 
-The lab run at `0a0779f42` (2026-12-01). Claude looked at each: the side panel's source filters are now the wrapping row (7ee59fae2) so they fit the panel in every language (Polish needed 380 px of 362). In English they stay on one line and fill it; each chip now gets an equal share of the spare room, so All is narrower and the source chips wider. Nothing else in the pictures changed.
+The lab run at `0a0779f42` (2026-12-01). The side panel's source filters are now the wrapping row (7ee59fae2) so they fit the panel in every language (Polish needed 380 px of 362). In English they stay on one line and fill it; each chip now gets an equal share of the spare room, so All is narrower and the source chips wider. Nothing else in the pictures changed.
 
 - ui_next.w1j_side_all: the joined window's side panel on Transcript with All chosen; All, Discord, Video Player and Web Browser on one line, each name whole.
 - ui_next.w1j_side_one: the same with Discord chosen, its saved line shown.
@@ -1127,31 +1127,31 @@ The lab run at `0a0779f42` (2026-12-01). Claude looked at each: the side panel's
 
 ## 2026-12-01: design baseline, 26 finding(s) accepted
 
-The lab run at `3fe652b90` (2026-12-01) failed its design gate on 177 new findings, all in states new in this build whose pictures were approved but whose findings were never judged (earlier failures stopped the gate first). Claude judged each:
+The lab run at `3fe652b90` (2026-12-01) failed its design gate on 177 new findings, all in states new in this build whose pictures were approved but whose findings were never judged (earlier failures stopped the gate first). Review covered each:
 
 - **The side panel's text, accepted for this preview only** (type_scale in `w1_side_*`, `w1j_side_*`, `w1_two_side`, `w1_subtitles_drawer`: its widgets in those states). Its raw 13 px is off the scale and ignores the text size. Scaling it (b90e053be) broke the panel's fit: in the joined window's short panel, the transcript area got 107 px of the 132 it needs at Normal, with more failing at 200 % and Largest. The text and the layout are fixed together in their own unit in the next preview, which removes these keys.
 - **History and Session pages** (`w4_history*`, `w4_session*`, `sidebar_selected_history`: the content's border strokes, and the rename field over its row): History is a hidden switch, off for learners, and "Open in Polyglotic" opens saved sentences, not this page. They get a design pass before History ships.
 - **`w4_settings_look_pinned`:** the stroke is the divider under the pinned caption preview, as intended. The tiles' type-scale findings are the ones the baseline already accepts in `looks_tiles_*`. Quiet's grey-on-colour goes with Quiet view in 0.2.0.
 - **`w1_end_kept`, `w1_end_not_kept`:** "Don't keep" and "Undo" are inline text links in the end-of-session line, so no side padding is right.
 
-## 2026-12-01: 1275's reframed side-panel states (PR #1430's lab at `1a97014ee`)
+## 2026-12-01: reframed side-panel states (PR #1430's lab at `1a97014ee`)
 
-Claude looked at each new picture beside its golden.
+Review covered each new picture beside its golden.
 
 - ui_next.w1j_side_all: the joined window's panel on Transcript with All, now in a taller window. The Discord, Video Player and Web Browser headings show in turn, each with its captions, which was the state's point (1275). The three columns' captions are unchanged.
 - ui_next.w1_side_with_you: the panel with All in a taller window, its transcript centred on the "You" heading and the microphone's captions, and the caption column showing "You · 21:43". The filter row is unchanged.
-- **Not approved: ui_next.w1_two_side.** With both caption bars open (1275), the bar's left end covers each panel's "This session" header and × button (the two design findings). That's a product bug that's also in the preview: 1300 fixes it, and its picture is judged after the fix.
+- **Not approved: ui_next.w1_two_side.** With both caption bars open, the bar's left end covers each panel's "This session" header and × button (the two design findings). That's a product bug that's also in the preview: a follow-up fixes it, and its picture is judged after the fix.
 
-## 2026-12-01: 1300's side-panel geometry (PR #1430's lab at `6a6339a20`)
+## 2026-12-01: side-panel geometry (PR #1430's lab at `6a6339a20`)
 
-Claude looked at each new picture beside its golden and the diff.
+Review covered each new picture beside its golden and the diff.
 
 - ui_next.w1_two_side: two caption windows, each with its side panel on the left and its caption bar shown. Each bar now starts at the caption's own left edge, so the panel's "This session" heading and × stay clear and clickable (1300; the bug in 0.1.15-preview.5 that the last approval held back). The bar over the top line's time is how the band always shows on hover.
 - ui_next.w1_subtitles_drawer: Video's subtitles with the side panel on the left. The Save, Copy and Say pill moves right by 190 px, the panel's width, to the caption's right end, where it sits with no panel. The old golden had it shifted left by the panel's width, which is the bug 1300 rework 3 fixed (Save and Copy without the canvas's offset).
 
 ## 2026-12-01: 26 golden(s)
 
-PR #1430 (0.1.15, Claude's 20261201 preview branch at 3f18bb340; Windows run 46609490408, gpubox's own pictures, judged by Claude): two intended changes. (1) 1312, the Words tabs fixed on Windows 11: the full-width white line under the tab row is gone, only the selected tab is underlined (the w4_words_*, w2_word_*, sidebar_selected_words and text-size Words states, about 0.14 %). (2) 1311, no Frosted: the Look section loses its Frosted row, so panel_change_everywhere is a row shorter and the Settings and rail pages' scrollbar thumbs lengthen (w4_settings*, sidebar_selected_settings, panel_look_rail, w2_rail_popover; 10-116 pixels at the scrollbar). Nothing else changed.
+PR #1430 (0.1.15, the 20261201 preview branch at 3f18bb340; Windows run 46609490408, gpubox's own pictures, judged): two intended changes. (1) the Words tabs fixed on Windows 11: the full-width white line under the tab row is gone, only the selected tab is underlined (the w4_words_*, w2_word_*, sidebar_selected_words and text-size Words states, about 0.14 %). (2) no Frosted: the Look section loses its Frosted row, so panel_change_everywhere is a row shorter and the Settings and rail pages' scrollbar thumbs lengthen (w4_settings*, sidebar_selected_settings, panel_look_rail, w2_rail_popover; 10-116 pixels at the scrollbar). Nothing else changed.
 
 - ui_next.panel_change_everywhere: a different size from its golden - approved
 - ui_next.panel_look_rail: 58 pixels differ (0.01 %) - approved
@@ -1181,14 +1181,14 @@ PR #1430 (0.1.15, Claude's 20261201 preview branch at 3f18bb340; Windows run 466
 - ui_next.w4_words_word_open: 1694 pixels differ (0.14 %) - approved
 
 ## 2026-12-02: 2 golden(s)
-PR #1484 (Claude): #1447 (1424, Words by keyboard) pads each saved-sentence row by about 6 px for its selection highlight; the founder tried it in preview.10. Pictures from the PR's UI lab run 46918900074 on hughs-pc-windows. The row text now sits 6 px in from the heading: the lead's unit A (Undo keeps its place) brings it back into line.
+PR #1484: #1447 (Words by keyboard) pads each saved-sentence row by about 6 px for its selection highlight. Pictures from the PR's UI lab run 46918900074 on hughs-pc-windows. The row text now sits 6 px in from the heading: the lead's unit A (Undo keeps its place) brings it back into line.
 
 - ui_next.w4_words_sentences: 29763 pixels differ (2.38 %) - approved
 - ui_next.w4_words_word_open: 8995 pixels differ (0.72 %) - approved
 
 ## 2026-12-02: 65 golden(s)
 
-PR #1487 (preview.12, app code `83c088e55`, tried by the founder 2026-12-03: "I'm happy with this preview"): the record button off the caption bar (#1458), exact selection across wrapped rows (#1478, #1491), Settings without the recording section, Words' shorter sentences description, three dots (#1492). Pictures from the PR's own UI lab run 46983162923 on the lab PC; reviewed by Claude (the large ones by eye: settings_app_scrolled, words_sentences, bar_overflow, selected).
+PR #1487 (preview.12, app code `83c088e55`): the record button off the caption bar (#1458), exact selection across wrapped rows (#1478, #1491), Settings without the recording section, Words' shorter sentences description, three dots (#1492). Pictures from the PR's own UI lab run 46983162923 on the lab PC; reviewed (the large ones by eye: settings_app_scrolled, words_sentences, bar_overflow, selected).
 
 - ui_next.preset_broadcast_bar: 64 pixels differ (0.02 %) - approved
 - ui_next.preset_classic_bar: 62 pixels differ (0.02 %) - approved
@@ -1258,14 +1258,14 @@ PR #1487 (preview.12, app code `83c088e55`, tried by the founder 2026-12-03: "I'
 
 ## 2026-12-03: 2 golden(s)
 
-PR #1502 (preview.13): #1485's saved-sentence rows meet the card edges (the row's 6 px side margins removed) and selection follows the newest save. Rows with equal save times can change order. Pictures from the PR's own UI lab run 47027513997; reviewed by Claude by eye.
+PR #1502 (preview.13): #1485's saved-sentence rows meet the card edges (the row's 6 px side margins removed) and selection follows the newest save. Rows with equal save times can change order. Pictures from the PR's own UI lab run 47027513997; reviewed by eye.
 
 - ui_next.w4_words_sentences: 26451 pixels differ (2.12 %) - approved
 - ui_next.w4_words_word_open: 8426 pixels differ (0.67 %) - approved
 
 ## 2026-12-03: 10 golden(s)
 
-PR #1502 (preview.13): #1460's Upgrade page adds the free allowance line with its footnote, "A daily free allowance: about 20 minutes of listening.*" (the fixed wording, polyglotic-hq cards/legal.md), so everything below it moves down. Pictures from the PR's own UI lab run 47043814159; reviewed by Claude by eye.
+PR #1502 (preview.13): #1460's Upgrade page adds the free allowance line with its footnote, "A daily free allowance: about 20 minutes of listening.*", so everything below it moves down. Pictures from the PR's own UI lab run 47043814159; reviewed by eye.
 
 - ui_next.beta_upgrade: 72791 (5.82 %) pixels differ - approved
 - ui_next.beta_upgrade_renewing: 43919 (3.51 %) pixels differ - approved
@@ -1280,13 +1280,13 @@ PR #1502 (preview.13): #1460's Upgrade page adds the free allowance line with it
 
 ## 2026-12-05: 1 golden(s)
 
-U04 (#1711, 1673): the transcript attached beside the captions, a new state. Rendered on Windows by Claude's lab pass (2026-12-05) and judged by eye: the transcript sits beside the caption card at its height, with its own header, tabs and footer. Not approved: ui_next.w1_subtitles_transcript, where the floating transcript covers the subtitle line (sent back as a FIX on #1711).
+U04 (#1711): the transcript attached beside the captions, a new state. Rendered on Windows by the lab pass (2026-12-05) and judged by eye: the transcript sits beside the caption card at its height, with its own header, tabs and footer. Not approved: ui_next.w1_subtitles_transcript, where the floating transcript covers the subtitle line (sent back as a FIX on #1711).
 
 - ui_next.w1_transcript_attached: no golden yet - approved
 
 ## 2026-12-05: 45 golden(s)
 
-PR #1709 (0.1.17), judged by Claude from the PR's Windows lab (run 47465817594) after #1749 photographed links at rest. Intended: #1479/#1489's link inks (two palette entries changed, so orange joins the cycle and later links shift colour; darker link ink on Paper), #1479's amber transcript translations (w2_*), 1783's Save to/Copy for any looked-up word (w3_learn_too). Accepted with follow-up: w1_steady_cards, where decision 0307 fades a card the hint would cut (2101, desktop #1750).
+PR #1709 (0.1.17), judged from the PR's Windows lab (run 47465817594) after #1749 photographed links at rest. Intended: #1479/#1489's link inks (two palette entries changed, so orange joins the cycle and later links shift colour; darker link ink on Paper), #1479's amber transcript translations (w2_*), Save to/Copy for any looked-up word (w3_learn_too). Accepted with follow-up: w1_steady_cards, where decision 0307 fades a card the hint would cut (desktop #1750).
 
 - ui_next.look_broadcast: 2303 pixels differ (0.67 %) - approved
 - ui_next.look_paper: 1382 pixels differ (0.40 %) - approved
@@ -1336,7 +1336,7 @@ PR #1709 (0.1.17), judged by Claude from the PR's Windows lab (run 47465817594) 
 
 ## 2026-12-05: 1 golden(s)
 
-U04 (#1711, 1673/2100): the floating transcript in subtitles mode, clear of the subtitle band. Rendered on Windows by Claude's lab pass (2026-12-05) and judged by eye: the transcript stands above the subtitle lines with a clear gap, and both are whole.
+U04 (#1711): the floating transcript in subtitles mode, clear of the subtitle band. Rendered on Windows by the lab pass (2026-12-05) and judged by eye: the transcript stands above the subtitle lines with a clear gap, and both are whole.
 
 - ui_next.w1_subtitles_transcript: no golden yet - approved
 
@@ -1611,7 +1611,7 @@ Honor the reduced-motion preference in the listening state.
 
 ## 2026-12-09: 3 golden(s)
 
-0.2.0 trunk merge (HQ 2828): Words' saved-sentence action glyphs drawn with the theme (ad5b0eb2a) and History's inline rename editor fitting its row (401845b09), re-rendered after the fixes and reviewed.
+0.2.0 trunk merge: Words' saved-sentence action glyphs drawn with the theme (ad5b0eb2a) and History's inline rename editor fitting its row (401845b09), re-rendered after the fixes and reviewed.
 
 - ui_next.w4_history_rename: 66838 pixels differ (5.34 %) - approved
 - ui_next.w4_words_sentences: 27318 pixels differ (2.18 %) - approved
@@ -1619,7 +1619,7 @@ Honor the reduced-motion preference in the listening state.
 
 ## 2026-12-09: 16 golden(s)
 
-0.2.0 trunk merge (HQ 2828, DECISIONS #343): approved as the current 0.2.0 state with known polish tracked in HQ project 2830, whose fixes re-approve them: the lookup card leaves a strip of the caption above it showing (ten w3 states); the picker's summary names Discord alone while 'Show my speech in every window' is on (w4_picker_full); and four fixtures to confirm against the 0.2.0 target (the transcript's tabs in transcript_1000 and transcript_scrolled_back, the pop-out's focused lookup in w2_lookup, and popovers over the captions in narrow windows in w1_narrow_menu and w1_sizes_apart).
+0.2.0 trunk merge: approved as the current 0.2.0 state with known issues requiring re-approval after fixes: the lookup card leaves a strip of the caption above it showing (ten w3 states); the picker's summary names Discord alone while 'Show my speech in every window' is on (w4_picker_full); and four fixtures to confirm against the 0.2.0 target (the transcript's tabs in transcript_1000 and transcript_scrolled_back, the pop-out's focused lookup in w2_lookup, and popovers over the captions in narrow windows in w1_narrow_menu and w1_sizes_apart).
 
 - ui_next.transcript_1000: 539883 pixels differ (99.98 %) - approved
 - ui_next.transcript_scrolled_back: 539940 pixels differ (99.99 %) - approved
@@ -1640,7 +1640,7 @@ Honor the reduced-motion preference in the listening state.
 
 ## 2026-12-09: 13 golden(s)
 
-HQ 2830: place the lookup card so it covers whole caption lines or sits clear of them instead of leaving a sliced strip above the card (re-approves the ten held w3 states and three text_smaller Japanese machine variants after visual inspection).
+place the lookup card so it covers whole caption lines or sits clear of them instead of leaving a sliced strip above the card (re-approves the ten held w3 states and three text_smaller Japanese machine variants after visual inspection).
 
 - ui_next.text_smaller_w3_japanese_machine_english_fallback: 5360 pixels differ (1.39 %) - approved
 - ui_next.text_smaller_w3_japanese_machine_simplified: 5165 pixels differ (1.34 %) - approved
@@ -1658,13 +1658,13 @@ HQ 2830: place the lookup card so it covers whole caption lines or sits clear of
 
 ## 2026-12-09: 1 golden(s)
 
-2830: Show my speech in every window switch reflects all windows, matching picker marks and summary
+Show my speech in every window switch reflects all windows, matching picker marks and summary
 
 - ui_next.w4_picker_full: 340 pixels differ (0.03 %) - approved
 
 ## 2026-12-09: 2 golden(s)
 
-2830: transcript_scrolled_back sets Space shortcut cue; w2_lookup waits for deferred header controls
+transcript_scrolled_back sets Space shortcut cue; w2_lookup waits for deferred header controls
 
 - ui_next.transcript_scrolled_back: 4561 pixels differ (0.84 %) - approved
 - ui_next.w2_lookup: 22474 pixels differ (3.44 %) - approved
@@ -1843,7 +1843,7 @@ Add original and translated Word Links controls (5fe22d846), reviewed against CI
 
 ## 2026-12-09: 7 golden(s)
 
-Project 2849: show the inline transcript rail, the edited Saved copy and Dark sidebar, freeze the two connection status dots for capture, and show Hotkeys after the scroll fix d051da64d.
+show the inline transcript rail, the edited Saved copy and Dark sidebar, freeze the two connection status dots for capture, and show Hotkeys after the scroll fix d051da64d.
 
 - ui_next.sidebar_dark: 253635 pixels differ (20.28 %) - approved
 - ui_next.w2_rail_open: a different size from its golden - approved
@@ -1855,7 +1855,7 @@ Project 2849: show the inline transcript rail, the edited Saved copy and Dark si
 
 ## 2026-12-09: 19 golden(s)
 
-2844 brings the 1017 layout to History, with dated groups, time ranges, metadata, notes, and key words. 2847 brings the 1017 metadata to the wider session view. 2851 pads the editable title in every session state.
+History uses dated groups, time ranges, metadata, notes, and key words. The wider session view shows the same metadata. Extra padding surrounds the editable title in every session state.
 
 - ui_next.sidebar_selected_history: 135351 pixels differ (10.82 %) - approved
 - ui_next.w4_history: 179719 pixels differ (14.37 %) - approved
@@ -1879,13 +1879,13 @@ Project 2849: show the inline transcript rail, the edited Saved copy and Dark si
 
 ## 2026-12-09: 1 golden(s)
 
-2860: the line opened at is centred on show (ArchiveList, 2850); was 99 px off centre
+the line opened at is centred on show (ArchiveList); was 99 px off centre
 
 - ui_next.w4_session_at_line: 104307 pixels differ (19.40 %) - approved
 
 ## 2026-12-09: 276 golden(s)
 
-PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pixel; CI showed 276 goldens differ, at most 3.07 %; Claude looked at the largest two (qt_caption_tooltip, beta_sign_in_mainland): text edges only
+PySide6 6.12.1: Qt's text rasterising moves glyph edges by a pixel; CI showed 276 goldens differ, at most 3.07 %; Review covered the largest two (qt_caption_tooltip, beta_sign_in_mainland): text edges only
 
 - ui_next.beta_account: 4214 pixels differ (0.34 %) - approved
 - ui_next.beta_exhausted: 3843 pixels differ (0.31 %) - approved
@@ -2166,7 +2166,7 @@ PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pix
 
 ## 2026-12-11: 7 golden(s)
 
-2943: Study and two-source sidebar live strip states (for founder approval)
+Study and two-source sidebar live strip states (pending approval)
 
 - ui_next.sidebar_live_two: no golden yet - approved
 - ui_next.w4_together: no golden yet - approved
@@ -2178,7 +2178,7 @@ PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pix
 
 ## 2026-12-11: 6 golden(s)
 
-2944: Settings completeness states (rows 44, 47, 55, 61, 63, 64)
+Settings completeness states (rows 44, 47, 55, 61, 63, 64)
 
 - ui_next.w4_settings_everyday_menu: no golden yet - approved
 - ui_next.w4_settings_finder_empty: no golden yet - approved
@@ -2189,13 +2189,13 @@ PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pix
 
 ## 2026-12-11: 4 golden(s)
 
-2949: consent and first-kept notice say kept sessions keep their audio (for founder approval)
+consent and first-kept notice say kept sessions keep their audio (pending approval)
 
 - ui_next.first_run_consent_margin_dark: 8326 pixels differ (1.52 %) - approved
 - ui_next.first_run_consent_margin_light: 8438 pixels differ (1.54 %) - approved
 - ui_next.first_run_consent_tester: 8326 pixels differ (1.52 %) - approved
 - ui_next.w1_notice_kept: 10315 pixels differ (3.58 %) - approved
-2942: add word-links toggle UI lab states for live transcript, history session, study side panel, and saved sentences
+add word-links toggle UI lab states for live transcript, history session, study side panel, and saved sentences
 
 - ui_next.w2_word_links: no golden yet - approved
 - ui_next.w4_session_word_links: no golden yet - approved
@@ -2203,14 +2203,14 @@ PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pix
 - ui_next.w4_words_sentences_word_links: no golden yet - approved
 ## 2026-12-11: 2 golden(s)
 
-2945: saved marks on live captions and surviving colour links
+saved marks on live captions and surviving colour links
 
 - ui_next.w1_saved_live_and_linked: no golden yet - approved
 - ui_next.w1_saved_live_and_linked_paper: no golden yet - approved
 
 ## 2026-12-11: 12 golden(s)
 
-2954: rename study sample Call to Video and give caption bar Side panel its own glyph (for founder approval)
+rename study sample Call to Video and give caption bar Side panel its own glyph (pending approval)
 
 - ui_next.w1_bar: 13236 pixels differ (4.60 %) - approved
 - ui_next.w1_bar_overflow: a different size from its golden - approved
@@ -2227,7 +2227,7 @@ PySide6 6.12.1 (HQ 2859, 2862): Qt's text rasterising moves glyph edges by a pix
 
 ## 2026-12-12: 9 golden(s)
 
-2970: redesign History session page (header, pinned player with gap marks and skip silences, single-row toolbar, responsive Review column/drawer, key-word chips)
+redesign History session page (header, pinned player with gap marks and skip silences, single-row toolbar, responsive Review column/drawer, key-word chips)
 
 - ui_next.w4_session: 172336 pixels differ (32.06 %) - approved
 - ui_next.w4_session_4000: 172336 pixels differ (32.06 %) - approved

@@ -1,7 +1,3 @@
-"""The UI lab's `--only`: a state is chosen by its full name, by a pattern,
-or by the unprefixed name the docs use (1206, carried by 1802). Kept apart
-from test_ui_lab.py, which 1673 edits."""
-
 from PySide6.QtWidgets import QLabel, QWidget
 from tools.ui_lab import __main__ as cli
 from tools.ui_lab import lab

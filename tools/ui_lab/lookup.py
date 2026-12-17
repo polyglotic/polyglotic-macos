@@ -1,13 +1,11 @@
-"""W3, the lookup card's states (polyglotic-hq project 109's structure,
-section 6; project 113), on a caption window over the made-up
+"""W3, the lookup card's states, on a caption window over the made-up
 conversation, with the sample dictionary (CI has no dictionary files):
 hover, pinned, a part (after a click on it), not in the dictionary as a
-whole, Save to open, after Add to deck, the learner's dictionary damaged
-(polyglotic-hq 199), the speaker saying the word and no voice for it (286)
+whole, Save to open, after Add to deck, the learner's dictionary damaged, the
+speaker saying the word and no voice for it
 - and two of W1's marks: a word's links on hover, and
-a word both linked and in the deck. And other learners' cards (215): an
-English learner's (ECDICT's meanings are Chinese; and in English,
-polyglotic-hq 447) and a Japanese word's
+a word both linked and in the deck. And other learners' cards: an
+English learner's (ECDICT's meanings are Chinese; and in English) and a Japanese word's
 (a basic dictionary, Sudachi's word split), each pinned, checked by the
 font checks (`japanese_font`, `chinese_font`) like every state.
 
@@ -45,7 +43,7 @@ from polyglotic_desktop.core.listening.display import (
     WordLinks,
 )
 from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
-from polyglotic_desktop.main import LearningOffer
+from polyglotic_desktop.main.pack_start import LearningOffer
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ports.dictionary import DictionaryProblem, EntryRecord
 from polyglotic_desktop.ports.speaker import Ended, Quality, Sounding, Spoken, Voice
@@ -75,7 +73,7 @@ CAPTIONS = 150
 
 def sample_tools(problem: DictionaryProblem | None = None) -> LearningTools:
     """The learning tools on the sample dictionary, learning kept in memory;
-    with `problem`, the dictionary file said to be out (polyglotic-hq 199)."""
+    with `problem`, the dictionary file said to be out."""
     dictionary = ChineseDictionary(chinese_sample())
 
     def facts(entry_id: EntryId, scheme: str) -> EntryFacts | None:
@@ -309,13 +307,13 @@ def linked_arrows(lab: Lab) -> QWidget:
 MATCHED = CaptionLook(
     word_links=WordLinks.COLOURS,
     reading_lines=("zh",),
-    reading_size=ReadingSize.MEDIUM,  # Small's 11 px is under the lab's 12 (369)
+    reading_size=ReadingSize.MEDIUM,  # Small's 11 px is under the lab's 12
     reading_colour=ReadingColour.LINK,
     said_in_link_colours=True,
     translation_in_link_colours=True,
 )
 """Pinyin in its word link's colour, and the linked words too: a word, its
-pinyin and its translation all match (polyglotic-hq 395)."""
+pinyin and its translation all match."""
 
 
 def _drawn(lab: Lab, look: CaptionLook) -> QWidget:
@@ -327,13 +325,12 @@ def _drawn(lab: Lab, look: CaptionLook) -> QWidget:
 
 
 def pinyin_in_link_colours(lab: Lab) -> QWidget:
-    """395: pinyin, the word and its translation in the link's colour."""
+    """pinyin, the word and its translation in the link's colour."""
     return _drawn(lab, MATCHED)
 
 
 def translation_in_link_colours(lab: Lab) -> QWidget:
-    """431: each side on its own (the user, 2026-11-17: "toggleable
-    separately") - only the translation's linked words in their link's
+    """each side on its own - only the translation's linked words in their link's
     colour, what was said and its pinyin in their own; readable on
     Classic's panel at its own 72 %."""
     look = replace(
@@ -358,7 +355,7 @@ def pinyin_in_link_colours_paper(lab: Lab) -> QWidget:
 
 
 def _saved_live_and_linked(lab: Lab, look: CaptionLook) -> QWidget:
-    """2945: saved words marked on live captions and surviving colour links."""
+    """saved words marked on live captions and surviving colour links."""
     found = windows(lab, look)
     tools = found.learner
     assert tools is not None
@@ -390,12 +387,12 @@ def _saved_live_and_linked(lab: Lab, look: CaptionLook) -> QWidget:
 
 
 def saved_live_and_linked(lab: Lab) -> QWidget:
-    """2945: saved marks on live captions and linked finished words (dark)."""
+    """saved marks on live captions and linked finished words (dark)."""
     return _saved_live_and_linked(lab, MATCHED)
 
 
 def saved_live_and_linked_paper(lab: Lab) -> QWidget:
-    """2945: saved marks on live captions and linked finished words (Paper)."""
+    """saved marks on live captions and linked finished words (Paper)."""
     paper = BY_KEY["paper"]
     look = replace(
         MATCHED,
@@ -455,7 +452,7 @@ TONE_ENDS = {
     "shadow": {"edge": TextEdge.SHADOW},
     "outline": {"edge": TextEdge.OUTLINE},
 }
-"""Each end of the caption text's controls (polyglotic-hq 481): contrast,
+"""Each end of the caption text's controls: contrast,
 vibrance, thickness - and Visibility's edges."""
 
 
@@ -497,7 +494,7 @@ weight on the dark panel only: the panel doesn't change what it draws."""
 
 
 def pinyin_custom(lab: Lab) -> QWidget:
-    """395: pinyin in one colour picked (the default custom one)."""
+    """pinyin in one colour picked (the default custom one)."""
     return _drawn(
         lab,
         CaptionLook(
@@ -509,7 +506,7 @@ def pinyin_custom(lab: Lab) -> QWidget:
 
 
 def zhuyin(lab: Lab) -> QWidget:
-    """395: zhuyin (bopomofo) above Chinese in place of pinyin."""
+    """zhuyin (bopomofo) above Chinese in place of pinyin."""
     return _drawn(
         lab,
         CaptionLook(
@@ -522,7 +519,7 @@ def zhuyin(lab: Lab) -> QWidget:
 
 def dictionary_out(lab: Lab) -> QWidget:
     """The learner's dictionary damaged: a pinned card says so, and how to
-    fix it (polyglotic-hq 199)."""
+    fix it."""
     found = windows(lab, problem=DictionaryProblem.DAMAGED)
     _pinned(found, "电脑")
     lab.pump()
@@ -530,7 +527,7 @@ def dictionary_out(lab: Lab) -> QWidget:
 
 
 class _Speaker:
-    """The `Speaker` port, made up (polyglotic-hq 286): `voices` it has, and
+    """The `Speaker` port, made up: `voices` it has, and
     nothing is ever played."""
 
     def __init__(self, voices: tuple[Voice, ...]) -> None:
@@ -553,7 +550,7 @@ class _Speaker:
         ended: Ended,
         spoken: Spoken,
     ) -> None:
-        """The `Reader` port too (495): the first word said, at once."""
+        """The `Reader` port too: the first word said, at once."""
         if chunks:
             spoken(0, 0, 2)
 
@@ -575,7 +572,7 @@ def _speaking(
 
 
 def say_it(lab: Lab) -> QWidget:
-    """A pinned word's speaker, while it says the word (286): the speaker
+    """A pinned word's speaker, while it says the word: the speaker
     beside Close, with its two waves."""
     found = _speaking(lab, (Voice("zh", "Microsoft Huihui", "zh-CN"),))
     card = found.card
@@ -590,9 +587,9 @@ def say_it(lab: Lab) -> QWidget:
 def say_it_long(lab: Lab) -> QWidget:
     """The card on a long clause looked up, with Say it and Close: the
     lab's two newest Chinese lines in view as one clause (18 characters,
-    as long as real captions' clauses run: 522's picture's had 19). Its
+    as long as real captions' clauses run). Its
     headword wraps at its own size and its pinyin under it, clear of the
-    buttons (polyglotic-hq 522, 533)."""
+    buttons."""
     found = windows(lab)
     assert found.card is not None
     found.card.use_speech(
@@ -621,7 +618,7 @@ def say_it_long(lab: Lab) -> QWidget:
 
 def no_voice(lab: Lab) -> QWidget:
     """No Chinese voice on this PC (an English-only Windows), after a click
-    on the crossed-out speaker: how Windows adds one, and its button (286)."""
+    on the crossed-out speaker: how Windows adds one, and its button."""
     found = _speaking(lab, (Voice("en", "Microsoft David", "en-US"),))
     card = found.card
     assert card is not None
@@ -631,7 +628,7 @@ def no_voice(lab: Lab) -> QWidget:
 
 
 TINGTING = Voice("compact.zh-CN.Tingting", "Tingting", "zh-CN", Quality.BASIC)
-"""A Mac's compact Chinese voice (polyglotic-hq 518)."""
+"""A Mac's compact Chinese voice."""
 
 
 def _better() -> BetterVoice:
@@ -640,7 +637,7 @@ def _better() -> BetterVoice:
 
 def better_voice(lab: Lab) -> QWidget:
     """A pinned word said in a Mac's basic Chinese voice: how to add a
-    better one, "Don't show again" and Dismiss (518)."""
+    better one, "Don't show again" and Dismiss."""
     found = _speaking(lab, (TINGTING,), _better())
     card = found.card
     assert card is not None
@@ -649,7 +646,7 @@ def better_voice(lab: Lab) -> QWidget:
     return _photo(found)
 
 
-# -- other learners' cards (polyglotic-hq 215) ---------------------------------------
+# -- other learners' cards ---------------------------------------
 
 JA = Language("ja")
 ENGLISH_CAPTIONS = (
@@ -704,7 +701,7 @@ RUSSIAN_SAMPLE = FakeDictionaryFile(
     form_readings={"руку": "ру́ку", "руки": "руки́, ру́ки"},
 )
 """Wiktionary-style Russian entries: stress marked on the headword and on
-each inflected form (polyglotic-hq 298)."""
+each inflected form."""
 
 
 DE = Language("de")
@@ -733,8 +730,7 @@ GERMAN_SAMPLE = FakeDictionaryFile(
     {"Internet": ["wiktde:1"], "Material": ["wiktde:2"]},
     lemmas={"Materialien": "Material"},
 )
-"""A German compound the pack hasn't got whole, made of two it has
-(polyglotic-hq 390)."""
+"""A German compound the pack hasn't got whole, made of two it has."""
 
 
 def _other_learners_windows(
@@ -767,7 +763,7 @@ def _other_learners_windows(
 
 def english_card(lab: Lab) -> QWidget:
     """An English learner's card in a Chinese interface (ECDICT's meanings
-    are Chinese): the commonest Chinese on a card, which 198 found in MS UI
+    are Chinese): the commonest Chinese on a card, found in MS UI
     Gothic."""
     dictionary = EnglishDictionary(english_sample())
     tools = _tools(dictionary, ENGLISH_FREQUENCY.id)
@@ -809,7 +805,7 @@ decision 0211), as built from Open English WordNet: "awkward"'s."""
 def english_card_in_english(lab: Lab) -> QWidget:
     """An English learner's card in an interface that isn't Chinese: its
     meanings in English, each with its part of speech, the first with an
-    example (polyglotic-hq 447)."""
+    example."""
     dictionary = EnglishDictionary(ENGLISH_IN_ENGLISH)
     tools = _tools(dictionary, ENGLISH_FREQUENCY.id)
     found = _other_learners_windows(lab, tools, ENGLISH_CAPTIONS, EN)
@@ -941,10 +937,10 @@ def japanese_caption_mode(
         CaptionLook(
             # as the app's look makes it (`main.reading_lines_of`): no line
             # when Japanese is off - Japanese isn't learned here, and the
-            # pack alone reads it since polyglotic-hq 1010
+            # pack alone reads it
             reading_lines=() if mode is JapaneseReading.OFF else ("ja",),
             japanese_reading=mode,
-            reading_size=ReadingSize.MEDIUM,  # Small's 11 px is under the lab's 12 (369)
+            reading_size=ReadingSize.MEDIUM,  # Small's 11 px is under the lab's 12
         )
     )
     lab.pump()
@@ -1083,7 +1079,7 @@ def sense_classes_chinese(lab: Lab) -> QWidget:
 def russian_card(lab: Lab) -> QWidget:
     """A Russian word's card (a basic dictionary) for a Mandarin learner: an
     inflected form with its own stress (ру́ку) under the word it belongs
-    to, stressed (рука́) - polyglotic-hq 298."""
+    to, stressed (рука́)."""
     chinese = ChineseDictionary(chinese_sample())
     chinese.prepare()
     tools = _tools(chinese, "hsk-2025")
@@ -1098,7 +1094,7 @@ def russian_card(lab: Lab) -> QWidget:
 def german_compound(lab: Lab) -> QWidget:
     """A German compound the pack hasn't got (Internetmaterialien) for an
     English learner: not in the dictionary as a whole, its parts' meanings
-    joined, and each part below - polyglotic-hq 390."""
+    joined, and each part below."""
     english = EnglishDictionary(english_sample())
     tools = _tools(english, ENGLISH_FREQUENCY.id)
     tools.basic["de"] = BasicDictionary(GERMAN_SAMPLE, SpacedSplit("de"), "de")
@@ -1110,7 +1106,7 @@ def german_compound(lab: Lab) -> QWidget:
 
 def learn_too(lab: Lab) -> QWidget:
     """The Japanese word's card for a Chinese learner, asking once whether
-    to learn Japanese too (DECISIONS.md #65, polyglotic-hq 262)."""
+    to learn Japanese too."""
     chinese = ChineseDictionary(chinese_sample())
     chinese.prepare()
     tools = _tools(chinese, "hsk-2025")
@@ -1125,7 +1121,7 @@ def learn_too(lab: Lab) -> QWidget:
     return _photo(found)
 
 
-# -- the word's counterpart in its line (polyglotic-hq 328) ---------------------------
+# -- the word's counterpart in its line ---------------------------
 
 VI = Language("vi")
 KO = Language("ko")
@@ -1159,7 +1155,7 @@ def _into_vietnamese(lab: Lab) -> CaptionWindows:
 
 
 def counterpart_vietnamese(lab: Lab) -> QWidget:
-    """An English learner reading Vietnamese (328): the card says "Here:
+    """An English learner reading Vietnamese: the card says "Here:
     ngượng ngùng" above ECDICT's Chinese meaning - a meaning in their own
     language, from the line's own translation."""
     found = _into_vietnamese(lab)
@@ -1169,7 +1165,7 @@ def counterpart_vietnamese(lab: Lab) -> QWidget:
 
 
 def counterpart_long(lab: Lab) -> QWidget:
-    """A long counterpart, hovered (328): a paraphrase of one word - the
+    """A long counterpart, hovered: a paraphrase of one word - the
     hover card as wide as it may be, the words wrapping in it."""
     found = _into_vietnamese(lab)
     _hovered(found, "ubiquitous")
@@ -1178,7 +1174,7 @@ def counterpart_long(lab: Lab) -> QWidget:
 
 
 def counterpart_no_dictionary(lab: Lab) -> QWidget:
-    """A word in a language with no dictionary here (Korean), pinned (328):
+    """A word in a language with no dictionary here (Korean), pinned:
     what it is in the line's translation is the card's main content."""
     chinese = ChineseDictionary(chinese_sample())
     chinese.prepare()
@@ -1191,7 +1187,7 @@ def counterpart_no_dictionary(lab: Lab) -> QWidget:
 
 
 def counterpart_none(lab: Lab) -> QWidget:
-    """A word with no link in its line (这个), pinned (328): no "Here:"
+    """A word with no link in its line (这个), pinned: no "Here:"
     line - never an empty one."""
     found = windows(lab)
     _pinned(found, "这个")

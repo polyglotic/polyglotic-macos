@@ -3,8 +3,8 @@ on the disk.
 
 `Vocabulary` (core) saves each change through the `LearningStore` port as
 it happens - an exposure count per finished caption, a word's status, a
-saved word - and each SQLite write took 2.5-13 ms on the interface thread
-(polyglotic-hq projects 108 and 110). `BackgroundLearningStore` hands each
+saved word - and each SQLite write took 2.5-13 ms on the interface thread.
+`BackgroundLearningStore` hands each
 write to one worker thread, in order, and returns at once. A read (the
 snapshot at start, the daily counts for sharing) waits for the writes
 queued before it, so it sees them. The store it wraps is opened, used and
@@ -17,7 +17,7 @@ runs a worker's queue to its end before the interpreter stops (its own
 exit hook, ahead of `atexit`). `close` does the same and closes the store;
 a write after it is logged and not written, as the outbox's is.
 
-**A store found damaged after the start** (polyglotic-hq 206) - a save or
+**A store found damaged after the start** - a save or
 a read failing on SQLite's "damaged" or "not a database" - is out for the
 rest of the session: it's set aside at once (`set_aside_now`), kept as it
 was, nothing more is written to it, reads answer nothing, and
@@ -87,13 +87,13 @@ class BackgroundLearningStore:
         self.on_deleted: Callable[[], None] | None = None
         """Told on the store's thread once the learner's learning data on
         this PC is deleted, with the files set aside from it - those that
-        could be (polyglotic-hq 213)."""
+        could be."""
         self.on_not_deleted: Callable[[], None] | None = None
         """Told on the store's thread, after `on_deleted`, when a deletion
         left some of it on this PC: the store couldn't be emptied (busy,
         out of room - not damage, which sets it aside to be deleted), or a
         file set aside from it couldn't be deleted (in use). With several
-        languages, each store says so for itself (polyglotic-hq 306)."""
+        languages, each store says so for itself."""
         self.out = False
         """Found damaged: nothing more is written this session."""
 
@@ -242,12 +242,12 @@ class BackgroundLearningStore:
         self._submit(self._delete_learning_data)
 
     def _delete_learning_data(self) -> None:
-        """Emptied, and the files set aside from it deleted (polyglotic-hq
-        207) - those too once it's out: the file set aside this session
+        """Emptied, and the files set aside from it deleted - those too once it's
+        out: the file set aside this session
         holds the data the learner asked to delete, as does one set aside
         because this very deletion found it damaged. What's left on this PC
         afterwards - the store not emptied, a file set aside still there -
-        is told (`on_not_deleted`, polyglotic-hq 306)."""
+        is told (`on_not_deleted`)."""
         emptied = self._emptied()
         if self.out:
             try:
@@ -301,7 +301,7 @@ class BackgroundLearningStore:
             self._worker.submit(work, *values)
         except RuntimeError:  # after `close`, or as the interpreter ends
             # as the outbox does: an uncaught error here, at quit, was a
-            # "crash" the next start offered to report (polyglotic-hq 203)
+            # "crash" the next start offered to report
             log.warning("a learning save came after the store closed: not written")
 
     def _logged(self, save: Callable[..., None], *values: object) -> None:

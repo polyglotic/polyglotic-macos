@@ -1,6 +1,5 @@
-"""The first run's screens answered by a script, offscreen (polyglotic-hq
-250): each screen's `exec` takes the next line - the screen it expects and
-what to press - and notes whether Back was offered."""
+"""Drive first-run dialogs offscreen. Each exec consumes one expected screen and action
+and records whether Back was available."""
 
 from collections.abc import Callable
 from functools import partial

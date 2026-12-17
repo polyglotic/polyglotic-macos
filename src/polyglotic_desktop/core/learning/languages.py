@@ -1,5 +1,4 @@
-"""The languages a learner learns, and what each can do (polyglotic-hq 248,
-section 3; DECISIONS.md #65).
+"""The languages a learner learns, and what each can do.
 
 A language being learned is one the app keeps learning data for. Every
 caption language can be learned, in one of three tiers - where its
@@ -9,8 +8,7 @@ dictionary comes from:
 - **basic** (#65's ten for the public launch, and each batch since): a
   pack from open data, downloaded when it's ready, its meanings checked
   by no person. Learned, with its pack here, it keeps learning data like
-  a full one (the user, 2026-11-16: "I want them all to be full
-  dictionaries"; DECISIONS #184; decision 0175): the words heard and
+  a full one: the words heard and
   saved, statuses, categories, an Anki deck, and a line said as a number
   of words - a pack has ranks, not levels. Not learned, it is lookups
   only;
@@ -23,8 +21,8 @@ asked about once and was told "Not now" (`not_now`). Codes are the
 learned language's (`learned_code`): `zh` for Simplified and Traditional
 alike; Cantonese (`yue`) is its own.
 
-Every full language learned is open at once (DECISIONS #110; decision
-0095; polyglotic-hq 306): each with its own dictionary and its own
+Every full language learned is open at once (decision
+0095): each with its own dictionary and its own
 learning data - its words, statuses, categories, level and Anki deck - so
 a word on a Chinese line is looked up and saved in Chinese's, and one on
 an English line in English's, whichever is main (`open_beside`). Every
@@ -47,9 +45,8 @@ BASIC = (
     "yue",
 )
 """Languages with a basic dictionary: #65's ten for the public launch,
-then the batches paired with English (DECISIONS #175; polyglotic-hq 380
-and 387), then Cantonese - its own language, not a variety of Chinese
-(DECISIONS #179; decision 0160) - each offered once its pack is
+then the batches paired with English, then Cantonese - its own language, not a variety of Chinese
+(decision 0160) - each offered once its pack is
 published."""
 
 
@@ -90,7 +87,7 @@ def starting_language(
 ) -> str:
     """The full dictionary whose learning data runs from this start: the
     main language being learned, once one is chosen. Until then - the first
-    run asks no language (polyglotic-hq 293) - a guess from the learner's
+    run asks no language - a guess from the learner's
     own language (`own`, Windows' first display language's learned code):
     English, unless that's their own, then Chinese. Learning data already
     kept on this PC for the other one, and none for the guess, keeps the
@@ -110,14 +107,14 @@ def open_beside(
 ) -> tuple[str, ...]:
     """The full languages whose dictionary and learning data open beside
     the `starting` one (`starting_language`), in the learner's order: every
-    other full language learned, main or added (DECISIONS #110). Each
+    other full language learned, main or added. Each
     keeps its own learning data, so nothing moves between them.
 
-    Until a full language is learned - the first run asks none (293), and
+    Until a full language is learned - the first run asks none, and
     `starting` is only a guess - every other full language opens too, but
     the learner's own (`own`, as `starting_language` has it): a caption's
     words are looked up in its own language's dictionary, whatever the
-    guess (polyglotic-hq 368: a German interface's first Chinese caption
+    guess (a German interface's first Chinese caption
     could be looked up nowhere)."""
     learned = tuple(code for code in languages.all if tier_of(code) is Tier.FULL)
     if not learned:
@@ -129,7 +126,7 @@ def packs_beside(
     languages: "LearningLanguages", here: Collection[str]
 ) -> tuple[str, ...]:
     """The pack languages whose learning data opens beside the starting
-    language's (decision 0175; polyglotic-hq 391), in the learner's order:
+    language's (decision 0175), in the learner's order:
     each one learned whose pack is on this PC and open (`here`). Each
     keeps its own learning data, as the full ones do. One learned whose
     pack isn't here yet opens when it arrives; one not learned is only

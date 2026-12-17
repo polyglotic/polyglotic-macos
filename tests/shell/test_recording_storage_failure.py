@@ -3,11 +3,9 @@
 from __future__ import annotations
 
 import errno
-import shutil
 import sys
 import time
 from contextlib import closing
-from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
@@ -17,29 +15,28 @@ from PySide6.QtGui import QEnterEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QDialog, QMessageBox, QPushButton
 from tests.shell import recorder
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
+from tests.shell.recording_profile import OLD, OLDER_TEXT
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 from tests.ui_next.history_delete import confirm_delete, delete_row
 
+import polyglotic_desktop.main.window_wiring as wiring
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.clip_limits import MIN_FREE_GIB
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform import session_audio
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
+from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio, SessionAudioWriter
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
-from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui_next.toast import current_toast
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
 
 NEIGHBOUR = "Synthetic neighbour.exe"
 TARGET = "Synthetic recording.exe"
-OLD = "older-synthetic-history"
-OLDER_TEXT = "The older synthetic transcript remains readable."
 CONTINUED = "Synthetic caption after recording has stopped."
 QUIT_CASES = {"discard-quit-anyway", "discard-quit-recovered"}
 RETRY_CASES = {
@@ -71,12 +68,14 @@ LOW_SPACE_NOTICE = (
 )
 
 
-def _check_history(archive: SqliteHistory, work: Path, case: str) -> None:
+def _check_history(
+    archive: SqliteHistory, work: Path, case: str, identity: str
+) -> None:
     assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
     if case == "joined-notice":
         return
     if case in ROW_CASES or case in {"discard", *RETRY_CASES}:
-        identity = (work / "confirmed-discard-id").read_text(encoding="utf-8")
+        assert identity
         recorded = case in RETAINED_CASES or case in {
             "row-delete-undo",
             *END_CARD_UNDO_CASES,
@@ -92,8 +91,7 @@ def _check_history(archive: SqliteHistory, work: Path, case: str) -> None:
     assert archive.open_at(headers[0].id, 1)[0].original == CONTINUED
 
 
-def _check_saved_clip(data: Path) -> None:
-    store = ClipStore(data / "audio-clips.sqlite")
+def _check_saved_clip(store: ClipStore) -> None:
     assert list(store.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
 
 
@@ -113,7 +111,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     quit_choices: list[str] = []
     clock = [time.perf_counter()]
     target_source = [""]
-    target_session = work / "confirmed-discard-id"
+    target_session = sys.stdin.read() if reopening else ""
     failing = [False]
     data = work / "data"
 
@@ -197,8 +195,8 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         if (
             case in {"discard", "row-delete-restart"}
             and not reopening
-            and target_session.is_file()
-            and session_id == target_session.read_text(encoding="utf-8")
+            and target_session
+            and session_id == target_session
         ):
             raise PermissionError("Synthetic temporarily locked recording")
         delete_recording(self, session_id)
@@ -215,7 +213,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
         assert on_exec is not None
         drive_retries = case in RETRY_CASES - QUIT_CASES and not reopening
-        wire = main_mod.wire_history
+        wire = wiring.wire_history
         retry_timer: QTimer
 
         def observe_timer(*args, **options) -> QTimer:
@@ -224,9 +222,10 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             return retry_timer
 
         if drive_retries:
-            patch.setattr(main_mod, "wire_history", observe_timer)
+            patch.setattr(wiring, "wire_history", observe_timer)
 
         def exercise(app: QApplication) -> None:
+            nonlocal target_session
             prompts = 0
             expected_prompts = 1
 
@@ -288,7 +287,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 archive = interface.history_archive
                 assert archive is not None
                 if reopening:
-                    _check_history(archive, work, case)
+                    _check_history(archive, work, case, target_session)
                     if case == "joined-notice":
                         assert state["desktop"].settings.value.audio_clip_notice_seen
                     return
@@ -434,7 +433,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     clock[0] += 61
                 target_id = history.session_id_for(target.source)
                 if case in ROW_CASES:
-                    target_session.write_text(target_id, encoding="utf-8")
+                    target_session = target_id
                     capture.frame(target.source, clock[0], SIGNAL)
                     capture.drain()
                     publish()
@@ -544,7 +543,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         )
                     return
                 if case in {"discard", *RETRY_CASES}:
-                    target_session.write_text(target_id, encoding="utf-8")
+                    target_session = target_id
                     capture.frame(target.source, clock[0], SIGNAL)
                     capture.drain()
                     publish()
@@ -566,8 +565,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                         retry_timer.stop()
 
                     choose_end_discard()
-                    # 2895 puts OK and Change in the first-kept banner. 2894
-                    # confirms Don't keep when the listening end card closes.
+                    # Closing the end card confirms Don't keep.
                     # Restart just the neighbour so the retry still has to
                     # leave an active, unrelated recording alone.
                     desktop.settings.update(apps=[])
@@ -761,6 +759,12 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         wrap(main_mod, log, state, on_exec=exercise, **kwargs)
 
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(
+            patch,
+            persist_settings=not reopening
+            and case not in CHECK_AFTER_QUIT
+            and case != "write-race",
+        )
         patch.setattr(recorder, "seed_data_folder", seed_profiles)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder._FakeAppList, "playing_apps", fake_apps)
@@ -771,9 +775,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         patch.setattr(SessionAudio, "open", open_with_fault)
         patch.setattr(SessionAudio, "delete", delete_with_fault)
         patch.setattr(SessionAudioWriter, "write", write_with_fault)
-        receipt = recorder.run_scenario(
-            "normal_tray_quit", work, prepared_dictionaries=True
-        )
+        receipt = recorder.run_scenario("normal_tray_quit", work, record_quit=False)
     if errors:
         print(f"Recording storage fixture: {errors[0]}", file=sys.stderr)
         raise errors[0]
@@ -785,43 +787,18 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         assert quit_choices == (
             ["cancel", "anyway"] if case == "discard-quit-anyway" else ["cancel"]
         )
-    _check_saved_clip(data)
+    # playback opens a fresh reader. Constructing another store here would
+    # run startup cleanup between Quit and the actual restart.
+    (capture,) = captures
+    assert capture.store.path == data / "audio-clips.sqlite"
+    _check_saved_clip(capture.store)
+    send_result({"session": target_session})
 
 
-@pytest.fixture(scope="module")
-def saved_profile(
-    tmp_path_factory: pytest.TempPathFactory, recording_seed: Path
-) -> Path:
-    path = tmp_path_factory.mktemp("saved-profile")
-    shutil.copytree(recording_seed, path, dirs_exist_ok=True)
-    now = datetime.now(UTC)
-    dates = now.isoformat()
-    with closing(
-        SqliteHistory(path / "history.db", rules=Retention(), now=now)
-    ) as archive:
-        archive.add_lines(
-            SessionHeader(OLD, dates, dates, "video", "lesson", "en", "", "", False),
-            [SessionLine(OLD, 1, dates, OLDER_TEXT, "")],
-        )
-    ClipStore(path / "audio-clips.sqlite").append(
-        Recording("saved", OLD, 0, ClipMode.SENTENCE, "fixture", 0),
-        [(0, flac(PCM))],
-    )
-    return path
-
-
-@pytest.fixture
-def recording_work(tmp_path: Path, saved_profile: Path) -> Path:
-    # Only the closed seed is shared. Faults and restarts must see the
-    # same private copy, including any pending deletion from the first run.
-    shutil.copytree(saved_profile, tmp_path / "data")
-    recorder.make_sample_dictionaries(tmp_path / "dictionaries")
-    return tmp_path
-
-
-def _run_child(work: Path, case: str, stage: str) -> None:
-    result = run_probe(__file__, work, case, stage)
+def _run_child(work: Path, case: str, stage: str, session: str = "") -> str:
+    result = run_probe(__file__, work, case, stage, stdin=session)
     assert result.returncode == 0, result.stdout + result.stderr
+    return read_result(result.stdout)["session"]
 
 
 @pytest.mark.parametrize(
@@ -839,27 +816,25 @@ def _run_child(work: Path, case: str, stage: str) -> None:
 )
 @pytest.mark.row(119)
 def test_caption_record_failure_keeps_listening_and_preserves_saved_history(
-    recording_work: Path, case: str
+    saved_work: Path, case: str
 ) -> None:
-    _run_child(recording_work, case, "first")
+    session = _run_child(saved_work, case, "first")
     if case not in CHECK_AFTER_QUIT:
-        _run_child(recording_work, case, "reopen")
+        _run_child(saved_work, case, "reopen", session)
         return
 
-    data = recording_work / "data"
+    data = saved_work / "data"
     with closing(
-        SqliteHistory(
-            data / "history.db", rules=Retention(), now=datetime.now(UTC), existing=True
-        )
+        SqliteHistory(data / "history.db", rules=Retention(), existing=True)
     ) as archive:
-        _check_history(archive, recording_work, case)
-    _check_saved_clip(data)
+        _check_history(archive, saved_work, case, session)
+    _check_saved_clip(ClipStore(data / "audio-clips.sqlite"))
 
 
 def test_write_failure_notice_survives_listening_auto_record_race(
-    recording_work: Path,
+    saved_work: Path,
 ) -> None:
-    _run_child(recording_work, "write-race", "first")
+    _run_child(saved_work, "write-race", "first")
 
 
 if __name__ == "__main__":

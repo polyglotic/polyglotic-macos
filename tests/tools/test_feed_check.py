@@ -1,8 +1,8 @@
-"""The daily feed check (feed-check.yml, tools/package/feed_check.py): each
+"""The manual feed check (feed-check.yml, tools/package/feed_check.py): each
 channel's public feed against that channel's latest Release - not only the
 newest Release overall, which once a beta exists would leave the alpha's
-feed unchecked while alpha testers still run it (polyglotic-hq project 066,
-Low 5). Without GitHub or the network: the Releases, their SHA256SUMS and
+feed unchecked while alpha testers still run it. Without GitHub or the network: the
+Releases, their SHA256SUMS and
 what the feed serves are stand-ins."""
 
 import hashlib
@@ -147,8 +147,6 @@ def test_a_release_that_records_no_feed_for_its_channel_fails() -> None:
 
 
 def test_the_alpha_is_checked_after_a_beta_release() -> None:
-    """The case 066 found: the newest Release is the beta's; the alpha's feed
-    is still compared - with the alpha's own latest Release."""
     asked = []
 
     def download(tag: str, channel: str) -> str:
@@ -175,12 +173,12 @@ def test_no_published_release_at_all_fails() -> None:
 
 def test_the_channels_are_the_apps_windows_ones() -> None:
     """The tool runs without the app installed, so it keeps its own list:
-    Windows' - a tag's Release publishes Windows' builds only (580)."""
+    Windows' - a tag's Release publishes Windows' builds only."""
     windows = tuple(c for c in updates.CHANNELS if updates.platform_of(c) == "win-x64")
     assert windows == feed_check.CHANNELS
 
 
-def test_the_daily_workflow_runs_the_check() -> None:
+def test_the_manual_workflow_runs_the_check() -> None:
     workflow = (REPO / ".github" / "workflows" / "feed-check.yml").read_text("utf-8")
     assert "python -m tools.package.feed_check" in workflow
     assert "gh release download --pattern SHA256SUMS --dir" not in workflow
@@ -450,7 +448,7 @@ def test_run_checks_windows_and_linux_channels_together() -> None:
     )
 
 
-def test_the_daily_check_covers_every_app_alpha_channel() -> None:
+def test_the_check_covers_every_app_alpha_channel() -> None:
     checked = (
         feed_check.CHANNELS + feed_check.LINUX_CHANNELS + feed_check.MACOS_CHANNELS
     )

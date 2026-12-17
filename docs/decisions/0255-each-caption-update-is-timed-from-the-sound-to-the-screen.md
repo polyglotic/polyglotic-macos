@@ -2,24 +2,18 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, for polyglotic-hq project 543. The user, 2026-11-20:
-  "Can we measure end to end from client to server and render? I want
-  complete visibility, at least for our own machine but ideally for clients
-  too so we understand the behaviour"; and later the same day: "I want you to
-  automatically get all this data especially for my PC, if it's appropriate
-  for users too".
 
 ## Situation
 
-The user saw live captions "delay and then process it all at once" at 0.5 s
-live updates. The caption log (polyglotic-hq 271) had the send, the answer
+With 0.5 s live updates, captions could stall and then arrive in a burst.
+The caption log had the send, the answer
 and the moment the caption feed applied an update. It didn't show:
 
 - the capture's lag, speech detection, the encode, or the send loop's wait;
 - the server's queue, which `processing_ms` leaves out;
 - updates dropped on the server;
 - the interface thread's queue;
-- a caption window keeping updates waiting: the mouse over it (109's
+- a caption window keeping updates waiting: the mouse over it (the rule
   "nothing moves under the mouse"), or the Lab's gap between new captions;
 - the paint.
 
@@ -33,7 +27,7 @@ quicker than it was.
   - It has the moment the update passed each stage, on the app's monotonic
     clock: captured, heard, delivered, detected, encoded, taken, sent,
     received, handed, applied, released, windowed, painted. *(Amended
-    2026-11-20, polyglotic-hq 551: `released` - a paced mode's playout let
+    `released` - a paced mode's playout let
     it out, with the record's `pace`, its delay - so Steady's own wait is
     the `pace` segment, not a window's hold, and a hang counts only what's
     beyond the pace. Without it, every utterance's start in Steady was a
@@ -61,7 +55,7 @@ quicker than it was.
     sends.
 - **`perf.trace_summary`** reads records into segments, hangs and their
   causes, bursts and drops. A hang is nothing new shown for over 2 s while
-  the speech went on. The app, `tools.trace` (the viewer) and HQ's daily
+  the speech went on. The app, `tools.trace` (the viewer) and the daily
   summary all use it.
 - **Content-free:** numbers, the caption's random id cut to 8 characters,
   kinds, source categories and fixed words. Tested in `tests/test_trace.py`.
@@ -81,8 +75,7 @@ quicker than it was.
     the log.
   - OpenTelemetry: a dependency and an exporter for one process and one
     server we own.
-  - Recording only on demand: the user wants the data collected without
-    asking.
+  - Recording on demand misses stalls that happen before recording starts.
 
 ## What would make us reverse it
 

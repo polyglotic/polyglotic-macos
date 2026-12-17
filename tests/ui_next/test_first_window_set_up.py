@@ -1,31 +1,32 @@
-"""The first caption window sets itself up, and a language chip on every
-window's bar (polyglotic-hq 465; 449's design 3A, DECISIONS.md #195 item
-5). The user, 2026-11-17: "make detect, translation selection and
-secondary language selection more noticeable / easier to reach. Maybe
-introduce a set up screen on first caption window opening which sets it as
-a default, existing behaviour remains where last behaviour remains as
-default on open."
-"""
+"""First-window setup and the language chip on each caption window."""
 
 from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
 from PySide6.QtCore import QPoint
-from PySide6.QtWidgets import QAbstractButton, QApplication
+from PySide6.QtWidgets import QAbstractButton, QApplication, QLabel
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import SEPARATE, finished_updates
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_set_up import MARGIN, beside_if_short, placed_in
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow, chip_text
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-from polyglotic_desktop.ui_next.settings_popover import LANGUAGE_ROWS
+from polyglotic_desktop.ui_next.settings_popover import (
+    DARK_PALETTE,
+    LANGUAGE_ROWS,
+    LIGHT_PALETTE,
+    SettingsPopover,
+)
 from polyglotic_desktop.ui_next.views.caption_window import (
     STORED_KEY,
     StoredWindows,
     WindowChoices,
 )
+from polyglotic_desktop.ui_next.views.contrast import contrast
 from polyglotic_desktop.ui_next.views.migration import stored_windows
 from polyglotic_desktop.ui_next.views.placement import CORNER_ZONE, Rect
 
@@ -37,27 +38,15 @@ def areas() -> list[Rect]:
     return [Rect(0, 0, 1920, 1040)]
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
+@pytest.fixture
+def store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})  # a new PC: no windows yet
 
 
 @pytest.fixture
-def store() -> Store:
-    return Store({"targets": ["en"]})  # a new PC: no windows yet
-
-
-@pytest.fixture
-def windows(qapp: QApplication, store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(store, MIC, areas, offer_set_up=True)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     yield found
     found.close()
 
@@ -90,8 +79,8 @@ def test_set_up_and_start_like_this_are_kept() -> None:
 
 
 def test_a_learner_with_windows_from_before_is_never_asked() -> None:
-    """0.1.7's windows have no "set_up": they're set up already. Since,
-    windows kept without Use as my default still ask (478)."""
+    """0.1.7's windows have no "set_up": they're set up already. Since, windows kept
+    without Use as my default still ask."""
     before = {"windows": {"Discord.exe": WindowChoices().to_stored()}}
     assert StoredWindows.from_stored(before, WindowChoices()).set_up
     since = {**before, "set_up": False}
@@ -120,16 +109,66 @@ def test_the_first_window_asks_its_languages_and_only_it(
     assert windows.windows["Video"].set_up is None  # one window asks
 
 
+@pytest.mark.parametrize("panel", ["dark", "light"])
+@pytest.mark.parametrize("chip", [False, True], ids=["setup", "lyrics"])
+def test_language_popover_contrast(
+    windows: CaptionWindows, qapp: QApplication, panel: str, chip: bool
+) -> None:
+    style.use_app_text_size("normal")
+    window = first(windows, qapp)
+    window.set_look(window.look.with_panel(panel, app_dark=True))
+    colors = LIGHT_PALETTE if panel == "light" else DARK_PALETTE
+    assert window.set_up is not None
+    popover: SettingsPopover
+    if chip:
+        window.set_up.start.click()
+        window.music_player = True
+        window.chip.click()
+        assert window.languages is not None
+        popover = window.languages
+        assert popover.rows["lyrics"].isVisible()
+    else:
+        popover = window.set_up
+    popover.spoken.click()
+    qapp.processEvents()
+    for label in popover.findChildren(QLabel):
+        ink = label.palette().windowText().color().name()
+        assert contrast(ink, colors.surface) >= 4.5
+        assert ink == (colors.dim if label.property("note") else colors.text)
+        assert label.font().pixelSize() >= style.px(12)
+        assert label.font().families() == style.UI_FAMILIES
+
+    # Qt can paint a styled selection without changing the Highlight palette role.
+    items = popover.spoken_choices.items
+    assert items is not None and items.isVisible()
+    assert items.font().families() == style.UI_FAMILIES
+    view = items.viewport()
+    assert view.palette().base().color().name() == colors.list_bg
+    assert items.currentRow() == 0
+    for index in range(3):  # selected Detect, heading, first named language
+        row = view.grab(items.visualItemRect(items.item(index))).toImage()
+        background = row.pixelColor(row.width() - 2, row.height() // 2).name()
+        assert (background != colors.list_bg) == (index == 0)
+        assert (
+            max(
+                contrast(row.pixelColor(x, y).name(), background)
+                for y in range(row.height())
+                for x in range(row.width())
+            )
+            >= 4.5
+        )
+
+
 def test_used_as_my_default_its_answers_are_how_new_windows_start(
-    windows: CaptionWindows, store: Store, qapp: QApplication
+    windows: CaptionWindows, store: WindowStore, qapp: QApplication
 ) -> None:
     window = first(windows, qapp)
     set_up = window.set_up
     assert set_up is not None
-    assert not set_up.as_default.isChecked()  # the learner's to choose (478)
+    assert not set_up.as_default.isChecked()  # the learner's to choose
     set_up._spoken_chosen("zh")  # They speak: Mandarin
     assert window.choices.spoken_language == "zh"  # at once, as in the popover
-    set_up.as_default.trigger()  # Use as my default (478)
+    set_up.as_default.trigger()  # Use as my default
     set_up.start.click()  # Start captions
     assert window.set_up is None and not set_up.isVisible()
     assert windows.stored.set_up and windows.stored.start_like_this
@@ -145,11 +184,9 @@ def test_used_as_my_default_its_answers_are_how_new_windows_start(
 
 
 def test_without_use_as_my_default_every_window_that_opens_asks_again(
-    windows: CaptionWindows, store: Store, qapp: QApplication
+    windows: CaptionWindows, store: WindowStore, qapp: QApplication
 ) -> None:
-    """The user, 2026-11-18: "need a caption open quick configuration
-    screen ... (selecting as default on start up gets rid of the screen for
-    future opens)" (478)."""
+    """Quick setup can be skipped by saving a default."""
     window = first(windows, qapp)
     set_up = window.set_up
     assert set_up is not None
@@ -202,7 +239,7 @@ def test_a_caption_starts_the_captions_it_never_blocks(
     window.pointer = lambda: QPoint(-100, -100)  # the mouse off it
     windows.apply(updates[1])
     assert window.set_up is None and not set_up.isVisible()
-    assert not windows.stored.set_up  # not my default: the next window asks (478)
+    assert not windows.stored.set_up  # not my default: the next window asks
 
 
 def test_it_waits_while_locked_or_hidden_and_follows_the_window(
@@ -238,19 +275,18 @@ def test_the_set_up_stays_on_the_work_area() -> None:
 
 def test_not_offered_no_set_up(qapp: QApplication) -> None:
     """The UI lab's and the tests' windows: only `main` offers it."""
-    found = CaptionWindows(Store({}), MIC, areas)
+    found = CaptionWindows(WindowStore(), MIC, areas)
     found.set_captioned([("Discord.exe", APP)])
     assert found.windows["Discord.exe"].set_up is None
     found.close()
 
 
-# -- in a joined window (polyglotic-hq 554) ------------------------------------------
+# -- in a joined window ------------------------------------------
 
 
 def test_a_set_up_too_tall_for_its_window_goes_beside_it() -> None:
-    """Under the band while it fits clear of the window's foot and corners;
-    else above the window, else below it - never over its resize edges
-    (polyglotic-hq 586: a 372 px set-up hung past a 300 px window's foot)."""
+    """Under the band while it fits clear of the window's foot and corners; else above
+    the window, else below it - never over its resize edges."""
     area = Rect(0, 0, 2560, 1392)
     assert beside_if_short(700, 600, 28, 372, area) == 728  # fits: under the band
     tall = 600 - 28 - CORNER_ZONE  # the most that fits
@@ -284,17 +320,17 @@ def test_the_set_up_never_covers_a_short_windows_edges(
 
 
 @pytest.fixture
-def joining(qapp: QApplication, store: Store) -> Iterator[CaptionWindows]:
-    """A new PC's windows as they start: joined once there are two (554)."""
+def joining(qapp: QApplication, store: WindowStore) -> Iterator[CaptionWindows]:
+    """A new PC's windows as they start: joined once there are two."""
     found = CaptionWindows(store, MIC, areas, offer_set_up=True)
     yield found
     found.close()
 
 
 def inside(column: CaptionWindow, qapp: QApplication) -> bool:
-    """Whether its set-up shows with it: across it, under its strip - or,
-    the window too short for it, just above or below it (586) - moved as
-    far as keeps it on the work area (`placed_in`)."""
+    """Whether its set-up shows with it: across it, under its strip - or, the window
+    too short for it, just above or below it - moved as far as keeps it on the work
+    area (`placed_in`)."""
     qapp.processEvents()
     set_up = column.set_up
     assert set_up is not None
@@ -315,10 +351,7 @@ def inside(column: CaptionWindow, qapp: QApplication) -> bool:
 def test_a_second_app_joining_doesnt_take_the_first_windows_question_away(
     joining: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Bug (polyglotic-hq 554): joining ended a window's set-up - "the
-    learner is past it" - and windows start joined now, so a second app's
-    window opening while the first asked took its question away for good.
-    It stays, inside the first window's column, and still answers."""
+    """Joining windows keeps the active setup question in its original column."""
     window = first(joining, qapp)
     set_up = window.set_up
     assert set_up is not None and set_up.isVisible()
@@ -338,9 +371,8 @@ def test_a_second_app_joining_doesnt_take_the_first_windows_question_away(
 def test_windows_joining_stay_where_the_first_window_was(
     joining: CaptionWindows, qapp: QApplication
 ) -> None:
-    """polyglotic-hq 572 (preview 2): with presets (desktop #976) a second
-    app's window joining placed the joined window again from the first
-    window's geometry - by then its place inside the joined window, (0, 0) -
+    """With presets a second app's window joining placed the joined window again from
+    the first window's geometry - by then its place inside the joined window, (0, 0) -
     so the joined window went to the screen's top left."""
     window = first(joining, qapp)
     at = window.geometry()
@@ -355,8 +387,8 @@ def test_windows_joining_stay_where_the_first_window_was(
 def test_a_window_that_opens_as_a_column_asks_its_question(
     joining: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Without Use as my default every window that opens asks (478) - a
-    joined window's new column too, where it never showed (554)."""
+    """Without Use as my default every window that opens asks - a joined window's new
+    column too, where it never showed."""
     window = first(joining, qapp)
     assert window.set_up is not None
     window.set_up.start.click()  # Start captions, not as my default
@@ -391,7 +423,7 @@ def test_the_chip_opens_the_three_rows_and_start_like_this(
 ) -> None:
     window = first(windows, qapp)
     assert window.set_up is not None
-    window.set_up.as_default.trigger()  # Use as my default (478)
+    window.set_up.as_default.trigger()  # Use as my default
     window.finish_set_up()  # Start new windows like this: on
     window.resize(960, 300)
     window.hovered = True

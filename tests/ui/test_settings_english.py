@@ -1,7 +1,4 @@
-"""The settings' English, the source every language is translated from
-(polyglotic-hq 845): one name per thing, no retired names, no words that
-age. Read from the code's own strings (`tools.i18n.extract`), so a new
-string that brings one back fails here before it reaches 21 languages."""
+"""Check the English source text used for translated settings."""
 
 import pytest
 from tools.i18n import extract
@@ -26,9 +23,7 @@ def test_no_string_names_a_retired_timing(catalog: extract.Found) -> None:
 
 
 def test_a_windows_own_speech_has_one_name(catalog: extract.Found) -> None:
-    """A caption window's menu said Show my speech here and its mic button
-    and popover Caption what I say - the same setting (DOMAIN.md: "Show my
-    speech here")."""
+    """Give the same microphone setting one name across the menu and popover."""
     assert [s for s in _sources(catalog) if s.startswith("Caption what I say")] == []
     window = _sources(catalog, "CaptionWindow")
     assert "Show my speech here" in window
@@ -69,8 +64,7 @@ RETIRED_NAMES = frozenset(
         "Presets",
     }
 )
-"""What the presets and the timings 0.2.0 retired were called (polyglotic-hq
-DECISIONS #325): no string names them now."""
+"""Preset and timing names that must no longer appear in the interface."""
 
 
 def test_no_string_names_a_retired_preset_or_timing(catalog: extract.Found) -> None:

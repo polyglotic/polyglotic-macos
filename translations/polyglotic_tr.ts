@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>Kelime bağları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>Altyazıyı küçült (Ctrl+tekerlek)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>Altyazıyı büyüt (Ctrl+tekerlek)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>Daha küçük çeviri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>Daha büyük çeviri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>Eşitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>Çeviri boyutunu altyazı boyutuyla eşitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>Tüm altyazı pencerelerini kilitle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>Simge durumuna küçült</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>Sorun bildir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>Yeni pencerelerde bu dilleri kullan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>Yeni altyazı pencereleri bu pencerenin dillerini alır - konuşulan dili de, Algıla değil</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>Pencere açılınca sor</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>“Varsayılanım yap”ı seçene kadar her yeni altyazı penceresi konuşulan dili ve çeviri dilini sorar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>Şarkı sözleri</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>Konuşulan dil “Algıla” olan müzik çalarlarda şarkı sözlerine de altyazı ekler. Konuşma olmasa bile ses birkaç saniyelik parçalar hâlinde gönderilir. Kapalıyken yalnızca konuşma gönderilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>Konuşmamı burada göster</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>Mikrofon sesi altyazı için yalnızca bu seçenek açıkken gönderilir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>Tüm altyazı ayarları…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">Renkler, yazı tipi, kelime bağları ve gerisi - tüm pencereler için, Ayarlar&apos;da</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>Tüm altyazıları kopyala</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>Bu pencerenin tuttuğu tüm altyazılar, saatleri ve çevirileriyle</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">Yan panel</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Polyglotic içinde aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>Pencereleri birleştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>Tüm altyazı pencereleri tek pencerede yan yana</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} için altyazıyı durdur</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>Diller: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Yalnızca orijinal</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>Daha fazla satır için üst kenarı sürükle</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">Oturumlar ve sesleri sen silene kadar bu bilgisayarda saklanır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">Oturumlar ve sesleri sen silene kadar bu Mac’te saklanır.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Değiştir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">Tamam</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>Bilgisayardan gelen tüm seslerin altyazısı burada görünür</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>Ses bekleniyor…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>Kelime bağları söyleneni gerektirir: Ayarlar&apos;da &quot;Orijinali çevirinin üstünde göster&quot;i aç</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>Algıla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Yalnızca orijinal</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">Oturumlar ve sesleri sen silene kadar bu bilgisayarda saklanır.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">Oturumlar ve sesleri sen silene kadar bu Mac’te saklanır.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Değiştir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">Tamam</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>tekrarlandı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>Kelime bağları</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>Altyazıyı küçült (Ctrl+tekerlek)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>Altyazıyı büyüt (Ctrl+tekerlek)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>Daha küçük çeviri</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>Daha büyük çeviri</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>Eşitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Çeviri boyutunu altyazı boyutuyla eşitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>Tüm altyazı pencerelerini kilitle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Ayarlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>Simge durumuna küçült</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>Sorun bildir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>Yeni pencerelerde bu dilleri kullan</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>Yeni altyazı pencereleri bu pencerenin dillerini alır - konuşulan dili de, Algıla değil</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>Pencere açılınca sor</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>“Varsayılanım yap”ı seçene kadar her yeni altyazı penceresi konuşulan dili ve çeviri dilini sorar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>Şarkı sözleri</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>Konuşulan dil “Algıla” olan müzik çalarlarda şarkı sözlerine de altyazı ekler. Konuşma olmasa bile ses birkaç saniyelik parçalar hâlinde gönderilir. Kapalıyken yalnızca konuşma gönderilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>Konuşmamı burada göster</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>Mikrofon sesi altyazı için yalnızca bu seçenek açıkken gönderilir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>Tüm altyazı ayarları…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">Renkler, yazı tipi, kelime bağları ve gerisi - tüm pencereler için, Ayarlar&apos;da</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>Tüm altyazıları kopyala</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>Bu pencerenin tuttuğu tüm altyazılar, saatleri ve çevirileriyle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">Yan panel</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Polyglotic içinde aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>Pencereleri birleştir</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>Tüm altyazı pencereleri tek pencerede yan yana</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">Yan paneli gizle</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} için altyazıyı durdur</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>Kelime bağları söyleneni gerektirir: Ayarlar&apos;da &quot;Orijinali çevirinin üstünde göster&quot;i aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>Diller: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>Daha fazla satır için üst kenarı sürükle</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Altyazının kaydı kaldırıldı — Geri al</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>Henüz kopyalanacak bir şey yok</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">Altyazının üzerine gel ve kaydetmek için yer işaretine tıkla.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Altyazının kaydı kaldırıldı — Geri al</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>En yeni altyazılara dön</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>En yeni altyazı kopyalandı</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Mac&apos;in Polyglotic&apos;in mikrofonu kullanmasına izin vermedi, bu yüzden kendi konuşmana altyazı çıkmıyor. Altyazı için Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Mikrofon&apos;da Polyglotic&apos;e izin ver, sonra Konuşmamı burada göster&apos;i aç.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC sesi</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} öğrenme verilerinin bir kısmı bu bilgisayardan silinemedi. Polyglotic&apos;i yeniden başlat, sonra Hesap&apos;tan tekrar sil.</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>{language} öğrenme verilerinin bir kısmı bu bilgisayardan silinemedi. Polyglotic&apos;i yeniden başlat, sonra Hesap&apos;tan tekrar sil.</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac ses kaynaklarını listeleyemedi. Sistem Ayarları’nda ekran ve sistem sesi kaydı iznini kontrol edin.</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Bilgisayarın çaldığı her şey</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Mac&apos;in Polyglotic&apos;in mikrofonu kullanmasına izin vermedi, bu yüzden kendi konuşmana altyazı çıkmıyor. Altyazı için Sistem Ayarları &gt; Gizlilik ve Güvenlik &gt; Mikrofon&apos;da Polyglotic&apos;e izin ver, sonra Konuşmamı burada göster&apos;i aç.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic&apos;in Mac&apos;in çaldığı sesi duyma izni yok</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>Sıfırla</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Başka e-postayla yapılan bir satın alımı geri yüklemek için çıkış yapıp o adresi doğrulayın.</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Polyglotic içinde aç</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Yerel fiyatlar kullanılamıyor.</translation>
     </message>

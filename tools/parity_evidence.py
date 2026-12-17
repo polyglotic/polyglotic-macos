@@ -27,7 +27,7 @@ Runnable assembly example (all commands exist in this checkout)::
     printf '{"rows":{}}\n' > build/parity-evidence/policy.json
     printf '{"evidence":[]}\n' > build/parity-evidence/index.json
     printf '{"commit":"%s","files":{}}\n' "$(git rev-parse HEAD)" > build/parity-evidence/$(git rev-parse HEAD)/manifest.json
-    uv run python -m tools.parity_evidence --matrix ../polyglotic-hq/projects/1032-redesign-part-2-and-parity-list/PARITY.md --evidence build/parity-evidence --commit $(git rev-parse HEAD)
+    uv run python -m tools.parity_evidence --matrix PARITY.md --evidence build/parity-evidence --commit $(git rev-parse HEAD)
 
 Deleting the judgement or behaviour record demonstrates the corresponding
 diagnostic; passing another checkout's SHA to ``--commit`` demonstrates the
@@ -41,10 +41,13 @@ import hashlib
 import json
 import re
 from collections import defaultdict
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+INDEX_PATH = Path("index.json")
+POLICY_PATH = Path("policy.json")
 KINDS = {
     "capture",
     "mock",
@@ -81,7 +84,7 @@ RELEASE_STATES = {
 }
 SHARED_STATE_ROWS = {86: 12, 102: 33, 109: 107, 110: 108}
 # Keep the retained Settings crosswalk bindings. Row 42 follows the seven
-# Settings groups, working search, and global Word links (#2088, DECISIONS #353).
+# Settings groups, working search, and global Word links (#2088).
 # The other revised rows carry their own requirements below or in the owner policy.
 # Retired rows do not map to an active requirement.
 AS_TODAY_ROWS = {52, 56, 59}
@@ -90,8 +93,8 @@ RETIRED_ROWS = {
     " PresetLine and PresetsPanel; a choice saves when made",
     46: "retired by crosswalk 1787 (2026-12-04): Settings uses seven groups and"
     " search; there is no separate More list",
-    58: "retired from Settings by crosswalk 1787 (2026-12-04) and DECISIONS #325"
-    " (2026-12-05): presets and non-Instant timing modes were removed (caption"
+    58: "retired from Settings by crosswalk 1787:"
+    " presets and non-Instant timing modes were removed (caption"
     " window controls live in each caption window's settings popover and the"
     " Caption contrast row), Listening goes to Home's Sound card, Dictation"
     " goes to Keyboard shortcuts",
@@ -142,6 +145,10 @@ class InputError(ValueError):
     """The matrix or evidence index is unusable."""
 
 
+class AbsentDocument(Exception):
+    """An optional document was absent at discovery, before any read attempt."""
+
+
 @dataclass
 class Work:
     index_passes: int = 0
@@ -149,13 +156,9 @@ class Work:
     hash_reads: int = 0
 
 
-def matrix_rows(path: Path) -> dict[int, str]:
-    try:
-        lines = path.read_text(encoding="utf-8").splitlines()
-    except OSError as exc:
-        raise InputError(f"cannot read matrix: {exc}") from exc
+def matrix_rows(text: str) -> dict[int, str]:
     rows: dict[int, str] = {}
-    for line in lines:
+    for line in text.splitlines():
         match = ROW_RE.match(line)
         if not match:
             continue
@@ -186,40 +189,84 @@ def _object(value: Any, where: str) -> dict[str, Any]:
 
 
 def load_index(
-    directory: Path, work: Work
+    read_text: Callable[[Path], str], work: Work
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     work.index_passes += 1
-    path = directory / "index.json"
-    if path.exists():
-        try:
-            raw = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, json.JSONDecodeError) as exc:
-            raise InputError(f"cannot read evidence index: {exc}") from exc
-        root = _object(raw, "index")
-        evidence = root.get("evidence", [])
-    else:
+    try:
+        raw = json.loads(read_text(INDEX_PATH))
+    except AbsentDocument:
+        has_index = False
         evidence = []
+    except (OSError, json.JSONDecodeError) as exc:
+        raise InputError(f"cannot read evidence index: {exc}") from exc
+    else:
+        has_index = True
+        evidence = _object(raw, "index").get("evidence", [])
     if not isinstance(evidence, list):
         raise InputError("index evidence must be a list")
-    policy_path = directory / "policy.json"
-    if not policy_path.exists():
-        if not path.exists():
-            return {}, evidence
-        raise InputError("cannot read owner policy: policy.json is missing")
     try:
-        policy = _object(json.loads(policy_path.read_text(encoding="utf-8")), "policy")
+        policy = _object(json.loads(read_text(POLICY_PATH)), "policy")
         rows = _object(policy.get("rows"), "policy rows")
+    except AbsentDocument as exc:
+        if not has_index:
+            return {}, evidence
+        raise InputError("cannot read owner policy: policy.json is missing") from exc
     except (OSError, json.JSONDecodeError, InputError) as exc:
         raise InputError(f"cannot read owner policy: {exc}") from exc
     return rows, evidence
 
 
 def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], Work]:
+    try:
+        text = matrix.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise InputError(f"cannot read matrix: {exc}") from exc
+
+    def read_text(relative: Path) -> str:
+        path = directory / relative
+        # The two optional documents use Path.exists() semantics even when
+        # the root is a regular file or a link cannot be resolved.
+        if relative in (INDEX_PATH, POLICY_PATH) and not path.exists():
+            raise AbsentDocument(path)
+        return path.read_text(encoding="utf-8")
+
+    return validate(
+        text,
+        commit,
+        read_text,
+        lambda relative: (directory / relative).is_file(),
+        lambda relative: (directory / relative).read_bytes(),
+    )
+
+
+def validate(
+    matrix: str,
+    commit: str,
+    read_text: Callable[[Path], str],
+    is_file: Callable[[Path], bool],
+    read_bytes: Callable[[Path], bytes],
+) -> tuple[bool, list[str], Work]:
+    """Validate relative evidence paths and hash each distinct artifact once.
+
+    Only initial absence of the index or policy raises AbsentDocument.
+    Once found, a document must be readable even if every row is retired.
+    Each use requires a regular file, including when rows share an artifact.
+    """
     rows = matrix_rows(matrix)
     work = Work()
-    bindings, evidence = load_index(directory, work)
+    bindings, evidence = load_index(read_text, work)
     messages: list[str] = []
     hashes: dict[Path, str] = {}
+
+    def digest(path: Path) -> str | None:
+        # A shared export can disappear between comparisons. Cache only its digest.
+        if not is_file(path):
+            return None
+        if path not in hashes:
+            hashes[path] = hashlib.sha256(read_bytes(path)).hexdigest()
+            work.hash_reads += 1
+        return hashes[path]
+
     artifact_uses: dict[Path, tuple[Any, ...]] = {}
     producer_files: dict[str, dict[str, Any]] | None = None
     evidence_index: dict[tuple[int, str | None, str], list[dict[str, Any]]] = (
@@ -290,19 +337,13 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
                 f"row {row} state {state or '-'}: {kind} has no artifact/hash"
             )
             continue
-        if "producer_sha" in record:
-            pure = PurePosixPath(relative)
-            if (
-                pure.is_absolute()
-                or ".." in pure.parts
-                or not pure.parts
-                or pure.parts[0] != commit
-            ):
-                messages.append(
-                    f"row {row} state {state or '-'}: artifact path is not under producer SHA"
-                )
-                continue
-        artifact = directory / relative
+        artifact_name = _manifest_name(relative, commit)
+        if artifact_name is None:
+            messages.append(
+                f"row {row} state {state or '-'}: artifact path is not under producer SHA"
+            )
+            continue
+        artifact = Path(relative)
         use = (
             kind,
             state,
@@ -314,10 +355,10 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
             record.get("name"),
         )
         if producer_files is None:
-            manifest_path = directory / commit / "manifest.json"
+            manifest_path = Path(commit) / "manifest.json"
             try:
                 manifest = _object(
-                    json.loads(manifest_path.read_text(encoding="utf-8")),
+                    json.loads(read_text(manifest_path)),
                     "producer manifest",
                 )
                 files = manifest.get("files")
@@ -336,7 +377,6 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
             except (OSError, json.JSONDecodeError, InputError) as exc:
                 messages.append(f"producer manifest {commit}: {exc}")
                 producer_files = {}
-        artifact_name = "/".join(PurePosixPath(relative).parts[1:])
         manifest_entry = producer_files.get(artifact_name)
         if not manifest_entry or manifest_entry.get("sha256") != expected:
             messages.append(
@@ -360,15 +400,13 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
                 f"row {row} state {state or '-'}: artifact reused for distinct evidence"
             )
             continue
-        if not artifact.is_file():
+        actual_hash = digest(artifact)
+        if actual_hash is None:
             messages.append(
                 f"row {row} state {state or '-'}: missing artifact {relative}"
             )
             continue
-        if artifact not in hashes:
-            hashes[artifact] = hashlib.sha256(artifact.read_bytes()).hexdigest()
-            work.hash_reads += 1
-        if hashes[artifact] != expected:
+        if actual_hash != expected:
             messages.append(
                 f"row {row} state {state or '-'}: stale hash for {relative}"
             )
@@ -611,7 +649,7 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
                         if numeric_budget is not None:
                             policy = (numeric_budget, configured_machine)
                     if not any(
-                        _valid_timing(directory, record, policy) for record in matches
+                        _valid_timing(read_text, record, policy) for record in matches
                     ):
                         messages.append(
                             f"row {row} state -: missing passing timing {budget} ms measurement"
@@ -623,7 +661,7 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
             comparisons = _matching(evidence_index, row, None, "byte_comparison")
             if not any(
                 _valid_byte_comparison(
-                    directory, record, commit, producer_files or {}, hashes, work
+                    read_text, record, commit, producer_files or {}, digest
                 )
                 for record in comparisons
             ):
@@ -635,20 +673,34 @@ def check(matrix: Path, directory: Path, commit: str) -> tuple[bool, list[str], 
     return not messages, summary, work
 
 
-def _artifact_json(directory: Path, record: dict[str, Any]) -> dict[str, Any] | None:
+def _manifest_name(relative: str, commit: str) -> str | None:
+    path = PurePosixPath(relative)
+    if (
+        path.is_absolute()
+        or ".." in path.parts
+        or not path.parts
+        or path.parts[0] != commit
+    ):
+        return None
+    return "/".join(path.parts[1:])
+
+
+def _artifact_json(
+    read_text: Callable[[Path], str], record: dict[str, Any]
+) -> dict[str, Any] | None:
     try:
-        value = json.loads((directory / record["path"]).read_text(encoding="utf-8"))
+        value = json.loads(read_text(Path(record["path"])))
     except (OSError, KeyError, TypeError, json.JSONDecodeError):
         return None
     return value if isinstance(value, dict) else None
 
 
 def _valid_timing(
-    directory: Path,
+    read_text: Callable[[Path], str],
     record: dict[str, Any],
     policy: tuple[float, str] | None,
 ) -> bool:
-    result = _artifact_json(directory, record)
+    result = _artifact_json(read_text, record)
     if record.get("result") != "pass" or result is None or policy is None:
         return False
     limit, machine = policy
@@ -663,14 +715,13 @@ def _valid_timing(
 
 
 def _valid_byte_comparison(
-    directory: Path,
+    read_text: Callable[[Path], str],
     record: dict[str, Any],
     commit: str,
     producer_files: dict[str, dict[str, Any]],
-    hashes: dict[Path, str],
-    work: Work,
+    digest: Callable[[Path], str | None],
 ) -> bool:
-    result = _artifact_json(directory, record)
+    result = _artifact_json(read_text, record)
     if record.get("result") != "pass" or result is None:
         return False
     expected = result.get("expected_path")
@@ -681,26 +732,22 @@ def _valid_byte_comparison(
         or expected == actual
     ):
         return False
-    paths: list[Path] = []
+    digests: list[str] = []
     for relative in (expected, actual):
-        pure = PurePosixPath(relative)
-        if pure.is_absolute() or ".." in pure.parts or pure.parts[0] != commit:
+        name = _manifest_name(relative, commit)
+        if name is None:
             return False
-        name = "/".join(pure.parts[1:])
         manifest_entry = producer_files.get(name)
-        path = directory / relative
-        if not manifest_entry or not path.is_file():
+        if not manifest_entry:
             return False
         required_role = "reference" if relative == expected else "export"
         if manifest_entry.get("role") != required_role:
             return False
-        if path not in hashes:
-            hashes[path] = hashlib.sha256(path.read_bytes()).hexdigest()
-            work.hash_reads += 1
-        if hashes[path] != manifest_entry.get("sha256"):
+        actual_hash = digest(Path(relative))
+        if actual_hash is None or actual_hash != manifest_entry.get("sha256"):
             return False
-        paths.append(path)
-    return hashes[paths[0]] == hashes[paths[1]]
+        digests.append(actual_hash)
+    return digests[0] == digests[1]
 
 
 def _named(record: dict[str, Any]) -> str:

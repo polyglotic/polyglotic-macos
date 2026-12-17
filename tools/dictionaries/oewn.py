@@ -1,5 +1,5 @@
 """Reading Open English WordNet (https://en-word.net), the English
-dictionary's English meanings (polyglotic-hq 447, decision 0211).
+dictionary's English meanings (decision 0211).
 
 The release's WN-LMF file (`english-wordnet-<year>-plus.xml.gz`: the
 "plus" edition has names and places too - London, David) lists each word

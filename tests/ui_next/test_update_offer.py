@@ -1,8 +1,7 @@
-"""A downloaded update offered where the learner looks (polyglotic-hq 299),
-offscreen: "Version X is ready. Restart to install it." with what's new in
-two lines, Restart now and Later on Home; the tray's line. Settings' Updates
-card went with the flattened Settings (1680's sign-off). Later asks again
-only at the next start; nothing restarts the app but the learner's Restart
+"""A downloaded update offered where the learner looks, offscreen: "Version X is
+ready. Restart to install it." with what's new in two lines, Restart now and Later on
+Home; the tray's line. Settings' Updates card went with the flattened Settings. Later
+asks again only at the next start; nothing restarts the app but the learner's Restart
 now."""
 
 import sys
@@ -45,7 +44,7 @@ LINUX = sys.platform.startswith("linux")
 
 
 def ready_line(version: str) -> str:
-    """Home's and Settings > Updates' update-ready line on this OS (640)."""
+    """Home's and Settings > Updates' update-ready line on this OS."""
     if LINUX:
         return (
             f"Version {version} is ready. Quit and start Polyglotic again to "
@@ -55,7 +54,7 @@ def ready_line(version: str) -> str:
 
 
 def tray_ready_line(version: str) -> str:
-    """The tray's update-ready line on this OS (640)."""
+    """The tray's update-ready line on this OS."""
     if LINUX:
         return f"Quit to finish updating to {version}"
     return f"Restart to install version {version}"
@@ -280,8 +279,8 @@ HELD = Update("0.2.0", notes=NOTES, size=91_960_000)
 def test_on_a_metered_connection_home_offers_download_anyway_with_its_size(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 345: found, not downloaded - Home says how big it is
-    and offers Download anyway; once it's downloaded, Restart now."""
+    """Found, not downloaded - Home says how big it is and offers Download anyway;
+    once it's downloaded, Restart now."""
     rig = Rig()
     try:
         rig.found(Found.METERED, None, HELD)
@@ -352,9 +351,8 @@ def test_download_anyway_runs_on_the_updates_thread_and_tells(
 
 
 def test_the_update_card_is_framed_as_a_card(qapp: QApplication) -> None:
-    """The stylesheet draws a card's frame by its object name, `Card`: the
-    update card had another name, so on Home it was drawn bare (345's
-    pictures, 361's rehearsal). What's new left Home for Help (0306)."""
+    """The stylesheet selects the card frame by its object name. Help contains
+    the release notes (decision 0306)."""
     rig = Rig()
     try:
         rig.found(Found.READY, READY)
@@ -364,7 +362,7 @@ def test_the_update_card_is_framed_as_a_card(qapp: QApplication) -> None:
         rig.close()
 
 
-# -- Linux: not writable and quit-to-apply wording (polyglotic-hq 640) -----------------
+# -- Linux: not writable and quit-to-apply wording -----------------
 
 
 NOT_WRITABLE_TEXT = (
@@ -376,8 +374,8 @@ NOT_WRITABLE_TEXT = (
 def test_not_writable_is_shown_on_home_with_open_folder(
     qapp: QApplication,
 ) -> None:
-    """640: an AppImage in a folder the learner can't change shows the notice
-    on Home and in Settings > Updates, each with a button that opens the folder."""
+    """An AppImage in a folder the learner can't change shows the notice on Home and
+    in Settings > Updates, each with a button that opens the folder."""
     opened = 0
 
     def open_folder() -> None:
@@ -410,8 +408,8 @@ def test_not_writable_is_shown_on_home_with_open_folder(
 def test_on_linux_update_ready_says_quit_and_start_again(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """640: on Linux, a downloaded update applies when the app quits, so
-    Home, Settings and the tray say so instead of Windows' restart wording."""
+    """On Linux, a downloaded update applies when the app quits, so Home, Settings and
+    the tray say so instead of Windows' restart wording."""
     monkeypatch.setattr(sys, "platform", "linux")
     rig = Rig()
     try:
@@ -435,7 +433,7 @@ def test_on_linux_update_ready_says_quit_and_start_again(
 def test_open_update_folder_opens_the_appimages_folder(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """640: Open folder opens the folder holding the running AppImage."""
+    """Open folder opens the folder holding the running AppImage."""
     from PySide6.QtCore import QUrl
     from PySide6.QtGui import QDesktopServices
 
@@ -454,8 +452,8 @@ def test_open_update_folder_opens_the_appimages_folder(
 def test_on_linux_trays_quit_applies_the_downloaded_update(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """640: clicking Quit in the tray runs at_exit, which applies a
-    downloaded update on Linux (restart=False)."""
+    """Clicking Quit in the tray runs at_exit, which applies a downloaded update on
+    Linux (restart=False)."""
     updater = FakeUpdater({UpdateCheck(): READY})
     updates = BackgroundUpdates(Updates(updater, "linux-x64-alpha", apply_on_quit=True))
     updates.check()

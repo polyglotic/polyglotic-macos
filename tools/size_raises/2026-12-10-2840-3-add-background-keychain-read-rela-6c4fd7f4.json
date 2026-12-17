@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/ui/open_beta.py",
   "new_ceiling": 816,
-  "reason": "2840/3: add background Keychain read relay to CredentialAccess"
+  "reason": "add background Keychain read relay to CredentialAccess"
 }

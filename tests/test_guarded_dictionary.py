@@ -1,5 +1,5 @@
-"""The learner's dictionary file never stops the app (polyglotic-hq 199,
-184's QA item 21): a file that's missing, cut off, of another format or
+"""The learner's dictionary file never stops the app: a file that's missing, cut off,
+of another format or
 unreadable leaves the dictionary out - every query answers nothing, and
 `problem` says why - with the reason logged once, content-free. One that
 opens but fails a query later goes out then, for the session, told once."""
@@ -30,18 +30,13 @@ WORDS = ("电脑", "游戏", "computer")
 
 
 def cut_off(path: Path, keep: int) -> Path:
-    """`path` written whole, then cut to its first `keep` bytes - as 184's
-    QA cut `cedict.sqlite` to 3 MB."""
+    """Keep only the first `keep` bytes to simulate a truncated dictionary."""
     write_sample(path)
     path.write_bytes(path.read_bytes()[:keep])
     return path
 
 
 def damaged_inside(path: Path, table: str = "forms") -> Path:
-    """`path` written whole, then `table`'s first page overwritten: it opens
-    (its `info` is whole) and some queries answer, but one that reads that
-    page fails - as a file cut off or overwritten after its first pages
-    does (164's top next 2)."""
     write_sample(path)
     db = sqlite3.connect(path)
     size = db.execute("PRAGMA page_size").fetchone()[0]
@@ -139,7 +134,7 @@ def test_a_whole_file_answers_as_the_file_does(tmp_path: Path) -> None:
     assert file.records("电脑") == whole.records("电脑")
     assert file.record("cedict:merged0000") == whole.record("cedict:merged0000")
     assert list(file.merged_ids()) == list(whole.merged_ids()) == ["cedict:merged0000"]
-    # Words' bands (polyglotic-hq 163, 209)
+    # Words' bands
     assert list(file.words_ranked(1000)) == list(whole.words_ranked(1000))
     assert list(file.words_ranked(1000))  # the sample has ranked words
     assert list(file.headwords_ranked(0, 5)) == list(whole.headwords_ranked(0, 5))
@@ -166,10 +161,12 @@ def test_the_reason_is_logged_once_and_content_free(
     assert not any(word in line for line in said for word in WORDS)
 
 
-def test_the_word_split_reads_nothing_and_finds_no_words(tmp_path: Path) -> None:
+def test_the_word_split_reads_nothing_and_finds_no_words(test_profile: Path) -> None:
     """Out, the word split has no words: captions' words are neither
     marked nor counted - none is taken for a word it isn't."""
-    dictionary = ChineseDictionary(GuardedDictionary(tmp_path / "cedict.sqlite"))
+    dictionary = ChineseDictionary(
+        GuardedDictionary(test_profile / "missing-cedict.sqlite")
+    )
     dictionary.prepare()
     assert dictionary.ready
     assert dictionary.words_in("我的电脑又卡了", "hsk-2025") == []
@@ -178,10 +175,6 @@ def test_the_word_split_reads_nothing_and_finds_no_words(tmp_path: Path) -> None
 
 @pytest.mark.parametrize("out", [False, True], ids=["whole", "out"])
 def test_while_its_out_nothing_heard_is_counted(tmp_path: Path, out: bool) -> None:
-    """199's suggestion for 163's counting (polyglotic-hq 209): a finished
-    caption heard while the dictionary is out leaves coverage, words met
-    and first heard empty - and Words' band sizes answer none - rather than
-    counting words it can't know. The whole file, beside it, counts them."""
     path = tmp_path / "cedict.sqlite"
     if not out:
         write_sample(path)

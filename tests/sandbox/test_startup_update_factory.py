@@ -7,6 +7,7 @@ from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from threading import Event, Thread, current_thread
+from typing import Any
 
 import PySide6.QtWidgets  # noqa: F401 - the subprocesses need the Qt lock
 from tests.releases.test_updates import FakeUpdater
@@ -18,21 +19,20 @@ from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.startup_updates import start_updates
 
 
-def test_startup_checks_for_updates_before_paint_and_quits(tmp_path: Path) -> None:
+def test_startup_checks_for_updates_before_paint_and_quits(
+    linux_startup: dict[str, Any],
+) -> None:
     """An injected backend starts before the real window and the app quits cleanly."""
-    from tests.shell.test_shell_net import record_in_subprocess
-
-    startup = record_in_subprocess("linux_start_to_quit", tmp_path)
-    started = startup["start"]
-    grab = startup["notes"]["main_window_grab"]
+    started = linux_startup["start"]
+    grab = linux_startup["notes"]["main_window_grab"]
 
     assert started.index("updater") < started.index("updates.check")
     assert started.index("updates.check") < started.index("desktop.show_window")
     assert grab["is_null"] is False
     assert (grab["width"], grab["height"]) > (0, 0)
-    assert startup["exit_code"] == 0
-    assert "updates.at_exit" in startup["stop"]
-    assert "windows_deleted" in startup["stop"]
+    assert linux_startup["exit_code"] == 0
+    assert "updates.at_exit" in linux_startup["stop"]
+    assert "windows_deleted" in linux_startup["stop"]
 
 
 def test_a_legacy_profile_keeps_its_history_and_settings_after_restart(

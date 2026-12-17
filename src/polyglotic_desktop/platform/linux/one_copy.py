@@ -1,5 +1,5 @@
-"""One copy of the app per user and data folder on Linux (polyglotic-hq
-310, 550; `ports.one_copy`, decision 0101), as the Mac keeps it
+"""One copy of the app per user and data folder on Linux (`ports.one_copy`,
+decision 0101), as the Mac keeps it
 (`platform/macos/one_copy.py`) and Windows' named mutex does.
 
 - `FileLock` is the `CopyLock`: an exclusive `flock` on a file named for

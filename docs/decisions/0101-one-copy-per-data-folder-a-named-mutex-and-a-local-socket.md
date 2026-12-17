@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user asked for it (polyglotic-hq 310, 2026-11-14:
-  "you should only be able to open 1"); the mechanism is Claude's
-  reversible choice, recorded here
 
 ## Situation
 
@@ -21,13 +18,27 @@ force-stops every process running from the install folder
 
 ## Decision
 
-- **One copy per Windows user and data folder.** The copy that runs holds
+- **One copy per Windows user, data folder and package family.** The copy that runs holds
   a `CopyLock` (`ports/one_copy.py`): on Windows a named mutex,
-  `Local\Polyglotic-<hash>` (`platform/windows/one_copy.py`), the hash
-  of the user's name and the data folder's full path. A copy with a data
-  folder of its own - a test's, a copy from source beside the installed
-  one, QA's on private desktops - has its own name and runs beside it.
-- **A second start** (`main.this_copy`, first thing after asking whose copy
+  `Local\Polyglotic-<hash>` (`platform/windows/one_copy.py`).
+  `copy_name(data, user, package=...)` in `ui/one_copy.py` hashes the
+  user's name and normalized full folder path. Direct keeps the original
+  hash. For the default Store folder, `main/boot.py` includes the MSIX
+  package family name in the hash. Even when Windows reports the same
+  folder path, Store and Direct have separate mutexes and local sockets.
+  A second start or command reaches its own channel. An explicit `--data`
+  omits the package identity in both channels, so copies pointed at the
+  same explicit folder share one lock and socket.
+- **Shared History relocation.** Both channels can encounter the same
+  legacy `%LOCALAPPDATA%\Polyglotic\history.db`. A separate
+  `history_relocation_lock(target)` in `platform/windows/one_copy.py` uses
+  `Global\Polyglotic-History-<hash>`, keyed only by the normalized absolute
+  destination path. This serializes relocation and recovery of the database
+  and its SQLite sidecars across channels and Windows login sessions.
+  `archive_for_open` in `main/history_startup.py` holds the lock through
+  archive selection and SQLite open. If ownership cannot be obtained or the
+  archive is still split, History stays unavailable for that launch.
+- **A second start** (`main.boot.this_copy`, first thing after asking whose copy
   this is) doesn't take the lock: it asks the copy that holds it, on Qt's
   local socket of the same name (`ui/one_copy.py`), to bring its main
   window forward, as the tray's Open does, and exits with 0. It first lets
@@ -48,12 +59,13 @@ force-stops every process running from the install folder
   written) and exits with 1; started in the tray (`--in-tray`, as Windows
   starts it) while a copy runs: it exits with 0 and shows nothing.
 - **Packed:** `PySide6.QtNetwork` and `Qt6Network.dll` are in the build
-  again (about 2.8 MB; project 005 had left them out as unused). Its TLS
+  again (about 2.8 MB). Its TLS
   and network-information plugins stay out.
 
 Tested: `tests/ui/test_one_copy.py`, `tests/test_windows_one_copy.py`,
-`tests/ui/test_main_one_copy.py` (the app itself, twice, in two
-processes), and a real-window test on a private desktop
+`tests/ui/test_main_one_copy.py` (package identity and the app itself,
+twice, in two processes), `tests/ui/test_history_at_start.py` (relocation),
+and a real-window test on a private desktop
 (`tests/test_private_desktop.py`).
 
 ## Why

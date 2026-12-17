@@ -1,4 +1,4 @@
-"""Stress marks over Russian (polyglotic-hq 511; 370 measured the data): an
+"""Stress marks over Russian: an
 acute over each word's stressed vowel, from the Russian pack's stressed
 forms and headwords - none for a word of one vowel, one written with ё, or
 one the pack stresses two ways. A made-up pack, as the build writes it."""

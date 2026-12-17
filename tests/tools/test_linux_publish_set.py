@@ -1,5 +1,4 @@
-"""What a Linux release publishes (polyglotic-hq 592;
-`tools/package/linux_publish_set.py`): the release's own packages, feed and
+"""What a Linux release publishes: the release's own packages, feed and
 AppImage under the channel's name, checked against the feed."""
 
 import hashlib
@@ -148,7 +147,7 @@ def test_only_a_linux_channel(tmp_path: Path) -> None:
 
 
 def test_rehearsal_channel_is_accepted(tmp_path: Path) -> None:
-    """640: the rehearsal channel linux-x64-rehearsal uses the same publish
+    """The rehearsal channel linux-x64-rehearsal uses the same publish
     set layout on the real host without touching alpha/beta/stable."""
     ch = "linux-x64-rehearsal"
     folder = tmp_path / "release"

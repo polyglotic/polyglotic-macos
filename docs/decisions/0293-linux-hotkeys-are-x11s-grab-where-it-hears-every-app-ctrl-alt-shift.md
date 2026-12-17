@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 570, 546's slice 3), from runs on
-  GitHub's runners; Ctrl+Alt+Shift agreed by Claude (the coordinator) on
-  2026-11-20. Reversible inside `platform/linux/hotkeys.py` and
-  `core.listening.hotkeys.OWN_MODIFIERS`.
 
 ## Situation
 
@@ -14,7 +10,7 @@ pause and hide must work while a game, a video or a call has the keyboard,
 as Ctrl+Alt+L, P and H do on Windows. Each desktop treats an X11 app's
 keys differently, and some already use Ctrl+Alt+L.
 
-570's runs (pressing keys through each compositor's own input, with a
+Tests (pressing keys through each compositor's own input, with a
 full-screen Wayland window focused):
 
 | | X11's grab hears it over the Wayland window |
@@ -39,15 +35,14 @@ and KDE have the GlobalShortcuts portal; GNOME 46 doesn't.
 - **Elsewhere none** (GNOME's Wayland session): every key answers "not
   working here", so the interface says how else to unlock, and the
   learner can bind `polyglotic --lock`, `--pause` and `--hide` in the
-  desktop's own keyboard settings (polyglotic-hq 570's second pull
-  request). The GlobalShortcuts portal for GNOME 48+ is its own step
-  (polyglotic-hq 570's report).
+  desktop's own keyboard settings. The GlobalShortcuts portal for GNOME
+  48+ is a separate step.
 - **Linux's own keys are Ctrl+Alt+Shift with the letter** (L, P, H and
-  567's Back to live, J): one set for every desktop, free on all seven
+  Back to live, J): one set for every desktop, free on all seven
   checked (`core.listening.hotkeys.OWN_MODIFIERS[Platform.LINUX]`, told by
   `os_words.platform`). Help and the caption windows write them so
   (`hotkeys_here`); the learner can change each in Settings > Hotkeys
-  (567, decision 0273).
+  (decision 0273).
 - `X11Hotkeys` grabs the combinations as the settings keep them
   ("ctrl+alt+shift+l", "f9").
 
@@ -68,7 +63,7 @@ and KDE have the GlobalShortcuts portal; GNOME 46 doesn't.
   then the portal (GNOME 48+) comes first.
 - KWin changing its default for X11 apps' keys.
 - Learners finding Ctrl+Alt+Shift awkward where Ctrl+Alt is free (GNOME,
-  KDE): 567's Settings > Hotkeys lets each change it.
+  KDE): Settings > Hotkeys lets each change it.
 
 ## How we'd reverse it
 

@@ -1,4 +1,4 @@
-"""The usage meter of a capped plan (polyglotic-hq 684; PLAN-OPEN-BETA v17):
+"""The usage meter of a capped plan:
 its words, and the small ring a caption window's bar draws beside the mic.
 
 Capped plans (Free, Lite, a Standard pass) always show how much is left, as
@@ -111,7 +111,7 @@ def tray_line(meter: UsageMeter) -> str:
 
 def warning_text(meter: UsageMeter) -> str:
     """What a warning level says once (20 % and 5 % left); a caption
-    window's notice adds Get Plus after it (1893)."""
+    window's notice adds Get Plus after it."""
     return tray_line(meter)
 
 
@@ -119,7 +119,7 @@ def exhausted_text(
     meter: UsageMeter, zone: QTimeZone | None = None, now: datetime | None = None
 ) -> str:
     """What's said once when the allowance runs out while listening, with
-    when it comes back on this PC's clock (1893): its time, and its date
+    when it comes back on this PC's clock: its time, and its date
     whenever that isn't today here - the coming midnight's too. A caption
     window's notice adds Get Plus after it. `zone` and `now`: another clock
     than this PC's zone and `maintenance.wall_clock` (tests, the UI lab)."""

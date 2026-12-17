@@ -1,4 +1,4 @@
-"""Live source selection after reopening older settings (desktop #2123)."""
+"""Live source selection after reopening older settings."""
 
 import pytest
 from PySide6.QtCore import QEvent, Qt

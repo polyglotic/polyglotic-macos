@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 150686,
   "prior_ceiling": 150684,
-  "reason": "2897 explains why Settings initializes its title after setting the focus policy"
+  "reason": "explains why Settings initializes its title after setting the focus policy"
 }

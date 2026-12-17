@@ -1,5 +1,5 @@
-r"""Linux's release check, read as one verdict (polyglotic-hq 574; 546's
-section 3): what each part of `.github/workflows/linux-release.yml` found,
+r"""Linux's release check, read as one verdict: what each part of
+`.github/workflows/linux-release.yml` found,
 as the seven checks a release waits for - and a red one stops it.
 
     python -m tools.linux_release_verdict PARTS [--out VERDICT.json]
@@ -13,7 +13,7 @@ PARTS holds each part's findings as the jobs left them:
 - `tour-DESKTOP/checks.json`: the packed AppImage's tour on each
   desktop (tools/linux_packed_tour.py).
 
-The seven (546's section 3), and what each is made of:
+The seven, and what each is made of:
 1. **linkage** - every library the packed app loads is its own or the
    system's, on clean Ubuntu 24.04 and 26.04;
 2. **starts** - the AppImage starts with no FUSE 2 and its own check passes

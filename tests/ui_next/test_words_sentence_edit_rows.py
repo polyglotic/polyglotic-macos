@@ -1,13 +1,10 @@
-"""Words' saved-sentence editor (1888; crosswalk rows 32, 33 and 102): two
-fields with what was heard beneath, Save on Ctrl+Enter and Cancel on Esc,
-"Also fix it in the transcript" ticked each time when History keeps the
-sentence's line, and Back to as heard restoring the sentence and the line
-together. A real `WordsPage` over SQLite learning and History files, both
-reopened to read what was kept. Offscreen, the sample dictionary,
-made-up sentences."""
+"""Words' saved-sentence editor: two fields with what was heard beneath, Save on
+Ctrl+Enter and Cancel on Esc, "Also fix it in the transcript" ticked each time when
+History keeps the sentence's line, and Back to as heard restoring the sentence and the
+line together. A real `WordsPage` over SQLite learning and History stores. Only
+persistence checks reopen files. Offscreen, the sample dictionary, made-up
+sentences."""
 
-import sqlite3
-import zipfile
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -27,8 +24,9 @@ from PySide6.QtWidgets import (
 )
 from tests.learning.fakes import Clock
 from tests.lexicon.sample import chinese_sample
+from tests.test_anki_package import read_apkg
 from tests.ui.fakes import MemorySettingsStore, make_app
-from tests.ui_next.test_words import chosen_file, settle, windows_deleted, written
+from tests.ui_next.test_words import chosen_file, settle, written
 from tests.ui_next.test_words_keyboard import _send_key
 
 from polyglotic_desktop.adapters.anki_package import GenankiDeckWriter
@@ -56,8 +54,6 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.saved_sentences import SentenceRow
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["windows_deleted"]  # the fixture, shared
-
 HEARD = ("我的电脑又卡了", "My computer froze again")
 EDITED = ("我的电脑又坏了", "My computer broke again")
 SESSION, LINE = "lesson", 3
@@ -70,7 +66,7 @@ FIX = "words.sentence_editor.fix_transcript"
 class Kept:
     page: WordsPage
     learner: LearningTools
-    learning: Path
+    learning: Path | str
     history: Path
     archive: SqliteHistory
     facts: Callable[[EntryId, str], object]
@@ -84,7 +80,7 @@ class Kept:
             store.close()
 
     def reopened_line(self) -> SessionLine:
-        archive = SqliteHistory(self.history, rules=FOREVER, now=NOW)
+        archive = SqliteHistory(self.history, rules=FOREVER)
         try:
             return archive.open_at(SESSION, LINE, limit=1)[0]
         finally:
@@ -92,7 +88,28 @@ class Kept:
 
 
 @pytest.fixture
-def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
+def kept(qapp: QApplication, learning_file: Path, history_file: Path) -> Iterator[Kept]:
+    yield from _kept(learning=learning_file, history=history_file)
+
+
+@pytest.fixture
+def in_memory(qapp: QApplication) -> Iterator[Kept]:
+    yield from _kept()
+
+
+@pytest.fixture
+def persisted_line(qapp: QApplication, history_file: Path) -> Iterator[Kept]:
+    yield from _kept(history=history_file)
+
+
+@pytest.fixture
+def persisted_sentence(qapp: QApplication, learning_file: Path) -> Iterator[Kept]:
+    yield from _kept(learning=learning_file)
+
+
+def _kept(
+    *, learning: Path | str = ":memory:", history: Path = Path(":memory:")
+) -> Iterator[Kept]:
     """A learner whose saved sentence came from line 3 of a kept session."""
     dictionary = ChineseDictionary(chinese_sample())
     dictionary.prepare()
@@ -101,12 +118,10 @@ def kept(qapp: QApplication, tmp_path: Path) -> Iterator[Kept]:
         found = dictionary.entry(entry_id)
         return found.facts(scheme) if found else None
 
-    learning = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(learning)
     vocabulary = Vocabulary(store, facts, "hsk-2025", Clock())
     learner = LearningTools(vocabulary, dictionary, deck_writer=GenankiDeckWriter())
-    history = tmp_path / "history.db"
-    archive = SqliteHistory(history, rules=FOREVER, now=NOW)
+    archive = SqliteHistory(history, rules=FOREVER)
     header = SessionHeader(
         SESSION, NOW.isoformat(), NOW.isoformat(), "video", "", "zh", "Lesson", "",
         True, "",
@@ -206,7 +221,7 @@ def sentence_id(kept: Kept) -> str:
 
 @pytest.mark.row(32)
 def test_row32_the_editor_shows_two_fields_as_heard_and_a_ticked_fix_box(
-    kept: Kept,
+    in_memory: Kept,
 ) -> None:
     seen: dict[str, object] = {}
 
@@ -224,7 +239,7 @@ def test_row32_the_editor_shows_two_fields_as_heard_and_a_ticked_fix_box(
             None if box is None else (box.text(), box.isVisible(), box.isChecked())
         )
 
-    drive_editor(rows(kept.page)[0], look)
+    drive_editor(rows(in_memory.page)[0], look)
 
     assert seen["fields"] == [(HEARD[0], True), (HEARD[1], True)]
     assert seen["heard"] == [f"As heard: {HEARD[0]}"]
@@ -302,9 +317,9 @@ def test_row32_unticked_leaves_the_transcript_as_heard_and_esc_changes_nothing(
 
 
 def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
-    qapp: QApplication, kept: Kept
+    qapp: QApplication, in_memory: Kept
 ) -> None:
-    vocabulary = kept.learner.vocabulary
+    vocabulary = in_memory.learner.vocabulary
     vocabulary.save_sentence(  # never in a kept session
         (SentencePart("我们去吃饭吧", "Let's go and eat", (), "Video"),),
         "我们去吃饭吧",
@@ -320,7 +335,7 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
         1,
     )
     settle()
-    by_text = {row.sentence.original: row for row in rows(kept.page)}
+    by_text = {row.sentence.original: row for row in rows(in_memory.page)}
     shown: dict[str, bool] = {}
 
     def box_shown(key: str) -> Callable[[QWidget], None]:
@@ -333,7 +348,7 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
     drive_editor(by_text[HEARD[0]], box_shown("kept line"))
     drive_editor(by_text["我们去吃饭吧"], box_shown("no line"))
     drive_editor(by_text["电脑游戏很好玩"], box_shown("swept line"))
-    without_history = WordsPage(kept.learner)  # History off: `main` gives none
+    without_history = WordsPage(in_memory.learner)  # History off: `main` gives none
     without_history.resize(900, 700)
     without_history.show()
     settle()
@@ -350,21 +365,21 @@ def test_the_fix_box_is_absent_without_a_kept_line_or_without_history(
 
 @pytest.mark.row(33)
 def test_row33_an_edited_sentence_shows_its_mark_and_as_heard_and_copy_and_search_use_the_edit(
-    kept: Kept,
+    in_memory: Kept,
 ) -> None:
-    drive_editor(rows(kept.page)[0], edit_and_save)
-    row = rows(kept.page)[0]
+    drive_editor(rows(in_memory.page)[0], edit_and_save)
+    row = rows(in_memory.page)[0]
     assert row.edited.isVisible() and row.heard.isVisible()
     assert row.heard.text() == f"As heard: {HEARD[0]}"
 
-    card = kept.page.sentences
+    card = in_memory.page.sentences
     card.search.setText("坏")  # only the edit says it
     card._searching.stop()
     card.refresh()
     settle()
-    assert [r.sentence.original for r in rows(kept.page)] == [EDITED[0]]
+    assert [r.sentence.original for r in rows(in_memory.page)] == [EDITED[0]]
 
-    row = rows(kept.page)[0]
+    row = rows(in_memory.page)[0]
     QGuiApplication.clipboard().setText("before")
     QTest.mouseClick(row, Qt.MouseButton.LeftButton)
     _send_key(row, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
@@ -410,41 +425,36 @@ def test_row102_back_to_as_heard_restores_the_sentence_and_the_line_together(
 
 @pytest.mark.row(33)
 def test_row33_the_anki_export_carries_the_edit(
-    kept: Kept, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    in_memory: Kept, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    drive_editor(rows(kept.page)[0], edit_and_save)
+    drive_editor(rows(in_memory.page)[0], edit_and_save)
     deck = tmp_path / "words.apkg"
 
     chosen_file(monkeypatch, deck)
-    kept.page.export_anki.click()
+    in_memory.page.export_anki.click()
     deck_action = next(
         a
-        for a in kept.page.export_menu.actions()
+        for a in in_memory.page.export_menu.actions()
         if a.objectName() == "words.export_deck"
     )
     deck_action.trigger()
-    written(kept.page)
+    written(in_memory.page)
 
-    with zipfile.ZipFile(deck) as package:
-        package.extract("collection.anki2", tmp_path)
-    collection = sqlite3.connect(tmp_path / "collection.anki2")
-    try:
-        fields = [flds for (flds,) in collection.execute("SELECT flds FROM notes")]
-    finally:
-        collection.close()
+    package = read_apkg(deck.read_bytes())
+    fields = [payload.decode("utf-8") for payload in package.field_bytes.values()]
     sentence_notes = [f for f in fields if "电脑" in f]
     assert sentence_notes, fields
     assert all(EDITED[0] in f and HEARD[0] not in f for f in sentence_notes)
 
 
 def test_a_partial_selection_edit_keeps_the_rest_of_its_transcript_line(
-    kept: Kept,
+    persisted_line: Kept,
 ) -> None:
     """A saved part of a kept line, with text on either side: no transcript
     fix is offered, and the line keeps all it said."""
     part = ("电脑又卡", "computer froze")
-    vocabulary = kept.learner.vocabulary
-    vocabulary.unsave_sentence(sentence_id(kept))
+    vocabulary = persisted_line.learner.vocabulary
+    vocabulary.unsave_sentence(sentence_id(persisted_line))
     vocabulary.save_sentence(
         (SentencePart(*part, (), "Video"),), *part, "saved", SESSION, LINE
     )
@@ -455,11 +465,11 @@ def test_a_partial_selection_edit_keeps_the_rest_of_its_transcript_line(
         offered.append(fix_box(editor) is not None)
         ctrl_enter(editor, type_edit(editor, ("电脑又坏", "computer broke")))
 
-    (row,) = rows(kept.page)
+    (row,) = rows(persisted_line.page)
     drive_editor(row, edit_the_part)
 
     assert offered == [False]
-    line = kept.reopened_line()
+    line = persisted_line.reopened_line()
     assert (line.original, line.translation) == HEARD
     assert line.edited_original is None and line.edited_at is None
 
@@ -525,7 +535,7 @@ def test_words_editor_uses_history_from_main(
         desktop.close()
 
     store_path = history_path()
-    archive = SqliteHistory(store_path, rules=FOREVER, now=datetime.now(UTC))
+    archive = SqliteHistory(store_path, rules=FOREVER)
     try:
         (line,) = archive.open_at(reference.session_id, reference.line_number, limit=1)
         assert (line.original, line.translation) == HEARD
@@ -571,11 +581,13 @@ def test_editor_esc_closes_without_saving_and_search_filters_edits(
     assert [r.sentence.original for r in rows(kept.page)] == [EDITED[0]]
 
 
-def test_inline_edit_enter_saves_and_escape_cancels_in_place(kept: Kept) -> None:
-    """2872: inline edit replaces the modal dialog; Enter saves and Escape
-    cancels right inside the SentenceRow."""
-    kept_id = sentence_id(kept)
-    row = rows(kept.page)[0]
+def test_inline_edit_enter_saves_and_escape_cancels_in_place(
+    persisted_sentence: Kept,
+) -> None:
+    """Inline edit replaces the modal dialog; Enter saves and Escape cancels right
+    inside the SentenceRow."""
+    kept_id = sentence_id(persisted_sentence)
+    row = rows(persisted_sentence.page)[0]
     row.edit.click()
     settle()
     assert QApplication.activeModalWidget() is None
@@ -588,7 +600,7 @@ def test_inline_edit_enter_saves_and_escape_cancels_in_place(kept: Kept) -> None
     QTest.keyClick(original, Qt.Key.Key_Escape)
     settle()
     assert not row.is_editing and row.original.isVisible()
-    assert kept.reopened_sentence(kept_id).original == HEARD[0]
+    assert persisted_sentence.reopened_sentence(kept_id).original == HEARD[0]
 
     # Enter commits typed changes inline.
     row.edit.click()
@@ -599,6 +611,6 @@ def test_inline_edit_enter_saves_and_escape_cancels_in_place(kept: Kept) -> None
     type_edit(editor, EDITED)
     QTest.keyClick(translation, Qt.Key.Key_Return)
     settle()
-    again = kept.reopened_sentence(kept_id)
+    again = persisted_sentence.reopened_sentence(kept_id)
     assert (again.original, again.translation) == EDITED
-    assert rows(kept.page)[0].original.text() == EDITED[0]
+    assert rows(persisted_sentence.page)[0].original.text() == EDITED[0]

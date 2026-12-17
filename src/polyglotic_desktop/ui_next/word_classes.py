@@ -15,8 +15,7 @@ CLASS_CONTRAST = 3.0
 """Minimum contrast ratio (1–21) for class marks, WCAG 2.2 non-text contrast."""
 
 APART_FROM_TEXT = 22.0
-"""Minimum CIEDE2000 distance from the row's ink. Project 554 chose 22
-after Classic's gold clashed with orange and olive (18.8 and 18.0)."""
+"""Minimum CIEDE2000 distance from row ink to keep the highlight distinct."""
 
 
 def _tr(text: str) -> str:

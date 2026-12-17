@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 571), from 546's plan (slice 4:
-  "the tray, everything in its menu; Home from the launcher where there's
-  none"); reversible inside `ui/app.py`, `ui_next/no_tray.py` and `main`.
 
 ## Situation
 
@@ -39,7 +36,8 @@ there. Linux's trays work differently:
   the tray note's "said once" setting (`tray_note_shown`).
 - Windows and the Mac are unchanged.
 
-Checked on GitHub's runners (`linux-manners.yml`): on Xfce's panel the
+The `manners` scenario of [Linux desktop integration](../../.github/workflows/linux.yml)
+now runs the tray and launcher checks. In the original Xfce trial the
 menu was read over D-Bus by another process, as a tray reads it - every
 item there - and Pause captions clicked there paused the app; on GNOME's
 own window manager (no tray) the box showed, the window hid, `gio launch`
@@ -52,7 +50,7 @@ ended the app.
   (its fonts, its theme, its keyboard), and the only way a D-Bus tray
   shows one.
 - Asking once on close is the no-tray counterpart of the tray's one-time
-  note (polyglotic-hq 135: learners thought they had quit), and offers the
+  note (learners thought they had quit), and offers the
   quit a GNOME user may have meant by closing the window.
 - Not quitting on close: the caption windows are the point, and a learner
   closes the main window to watch or play.

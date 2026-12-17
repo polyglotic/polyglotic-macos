@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 456,
   "prior_ceiling": 454,
-  "reason": "0.2.0 batch (Claude's merge-up): #1578 (1803-6, the joined transcript model) and #1700 (1891, the signed-out sample) add one module each"
+  "reason": "0.2.0 merge: #1578 (the joined transcript model) and #1700 (the signed-out sample) add one module each"
 }

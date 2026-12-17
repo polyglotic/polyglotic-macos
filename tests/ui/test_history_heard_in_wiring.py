@@ -1,9 +1,4 @@
-"""2876: saved words wired into History's "Heard in" links through the
-running app's real wiring (`DesktopApp`, `CaptionFeed`, `new_interface`,
-`Transcripts`, `CaptionArchiveSubscription`, `SessionRecorder`, `SqliteHistory`).
-
-Every test drives the caption feed the learner uses and reads the real
-SQLite archive; all captions are invented."""
+"""Follow saved words into History through the running app's Heard in links."""
 
 from __future__ import annotations
 
@@ -34,6 +29,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared import EntryId
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 
@@ -79,7 +75,7 @@ def build_wired_app(
     *,
     history_enabled: bool = True,
     keep_for: int = KeepFor.FOREVER.value,
-) -> tuple[DesktopApp, main.Interface, main.QtListener]:
+) -> tuple[DesktopApp, main.Interface, QtListener]:
     store = MemorySettingsStore(
         {
             "apps": [APP_NAME],
@@ -95,12 +91,12 @@ def build_wired_app(
     main.wire_caption_windows(interface.windows, desktop, lambda: None)
     main.wire_transcripts(interface.transcripts, desktop)
     interface.windows.set_captioned([(APP_NAME, SOURCE)])
-    listener = main.QtListener(desktop, None)
+    listener = QtListener(desktop, None)
     return desktop, interface, listener
 
 
 def read_heard(path: Path, entry_id: EntryId) -> list[str]:
-    archive = SqliteHistory(path, rules=Retention(), now=NOW)
+    archive = SqliteHistory(path, rules=Retention())
     try:
         return [item.line.original for item in archive.heard_in(entry_id)]
     finally:
@@ -109,7 +105,7 @@ def read_heard(path: Path, entry_id: EntryId) -> list[str]:
 
 def send_and_process(
     qapp: QApplication,
-    listener: main.QtListener,
+    listener: QtListener,
     updates: list[CaptionUpdate],
 ) -> None:
     for update in updates:
@@ -118,13 +114,12 @@ def send_and_process(
 
 
 def test_saved_word_heard_in_kept_line_is_linked_through_app_wiring(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "history.db"
     tools = chinese_tools()
     computer = save_word(tools, "电脑")
     unsaved = tools.lookup("游戏")[0].entry_id
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     try:
         send_and_process(
             qapp,
@@ -139,18 +134,17 @@ def test_saved_word_heard_in_kept_line_is_linked_through_app_wiring(
         interface.close()
         desktop.close()
 
-    assert read_heard(path, computer) == ["新電腦很快。", "我的电脑又卡了。"]
-    assert read_heard(path, unsaved) == []
+    assert read_heard(history_file, computer) == ["新電腦很快。", "我的电脑又卡了。"]
+    assert read_heard(history_file, unsaved) == []
 
 
 def test_unsaving_a_word_deletes_its_heard_in_links_through_app_wiring(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "unsave.db"
     tools = chinese_tools()
     computer = save_word(tools, "电脑")
     game = save_word(tools, "游戏")
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     try:
         send_and_process(
             qapp,
@@ -162,8 +156,8 @@ def test_unsaving_a_word_deletes_its_heard_in_links_through_app_wiring(
         )
         assert interface.history is not None
         assert interface.history.recorder.flush()
-        assert read_heard(path, computer) == ["我的电脑又卡了。"]
-        assert read_heard(path, game) == ["一起打游戏吧。"]
+        assert read_heard(history_file, computer) == ["我的电脑又卡了。"]
+        assert read_heard(history_file, game) == ["一起打游戏吧。"]
 
         tools.vocabulary.unsave(computer)
         assert interface.history.recorder.flush()
@@ -171,17 +165,16 @@ def test_unsaving_a_word_deletes_its_heard_in_links_through_app_wiring(
         interface.close()
         desktop.close()
 
-    assert read_heard(path, computer) == []
-    assert read_heard(path, game) == ["一起打游戏吧。"]
+    assert read_heard(history_file, computer) == []
+    assert read_heard(history_file, game) == ["一起打游戏吧。"]
 
 
 def test_inflected_form_links_to_saved_lemma_through_app_wiring(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "history.db"
     tools = english_tools()
     run = save_word(tools, "run")
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     try:
         send_and_process(
             qapp,
@@ -196,17 +189,17 @@ def test_inflected_form_links_to_saved_lemma_through_app_wiring(
         interface.close()
         desktop.close()
 
-    assert read_heard(path, run) == [
+    assert read_heard(history_file, run) == [
         "They keep running every morning.",
         "She ran to the station.",
     ]
 
 
 def test_nothing_is_written_when_history_is_off_or_keeps_nothing(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     # 1. History completely off: no file, no subscription, nothing written.
-    off_path = tmp_path / "off.db"
+    off_path = history_file.with_name("off.db")
     off_tools = english_tools()
     save_word(off_tools, "run")
     desktop_off, interface_off, listener_off = build_wired_app(
@@ -222,11 +215,10 @@ def test_nothing_is_written_when_history_is_off_or_keeps_nothing(
 
     # 2. History enabled with KeepFor.NEVER: nothing written; turning it on
     #    writes links, and switching back to NEVER stops writing them.
-    never_path = tmp_path / "never.db"
     tools = english_tools()
     run = save_word(tools, "run")
     desktop, interface, listener = build_wired_app(
-        tools, never_path, history_enabled=True, keep_for=KeepFor.NEVER.value
+        tools, history_file, history_enabled=True, keep_for=KeepFor.NEVER.value
     )
     try:
         send_and_process(qapp, listener, [caption("She ran away.", 1, "en")])
@@ -245,13 +237,12 @@ def test_nothing_is_written_when_history_is_off_or_keeps_nothing(
         interface.close()
         desktop.close()
 
-    assert read_heard(never_path, run) == ["They ran home."]
+    assert read_heard(history_file, run) == ["They ran home."]
 
 
 def test_saved_word_matching_runs_only_on_history_worker_never_caption_thread(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, history_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / "history.db"
     tools = english_tools()
     run = save_word(tools, "run")
     threads: list[str] = []
@@ -263,7 +254,7 @@ def test_saved_word_matching_runs_only_on_history_worker_never_caption_thread(
 
     monkeypatch.setattr(SavedWordMatcher, "spans", observed_spans)
 
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     try:
         send_and_process(
             qapp,
@@ -279,13 +270,15 @@ def test_saved_word_matching_runs_only_on_history_worker_never_caption_thread(
         desktop.close()
 
     assert threads == ["history-store", "history-store"]
-    assert read_heard(path, run) == ["He runs every day.", "She ran to the station."]
+    assert read_heard(history_file, run) == [
+        "He runs every day.",
+        "She ran to the station.",
+    ]
 
 
 def test_delayed_dictionary_ready_links_heard_in_off_caption_thread(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, history_file: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    path = tmp_path / "history.db"
     tools = chinese_tools(ready=False)
     computer = save_word(tools, "电脑")
     threads: list[str] = []
@@ -297,7 +290,7 @@ def test_delayed_dictionary_ready_links_heard_in_off_caption_thread(
 
     monkeypatch.setattr(SavedWordMatcher, "spans", observed_spans)
 
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     ready: list[bool] = []
     desktop.feed.dictionary_ready.connect(lambda: ready.append(True))
     try:
@@ -314,16 +307,15 @@ def test_delayed_dictionary_ready_links_heard_in_off_caption_thread(
         desktop.close()
 
     assert threads == ["history-store"]
-    assert read_heard(path, computer) == ["我的电脑又卡了。"]
+    assert read_heard(history_file, computer) == ["我的电脑又卡了。"]
 
 
 def test_wired_heard_in_keeps_ten_newest_and_reports_batch_cost(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    path = tmp_path / "cap.db"
     tools = english_tools()
     run = save_word(tools, "run")
-    desktop, interface, listener = build_wired_app(tools, path)
+    desktop, interface, listener = build_wired_app(tools, history_file)
     try:
         assert interface.history is not None
         clock_now = [NOW]
@@ -343,7 +335,9 @@ def test_wired_heard_in_keeps_ten_newest_and_reports_batch_cost(
         desktop.close()
 
     assert HEARD_IN_MOST == 10
-    assert read_heard(path, run) == [f"She ran lap {n}." for n in range(11, 1, -1)]
+    assert read_heard(history_file, run) == [
+        f"She ran lap {n}." for n in range(11, 1, -1)
+    ]
 
 
 @pytest.mark.timing

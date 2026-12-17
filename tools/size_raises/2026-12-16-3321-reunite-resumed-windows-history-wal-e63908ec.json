@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174172,
   "prior_ceiling": 174107,
-  "reason": "3321: reunite resumed Windows history WAL rollback and fail closed on split WAL"
+  "reason": "reunite resumed Windows history WAL rollback and fail closed on split WAL"
 }

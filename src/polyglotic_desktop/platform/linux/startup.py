@@ -1,6 +1,4 @@
-"""Starting at sign-in on Linux (polyglotic-hq 546's slice 4, 571;
-`ports.startup`, as `platform/windows/startup.py` is Windows' and
-`platform/macos/startup.py` the Mac's): an XDG autostart entry,
+"""Starting at sign-in on Linux: an XDG autostart entry,
 `$XDG_CONFIG_HOME/autostart/<id>.desktop` (`~/.config/autostart`), which
 GNOME, KDE, Xfce, Cinnamon and the rest start at sign-in - no
 administrator, and each desktop's own startup settings list it and can

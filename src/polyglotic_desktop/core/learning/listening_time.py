@@ -14,7 +14,7 @@ Why not the listening session's own time (its summary counts the time
 in each capture mode): a session left running counts hours nobody
 listened; the whole system's audio has no category; and the session
 summarises once, at its end, on its own thread - a crash or a session
-over midnight would lose or misplace its day (polyglotic-hq project 163).
+over midnight would lose or misplace its day.
 
 Captions from the user's own mic don't count: what they said isn't what
 they listened to. Days are UTC days, like exposures. The seconds stay on
@@ -28,7 +28,7 @@ from datetime import date, datetime
 STILL_LISTENING_SEC = 120.0
 """A gap between finished captions shorter than this is still listening
 (a quiet stretch); this long or longer, the listening stopped (a guess,
-to tune - 155 suggested none)."""
+to tune)."""
 
 
 @dataclass(frozen=True)

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174568,
   "prior_ceiling": 174566,
-  "reason": "3430: handle SOURCE_KEY_SAMPLE stop in Hub._stop_live_session"
+  "reason": "handle SOURCE_KEY_SAMPLE stop in Hub._stop_live_session"
 }

@@ -1,13 +1,4 @@
-"""Two test files of the same name in different folders both run
-(polyglotic-hq 213; 209 found it: `tests/learning/test_coverage.py` beside
-`tests/tools/test_coverage.py` stopped pytest collecting anything).
-
-The test folders aren't packages, so pytest's default way of importing a
-test file - by its bare name, its folder put on `sys.path` - gave both
-the same module name. This repo's pytest options (pyproject.toml) import
-each by its path instead (`--import-mode=importlib`), whatever folders
-are added later. Checked by running pytest on two such files, with those
-options and nothing else."""
+"""Duplicate test filenames must collect independently across directories."""
 
 import subprocess
 import sys

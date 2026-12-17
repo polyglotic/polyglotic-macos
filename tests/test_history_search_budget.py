@@ -1,10 +1,4 @@
-"""History's large synthetic archive budgets (projects 1027 and 1057).
-
-The 10,000-session case and the planted slow write are opt-in. The 1,000 case
-keeps the same 700-line shape in ordinary checks. The judge checks read
-latency. The write comparison has a relative budget and index growth is a
-functional check.
-"""
+"""Search a 10,000-sentence history within the filtering budget."""
 
 from __future__ import annotations
 
@@ -22,7 +16,7 @@ from pathlib import Path
 import pytest
 from tests import budget_judge
 from tests.budget_judge import Sampled, within
-from tests.ui_next.history_seed import save_history
+from tests.ui_next.history_seed import history_archive, save_history
 from tools.pytest_budgets_not_judged import BUDGETS_NOT_JUDGED, budgets_not_judged
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -40,16 +34,12 @@ RUNS = 10
 NOW = datetime(2026, 11, 28, tzinfo=UTC)
 
 WRITE_BUDGET = 0.10
-"""A held batch's write may cost at most 10% more with the index (1057's brief)."""
 BROKEN_BELOW = -0.20
 """An overhead under -20% means the comparison itself is broken: the indexed
 side does strictly more work, so only noise can make it that much faster."""
 
 
 def write_judged_here() -> bool:
-    """Whether this machine judges `WRITE_BUDGET`: a ratio of two timed
-    batches. Shared GitHub VMs produced both +10.3% and a broken negative
-    on 2026-12-01 where the dedicated runner passed."""
     return (
         not budgets_not_judged()
         and os.environ.get("RUNNER_ENVIRONMENT") != "github-hosted"
@@ -253,10 +243,16 @@ def history(
         if in_memory
         else tmp_path_factory.mktemp("history") / "history.db"
     )
-    with closing(
-        SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
-    ) as archive:
+    with closing(SqliteHistory(path, rules=Retention(KeepFor.FOREVER))) as archive:
+        # For the disposable 10,000-session seed, write pages straight to the
+        # file instead of first filling a WAL. Restore WAL before measuring.
+        if not in_memory:
+            mode = archive._db.execute("PRAGMA journal_mode=MEMORY").fetchone()
+            assert mode == ("memory",)
         _fill(archive, sessions)
+        if not in_memory:
+            mode = archive._db.execute("PRAGMA journal_mode=WAL").fetchone()
+            assert mode == ("wal",)
         # Allocated pages include the freelist, just like the checkpointed file.
         indexed_size = archive.space_used()
         content_size = archive._db.execute(
@@ -292,7 +288,7 @@ def test_history_search_and_write_budgets(history: Archive, tmp_path: Path) -> N
         with closing(sqlite3.connect(path)) as target:
             history.seed.backup(target)
         assert path.stat().st_size == history.indexed_size
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     headers = partial(archive.list_sessions, limit=HEADER_PAGE)
     open_at_line = partial(
         archive.open_at, f"synthetic-{sessions - 1}", LINES_PER_SESSION // 2
@@ -338,12 +334,10 @@ def test_the_write_budget_catches_only_a_sustained_index_slowdown() -> None:
         _check_write_budget(_relative_write_cost(plain, (79, 79, 79)))
 
 
-def test_only_writes_with_the_planted_trigger_reach_the_index(tmp_path: Path) -> None:
+def test_only_writes_with_the_planted_trigger_reach_the_index() -> None:
     # The search API also scans the unindexed tail. Query FTS directly
     # to prove the trigger fired on just one side, in both round orders.
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     try:
         _write_overhead(archive, rounds=2, extra=PLANTED_SLOW_TRIGGER)
         assert archive._db.execute("SELECT count(*) FROM lines").fetchone()[0] == (
@@ -378,11 +372,11 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
     Cloud) is planted on a small archive and must come out over budget."""
     path = tmp_path / "history-planted.db"
     with closing(
-        SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+        SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     ) as seed:
         _fill(seed, PLANTED_SESSIONS)
         save_history(seed, path)
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     try:
         overhead = _write_overhead(
             archive, rounds=PLANTED_ROUNDS, extra=PLANTED_SLOW_TRIGGER
@@ -398,8 +392,6 @@ def test_the_write_comparison_catches_a_planted_slow_write(tmp_path: Path) -> No
 def test_the_write_budget_skips_hosted_and_unjudged_runs(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """2026-12-01: the public copy on GitHub's shared VMs failed this budget
-    twice (+10.3 %, then a broken negative) where gpubox passed it."""
     monkeypatch.delenv(BUDGETS_NOT_JUDGED, raising=False)
     monkeypatch.setenv("RUNNER_ENVIRONMENT", "github-hosted")
     assert not write_judged_here()

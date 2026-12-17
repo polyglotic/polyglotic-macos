@@ -1,4 +1,4 @@
-"""A Mac release's packages, checked where they're made (polyglotic-hq 430; decision 0202).
+"""A Mac release's packages, checked where they're made (decision 0202).
 
     python -m tools.package.macos_release check RELEASES --version 0.1.7 \\
         --channel macos-arm64-alpha --built dist/Polyglotic.app

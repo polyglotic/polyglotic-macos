@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>詞語對應</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation type="unfinished">縮小文字（Ctrl+滾輪）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation type="unfinished">放大文字（Ctrl+滾輪）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>縮小譯文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>放大譯文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>統一大小</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>將譯文大小設為與字幕相同</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation type="unfinished">鎖定所有視窗</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation type="unfinished">最小化</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>回報問題</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation type="unfinished">新視窗沿用此設定</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>新字幕視窗沿用此視窗的語言，包括說話語言（不用「自動偵測」）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>開啟視窗時詢問</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation type="unfinished">新開啟的字幕視窗會詢問說話語言和翻譯語言，直到你在視窗裡選擇「設為預設」</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>歌詞</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation type="unfinished">說話語言為「自動偵測」時，也為音樂播放器裡的歌聲產生字幕：即使沒聽到說話，聲音也會每次幾秒地傳送。關閉：只傳送辨識為說話的聲音</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>在此顯示我說的話</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation type="unfinished">僅在開啟時傳送麥克風聲音來產生字幕</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>所有字幕設定…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">顏色、字型、詞語對應等，在「設定」中統一調整所有視窗</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>複製全部字幕</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>此視窗中的所有字幕，含時間和譯文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">側邊欄</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">在 Polyglotic 中開啟</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>合併視窗</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>將所有字幕視窗並排合成一個視窗</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>停止擷取 {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>語言：{languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>僅原文</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>拖曳上邊緣可顯示更多行</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">工作階段及其音訊會保留在這台電腦上，直到你刪除。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">工作階段及其音訊會保留在這台 Mac 上，直到你刪除。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">變更</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">確定</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation type="unfinished">電腦播放的任何聲音都會在這裡顯示字幕</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>等待聲音…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>詞語對應需要顯示原文：請在「設定」中開啟「在譯文上方顯示原文」</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>自動偵測</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>僅原文</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">工作階段及其音訊會保留在這台電腦上，直到你刪除。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">工作階段及其音訊會保留在這台 Mac 上，直到你刪除。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">變更</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">確定</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>複述</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>詞語對應</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation type="unfinished">縮小文字（Ctrl+滾輪）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation type="unfinished">放大文字（Ctrl+滾輪）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>縮小譯文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>放大譯文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>統一大小</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>將譯文大小設為與字幕相同</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation type="unfinished">鎖定所有視窗</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>設定</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation type="unfinished">最小化</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>回報問題</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation type="unfinished">新視窗沿用此設定</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>新字幕視窗沿用此視窗的語言，包括說話語言（不用「自動偵測」）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>開啟視窗時詢問</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation type="unfinished">新開啟的字幕視窗會詢問說話語言和翻譯語言，直到你在視窗裡選擇「設為預設」</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>歌詞</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation type="unfinished">說話語言為「自動偵測」時，也為音樂播放器裡的歌聲產生字幕：即使沒聽到說話，聲音也會每次幾秒地傳送。關閉：只傳送辨識為說話的聲音</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>在此顯示我說的話</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation type="unfinished">僅在開啟時傳送麥克風聲音來產生字幕</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>所有字幕設定…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">顏色、字型、詞語對應等，在「設定」中統一調整所有視窗</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>複製全部字幕</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>此視窗中的所有字幕，含時間和譯文</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">側邊欄</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">在 Polyglotic 中開啟</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>合併視窗</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>將所有字幕視窗並排合成一個視窗</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">隱藏側邊欄</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>停止擷取 {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>詞語對應需要顯示原文：請在「設定」中開啟「在譯文上方顯示原文」</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>語言：{languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>拖曳上邊緣可顯示更多行</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">字幕已取消儲存 — 復原</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>還沒有可複製的內容</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">將游標移到字幕上，再點選書籤儲存。</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">字幕已取消儲存 — 復原</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>回到最新字幕</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>已複製最新一條字幕</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>你的 Mac 未允許 Polyglotic 使用麥克風，所以不會為你說的話產生字幕。如需字幕，請在「系統設定」&gt;「隱私權與安全性」&gt;「麥克風」中允許 Polyglotic，然後開啟「在此顯示我說的話」。</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">電腦音訊</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}，{os}（{os_version}）</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>你的部分{language}學習資料未能從這台電腦上刪除。請重新啟動 Polyglotic，然後在「帳戶」中再刪除一次。</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>你的部分{language}學習資料未能從這台 Mac 上刪除。請重新啟動 Polyglotic，然後在「帳戶」中再刪除一次。</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation type="unfinished">Mac 無法列出音訊來源。請在「系統設定」中檢查「螢幕與系統錄音」權限。</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Mac 播放的所有聲音</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>你的 Mac 未允許 Polyglotic 使用麥克風，所以不會為你說的話產生字幕。如需字幕，請在「系統設定」&gt;「隱私權與安全性」&gt;「麥克風」中允許 Polyglotic，然後開啟「在此顯示我說的話」。</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic 沒有權限擷取 Mac 播放的聲音</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>重設</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>若要恢復以其他電子郵件完成的購買，請登出並驗證該電子郵件。</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">在 Polyglotic 中開啟</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>暫時無法取得當地價格。</translation>
     </message>

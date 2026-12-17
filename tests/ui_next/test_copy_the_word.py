@@ -1,7 +1,6 @@
-"""The lookup card's Copy (polyglotic-hq 333): a pinned card's word, its
-reading and meaning to the clipboard - and nowhere else - with "Copied"
-on the button until the next click; Ctrl+C does the same unless a text
-field has the keyboard. Real cards, offscreen."""
+"""The lookup card's Copy: a pinned card's word, its reading and meaning to the
+clipboard - and nowhere else - with "Copied" on the button until the next click;
+Ctrl+C does the same unless a text field has the keyboard. Real cards, offscreen."""
 
 import logging
 from collections.abc import Iterator

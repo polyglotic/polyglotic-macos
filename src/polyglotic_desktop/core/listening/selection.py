@@ -1,7 +1,5 @@
 """What the learner dragged across in a caption window, as places in its
-captions (polyglotic-hq 340's design, built in 358; the user, 2026-11-15:
-"I want drag and select and ctrl c / right click to copy. Should be able
-to freely copy all texts across all caption interface").
+captions.
 
 - **A place** (`Place`): a point in a window's captions - before a
   character of one clause's text on one side, in the caption with the

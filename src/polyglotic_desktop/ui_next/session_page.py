@@ -23,6 +23,7 @@ from PySide6.QtCore import (
 from PySide6.QtGui import (
     QCloseEvent,
     QColor,
+    QHideEvent,
     QKeyEvent,
     QKeySequence,
     QResizeEvent,
@@ -349,6 +350,7 @@ class SessionPage(TranscriptShell):
         self.count.hide()
         transcript_layout.addWidget(self.count)
 
+        self.save_strip: SaveStripWidget | None = None
         self.transcript = ArchiveList(
             self._presentation_row,
             self._source_label,
@@ -363,6 +365,16 @@ class SessionPage(TranscriptShell):
         self.transcript.card = card
         self.transcript.use_say_it(say_it)
         if learner is not None:
+            from polyglotic_desktop.ui_next.save_strip_hosts import (
+                open_session_page_strip,
+            )
+
+            self.transcript.on_save_strip = lambda line: open_session_page_strip(
+                self, line_key=line.key
+            )
+            self.transcript.on_drag_select = lambda a, b, c, d: open_session_page_strip(
+                self, char_selection=(a, b, c, d)
+            )
             self.transcript.sentence_vocabulary = lambda language, save: save(
                 learner.of(language).vocabulary
             )
@@ -432,7 +444,6 @@ class SessionPage(TranscriptShell):
         self._save_strip_slot.setSpacing(0)
         self._save_strip_host.hide()
         transcript_layout.addWidget(self._save_strip_host)
-        self.save_strip: SaveStripWidget | None = None
 
         self._line_actions_bar = QWidget(self._transcript_pane)
         self._line_actions_bar.setObjectName("session_page.line_actions_bar")
@@ -769,7 +780,12 @@ class SessionPage(TranscriptShell):
         self.transcript.set_presentation(self._presentation, look)
         self.transcript.colors = TranscriptColors.of(self.theme)
 
+    def hideEvent(self, event: QHideEvent) -> None:
+        self.close_save_strip()
+        super().hideEvent(event)
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        self.close_save_strip()
         # Finish keyboard edits before the archive owner can close the store.
         if self.title.isModified():
             self.title.setModified(False)
@@ -939,10 +955,13 @@ class SessionPage(TranscriptShell):
     def _add_saved(
         self, text: str, number: int | None, sentence_id: str | None = None
     ) -> None:
-        item = QListWidgetItem(text, self.saved)
+        item = self._saved_cards.get(sentence_id) if sentence_id is not None else None
+        if item is None:
+            item = QListWidgetItem(self.saved)
+            if sentence_id is not None:
+                self._saved_cards[sentence_id] = item
+        item.setText(text)
         item.setData(Qt.ItemDataRole.UserRole, number)
-        if sentence_id is not None:
-            self._saved_cards[sentence_id] = item
 
     def _open_saved(self, item: QListWidgetItem) -> None:
         number = item.data(Qt.ItemDataRole.UserRole)
@@ -1012,6 +1031,8 @@ class SessionPage(TranscriptShell):
         anchored: bool = False,
     ) -> None:
         """Paint a bounded durable slice while preserving its line identities."""
+        if self.save_strip is not None:
+            self.close_save_strip()
         self._lines = lines
         capacity = (
             min(self.WINDOW_LINES, self.LAYOUT_BATCH) if anchored else self.WINDOW_LINES
@@ -1040,19 +1061,11 @@ class SessionPage(TranscriptShell):
     def _register_bookmarks(self) -> None:
         if self._learner is None:
             return
-        by_ref = {
-            (
-                sentence.session_id,
-                sentence.line_number,
-                sentence.heard_original.strip(),
-            ): sentence
-            for sentence in self._sentences.values()
-        }
+        from polyglotic_desktop.ui_next.save_strip_hosts import archive_bookmarks
+
+        self._bookmarked_rows = archive_bookmarks(self)
         for index, row in enumerate(self._lines):
-            ref = self._ref_for_number(row.number)
-            sentence = by_ref.get(
-                (ref.session_id, ref.line_number, row.original.strip())
-            )
+            sentence = self._bookmarked_rows.get(self._ref_for_number(row.number))
             if sentence is not None:
                 self.transcript.bookmark(row, sentence, self._learner)
             copy_edited = sentence is not None and sentence.edited and not row.has_edit
@@ -1261,21 +1274,20 @@ class SessionPage(TranscriptShell):
                 if mark.kind != "sentence" or mark.saved_id not in removed
             ]
             self._sentences = sentences
-            self._saved_sentence_lines = tuple(
-                number
-                for sentence in sentences.values()
-                if (number := self._sentence_number(sentence)) is not None
+        self._saved_sentence_lines = tuple(
+            n
+            for sentence in self._sentences.values()
+            if (n := self._sentence_number(sentence)) is not None
+        )
+        for sentence in self._sentences.values():
+            self._add_saved(
+                self._two_line(sentence.original, sentence.translation),
+                self._sentence_number(sentence),
+                sentence.id,
             )
-            for sentence_id, sentence in sentences.items():
-                if sentence_id not in self._saved_cards:
-                    self._add_saved(
-                        self._two_line(sentence.original, sentence.translation),
-                        self._sentence_number(sentence),
-                        sentence_id,
-                    )
-            self._saved_rail.sync_saved_visibility()
-            self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
-            self._sync_review_counts()
+        self._saved_rail.sync_saved_visibility()
+        self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
+        self._sync_review_counts()
         marked = tuple(dict.fromkeys(self._saved_numbers()))
         marked_set = set(marked)
         for number, index in self._indexes_by_number.items():
@@ -1691,15 +1703,7 @@ class SessionPage(TranscriptShell):
                 spoken_language=row.spoken_language,
             )
         if sentence.id not in self._saved_cards:
-            self._add_saved(
-                self._two_line(sentence.original, sentence.translation),
-                row.number,
-                sentence.id,
-            )
-            self._saved_rail.sync_saved_visibility()
-            self._saved_sentence_lines = (*self._saved_sentence_lines, row.number)
-            self.saved_tab.setText(self._saved_tab_text(self.saved.count()))
-            self._sync_review_counts()
+            self._sentences[sentence.id] = sentence
             self.refresh_saved_marks()
         return vocabulary, sentence
 
@@ -1710,6 +1714,7 @@ class SessionPage(TranscriptShell):
         if not self._split_review() and self._saved_open:
             self._show_tab(False)
         row = self._line(item.data(Qt.ItemDataRole.UserRole))
+        self.close_save_strip()
         self._editing_line = row
         saved = self._editing_sentence = self._keep_for_edit(row)
         sentence = saved[1] if saved is not None else None
@@ -1731,17 +1736,16 @@ class SessionPage(TranscriptShell):
         self.editor_original.setFocus()
 
     def close_save_strip(self) -> None:
-        from shiboken6 import isValid
-
-        strip = self.save_strip
-        if strip is not None and isValid(strip):
+        if (strip := self.save_strip) is not None and shiboken6.isValid(strip):
             strip.close_strip()
         self.save_strip = None
-        if isValid(self._save_strip_host):
+        if shiboken6.isValid(self._save_strip_host):
             self._save_strip_host.hide()
 
     def _sentence_for_row(self, row: SessionLine) -> SavedSentence | None:
         ref = self._ref_for_number(row.number)
+        if self._learner is not None and (saved := self._bookmarked_rows.get(ref)):
+            return saved
         return next(
             (
                 s
@@ -1789,6 +1793,7 @@ class SessionPage(TranscriptShell):
         if not found:
             return False
         index = self._indexes_by_number[number]
+        self._showing_heard.discard(number)
         self._lines[index] = replace(found[0], number=number)
         if (item := self.transcript.item(index)) is not None:
             self._paint_line(item, number)

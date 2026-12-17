@@ -1,4 +1,4 @@
-"""Unified sentence playback (`LineSpeaker`) and 2941 karaoke playhead (`LineKaraoke`)."""
+"""Unified sentence playback (`LineSpeaker`) and karaoke playhead (`LineKaraoke`)."""
 
 from __future__ import annotations
 
@@ -281,7 +281,7 @@ class CanvasLineKaraoke(_BoundKaraoke):
 
 
 class SavedCardsKaraoke(_BoundKaraoke):
-    """Drives 2941 karaoke spans for `SidePanel`'s Saved sentence cards."""
+    """Drives karaoke spans for `SidePanel`'s Saved sentence cards."""
 
     def __init__(
         self,
@@ -421,20 +421,20 @@ class LineSpeaker(QObject):
         self.recording_resolver: (
             Callable[[PlaybackTarget], RecordingSlice | None] | None
         ) = None
-        """Resolves a line or saved sentence to its kept audio slice (`main`, 2967)."""
+        """Resolves a line or saved sentence to its kept audio slice (`main`)."""
         self.play_recording: (
             Callable[
                 [RecordingSlice, PlaybackTarget, object, Callable[[bool], None]], bool
             ]
             | None
         ) = None
-        """Plays a resolved `RecordingSlice` through 2941's clip path (`main`, 2967)."""
+        """Plays a resolved `RecordingSlice` through the clip path (`main`)."""
         self.has_clip: Callable[[str], bool] | None = None
         self.clip_first: (
             Callable[[str, str, str, Callable[[bool], None]], bool] | None
         ) = None
         """Plays a saved line's own recorded clip (its sentence id, the text,
-        the language), True if it has one (`main`, 1128)."""
+        the language), True if it has one (`main`)."""
 
         self._playing: PlayKey | None = None
         self._view: ref[QWidget] | None = None

@@ -1,4 +1,4 @@
-"""Signing the update feed (decisions 0019 and 0020): the release workflow's half.
+"""Sign the update feed in the release workflow (ADRs 0019 and 0020).
 
     python -m tools.package.sign_feed generate
         A new key pair: the private key for the `release` environment's

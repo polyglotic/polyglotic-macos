@@ -1,4 +1,5 @@
-"""Connection notices shared by caption and transcript windows."""
+"""Connection notices for caption and transcript windows share the same
+wording and translation context."""
 
 from collections.abc import Callable
 
@@ -18,14 +19,14 @@ def notice_text(notice: Notice, retry_in: int | None) -> str:
     every caption window, the joined window, a transcript and Home's
     banner. A busy time: the server slows live updates (`pace`), so
     "slowed" where 087 drew "paused", and "busy time" for any hour.
-    Stopped says what to do, in Home's words (polyglotic-hq 235); so do
-    Not signed in (Home has Sign in) and Update needed (Home says which
-    step, as the update goes - polyglotic-hq 237)."""
+    Stopped says what to do, in Home's words; so do
+    Not signed in (Home has Sign in) and Update needed (Home says which step, as the
+    update goes)."""
     if notice is Notice.RECONNECTING and retry_in:
         return _tr("Reconnecting - trying again in {n} s").format(n=retry_in)
     if notice in _COUNTED and retry_in:
         return _COUNTED[notice]().format(n=retry_in)
-    if notice is Notice.MAINTENANCE:  # until when, as Home's title (563)
+    if notice is Notice.MAINTENANCE:  # until when, as Home's title
         until = maintenance_words.notice_until()
         if until is not None:
             return until
@@ -38,7 +39,7 @@ def notice_text(notice: Notice, retry_in: int | None) -> str:
         Notice.STOPPED: pc_mac_or_linux(
             _tr("Stopped - quit from the tray and start again"),
             _tr("Stopped - quit from the menu bar and start again"),
-            # Linux: GNOME has no tray without an extension (571)
+            # Linux: GNOME has no tray without an extension
             _tr("Stopped - quit Polyglotic and start it again"),
         ),
         Notice.PLUS_ENDED: _tr("Plus has ended - captions stopped; see Home"),
@@ -86,5 +87,4 @@ _COUNTED: dict[Notice, Callable[[], str]] = {
         "Too many sign-in tries - trying again in {n} s"
     ),
 }
-"""Why the server can't be reached, counting down to the next try
-(polyglotic-hq 251)."""
+"""Why the server can't be reached, counting down to the next try."""

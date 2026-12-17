@@ -1,5 +1,5 @@
 """Windows' fonts read ahead of the first window, beside the start's other
-work (polyglotic-hq 322, decision 0112).
+work (decision 0112).
 
 Qt reads Windows' fonts on whichever thread first asks: the list of
 families at the first font used (about 0.1 s), and every family's faces at

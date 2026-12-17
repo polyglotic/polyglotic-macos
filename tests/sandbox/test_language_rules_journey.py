@@ -1,12 +1,8 @@
-"""Each key learning language's journey through the app's own parts, once
-its rules are the language table's (polyglotic-hq 2403, 1721 section 2.7):
-its dictionary opened as `main` opens it (`main.open_pack`'s word split
-by the table's kind, `main.learner_tools`, `main.tools_beside`), a real
-caption window offscreen with its reading line on, a made-up caption fed
-in, the words found where a click finds them, one word looked up on the
-real lookup, and the window grabbed. What it saw: the reading line (or
-none), the faces the caption is drawn in, the word boundaries and the
-card. Made-up captions and made-up packs; no learner's data."""
+"""Exercise language rules through dictionary loading, captions and lookup.
+
+Use synthetic packs and captions in an offscreen window to check reading
+line visibility, fonts, word boundaries and the lookup card.
+"""
 
 import time
 import unicodedata
@@ -41,6 +37,7 @@ from polyglotic_desktop.core.lexicon.stress import MARK
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
+from polyglotic_desktop.main.pack_start import JAPANESE_DICTIONARY
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import fonts
@@ -153,9 +150,7 @@ JOURNEYS = (
         made_up("wiktar", ("هذا", "", "hādhā", "this"), ("كتاب", "كِتَاب", "kitāb", "book")),
     ),
 )  # fmt: skip
-"""The 12 key learning languages (polyglotic-hq: en, ja, es, ru, ko, zh, fr,
-de, pt, it, vi, ar). What each should see is written out here, not asked
-of the language table."""
+"""Expected behaviour for each language, independent of the language table."""
 
 SOUNDS = {"they": "DHAY", "keep": "KEEP", "running": "RUN-ing"}
 """English's respellings, as the English dictionary's file keeps them."""
@@ -176,7 +171,6 @@ def close_made() -> None:
 def dictionaries(folder: Path) -> Path:
     """The app's own two dictionaries: CC-CEDICT's sample and ECDICT's, its
     English words respelled."""
-    folder.mkdir()
     write_sample(folder / "cedict.sqlite")
     english = english_sample()
     write_dictionary(
@@ -191,20 +185,20 @@ def dictionaries(folder: Path) -> Path:
 
 
 @contextmanager
-def opened(journey: Journey, tmp_path: Path) -> Iterator[LearningTools]:
+def opened(journey: Journey, folder: Path, tmp_path: Path) -> Iterator[LearningTools]:
     """The learner's tools as `main` opens them, with `journey`'s language
     learned: Chinese's or English's own dictionary as the main one, or a
     pack beside English's, opened by `main.open_pack`."""
-    folder = dictionaries(tmp_path / "dictionaries")
+    # The built-ins are read-only. Each journey owns its pack and its readers.
     packs: dict[str, BasicDictionary] = {}
     files: list[SqliteDictionary] = []
     if journey.pack is not None:
         if journey.code == "ja":
-            stage_sudachi_for_reading(folder / main.JAPANESE_DICTIONARY)
-        path = pack(folder, f"made-{journey.code}", journey.code, journey.pack)
+            stage_sudachi_for_reading(tmp_path / JAPANESE_DICTIONARY)
+        path = pack(tmp_path, f"made-{journey.code}", journey.code, journey.pack)
         packs[journey.code], file = main.open_pack(path, journey.code)
         files.append(file)
-    data = tmp_path / "data"
+    data = tmp_path
     found, store = main.learner_tools(folder, journey.code != "zh", data, packs)
     if journey.pack is None:
         languages = LearningLanguages.of(journey.code)
@@ -233,6 +227,8 @@ def window(tools: LearningTools, journey: Journey) -> CaptionWindow:
         mic=MIC, areas=areas, learner=tools,
     )  # fmt: skip
     MADE.append(shown)
+    # Refresh readings if the dictionary becomes ready after the first paint.
+    tools.dictionary_ready.connect(shown.dictionary_ready)
     shown.set_look(look)
     shown.show()
     shown.resize(900, 460)
@@ -266,10 +262,14 @@ def families(shown: CaptionWindow) -> list[str]:
 
 @pytest.mark.parametrize("journey", JOURNEYS, ids=[j.code for j in JOURNEYS])
 def test_a_caption_in_each_key_language_is_read_split_and_looked_up(
-    qapp: QApplication, tmp_path: Path, journey: Journey
+    qapp: QApplication,
+    tmp_path: Path,
+    language_dictionaries: Path,
+    journey: Journey,
+    in_memory_learning: None,
 ) -> None:
     said = unicodedata.normalize("NFC", journey.said)
-    with opened(journey, tmp_path) as tools:
+    with opened(journey, language_dictionaries, tmp_path) as tools:
         shown = window(tools, journey)
         for n in range(3):
             shown.view.apply(

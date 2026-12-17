@@ -1,43 +1,46 @@
-# 0015 Stamp packaged versions and keep release addresses in code
+# 0015 Take the release version from the tag and addresses from code
 
-- **Status:** The stamp and reviewed addresses remain.
-  [0224](0224-a-copy-from-source-tells-the-server-its-newest-release.md)
-  changes the version a source copy sends to the server.
+- **Status:** The stamp and reviewed defaults remain. [0224](0224-a-copy-from-source-tells-the-server-its-newest-release.md)
+  changed the version reported to the server when running from source.
 - **Date:** 2026-11-05
-- **Decided by:** polyglotic-hq project 035 (D5)'s brief, from the user's
-  release plan (ENGINEERING.md, "Releases", 2026-11-04) and project 032's
-  checklist for D5 (item 1); the mechanism chosen by project 035 on
-  2026-11-05. Claude reviews it with the pull request.
 
 ## Situation
 
-The package metadata version `0.0.0` could not satisfy the server's
-minimum version. Early builds used `.invalid` placeholders until the
-release domains existed.
+The original package version, `0.0.0`, fell below the server minimum.
+Updating `pyproject.toml` at build time would invalidate `uv.lock` and
+break the locked build. The product domains were still undecided.
 
 ## Decision
 
-[The packager](../../tools/package/build.py) stamps `release.json` with
-a version, channel and UTC build time. For Windows releases the version
-comes from a tag such as `v0.1.0`. For a Mac distribution run,
-[the workflow](../../.github/workflows/macos.yml) forms the tag from
-the supplied version. [The reader](../../src/polyglotic_desktop/connection/app.py)
-also accepts old stamps without a build time.
+[Stamp](../../tools/package/stamp.py) the packaged app with the tag's
+version (`v0.1.0` becomes `0.1.0`), the target channel and the UTC build
+time. The build checks `release.json` with both readers.
 
-An invalid stamp falls back to `0.0.0` on the platform's first channel.
-Only a missing stamp enables the source version rule in 0224.
-[App identity tests](../../tests/test_app_info.py) cover the distinction.
+- [Connection metadata](../../src/polyglotic_desktop/connection/app.py)
+  accepts a three-part numeric version and a known channel. Older stamps
+  can omit the build time. A malformed version or channel logs an error
+  and falls back to `0.0.0` on the supplied first channel.
+- [Build identity](../../src/polyglotic_desktop/core/releases/identity.py)
+  selects the release defaults for an absent stamp or omitted flavour.
+  An unreadable stamp or invalid identity stops that selection. A broken
+  preview must never silently adopt release credentials.
 
-The [release identity](../../src/polyglotic_desktop/core/releases/identity.py)
-defines `https://api.polyglotic.io` and `https://updates.polyglotic.io/`.
-A preview uses the live server and dictionary packs but has separate
-app data, credentials and update settings. A rehearsal uses loopback.
-[Build tests](../../tests/tools/test_build_identity.py) check isolation.
-Use `--server` to override the server during development.
+[Startup](../../src/polyglotic_desktop/main/cli.py) takes the selected
+identity's server and update feed. The release defaults are
+`https://api.polyglotic.io` and `https://updates.polyglotic.io/`.
+Previews use the live server and rehearsals use loopback. Both use a
+private update folder when present, otherwise the program directory.
+Development runs can override the server with `--server`.
 
 ## Why
 
-Changing package metadata for each release would invalidate the locked
-build. Keeping addresses in code makes every change reviewable. If the
-release ever needs channel-specific servers, update the stamp writer and
-reader together and test the defaults with older stamps.
+Deriving the version prevents a forgotten manual bump. Keeping release
+addresses in code makes each change reviewable. The release stamp cannot
+redirect the feed. [Identity tests](../../tests/tools/test_build_identity.py)
+and [stamp tests](../../tests/tools/test_stamp.py) exercise these boundaries.
+
+## When to revisit
+
+If channels need different servers, change the identity and stamp
+validation together. Check the selected endpoints and isolation of
+each build before shipping.

@@ -1,4 +1,4 @@
-"""A word a pack hasn't got, looked up by its parts (polyglotic-hq 390):
+"""A word a pack hasn't got, looked up by its parts:
 German compounds and hyphenated words, which real German captions linked
 with no word found under them (Internetmaterialien, Blog-Erfahrung)."""
 
@@ -127,7 +127,7 @@ def test_spellings_put_a_noun_first_where_nouns_are_capitalised() -> None:
 
 def test_a_participle_or_a_small_word_is_no_compounds_part() -> None:
     """On FLEURS' German, "schreienden" was cut as Schrei + enden, and
-    "wiederzuerkennendes" as its verb + des (polyglotic-hq 390)."""
+    "wiederzuerkennendes" as its verb + des."""
     file = FakeDictionaryFile(
         [
             record("wiktde:schreien", "schreien", "(verb) to scream", 2000),
@@ -191,7 +191,7 @@ def test_a_korean_compound_is_its_words_of_two_syllables_or_more() -> None:
     """Korean closes compounds up (국립공원, national park) and Wiktionary
     lists few: such a word is its words of two syllables or more - never
     single syllables, any of which is some word (국, 립, 공, 원) - then a
-    one-syllable suffix, word or prefix read by hand (polyglotic-hq 516)."""
+    one-syllable suffix, word or prefix read by hand."""
     assert cut(korean(), "국립공원") == [("국립", "국립", True), ("공원", "공원", True)]
     assert cut(korean(), "식물성") == [("식물", "식물", True), ("성", "-성", True)]
     assert cut(korean(), "바깥층") == [("바깥", "바깥", True), ("층", "층", True)]

@@ -1,4 +1,4 @@
-# polyglotic-hq 471: the CMUdict pronunciation each word is respelled from, where it
+# The CMUdict pronunciation each word is respelled from, where it
 # isn't CMUdict's first stressed one, and the alternates worth showing (with the sense
 # for a heteronym). Made by the project's pick.py from Wiktionary (CC BY-SA 4.0) and by hand.
 word	pronunciation	alternates	why

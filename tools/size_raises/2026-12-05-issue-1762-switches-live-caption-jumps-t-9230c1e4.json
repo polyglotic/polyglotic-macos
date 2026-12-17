@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 170341,
   "prior_ceiling": 170299,
-  "reason": "Issue 1762 switches live caption jumps to the Transcript tab and steps saved occurrences in session order"
+  "reason": "switches live caption jumps to the Transcript tab and steps saved occurrences in session order"
 }

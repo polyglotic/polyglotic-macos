@@ -1,4 +1,4 @@
-"""Korean's own rules for its pack (polyglotic-hq 510, 516).
+"""Korean's own rules for its pack.
 
 - **Counting words:** wordfreq counts Korean by its parts, as an analyser
   cuts it: a noun without its particles (학교 for 학교에서), a particle
@@ -19,7 +19,7 @@
   not 듣다, whose passive it is).
 - **First meanings:** the commonest words' first meanings, read by hand
   where Wiktionary's first isn't the one a learner meets (`FIRST_SENSES`,
-  as Thai's: polyglotic-hq 461): 있다 is "to be; to exist" before "to
+  as Thai's): 있다 is "to be; to exist" before "to
   stay".
 - **Words only under their hanja:** English Wiktionary has many
   Sino-Korean words only as their hanja's page ("海上: hanja form of
@@ -44,7 +44,7 @@ NO_STEM = frozenset(INFIXES) | {"째", "들"}
 """What wordfreq counts that is no stem, though a predicate's stem is
 spelled so: the past and the honorific (시: 셨 is 시 + 었, not 시다's,
 "to be sour", past), the ordinal -째 (째다, "to cleave"), the plural
--들 (polyglotic-hq 516)."""
+-들."""
 PREDICATES = frozenset({"verb", "adj"})
 
 PARTICLE_FIRST = frozenset(
@@ -96,8 +96,8 @@ OPENS_ON = {
     "걸": "것",  # 것을 written short: not "3 points in yunnori"
 }
 """Forms of a common predicate (or 것 written short) that are rarer words of
-their own too, read by hand among the words wordfreq ranks highest
-(polyglotic-hq 516): each opens on that word, then its own entries. Left as they are, where the
+their own too, read by hand among the words wordfreq ranks highest: each opens on
+that word, then its own entries. Left as they are, where the
 word is as common alone: 날 (day), 줄 (how to), 길 (road), 살 (years of
 age), 피해 (damage), 배우자 (spouse)."""
 
@@ -140,8 +140,8 @@ FIRST_SENSES: dict[str, tuple[str, ...]] = {
 """A word -> the meanings its card opens on, in order (Thai's
 `FIRST_SENSES`), each the start of one of Wiktionary's: the entry with the
 first comes first among the word's entries, and those of its meanings
-listed, first in it. Read by hand on the pack's 300 commonest words
-(polyglotic-hq 516), where a word met alone in a caption opened on a
+listed, first in it. Read by hand on the pack's 300 commonest words, where a word
+met alone in a caption opened on a
 rarer sense: 있다 on "to stay", 안 (not) on "inside", 년 (year) on an
 insult, 새 (new) on "bird"."""
 

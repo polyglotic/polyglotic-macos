@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator
 from pathlib import Path
 
 TESTS = Path(__file__).resolve().parent
@@ -207,13 +207,12 @@ def _fake_judge_clock(module: ast.Module, imports: dict[str, str]) -> bool:
     return False
 
 
-def misclassified(root: Path) -> list[str]:
+def misclassified(sources: Iterable[tuple[str, str]]) -> list[str]:
     found = []
-    for path in sorted(root.rglob("test_*.py")):
-        source = path.read_text(encoding="utf-8")
+    for name_in_repo, source in sources:
         if not any(word in source for word in (*CLOCKS, "budget_judge")):
             continue
-        module = ast.parse(source, filename=str(path))
+        module = ast.parse(source, filename=name_in_repo)
         imports = _imports(module)
         helpers = {
             n.name: n
@@ -230,71 +229,69 @@ def misclassified(root: Path) -> list[str]:
             )
             budget = _budget(test, helpers, imports, fake_clock)
             if budget is not None and budget != marked:
-                found.append(f"{path.relative_to(root.parent).as_posix()}::{name}")
+                found.append(f"{name_in_repo}::{name}")
     return found
 
 
 def test_every_wall_clock_budget_is_marked() -> None:
-    assert misclassified(TESTS) == []
+    sources = (
+        (path.relative_to(TESTS.parent).as_posix(), path.read_text(encoding="utf-8"))
+        for path in sorted(TESTS.rglob("test_*.py"))
+    )
+    assert misclassified(sources) == []
 
 
-def test_a_new_unmarked_budget_test_fails(tmp_path: Path) -> None:
+def test_a_new_unmarked_budget_test_fails() -> None:
     """Allow marks inherited from the module or class and imports inside tests."""
-    root = tmp_path / "tests"
-    root.mkdir()
-    (root / "test_unmarked.py").write_text(
-        "from tests.budget_judge import sampled, within\n"
-        "def test_new_budget(qapp):\n"
-        "    within(BUDGET, sampled(qapp, lambda: None))\n"
-        "def test_behaviour():\n"
-        "    assert True\n",
-        encoding="utf-8",
-    )
-    (root / "test_module_attribute.py").write_text(
-        "from tests import budget_judge as judge\n"
-        "def test_by_attribute(qapp):\n"
-        "    judge.timed(qapp, lambda: None)\n",
-        encoding="utf-8",
-    )
-    (root / "test_decorated.py").write_text(
-        "import pytest\n"
-        "from tests.budget_judge import within\n"
-        "@pytest.mark.timing\n"
-        "def test_marked():\n"
-        "    within(BUDGET, SAMPLE)\n"
-        "@pytest.mark.timing\n"
-        "class TestFrames:\n"
-        "    def test_in_a_marked_class(self):\n"
-        "        within(BUDGET, SAMPLE)\n",
-        encoding="utf-8",
-    )
-    (root / "test_pytestmark.py").write_text(
-        "import pytest\n"
-        "pytestmark = pytest.mark.timing\n"
-        "def test_marked_by_the_module():\n"
-        "    from tests.budget_judge import within\n"
-        "    within(BUDGET, SAMPLE)\n",
-        encoding="utf-8",
-    )
-    (root / "test_pytestmark_list.py").write_text(
-        "import pytest\n"
-        "from tests.budget_judge import timed\n"
-        "pytestmark = [pytest.mark.skipif(False, reason=''), pytest.mark.timing]\n"
-        "def test_marked_in_a_list(qapp):\n"
-        "    timed(qapp, lambda: None)\n",
-        encoding="utf-8",
-    )
-    assert misclassified(root) == [
+    sources = {
+        "tests/test_unmarked.py": (
+            "from tests.budget_judge import sampled, within\n"
+            "def test_new_budget(qapp):\n"
+            "    within(BUDGET, sampled(qapp, lambda: None))\n"
+            "def test_behaviour():\n"
+            "    assert True\n"
+        ),
+        "tests/test_module_attribute.py": (
+            "from tests import budget_judge as judge\n"
+            "def test_by_attribute(qapp):\n"
+            "    judge.timed(qapp, lambda: None)\n"
+        ),
+        "tests/test_decorated.py": (
+            "import pytest\n"
+            "from tests.budget_judge import within\n"
+            "@pytest.mark.timing\n"
+            "def test_marked():\n"
+            "    within(BUDGET, SAMPLE)\n"
+            "@pytest.mark.timing\n"
+            "class TestFrames:\n"
+            "    def test_in_a_marked_class(self):\n"
+            "        within(BUDGET, SAMPLE)\n"
+        ),
+        "tests/test_pytestmark.py": (
+            "import pytest\n"
+            "pytestmark = pytest.mark.timing\n"
+            "def test_marked_by_the_module():\n"
+            "    from tests.budget_judge import within\n"
+            "    within(BUDGET, SAMPLE)\n"
+        ),
+        "tests/test_pytestmark_list.py": (
+            "import pytest\n"
+            "from tests.budget_judge import timed\n"
+            "pytestmark = [pytest.mark.skipif(False, reason=''), pytest.mark.timing]\n"
+            "def test_marked_in_a_list(qapp):\n"
+            "    timed(qapp, lambda: None)\n"
+        ),
+    }
+    assert misclassified(sorted(sources.items())) == [
         "tests/test_module_attribute.py::test_by_attribute",
         "tests/test_unmarked.py::test_new_budget",
     ]
 
 
-def test_helpers_fixed_samples_and_deadlines(tmp_path: Path) -> None:
-    root = tmp_path / "tests"
-    root.mkdir()
-    (root / "test_checks.py").write_text(
-        """import pytest
+def test_helpers_fixed_samples_and_deadlines() -> None:
+    sources = {
+        "tests/test_checks.py": (
+            """import pytest
 import tests.budget_judge as judge
 from tests.budget_judge import within as enforce, Sampled as Runs
 from time import monotonic as clock, perf_counter
@@ -361,10 +358,10 @@ def test_misplaced_policy():
 
 def test_real():
     enforce(BUDGET, lambda: Runs((seconds(),)))
-""",
-        encoding="utf-8",
-    )
-    assert misclassified(root) == [
+"""
+        ),
+    }
+    assert misclassified(sorted(sources.items())) == [
         "tests/test_checks.py::test_indirect",
         "tests/test_checks.py::test_ratio",
         "tests/test_checks.py::test_stopwatch",
@@ -377,9 +374,10 @@ def test_real():
     ]
 
 
-def test_a_fake_judge_clock_does_not_exempt_manual_stopwatches(tmp_path: Path) -> None:
-    (tmp_path / "test_policy.py").write_text(
-        """import pytest
+def test_a_fake_judge_clock_does_not_exempt_manual_stopwatches() -> None:
+    sources = {
+        "tests/test_policy.py": (
+            """import pytest
 import time
 from tests import budget_judge
 from tests.fakes import BudgetClock
@@ -395,7 +393,9 @@ def test_manual():
     started = time.monotonic()
     work()
     assert time.monotonic() - started < 1
-""",
-        encoding="utf-8",
-    )
-    assert misclassified(tmp_path) == [f"{tmp_path.name}/test_policy.py::test_manual"]
+"""
+        ),
+    }
+    assert misclassified(sorted(sources.items())) == [
+        "tests/test_policy.py::test_manual"
+    ]

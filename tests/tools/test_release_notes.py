@@ -1,4 +1,4 @@
-"""The release notes' one source (polyglotic-hq RELEASING.md section 10, G7):
+"""The release notes' one source:
 `RELEASE-NOTES.md` parses, and a version's notes are what the GitHub
 Release carries - or the release stops."""
 
@@ -154,7 +154,7 @@ def test_the_repos_own_notes_parse() -> None:
 
 
 def test_every_unreleased_lines_first_sentence_reads_whole_on_home() -> None:
-    """polyglotic-hq 576: Home's What's new shows the newest notes' first
+    """Home's What's new shows the newest notes' first
     lines, each its first sentence cut at a word to 110 characters
     (`whats_new`), so a longer one is cut mid-thought - the Hotkeys and
     Presets lines were, before they said what they do. Every line under
@@ -208,7 +208,7 @@ def test_notes_cannot_name_an_unknown_settings_section() -> None:
 
 
 def test_notes_cannot_send_a_tester_to_the_lab_that_went() -> None:
-    """The Lab section went in 0.2.0 (2405)."""
+    """The Lab section went in 0.2.0."""
     with pytest.raises(AssertionError):
         _assert_known_settings_sections("Turn it on in Settings > Lab.")
 
@@ -226,11 +226,11 @@ PUBLISHED = {
     "0.1.4": "2026-11-12",
 }
 """The versions testers were sent, and the day (Melbourne's) each was
-published (polyglotic-hq journal, 2026-11-11 and 2026-11-12)."""
+published."""
 
 
 def test_every_published_version_has_its_section() -> None:
-    """321: 0.1.1-0.1.4 were published with their lines left under
+    """0.1.1-0.1.4 were published with their lines left under
     Unreleased, so the next release would have claimed them again."""
     sections = parse(release_notes.NOTES.read_text(encoding="utf-8"))
     dated = {s.title: s.date for s in sections[1:]}
@@ -383,7 +383,7 @@ def test_the_release_workflow_carries_the_notes() -> None:
     jobs = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]
     command = 'python -m tools.package.release_notes "$TAG"'
     assert any(command in str(step.get("run", "")) for step in jobs["tag"]["steps"])
-    assert jobs["release"]["needs"] == "tag"  # builds and publishes (0050)
+    assert jobs["release"]["needs"] == "tag"  # builds and publishes
     record = next(
         s for s in jobs["release"]["steps"] if "GitHub Release" in s.get("name", "")
     )

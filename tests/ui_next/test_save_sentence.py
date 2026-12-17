@@ -105,9 +105,7 @@ def test_a_saved_sentence_keeps_the_windows_marks(windows: CaptionWindows) -> No
 
 
 def test_the_captions_own_links_are_kept_even_where_the_window_shows_none() -> None:
-    """Word links off, or only those past what the learner knows: the rows
-    show none, but the sentence keeps every link its caption had (459's
-    first real-caption run saved none)."""
+    """Saved sentences keep all links even when some or all are hidden."""
     shown = line(
         5, False,
         CaptionRow("我今天去超市。", SAID, Language("zh"), 0, True),

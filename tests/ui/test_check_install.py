@@ -1,8 +1,4 @@
-"""`--check-install`: the packed app's self-check (D5), here from source on
-sample dictionaries - nothing shown, captured or sent. A check that builds
-the interface runs in a process of its own, as the packed app's does: it
-leaves windows and timers behind it in this one (a later budget test once
-took 480 ms - project 132)."""
+"""Run the packaged app's installation checks from source with sample dictionaries."""
 
 import itertools
 import json
@@ -40,14 +36,14 @@ def sample_dictionaries(folder: Path) -> Path:
 
 def checked(
     tmp_path: Path,
+    dictionaries: Path,
     temp: Path | None = None,
-    dictionaries: Path | None = None,
     data: Path | None = None,
 ) -> tuple[int, dict[str, Any]]:
-    """`--check-install` from source in a fresh process, offscreen; with
-    `temp`, its temporary folder there; on `dictionaries` if given, else
-    the sample ones; the learner's data folder `data` if given, else an
-    empty one - never this PC's own."""
+    """Run `--check-install` offscreen in a fresh process with the supplied
+    dictionaries and optional temporary folder. Use an empty profile unless
+    the test supplies its own data.
+    """
     report = tmp_path / "report.json"
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
     if temp is not None:
@@ -60,7 +56,7 @@ def checked(
             "--check-install",
             str(report),
             "--dictionaries",
-            str(dictionaries or sample_dictionaries(tmp_path / "dictionaries")),
+            str(dictionaries),
             "--data",
             str(data or tmp_path / "data"),
         ],
@@ -73,31 +69,30 @@ def checked(
 
 
 def left_in(temporary: Path) -> list[str]:
-    """Every file and folder left in `temporary`, not just its top: which
-    one was still open (polyglotic-hq 578: GitHub's Windows machine left
-    the check's folder once, and the failure named only the folder)."""
+    """Include nested files so an open handle can be traced on Windows."""
     return sorted(
         path.relative_to(temporary).as_posix() for path in temporary.rglob("*")
     )
 
 
 @pytest.mark.windows_only  # a whole check: the OS's launch clock
-def test_everything_the_app_needs_is_built_and_reported(tmp_path: Path) -> None:
-    code, found = checked(tmp_path)
+def test_everything_the_app_needs_is_built_and_reported(
+    bundled_dictionaries: Path, tmp_path: Path
+) -> None:
+    code, found = checked(tmp_path, bundled_dictionaries)
     assert code == 0, found
     assert found["ok"] is True
     assert (found["version"], found["channel"]) == ("0.0.0", "win-x64-alpha")
     assert found["frozen"] is False
-    assert found["programs_library_path"] == "the system's"  # a link's browser (561)
+    assert found["programs_library_path"] == "the system's"
     assert found["dictionaries"] == ["cedict.sqlite", "ecdict.sqlite"]
     assert found["dictionaries_out"] == {}
     assert found["learning_set_aside"] == []
     assert found["speech_frames"] == 0  # a second of silence
     assert found["opus_bytes"] > 0
     assert found["feed_signature_check"] is True  # RFC 8032 test 1, and a refusal
-    assert found["checkbox_tick"] is True  # SVG imageformat plugin draws the tick (647)
-    # a pack as a download leaves it: unpacked, opened, a form looked up (327);
-    # from source simplemma is there, in the installed app it isn't (0123)
+    assert found["checkbox_tick"] is True  # The SVG plugin renders the tick.
+    # Only source builds include simplemma (decision 0123).
     assert found["dictionary_pack"] == {**diagnostics.PACK_CHECKED, "simplemma": True}
     assert found["installer_packs"] == {}  # from source: none (decision 0124)
     assert found["lazy_exports"] == [
@@ -108,7 +103,6 @@ def test_everything_the_app_needs_is_built_and_reported(tmp_path: Path) -> None:
     ]
     assert found["lazy_exports_failed"] == {}
     assert found["ready_seconds"] > 0
-    # the interface as main builds it, every window once (project 132)
     assert found["windows"] == [
         "caption_window",
         "joined_window",
@@ -121,13 +115,9 @@ def test_everything_the_app_needs_is_built_and_reported(tmp_path: Path) -> None:
 @pytest.mark.windows_only  # a whole check: the OS's launch clock
 @pytest.mark.parametrize("with_tunables", [False, True], ids=["shipped", "override"])
 def test_the_main_window_is_shown_within_its_budget(
-    tmp_path: Path, with_tunables: bool
+    bundled_dictionaries: Path, tmp_path: Path, with_tunables: bool
 ) -> None:
-    """The check times the main window's first paint from its start (after
-    Python's imports): within the budget from source (DECISIONS.md #53);
-    the packed app's is held to START_PACKED by the build. A start is one
-    run, a first time: over, it's started once more in a new process, and
-    fails only if that's over too, naming both (`tests/budget_judge.py`)."""
+    """Measure first paint after Python imports against the startup budget."""
     tries = itertools.count(1)
 
     def start() -> Sampled:
@@ -139,14 +129,12 @@ def test_the_main_window_is_shown_within_its_budget(
             (data / "tunables.toml").write_text(
                 "[dwell]\nread_least = 1.2\n", encoding="utf-8"
             )
-        code, found = checked(folder)
+        code, found = checked(folder, bundled_dictionaries)
         assert code == 0, found
         assert isinstance(found["window_seconds"], float)
         assert isinstance(found["ready_seconds"], float)
         assert 0 < found["window_seconds"] <= found["ready_seconds"]
-        # from the process's launch, imports included: what the budget means;
-        # recorded (project 136: 0.40-0.45 s offscreen on a quiet PC), not gated
-        # here, since a busy CI runner doubles it
+        # Record process startup separately because it includes imports.
         assert found["launch_seconds"] > found["window_seconds"]
         return Sampled((found["window_seconds"] * 1000,))
 
@@ -154,8 +142,8 @@ def test_the_main_window_is_shown_within_its_budget(
 
 
 def test_a_missing_part_fails_the_check_with_a_report(tmp_path: Path) -> None:
-    """Here the dictionaries: named, with why (polyglotic-hq 199) - the
-    rest built without them, so in a process of its own."""
+    """Check missing dictionaries in a fresh process so previous imports cannot mask
+    them."""
     empty = tmp_path / "dictionaries"
     empty.mkdir()
 
@@ -172,20 +160,22 @@ def test_a_missing_part_fails_the_check_with_a_report(tmp_path: Path) -> None:
 
 @pytest.mark.windows_only  # a whole check: the OS's launch clock
 def test_the_learning_stores_are_closed_and_the_temporary_folder_removed(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
-    """Both learning stores are closed when the check ends, so its temporary
-    folder can be removed: Windows refuses to delete an SQLite file still
-    open (polyglotic-hq 121, 127)."""
+    """Windows cannot delete the temporary folder while either SQLite store is open."""
     temporary = tmp_path / "temp"
     temporary.mkdir()
-    code, _ = checked(tmp_path, temporary)
+    code, _ = checked(tmp_path, bundled_dictionaries, temporary)
     assert code == 0
     assert left_in(temporary) == []
 
 
 def test_after_a_failed_step_too(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A step failing after the stores opened (here, the app itself): they
     are closed all the same."""
@@ -199,20 +189,19 @@ def test_after_a_failed_step_too(
     monkeypatch.setattr(diagnostics, "DesktopApp", broken)
     report = tmp_path / "report.json"
 
-    code = check_install(report, sample_dictionaries(tmp_path / "dictionaries"))
+    code = check_install(report, bundled_dictionaries)
 
     assert code == 1
     assert left_in(temporary) == []
 
 
 def test_a_save_still_being_written_is_in_before_the_folder_goes(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """polyglotic-hq 578: the check never closed its settings store, whose
-    saves are written on a thread of their own. One still being written
-    when the temporary folder was removed made the folder again and wrote
-    settings.json into it - left behind (GitHub's Windows machine, 563 and
-    578). Closed with the rest, its last write is in first."""
+    """Wait for the settings writer to finish before removing its temporary folder."""
     temporary = tmp_path / "temp"
     temporary.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temporary))
@@ -233,9 +222,7 @@ def test_a_save_still_being_written_is_in_before_the_folder_goes(
     monkeypatch.setattr(JsonSettingsStore, "_write", slowly)
     monkeypatch.setattr(main, "new_interface", saves_then_fails)
 
-    code = check_install(
-        tmp_path / "report.json", sample_dictionaries(tmp_path / "dictionaries")
-    )
+    code = check_install(tmp_path / "report.json", bundled_dictionaries)
 
     assert code == 1
     assert written.wait(5.0)
@@ -243,13 +230,13 @@ def test_a_save_still_being_written_is_in_before_the_folder_goes(
 
 
 def test_one_learner_is_opened_before_the_window_as_a_start_opens(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    in_memory_learning: None,
 ) -> None:
-    """The check times the start a learner waits for (polyglotic-hq 400): a
-    start opens its learner's dictionary and data before the window, and any
-    other language's after the first paint. The check opened the English
-    learner's too, before the window - 60-80 ms each, timed into
-    `launch_seconds` though no start waits for it. It's checked after."""
+    """Include opening the learner's dictionary and data in the startup measurement."""
     temporary = tmp_path / "temp"
     temporary.mkdir()
     monkeypatch.setattr(tempfile, "tempdir", str(temporary))
@@ -266,9 +253,7 @@ def test_one_learner_is_opened_before_the_window_as_a_start_opens(
     monkeypatch.setattr(main, "learner_tools", recorded)
     monkeypatch.setattr(main, "new_interface", window_built)
 
-    code = check_install(
-        tmp_path / "report.json", sample_dictionaries(tmp_path / "dictionaries")
-    )
+    code = check_install(tmp_path / "report.json", bundled_dictionaries)
 
     assert code == 1  # stopped at the window, here
     assert opened == [False]  # the Chinese learner's alone
@@ -277,8 +262,7 @@ def test_one_learner_is_opened_before_the_window_as_a_start_opens(
 def test_checkbox_tick_check_fails_when_no_svg_tick_renders(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """647: check_checkbox_tick passes when the SVG plugin draws the tick and
-    fails when no tick is rendered (as happened without libqsvg.so)."""
+    """A missing SVG plugin can leave the checkbox blank."""
     from polyglotic_desktop.ui_next import style
 
     assert diagnostics.check_checkbox_tick(main._diagnostic_services()) is True
@@ -289,8 +273,6 @@ def test_checkbox_tick_check_fails_when_no_svg_tick_renders(
 def test_lazy_exports_check_reports_a_missing_module(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """HQ 2964: check_lazy_exports passes on the declared lazy exports and
-    reports any `_LAZY_EXPORTS` entry whose module cannot be imported."""
     assert diagnostics.check_lazy_exports(main._diagnostic_services()) == {}
     monkeypatch.setitem(
         main._LAZY_EXPORTS,
@@ -303,14 +285,14 @@ def test_lazy_exports_check_reports_a_missing_module(
     assert "polyglotic_desktop.adapters.no_such_lazy_module" in failed["missing_lazy"]
 
 
-def test_check_install_reports_a_missing_lazy_export_and_fails(tmp_path: Path) -> None:
-    """HQ 2964: `--check-install` runs the lazy-import check through the app's
-    own `_LAZY_EXPORTS` and `__getattr__`, reports failures in JSON, exits 1,
-    and causes the package build to reject the check."""
+def test_check_install_reports_a_missing_lazy_export_and_fails(
+    bundled_dictionaries: Path, tmp_path: Path
+) -> None:
+    """A broken lazy export must reach the JSON report and fail the package build."""
     from tools.package import build
 
     report = tmp_path / "report.json"
-    dictionaries = sample_dictionaries(tmp_path / "dictionaries")
+    dictionaries = bundled_dictionaries
     data = tmp_path / "data"
     script = (
         "import sys; from polyglotic_desktop import main; "

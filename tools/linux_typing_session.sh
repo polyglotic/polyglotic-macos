@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Chinese and Japanese typed into the app on Linux (polyglotic-hq 571): on
+# Chinese and Japanese typed into the app on Linux: on
 # GitHub's Ubuntu runner, in a clean `ubuntu:24.04` container (the repo
 # mounted; Ubuntu's own input methods; the app's from uv.lock), each in a
 # `dbus-run-session` of its own with an X screen (Xvfb) and one input method

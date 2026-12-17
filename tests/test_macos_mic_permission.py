@@ -1,4 +1,4 @@
-"""The Mac's leave to hear the microphone (polyglotic-hq 478): AVFoundation's
+"""The Mac's leave to hear the microphone: AVFoundation's
 answer read as the port says it, with a stand-in for macOS's call - no test
 asks for real. The question itself is proven only on a Mac (GitHub's Mac,
 by hand: decision 0186)."""

@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** project 022 (D3a, the thin connection), 2026-11-04 -
-  the question project 013 left open (ARCHITECTURE.md, "Not placed yet")
-  and D3a's brief asked to settle; Claude reviews it with the pull
-  request.
 
 ## Situation
 

@@ -1,6 +1,6 @@
 """The list a spoken language is chosen from - one list, one wording,
 wherever the choice is: a caption window's settings, Settings > Speech, a
-transcript's rail (polyglotic-hq 317, decision 0108).
+transcript's rail (decision 0108).
 
 At the top, **Detect automatically**, saying what it covers ("Any of the
 30 languages below"); under **Always hear as**,
@@ -16,7 +16,7 @@ minimise - so theirs has no box; its list is short enough to scroll, the
 recent ones on top.
 
 **Made when first opened, not before** (`open`): the main window's pages
-are all built at start, and the start is measured (polyglotic-hq 314).
+are all built at start, and the start is measured.
 Each opening puts the recent languages first again.
 
 `SpokenPicker` is the list behind a chip that shows the choice made, for
@@ -152,7 +152,7 @@ class SpokenLanguageList(QWidget):
         return item
 
     def _fill(self) -> None:
-        """The items, in today's order (the recent ones may have changed)."""
+        """The items, in the current order (the recent ones may have changed)."""
         assert self.items is not None
         self.items.clear()
         count = len(SPOKEN_LANGUAGES)

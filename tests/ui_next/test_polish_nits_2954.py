@@ -1,5 +1,3 @@
-"""Regression tests for 2954 (2908 Unit 10 polish nits and UI lab Call rename)."""
-
 from __future__ import annotations
 
 from collections.abc import Iterator
@@ -10,9 +8,10 @@ from PySide6.QtCore import QEvent, Qt
 from PySide6.QtGui import QFocusEvent, QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
+from tests.ui.fakes import WindowStore
 from tests.ui_next.test_caption_window import window_of
 from tests.ui_next.test_glyphs import drawn
-from tests.ui_next.test_joined_window import THREE, Store, areas
+from tests.ui_next.test_joined_window import THREE, areas
 from tests.ui_next.test_side_panel import Session
 from tools.recorded_captions import APP, MIC, clause, finished
 from tools.ui_lab import checks, first_run, goldens, pages, study
@@ -65,7 +64,7 @@ def _tip_note(widget: QWidget) -> explain._Note | None:
 
 
 def test_nit5_side_panel_you_heading_keeps_bold_blue_mark(qapp: QApplication) -> None:
-    """Nit 5: mic lines labelled 'You' in SidePanel keep bold blue heading marks."""
+    """Mic lines labelled 'You' in SidePanel keep bold blue heading marks."""
     session = Session(qapp)
     try:
         session.left.set_show_mic(True)
@@ -102,9 +101,9 @@ def test_nit5_side_panel_you_heading_keeps_bold_blue_mark(qapp: QApplication) ->
 def test_nit6_joined_window_shows_one_kept_notice_not_per_column(
     qapp: QApplication,
 ) -> None:
-    """Nit 6: a joined window shows one kept_notice on joined_window, not per column."""
+    """A joined window shows one kept_notice on joined_window, not per column."""
     two = THREE[:2]
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     try:
         windows.set_labels(
             {
@@ -148,7 +147,7 @@ def test_nit6_joined_window_shows_one_kept_notice_not_per_column(
 def test_nit7_caption_bar_side_panel_uses_dedicated_panel_glyph(
     qapp: QApplication,
 ) -> None:
-    """Nit 7: Side panel button uses Glyph.SIDE_PANEL rather than Glyph.LOOK."""
+    """The side panel button uses Glyph.SIDE_PANEL."""
     window = window_of(qapp)
     try:
         assert window.controls["transcript"].glyph is Glyph.SIDE_PANEL
@@ -160,7 +159,7 @@ def test_nit7_caption_bar_side_panel_uses_dedicated_panel_glyph(
 def test_nit10_settings_hotkeys_and_languages_controls_expose_accessible_focus_tips(
     qapp: QApplication,
 ) -> None:
-    """Nit 10: controls use explain.tip_control for screen readers and Tab focus."""
+    """Controls use explain.tip_control for screen readers and Tab focus."""
     settings = SettingsPage([("de", "Deutsch")], look=LookView(CaptionLook()))
     settings.resize(900, 700)
     MADE.append(settings)
@@ -245,7 +244,7 @@ def test_nit10_settings_hotkeys_and_languages_controls_expose_accessible_focus_t
 
 
 def test_nit11_first_run_level_states_removed_and_row66_states_exist() -> None:
-    """Nit 11: stale first_run_level states are gone and row 66 matches UI lab."""
+    """First-run level states match the UI lab."""
     assert not any("first_run_level" in state.name for state in first_run.STATES)
     assert not any("first_run_level" in waiver.state for waiver in checks.WAIVERS)
     assert not list(goldens.GOLDENS.glob("*first_run_level*.png"))
@@ -257,7 +256,7 @@ def test_nit11_first_run_level_states_removed_and_row66_states_exist() -> None:
 
 
 def test_do2_ui_lab_study_uses_no_call_sample_source() -> None:
-    """Do #2: UI lab study sample source never mentions Call (RULES #34)."""
+    """The UI lab study sample source never mentions Call."""
     source_text = study.__file__
     assert source_text is not None
     from pathlib import Path

@@ -1,4 +1,4 @@
-"""The workflows' checkouts keep no credentials (polyglotic-hq project 032, D5 item 4; project 066, Low 4).
+"""The workflows' checkouts keep no credentials.
 
 By default `actions/checkout` writes the job's token into the checkout's
 git config, where every later step can read it - and so can anything a
@@ -70,14 +70,38 @@ def test_the_linux_test_job_keeps_the_report_name_and_runs_both_suites() -> None
     steps = {step.get("name"): step.get("run", "") for step in linux["steps"]}
     assert "tools/linux_qt_libs.sh" in steps["Qt's system libraries"]
     assert "tools.i18n build" in steps["The interface's translations (.qm)"]
-    assert "python -m tools.linux_ci functional" in steps["Functional tests"]
-    assert "python -m tools.linux_ci timing" in steps["Timing tests"]
+    assert steps["Sync tracer integration tests"] == (
+        "uv run --no-sync python -m pytest -q tests/test_ci_syncs.py -k test_real_strace_"
+    )
+    assert steps["Functional tests"] == (
+        "uv run --no-sync python -m tools.ci_syncs -- python -m tools.linux_ci functional"
+    )
+    assert steps["Timing tests"] == (
+        "uv run --no-sync python -m tools.linux_ci timing --quiet"
+    )
+
+
+@pytest.mark.parametrize("job", ["linux", "static"])
+def test_linux_cache_lifetime(job: str) -> None:
+    steps = workflow("ci.yml")["jobs"][job]["steps"]
+    options = " --types" if job == "static" else ""
+    checkout, setup, *_, cleanup = steps
+    assert checkout["uses"].startswith("actions/checkout@")
+    assert setup["if"] == "${{ runner.environment == 'self-hosted' }}"
+    assert setup["continue-on-error"] is True
+    assert setup["run"] == "python3 -B -m tools.ci_cache setup" + options
+    root = f"steps.{setup['id']}.outputs.root"
+    assert cleanup["if"] == "${{ always() && " + root + " != '' }}"
+    assert cleanup["env"] == {"CACHE_ROOT": "${{ " + root + " }}"}
+    assert cleanup["run"] == 'python3 -B -m tools.ci_cache cleanup "$CACHE_ROOT"'
 
 
 def test_linux_mypy_cache_warms_checks_without_gating_them() -> None:
     steps = workflow("ci.yml")["jobs"]["static"]["steps"]
     pin = "55cc8345863c7cc4c66a329aec7e433d2d1c52a9"
-    restore, save = [s for s in steps if s.get("with", {}).get("path") == ".mypy_cache"]
+    restore, save = [
+        s for s in steps if s.get("with", {}).get("path") == ".mypy_cache/*"
+    ]
     assert restore["uses"] == f"actions/cache/restore@{pin}"
     assert save["uses"] == f"actions/cache/save@{pin}"
     install = next(s for s in steps if s.get("id") == "install")
@@ -122,7 +146,7 @@ def test_linux_qt_smoke_uses_the_installed_environment_before_tests() -> None:
         assert steps.index(by_id[prerequisite]) < steps.index(smoke)
         assert f"steps.{prerequisite}.outcome == 'success'" in smoke["if"]
     assert smoke["run"] == "uv run --no-sync python -m tools.linux_qt_smoke"
-    for name in ("Functional tests", "Timing tests"):
+    for name in ("Functional tests", "Sync tracer integration tests", "Timing tests"):
         lane = next(step for step in steps if step.get("name") == name)
         assert steps.index(smoke) < steps.index(lane)
         assert "steps.qt_smoke.outcome == 'success'" in lane["if"]
@@ -153,26 +177,20 @@ def test_no_job_targets_generic_linux_or_the_retired_linux_runners() -> None:
 
 
 def test_checks_on_windows_run_on_any_runner_labelled_checks() -> None:
-    """Decision 0232 (polyglotic-hq 504) and DECISIONS #355 (polyglotic-hq
-    2977): Checks (Windows) runs on any runner labelled `checks`, and the
-    remaining self-hosted Windows jobs (UI lab and package) run on GPUbox
-    (`[gpubox]`), keeping CI off the live PC (the audit and dictionary packs
-    moved to Sola's Linux pool in #2016 and #2018); the
-    release stays on the founder's runner (DECISIONS #362). Its pytest
-    timeout is 60 minutes (polyglotic-hq 2958)."""
+    """Check the workflow triggers and runner selection for desktop CI."""
     windows = yaml.safe_load((WORKFLOWS / "windows.yml").read_text(encoding="utf-8"))
     release = yaml.safe_load((WORKFLOWS / "release.yml").read_text(encoding="utf-8"))
     assert windows["jobs"]["checks"]["runs-on"] == ["checks"]
     assert windows["jobs"]["checks"]["timeout-minutes"] >= 60
     assert windows["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
-    # The release keeps its secrets on the founder's runner (DECISIONS #362).
+    # Release secrets stay on the designated self-hosted runner.
     assert release["jobs"]["release"]["runs-on"] == ["self-hosted", "windows"]
     assert release["jobs"]["tag"]["runs-on"] == ["sola-linux-lg"]
 
 
 def test_windows_ci_jobs_target_gpubox() -> None:
-    """2977 (DECISIONS #355): self-hosted Windows CI jobs run on GPUbox, except the
-    release. The dependency audit (#2016) and the dictionary packs (#2018) left
+    """Self-hosted Windows CI jobs run on GPUbox, except the
+    release. The dependency audit and the dictionary packs left
     Windows for Sola's Linux pool, so they run there, never on the live PC."""
     assert workflow("windows.yml")["jobs"]["ui-lab"]["runs-on"] == ["gpubox"]
     assert workflow("audit.yml")["jobs"]["pip-audit"]["runs-on"] == ["sola-linux-lg"]
@@ -180,7 +198,7 @@ def test_windows_ci_jobs_target_gpubox() -> None:
         "sola-linux-lg"
     ]
     # The release job holds the feed-signing key and the upload token; it stays
-    # on the founder's own runner until they decide (polyglotic-hq DECISIONS #362).
+    # on the designated self-hosted runner.
     assert workflow("release.yml")["jobs"]["release"]["runs-on"] == [
         "self-hosted",
         "windows",
@@ -191,7 +209,7 @@ def test_windows_ci_jobs_target_gpubox() -> None:
 
 
 def test_cold_pack_budget_fits() -> None:
-    # 3016 counted 93 distinct pinned downloads at the slow Spanish link rate.
+    # Model 93 pinned downloads at the slow Spanish link rate.
     download_seconds = 1_484_206_394 / 231_000
     # Minutes for builds, retries, setup, checks and cache transfers.
     other_minutes = 26 + 20 + 5 + 5 + 15
@@ -213,13 +231,14 @@ def test_packs_save_verified_sources_after_failed_build() -> None:
     restore = actions.index(f"actions/cache/restore@{pin}")
     save = actions.index(f"actions/cache/save@{pin}")
     assert restore < build < save
-    assert steps[save].get("if") == "${{ always() }}"
+    assert "always()" in steps[save]["if"]
     assert not job.get("continue-on-error")
     assert not steps[build].get("continue-on-error")
 
 
 def test_packs_can_extend_a_partial_cache() -> None:
-    """Model immutable entries, newest prefix match first, across a retry and a new run."""
+    """Model immutable entries, newest prefix match first, across a retry and a new
+    run."""
     steps = workflow("dictionary-packs.yml")["jobs"]["packs"]["steps"]
     restore = next(s["with"] for s in steps if uses(s, "actions/cache/restore@"))
     save = next(s["with"] for s in steps if uses(s, "actions/cache/save@"))
@@ -253,7 +272,7 @@ def test_packs_can_extend_a_partial_cache() -> None:
 
 
 def test_the_linux_tests_draw_chinese_with_a_real_font() -> None:
-    """polyglotic-hq 386: with DejaVu alone the runner drew Chinese as empty
+    """With DejaVu alone the runner drew Chinese as empty
     boxes, and timed every Chinese layout through Qt's search for a font
     that has it - the pinyin budgets measured what no learner sees. The
     libraries the Linux job unpacks include a font with Chinese in it."""
@@ -267,8 +286,8 @@ def test_the_linux_tests_draw_chinese_with_a_real_font() -> None:
 
 
 def test_the_install_test_runs_only_in_a_runners_own_account() -> None:
-    """Decision 0045 (polyglotic-hq DECISIONS.md #39, project 225): on the
-    PC, Package installs the build only when run by hand with
+    """Decision 0045: on the
+    PC, Windows package installs the build only when run by hand with
     `install_here`, after checking the job runs as a runner's own Windows
     account - and uninstalls it only after that check passed, so a job in
     the user's account can neither install nor uninstall their copy."""
@@ -311,11 +330,6 @@ def uses(step: dict[str, Any], action: str) -> bool:
 
 
 def test_a_release_hands_nothing_over_through_the_artifact_storage() -> None:
-    """Decision 0050 (polyglotic-hq 244): GitHub's artifact storage was full
-    from 2026-11-08 to 2026-12-01, and at the account's $0 limit an upload
-    is refused, not billed (DECISIONS.md #98) - so v0.1.0 would have
-    failed handing its build from the build job to the publish job. One job
-    builds or promotes, then publishes, from its own disk."""
     release = workflow("release.yml")
     steps = [step for job in release["jobs"].values() for step in job.get("steps", [])]
     assert not [
@@ -378,7 +392,7 @@ def test_the_rehearsal_keeps_one_optional_artifact_for_a_day() -> None:
 
 
 def test_the_store_package_is_the_same_build_recorded_beside_the_installer() -> None:
-    """Decision 0056 (polyglotic-hq 264): one build, packed twice - the
+    """Decision 0056: one build, packed twice - the
     MSIX is packed in the shared steps from the folder Velopack packs, and
     checked to hold its files; a promotion packs it from the promoted
     files; the Release records it with the channel's installer, outside
@@ -410,10 +424,6 @@ HOUR_MEMORY = (
 
 
 def test_an_evenings_memory_is_measured_in_a_process_of_its_own() -> None:
-    """2026-12-01: inside the whole Windows suite, what earlier tests left
-    behind grew the hour's memory 3.15 and 3.33 MB (budget 3.0); alone on
-    the same PC it grew 2.31-2.65 MB. The suite's step leaves it out, and a
-    step of its own after it measures it, so it judges the app."""
     runs = [
         str(step.get("run", ""))
         for step in workflow("windows.yml")["jobs"]["checks"]["steps"]
@@ -428,11 +438,11 @@ def test_an_evenings_memory_is_measured_in_a_process_of_its_own() -> None:
 
 
 def test_the_start_is_timed_alone_and_the_heavy_steps_share_the_pc() -> None:
-    """polyglotic-hq 312: the two Windows runners share one PC, and the
+    """The two Windows runners share one PC, and the
     start went over its budget while the other ran its tests or the UI
     lab's four-at-a-time language walk. The start's step holds the PC's
     lock alone (`tools/ci_lock.py`); those heavy steps hold it shared."""
-    windows = workflow("windows.yml")  # called by ci.yml and windows-parts.yml (379)
+    windows = workflow("windows.yml")
     runs = {
         job: [str(step.get("run", "")) for step in windows["jobs"][job]["steps"]]
         for job in ("checks", "ui-lab")
@@ -457,37 +467,17 @@ def test_the_start_is_timed_alone_and_the_heavy_steps_share_the_pc() -> None:
 
 
 LAB_WORK_MINUTES = 35
-"""The UI lab's work alone on the PC, measured on 2026-11-27 (994): five
-gated walks, every other language, the dictionary and the starts."""
 
 
 def test_one_ui_lab_at_a_time_on_the_pc_and_none_dropped() -> None:
-    """Two UI labs overlapped on 2026-11-27 (polyglotic-hq 999).
-    Each walk waited on the other's hold of the PC's lock, and
-    two walks gave up. Every lab is in one group, whatever calls it; a lab
-    that comes waits (`queue: max`), never cancelling a running or a waiting
-    one - GitHub's default cancels a waiting one for a newer."""
     lab = workflow("windows.yml")["jobs"]["ui-lab"]
     group = lab["concurrency"]
     assert group["group"] == "ui-lab-on-the-pc"  # fixed: no ${{ }} per run
     assert group["queue"] == "max"
     assert not group.get("cancel-in-progress", False)
-    callers = [workflow("ci.yml"), workflow("windows-parts.yml")]
-    called = [
-        job
-        for w in callers
-        for job in w["jobs"].values()
-        if job.get("uses") == "./.github/workflows/windows.yml"
-    ]
-    assert len(called) == 2  # both reach the one job, so the one group
 
 
 def test_the_ui_labs_walks_outwait_a_whole_checks_run() -> None:
-    """polyglotic-hq 999: the PC's other runner also takes Checks (Windows),
-    whose pytest holds the PC's lock shared for 12-20 minutes; ci_lock's own
-    10-minute wait gave up twice on 2026-11-27. The lab's job names its
-    wait once (tools/ci_lock.py's variable), at least Checks' own limit, and
-    its time limit holds the work and one such wait."""
     windows = workflow("windows.yml")
     lab = windows["jobs"]["ui-lab"]
     minutes = float(lab["env"][ci_lock.MINUTES_VARIABLE])
@@ -503,7 +493,7 @@ def test_the_ui_labs_walks_outwait_a_whole_checks_run() -> None:
 
 
 def test_the_ui_lab_gates_memory_before_each_pass_and_lowers_untimed_priority() -> None:
-    """polyglotic-hq 1023: before the gate's first pass and before each
+    """Before the gate's first pass and before each
     language and text-size pass, CI waits for `ui_lab.min_free_gb` (3.5 GB,
     range 2-12) so live and the user's PC keep headroom. The untimed
     `languages` pass runs at below-normal priority; timed `alone` passes stay
@@ -551,12 +541,7 @@ def test_main_is_the_ui_labs_mandatory_timing_measurement() -> None:
 
 
 MOST_DAYS_KEPT = 7
-"""The limit for uploads other than the standalone CI report. GitHub's Free plan has
-500 MB of artifact storage for the whole account (all three repos), counted
-as storage over time: 55 packed builds kept 3 days used November's share by
-2026-11-08, and every upload was refused until 2026-12-01 (polyglotic-hq
-225, 312). An upload that names no `retention-days` is kept the repo's 90.
-The standalone HTML report follows repository retention in both projects."""
+"""Limit artifact retention to keep packaged builds within the storage allowance."""
 
 
 def test_upload_retention_and_failure_policy() -> None:
@@ -576,10 +561,7 @@ def test_upload_retention_and_failure_policy() -> None:
     assert uploads
     for name, step in uploads:
         kept = step.get("with", {}).get("retention-days")
-        if (
-            name == "ci.yml"
-            and step.get("with", {}).get("path") == "${{ runner.temp }}/ci-report.html"
-        ):
+        if name == "ci.yml" and step.get("name") == "Upload Linux CI report":
             assert kept is None
         else:
             assert isinstance(kept, int) and 1 <= kept <= MOST_DAYS_KEPT, (name, step)
@@ -607,10 +589,11 @@ def runs(
     ref: str = "refs/heads/main",
     base_ref: str = "",
     step: str | None = None,
+    scenario: str = "",
 ) -> bool:
     """Whether a job's `if` lets it run for this event, read as GitHub would
     for the few forms the workflows use: `github.event_name`, `github.ref`,
-    the pull request's `draft` and `contains(...labels.*.name, '...')`,
+    `inputs.scenario`, the PR's `draft` and `contains(...labels.*.name, '...')`,
     with `!`, `&&`, `||`, `!=` and `==`. A job without an `if` always runs."""
     selected = workflow(workflow_name)["jobs"][job]
     if step:
@@ -639,28 +622,87 @@ def runs(
         "github.event.pull_request.head.repo.full_name == github.repository",
         "same_repository",
     )
-    expression = expression.replace("github.event_name", "event")
-    expression = expression.replace("&&", " and ").replace("||", " or ")
-    expression = expression.replace("!=", " NOT_EQUAL ").replace("==", " EQUAL ")
-    expression = expression.replace("!", " not ")
-    expression = expression.replace(" NOT_EQUAL ", " != ").replace(" EQUAL ", " == ")
-    expression = expression.replace("true", "True")
-    assert "github" not in expression, f"a form runs() doesn't read: {condition}"
     pull_request = event == "pull_request"
-    # the repo's own workflow, translated above, with no builtins
-    found = eval(
-        expression,
-        {"__builtins__": {}},
-        {
-            "event": event,
-            "ref": ref,
-            "base_ref": base_ref,
-            "same_repository": same_repository,
-            "labels": list(labels) if pull_request else [],
-            "draft": draft if pull_request else None,
-        },
+    return bool(
+        expression_value(
+            expression,
+            event=event,
+            ref=ref,
+            base_ref=base_ref,
+            scenario=scenario,
+            same_repository=same_repository,
+            labels=list(labels) if pull_request else [],
+            draft=draft if pull_request else None,
+        )
     )
-    return bool(found)
+
+
+def expression_value(expression: str, **context: object) -> object:
+    """Evaluate the small subset shared by job conditions and concurrency keys."""
+    expression = expression.replace("inputs.scenario", "scenario")
+    expression = expression.replace("github.event.pull_request.number", "number")
+    expression = expression.replace("github.event_name", "event")
+    expression = re.sub(r"github\.(ref|sha|run_id|workflow)\b", r"\1", expression)
+    assert "github." not in expression, f"unsupported GitHub expression {expression}"
+    expression = expression.replace("&&", " and ").replace("||", " or ")
+    expression = re.sub(r"!(?!=)", " not ", expression).replace("true", "True")
+    # The repo's own workflow, translated above, with no builtins.
+    return eval(expression.strip(), {"__builtins__": {}}, context)
+
+
+def concurrency(
+    name: str, event: str, run_id: int, *, ref: str = "refs/heads/main", number: int = 7
+) -> tuple[str, bool]:
+    """Model a run's cancellation group, including CI calling windows.yml."""
+    selected = workflow(name)
+    policy = selected["concurrency"]
+
+    def value(match: re.Match[str]) -> str:
+        return str(
+            expression_value(
+                match[1],
+                event=event,
+                number=number if event == "pull_request" else None,
+                ref=ref,
+                run_id=run_id,
+                sha=f"{run_id:040x}",
+                workflow="CI" if name == "windows.yml" else selected["name"],
+            )
+        )
+
+    group = re.sub(r"\$\{\{(.*?)\}\}", value, policy["group"])
+    cancel = re.sub(r"\$\{\{(.*?)\}\}", value, str(policy["cancel-in-progress"]))
+    assert cancel in {"True", "False"}
+    return group, cancel == "True"
+
+
+@pytest.mark.parametrize("name", ["ci.yml", "windows.yml", "audit.yml", "secrets.yml"])
+def test_newer_pr_checks_only_supersede_the_same_pr(name: str) -> None:
+    group, cancel = concurrency(name, "pull_request", 1)
+    assert cancel
+    assert concurrency(name, "pull_request", 2) == (group, True)
+    assert concurrency(name, "pull_request", 3, number=8)[0] != group
+    if name != "secrets.yml":
+        first = concurrency(name, "workflow_dispatch", 7)[0]
+        second = concurrency(name, "workflow_dispatch", 8)[0]
+        assert len({group, first, second}) == 3
+
+
+def test_newer_main_pushes_keep_all_secret_ranges_and_qualification_runs() -> None:
+    first, second = (concurrency("secrets.yml", "push", run) for run in (1, 2))
+    assert first[0] != second[0] and not first[1] and not second[1]
+    main, cancel = concurrency("ci.yml", "push", 1)
+    assert cancel and concurrency("ci.yml", "push", 2) == (main, True)
+    groups = {main}
+    for event, ref, run in (
+        ("workflow_dispatch", "refs/heads/main", 3),
+        ("workflow_dispatch", "refs/tags/v1", 4),
+        ("push", "refs/tags/v1", 5),
+    ):
+        for name in ("ci.yml", "windows.yml"):
+            group, _ = concurrency(name, event, run, ref=ref)
+            assert group not in groups
+            groups.add(group)
 
 
 def test_ci_runs_on_pushes_to_main_and_the_tags_that_start_release() -> None:
@@ -671,52 +713,51 @@ def test_ci_runs_on_pushes_to_main_and_the_tags_that_start_release() -> None:
     for ref in ("refs/heads/main", "refs/tags/v0.2.1"):
         assert runs("ci.yml", "linux", "push", ref=ref)
         assert runs("ci.yml", "linux", "push", ref=ref, step="Functional tests")
-    assert runs("ci.yml", "windows_gate", "push", ref="refs/tags/v0.2.1")
-    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/main")
-    assert not runs("ci.yml", "windows_gate", "push", ref="refs/heads/release/0.2.0")
+    assert runs("ci.yml", "windows", "push", ref="refs/tags/v0.2.1")
+    assert not runs("ci.yml", "windows", "push", ref="refs/heads/main")
+    assert not runs("ci.yml", "windows", "push", ref="refs/heads/release/0.2.0")
     for job in ("checks", "ui-lab"):
         assert runs("windows.yml", job, "push", ref="refs/tags/v0.2.1")
 
 
+def test_extra_checks_run_on_demand_without_schedules() -> None:
+    for path in WORKFLOWS.glob("*.y*ml"):
+        assert "schedule" not in workflow(path.name)[True], path.name
+    feed = workflow("feed-check.yml")
+    assert set(feed[True]) == {"workflow_dispatch"}
+    assert feed["jobs"]["feed"]["if"] == "vars.UPDATE_FEED != ''"
+
+
 def test_ready_prs_run_linux_and_leave_windows_to_the_path_filters() -> None:
-    """ci.yml handles scheduled, manual and tagged Windows runs.
-    Ready stacked PRs still get the separate secret scan."""
     ci = workflow("ci.yml")
     assert ci[True]["pull_request"]["branches-ignore"] == ["sandbox/**"]
-    assert ci[True]["schedule"] == [{"cron": "0 */3 * * *"}]
-    windows_job = ci["jobs"]["windows"]
-    assert windows_job["needs"] == ["windows_gate"]
-    assert windows_job["if"] == "${{ needs.windows_gate.outputs.run == 'true' }}"
-
-    assert runs("ci.yml", "linux", "workflow_dispatch")
-    assert not runs("ci.yml", "linux", "schedule")
     assert runs("ci.yml", "linux", "pull_request")
-
-    assert runs("ci.yml", "windows_gate", "schedule")
-    assert runs("ci.yml", "windows_gate", "workflow_dispatch")
-    assert not runs("ci.yml", "windows_gate", "pull_request")
-
-    for job in ("linux", "windows_gate"):
+    assert not runs("ci.yml", "windows", "pull_request")
+    for job in ("linux", "static"):
         assert not runs("ci.yml", job, "pull_request", "stacked")
         assert not runs("ci.yml", job, "pull_request", draft=True)
     assert not runs("secrets.yml", "secrets", "pull_request", draft=True)
     assert runs("secrets.yml", "secrets", "pull_request")
     assert runs("secrets.yml", "secrets", "pull_request", "stacked")
     assert runs("secrets.yml", "secrets", "push")
-    for name in ("ci.yml", "windows-parts.yml", "secrets.yml"):
+    for name in ("ci.yml", "windows.yml", "secrets.yml"):
         types = workflow(name)[True]["pull_request"]["types"]
         assert "ready_for_review" in types and "synchronize" in types, name
         assert "labeled" not in types, f"{name}: a label starts nothing"
-    assert "workflow_dispatch" in workflow("ci.yml")[True]
 
 
-def test_the_windows_jobs_are_written_once() -> None:
-    """Both callers run the one definition, which never runs on its own."""
-    assert set(workflow("windows.yml")[True]) == {"workflow_call"}
-    assert set(workflow("windows.yml")["jobs"]) == {"checks", "ui-lab"}
-    for name in ("ci.yml", "windows-parts.yml"):
-        caller = workflow(name)["jobs"]["windows"]
-        assert caller["uses"] == "./.github/workflows/windows.yml", name
+def test_manual_ci_includes_the_standalone_windows_checks() -> None:
+    ci = workflow("ci.yml")
+    assert "workflow_dispatch" in ci[True]
+    assert set(ci["jobs"]) == {"linux", "static", "windows"}
+    assert all(runs("ci.yml", job, "workflow_dispatch") for job in ci["jobs"])
+    caller = ci["jobs"]["windows"]
+    assert "needs" not in caller
+    assert caller["uses"] == "./.github/workflows/windows.yml"
+    windows = workflow("windows.yml")
+    assert set(windows[True]) == {"workflow_call", "workflow_dispatch", "pull_request"}
+    assert set(windows["jobs"]) == {"checks", "ui-lab"}
+    assert all(runs("windows.yml", job, "workflow_dispatch") for job in windows["jobs"])
 
 
 def test_lint_and_types_run_on_every_pull_request_once() -> None:
@@ -767,6 +808,8 @@ def test_github_path_matches_nested_paths_only_with_a_double_star() -> None:
 def test_ci_runs_for_test_inputs_and_skips_unrelated_markdown() -> None:
     triggers = workflow("ci.yml")[True]
     checked = {
+        # Linux runs the caller and trigger tests even for a CI-only edit.
+        ".github/workflows/ci.yml",
         "src/app.py",
         "RELEASE-NOTES.md",
         "THIRD_PARTY_NOTICES.md",
@@ -797,16 +840,12 @@ def test_ci_runs_for_test_inputs_and_skips_unrelated_markdown() -> None:
         assert selected == checked, event
 
 
-@pytest.mark.parametrize(
-    ("name", "job"),
-    [("windows-parts.yml", "windows"), ("windows-dependencies.yml", "smoke")],
-)
+@pytest.mark.parametrize("job", ["checks", "ui-lab"])
 def test_windows_pr_checks_only_take_ready_internal_non_stacked_changes(
-    name: str, job: str
+    job: str,
 ) -> None:
-    triggers = workflow(name)[True]
-    assert set(triggers) == {"pull_request"}
-    pr = triggers["pull_request"]
+    name = "windows.yml"
+    pr = workflow(name)[True]["pull_request"]
     assert pr["branches-ignore"] == ["sandbox/**"]
     assert set(pr["types"]) == {"opened", "synchronize", "reopened", "ready_for_review"}
     assert runs(name, job, "pull_request")
@@ -818,18 +857,16 @@ def test_windows_pr_checks_only_take_ready_internal_non_stacked_changes(
 @pytest.mark.parametrize(
     ("changes", "expected"),
     [
-        (["uv.lock"], {"smoke"}),
-        (["pyproject.toml"], {"smoke"}),
-        ([".github/workflows/ci.yml"], {"windows"}),
-        ([".github/workflows/windows.yml"], {"windows"}),
-        ([".github/workflows/windows-parts.yml"], {"windows"}),
-        (["tools/ci_lock.py"], {"windows"}),
-        (["tools/start_record.py"], {"windows"}),
-        (["tools/timing_record.py"], {"windows"}),
-        (["tools/ci_lock.py", "uv.lock"], {"windows", "smoke"}),
-        ([".github/workflows/ci.yml", "pyproject.toml"], {"windows", "smoke"}),
-        ([".github/workflows/windows-dependencies.yml"], {"windows", "smoke"}),
-        # Scheduled Windows checks cover changes outside the CI path filters.
+        (["uv.lock"], False),
+        (["pyproject.toml"], False),
+        ([".github/workflows/ci.yml"], False),
+        ([".github/workflows/windows.yml"], True),
+        (["tools/ci_lock.py"], True),
+        (["tools/start_record.py"], True),
+        (["tools/timing_record.py"], True),
+        (["tools/ci_lock.py", "uv.lock"], True),
+        ([".github/workflows/ci.yml", "pyproject.toml"], False),
+        ([".github/workflows/ci.yml", "tools/ci_lock.py"], True),
         (
             [
                 "src/polyglotic_desktop/main.py",
@@ -838,59 +875,28 @@ def test_windows_pr_checks_only_take_ready_internal_non_stacked_changes(
                 "tests/test_windows_hotkeys.py",
                 "translations/polyglotic_ja.ts",
             ],
-            set(),
+            False,
         ),
     ],
 )
-def test_windows_routing_on_a_ready_pr(changes: list[str], expected: set[str]) -> None:
-    selected = set()
-    for name in ("windows-parts.yml", "windows-dependencies.yml"):
-        config = workflow(name)
-        paths = config[True]["pull_request"]["paths"]
-        if any(github_path(p).match(change) for p in paths for change in changes):
-            selected.update(config["jobs"])
-    assert selected == expected
+def test_windows_routing_on_a_ready_pr(changes: list[str], expected: bool) -> None:
+    paths = workflow("windows.yml")[True]["pull_request"]["paths"]
+    assert (
+        any(github_path(p).match(path) for p in paths for path in changes) == expected
+    )
 
 
-def test_windows_dependencies_run_a_locked_smoke_on_the_checks_runner() -> None:
-    dependencies = workflow("windows-dependencies.yml")
-    assert set(dependencies[True]["pull_request"]["paths"]) == {
-        "uv.lock",
-        "pyproject.toml",
-        ".github/workflows/windows-dependencies.yml",
-    }
-    assert dependencies["permissions"] == {"contents": "read"}
-    assert set(dependencies["jobs"]) == {"smoke"}
-    smoke = dependencies["jobs"]["smoke"]
-    assert smoke["runs-on"] == ["checks"]
-    commands = [step["run"] for step in smoke["steps"] if "run" in step]
+def test_windows_checks_verify_locked_native_dependencies_before_the_suite() -> None:
+    windows = workflow("windows.yml")
+    assert windows["permissions"] == {"contents": "read"}
+    checks = windows["jobs"]["checks"]
+    commands = [step["run"] for step in checks["steps"] if "run" in step]
     assert commands[:2] == ["uv sync --locked", "uv sync --locked --check"]
     assert "PySide6.QtWidgets" in commands[2] and "velopack" in commands[2]
-    prefix = (
-        "uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest "
-    )
-    assert commands[3].startswith(prefix)
-    tests = commands[3].removeprefix(prefix).split()
-    # Explicit nodes make a renamed test fail collection. Keep real inference
-    # and codec work in the selection even if platform tests are skipped.
-    assert (
-        "tests/test_windows_system.py::test_on_windows_main_gets_the_windows_adapters"
-        in tests
-    )
-    assert (
-        "tests/test_speech_detection.py::test_silence_and_noise_are_not_speech" in tests
-    )
-    assert "tests/test_opus.py::test_round_trip_decodes_alone_at_16khz" in tests
-    assert (
-        "tests/test_signed_feed.py::test_one_changed_byte_is_enough_to_refuse" in tests
-    )
+    assert any("pytest --deselect" in command for command in commands[3:])
 
 
 def test_the_macos_job_runs_only_by_hand_on_githubs_mac_and_keeps_a_day() -> None:
-    """polyglotic-hq 408, 410: GitHub's macOS minutes are paid for on this
-    private repo (DECISIONS #190). Dispatch requires the user's approval.
-    The workflow allows only manual runs, limits their duration and
-    keeps uploads for one day."""
     macos = workflow("macos.yml")
     assert set(macos[True]) == {"workflow_dispatch"}
     (job,) = macos["jobs"].values()
@@ -920,7 +926,7 @@ def test_only_macos_pytest_needs_the_verified_writers() -> None:
 
 
 def test_the_macos_job_builds_with_a_pinned_python_of_uvs_own() -> None:
-    """polyglotic-hq 523 (512's finding): 0.1.7's Mac app was packed with
+    """0.1.7's Mac app was packed with
     whatever python.org Python the runner image had, and that Python's own
     root list hid a bug every learner met. The job pins an exact version of
     uv's own Python, refuses the image's, and checks the pin holds before
@@ -936,10 +942,6 @@ def test_the_macos_job_builds_with_a_pinned_python_of_uvs_own() -> None:
 
 
 def test_the_macos_job_checks_capture_after_measure_and_keeps_what_it_found() -> None:
-    """polyglotic-hq 412: 411's checks run after measure (BlackHole, the
-    permission written) and after pack (the packed app's own capture). A
-    fail fails the job - so no continue-on-error - while an unknown never
-    does (the script's exit code)."""
     (job,) = workflow("macos.yml")["jobs"].values()
     names = [s.get("run", "") for s in job["steps"]]
     measure = next(i for i, r in enumerate(names) if "tools.macos_measure" in r)
@@ -1040,7 +1042,7 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
         assert "continue-on-error" not in steps[i]
     assert steps[shown]["if"] == "${{ always() }}"
     assert "${{" not in runs[published]  # the version reaches it through env
-    # 512's packed check: Homebrew and the developer tools away too
+    # Exclude Homebrew and developer tools too.
     tls = at("--check-tls")
     assert "--hide" in runs[tls] and "trap" in runs[tls] and "--show" in runs[tls]
     (kept,) = [
@@ -1061,12 +1063,11 @@ def test_the_macos_jobs_learner_part_runs_as_a_learners_mac() -> None:
 
 
 def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
-    """Right after the size gate, a pull request's base is compared with its
-    head, so a ceiling raised by hand with no log entry fails (1802-8)."""
     steps = workflow("ci.yml")["jobs"]["static"]["steps"]
     names = [step.get("name", "") for step in steps]
-    gate = names.index("Gate growth of large Python source files (847)")
+    gate = names.index("Gate growth of large Python source files")
     ledger = steps[gate + 1]
+    assert ledger["name"] == "Check the size ledger against the base"
     assert "tools.size_ledger" in ledger["run"]
     assert '--base "$SIZE_BASE"' in ledger["run"]
     assert ledger["env"]["SIZE_BASE"] == "${{ github.event.pull_request.base.sha }}"
@@ -1075,7 +1076,7 @@ def test_the_linux_check_checks_the_size_ledger_against_the_base() -> None:
 
 
 def test_a_failing_check_leaves_the_later_checks_running() -> None:
-    """One run shows every failure (polyglotic-hq 2831, 2026-12-09): a step
+    """One run shows every failure: a step
     that failed used to skip every step after it, so the Windows job's
     evening memory, and Linux's tests after lint, surfaced a run later. Each
     later check runs unless the run was cancelled, once what it needs is in."""
@@ -1083,6 +1084,7 @@ def test_a_failing_check_leaves_the_later_checks_running() -> None:
     for job, name, needs in (
         ("static", "Lint, format, types and import contracts", "install"),
         ("linux", "Functional tests", "qm"),
+        ("linux", "Sync tracer integration tests", "qm"),
         ("linux", "Timing tests", "qm"),
     ):
         step = next(s for s in jobs[job]["steps"] if s.get("name") == name)
@@ -1097,37 +1099,66 @@ def test_a_failing_check_leaves_the_later_checks_running() -> None:
     assert windows["The interface's translations (.qm)"]["id"] == "qm"
 
 
-def test_ci_on_main_cancels_superseded_runs() -> None:
-    """Keep only the newest CI run for a given branch or pull request."""
-    concurrency = workflow("ci.yml")["concurrency"]
-    assert concurrency["cancel-in-progress"] is True
+LINUX_HOSTED_WORKFLOWS = ("linux-release.yml", "linux.yml")
 
 
-LINUX_HOSTED_WORKFLOWS = (
-    "linux-fonts.yml",
-    "linux-manners.yml",
-    "linux-release.yml",
-    "linux-typing.yml",
-    "linux.yml",
-)
+def test_macos_desktop_dispatch_offers_a_command_for_each_scenario() -> None:
+    mac = workflow("macos-deep-qa.yml")
+    assert mac["name"] == "macOS desktop integration"
+    assert set(mac[True]) == {"workflow_dispatch"}
+    inputs = mac[True]["workflow_dispatch"]["inputs"]
+    (desktop,) = mac["jobs"].values()
+    assert desktop["runs-on"] == "${{ inputs.runner }}"
+    assert "${{ inputs.scenario }}" in mac["run-name"]
+    assert "${{ inputs.scenario }}" in desktop["name"]
+    assert desktop["env"]["SCENARIO"] == "${{ inputs.scenario }}"
+    script = next(s["run"] for s in desktop["steps"] if "case " in s.get("run", ""))
+    assert 'case "$SCENARIO" in' in script
+    choices = inputs["scenario"]
+    assert choices["type"] == "choice" and choices["default"] == "windows"
+    assert set(choices["options"]) == set(
+        re.findall(r"^\s*([a-z-]+)\) \S+", script, re.MULTILINE)
+    )
+    assert all(option in choices["description"] for option in choices["options"])
+
+
+def test_linux_desktop_dispatch_keeps_each_scenario_independent() -> None:
+    linux = workflow("linux.yml")
+    assert linux["name"] == "Linux desktop integration"
+    assert "${{ inputs.scenario }}" in linux["run-name"]
+    choice = linux[True]["workflow_dispatch"]["inputs"]["scenario"]
+    assert choice["type"] == "choice" and choice["default"] == "desktop"
+    scenarios = {
+        "desktop": {"desktop", "desktops"},
+        "fonts": {"fonts"},
+        "manners": {"manners"},
+        "typing": {"typing", "packed"},
+    }
+    scenarios["all"] = set().union(*scenarios.values())
+    assert set(choice["options"]) == scenarios.keys()
+    for scenario, expected in scenarios.items():
+        assert scenario in choice["description"]
+        assert {
+            job
+            for job in linux["jobs"]
+            if runs("linux.yml", job, "workflow_dispatch", scenario=scenario)
+        } == expected
+    for job in linux["jobs"].values():
+        assert job["runs-on"] == "ubuntu-24.04"
+        assert "needs" not in job
+    assert "inputs.scenario" in linux["concurrency"]["group"]
 
 
 @pytest.mark.parametrize("name", LINUX_HOSTED_WORKFLOWS)
 def test_the_linux_hosted_workflows_trigger_only_by_workflow_dispatch(
     name: str,
 ) -> None:
-    """DECISIONS #346 (polyglotic-hq 2845): these Linux workflows run on
-    GitHub's hosted ubuntu-24.04 in the private desktop repo, where runs use
-    metered minutes, so only manual workflow_dispatch may start them."""
     on = workflow(name)[True]
     assert set(on) == {"workflow_dispatch"}, (name, sorted(on))
 
 
 @pytest.mark.parametrize("name", LINUX_HOSTED_WORKFLOWS)
 def test_the_linux_hosted_workflows_have_no_public_repo_guard(name: str) -> None:
-    """DECISIONS #346 (polyglotic-hq 2845): polyglotic-linux-spike is private
-    and archived; the Linux workflows run in the private desktop repo without
-    a public-repo guard."""
     guarded = [
         job_id
         for job_id, job in workflow(name)["jobs"].items()
@@ -1139,9 +1170,6 @@ def test_the_linux_hosted_workflows_have_no_public_repo_guard(name: str) -> None
 def test_linux_release_workflow_takes_version_input_and_drops_snapshot_branch_assumptions() -> (
     None
 ):
-    """DECISIONS #346 (polyglotic-hq 2845): linux-release.yml takes version
-    (and channel) via workflow_dispatch inputs and checks out the dispatched
-    ref instead of parsing snapshot branch names."""
     found = workflow("linux-release.yml")
     inputs = found[True]["workflow_dispatch"]["inputs"]
     assert "version" in inputs
@@ -1156,7 +1184,7 @@ def test_linux_report_can_run_after_failures_with_only_read_access() -> None:
     linux = workflow("ci.yml")["jobs"]["linux"]
     assert linux["permissions"] == {"contents": "read", "actions": "read"}
     steps = linux["steps"]
-    report, upload = steps[-2:]
+    report, upload = steps[-3:-1]
     assert report["run"] == "python3 -m tools.ci_report"
     assert report["env"]["CI_METRICS_PATH"] == (
         "${{ runner.temp }}/ci-metrics-${{ github.run_id }}-${{ github.run_attempt }}.jsonl"
@@ -1171,5 +1199,8 @@ def test_linux_report_can_run_after_failures_with_only_read_access() -> None:
         assert step["if"] == "${{ !cancelled() }}"
         assert step["continue-on-error"] is True
     assert uses(upload, "actions/upload-artifact@")
-    assert upload["with"]["path"] == "${{ runner.temp }}/ci-report.html"
+    assert upload["with"]["path"].splitlines() == [
+        "${{ runner.temp }}/ci-report.html",
+        "${{ runner.temp }}/ci-report.json",
+    ]
     assert "${{ github.run_id }}-${{ github.run_attempt }}" in upload["with"]["name"]

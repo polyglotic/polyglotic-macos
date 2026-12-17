@@ -1,11 +1,11 @@
 """Learner-facing recovery from typed email sign-in failures."""
 
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta, timezone
 from typing import cast
 
 import pytest
-from PySide6.QtCore import QEvent, QLocale, QTimer
+from PySide6.QtCore import QLocale, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.fake_server import wait_until
@@ -15,16 +15,6 @@ from polyglotic_desktop.ports.open_beta import AccountError, Region
 from polyglotic_desktop.ui import open_beta
 from polyglotic_desktop.ui.open_beta import EmailSignIn, account_error
 from polyglotic_desktop.ui.sign_in import SignInDialog
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(qapp.topLevelWidgets())
-    yield
-    for widget in qapp.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def pumping(test: bool) -> bool:
@@ -152,7 +142,7 @@ def test_unrelated_sign_in_failure_keeps_the_generic_message(
     failure_then_retry("unrelated", "couldn’t complete that request")
 
 
-# -- retry_after's bound (polyglotic-hq 2061) -------------------------------------------
+# -- retry_after's bound -------------------------------------------
 
 AT = datetime(2026, 12, 4, 22, 30, tzinfo=UTC)
 ADELAIDE = timezone(timedelta(hours=10, minutes=30))

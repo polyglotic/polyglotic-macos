@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 155689,
   "prior_ceiling": 155221,
-  "reason": "2923: Words rework from desk 2919 (F1 sort-key caches + heapq.nsmallest, F2-F3 upgrade & sync fixes, F4 privacy heard_in cleanup, F5-F7 UI fixes)"
+  "reason": "Words rework from review (F1 sort-key caches + heapq.nsmallest, F2-F3 upgrade & sync fixes, F4 privacy heard_in cleanup, F5-F7 UI fixes)"
 }

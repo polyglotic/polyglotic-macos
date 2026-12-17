@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 471,
   "prior_ceiling": 470,
-  "reason": "3199/3104: add plain-Python ui_next/views/reading_queue.py per ADR-009"
+  "reason": "add plain-Python ui_next/views/reading_queue.py per ADR-009"
 }

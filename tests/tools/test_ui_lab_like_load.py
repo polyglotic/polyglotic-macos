@@ -1,5 +1,5 @@
-"""A pull request's timings beside main's at like load (polyglotic-hq 381,
-decision 0169): main's record is scaled by the state's reference step now
+"""A pull request's timings beside main's at like load: main's record is scaled by the
+state's reference step now
 over its step in main's run, so a busy PC running unchanged code is "over
 its budget as main is", and a change that doubles an action fails on a
 calm or a busy PC alike. The PC's speed is set here (the reference step's
@@ -87,7 +87,7 @@ def test_a_pull_request_is_judged_beside_main_at_like_load(
     step_ms: float,
     fails: int,
 ) -> None:
-    """367: Settings' section switch at 9.9 ms on a loaded pull request
+    """Settings' section switch at 9.9 ms on a loaded pull request
     against main's calm 5.33 ms - 1.86x, over 0136's 1.5x - with nothing
     changed. Main's clicks at 30 ms with its step at 2 ms. On a PC 1.7x as
     slow (the step at 3.4 ms), clicks at 50 ms are main's code there. With

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 170276,
   "prior_ceiling": 170211,
-  "reason": "1904 row 40 anchors line-action tooltips to their buttons and dismisses them on exit"
+  "reason": "row 40 anchors line-action tooltips to their buttons and dismisses them on exit"
 }

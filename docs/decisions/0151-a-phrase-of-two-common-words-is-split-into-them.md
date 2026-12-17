@@ -2,25 +2,18 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 359's brief ("where an unranked
-  dictionary entry competes with a split into ranked words (中的 vs 中 +
-  的), prefer the ranked split, in both the desktop's split and the
-  server's; keep real unranked words (names, idioms that are words)");
-  Claude reviews before merge. The server's half is polyglotic-server's
-  `links.phrases_of_common_words`, rule for rule.
 
 ## Situation
 
 The word split (`ChineseDictionary.split`) cuts a run of Chinese into as
-few dictionary words as it can, then the most even, then the commonest
-(project 039). CC-CEDICT has many entries jieba never ranks because they
+few dictionary words as it can, then the most even, then the commonest. CC-CEDICT has many entries jieba never ranks because they
 are two words side by side more often than a word: 中的 (zhòng dì, "to hit
 the target"), 有了 ("to be pregnant"), 到了, 吃的, 不是吗, 有可能. As one
 word each beats its two words on the first rule, so 生活中的 read "to hit
 the target", 有了申根 "to be pregnant", and the hover card and the word
 link both showed the phrase. Having no rank, each one also had no place
 against what a learner knows, so under "past what you know" it was always
-linked (polyglotic-hq 338: 32 such links on 100 FLEURS sentences).
+linked (32 such links on 100 FLEURS sentences).
 
 ## Decision
 
@@ -43,9 +36,8 @@ link's underline still matches the hover highlight. Enforced by
 
 ## Why
 
-Measured on the real CC-CEDICT, jieba ranks and HSK lists (polyglotic-hq
-359, 2026-11-15):
-- **338's 100 FLEURS sentences:** 19 sentences split differently, every
+Measured on the real CC-CEDICT, jieba ranks and HSK lists:
+- **100 FLEURS sentences:** 19 sentences split differently, every
   change examined: 中的 → 中 + 的 (4 times), 有的 kept, 研究人员 → 研究 +
   人员, 国家公园 → 国家 + 公园, 尤其是 → 尤其 + 是, 不是吗 → 不是 + 吗, 心目
   中的 → 心目中 + 的, 有了, 到了, 吃的, 并不, 有可能, 有意义, 上一个, 听不到,
@@ -65,8 +57,8 @@ every FLEURS change was right. Rarer parts usually mean a coined term
 (沧龙 "mosasaur": 沧 is the 21,810th), which stays whole.
 
 **What it costs:** some real compounds whose parts are both common are
-split (陈皮 "dried tangerine peel", 松塔 "pine cone", 元数据 "metadata";
-polyglotic-hq 359's report lists 40 samples). A caption naming one is less likely than one where the two words
+split (陈皮 "dried tangerine peel", 松塔 "pine cone", 元数据 "metadata").
+A caption naming one is less likely than one where the two words
 sit side by side, and both words still show their meanings.
 
 Not taken: dropping the fewest-words rule for unranked words (a new split

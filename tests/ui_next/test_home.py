@@ -1,5 +1,4 @@
-"""Home and the new main window as widgets, offscreen (project 109's
-sections 5, 7 and 10.5)."""
+"""Home and the new main window as widgets, offscreen."""
 
 import gc
 from dataclasses import asdict, replace
@@ -18,7 +17,7 @@ from polyglotic_desktop.core.releases.updates import UpdateNow
 from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui.theme import MARGIN
 from polyglotic_desktop.ui_next import style
-from polyglotic_desktop.ui_next.controls import label
+from polyglotic_desktop.ui_next.controls import Card, label
 from polyglotic_desktop.ui_next.home import HomePage, StateCard
 from polyglotic_desktop.ui_next.languages import not_offered_note
 from polyglotic_desktop.ui_next.main_window import FLOOR, FRAME, MainWindow
@@ -63,7 +62,7 @@ def _row(
 
 def own_keys(letter: str) -> str:
     """The app's own hotkey with `letter`, as Qt reads it: Ctrl+Alt, and
-    Ctrl+Alt+Shift on Linux (polyglotic-hq 570)."""
+    Ctrl+Alt+Shift on Linux."""
     modifiers = pc_mac_or_linux("Ctrl+Alt+", "Meta+Ctrl+", "Ctrl+Alt+Shift+")
     return modifiers + letter
 
@@ -91,7 +90,7 @@ def home(picker: Picker) -> tuple[HomePage, Commands]:
 def test_recent_row_opens_the_session_and_clears_when_history_empties(
     qapp: QApplication,
 ) -> None:
-    """2855: retired pace-only Last session card replaced by clickable History row."""
+    """Retired pace-only Last session card replaced by clickable History row."""
     page, _ = home(Picker())
     opened: list[str] = []
     page.open_recent_session.connect(opened.append)
@@ -149,7 +148,7 @@ def test_recent_row_opens_the_session_and_clears_when_history_empties(
 def test_recent_row_uses_untitled_and_omits_zero_counts(
     qapp: QApplication,
 ) -> None:
-    """2855: an untitled History session with zero counts still renders cleanly."""
+    """An untitled History session with zero counts still renders cleanly."""
     page, _ = home(Picker())
     opened: list[str] = []
     page.open_recent_session.connect(opened.append)
@@ -242,11 +241,8 @@ def _shows_whole(found: QLabel) -> bool:
 def test_a_paused_rows_line_shows_whole_in_a_narrow_window(
     qapp: QApplication,
 ) -> None:
-    """A hidden window's row says it was paused and how to carry on, all of
-    it, in the main window at its smallest (760 px, its page about 560):
-    the line wraps rather than running under the row's buttons (polyglotic-
-    hq 336: "einblenden, um fortzufahre" cut at the usual 1,000 px in
-    German, and the English line at the smallest)."""
+    """At the minimum window width of 760 px, the pause message must wrap clear of the
+    buttons in English and German."""
     paused = AppRow(
         "discord",
         "Discord",
@@ -272,9 +268,8 @@ def test_a_paused_rows_line_shows_whole_in_a_narrow_window(
 
 
 def test_a_double_click_on_plus_or_x_does_it_once(qapp: QApplication) -> None:
-    """Adding or stopping an app moves the rows: a double-click's second
-    click lands on the next app's + or x, within the double-click time -
-    and is let go (polyglotic-hq 133: it captioned, or stopped, two)."""
+    """Adding or stopping an app moves the rows: a double-click's second click lands
+    on the next app's + or x, within the double-click time - and is let go."""
     page, commands = home(
         Picker(
             captioned=(_row("discord"), _row("player")),
@@ -299,10 +294,9 @@ def test_a_double_click_on_plus_or_x_does_it_once(qapp: QApplication) -> None:
 
 
 def test_a_quick_click_on_another_apps_plus_still_adds_it(qapp: QApplication) -> None:
-    """Only a double-click's second click is let go - one where the first
-    was. A learner adding two apps quickly clicks the second app's + half a
-    second after the first, elsewhere: it was ignored, silently
-    (polyglotic-hq 141)."""
+    """Only a double-click's second click is let go - one where the first was. A
+    learner adding two apps quickly clicks the second app's + half a second after the
+    first, elsewhere: it was ignored, silently."""
     page, commands = home(
         Picker(
             available=(
@@ -323,10 +317,8 @@ def test_a_quick_click_on_another_apps_plus_still_adds_it(qapp: QApplication) ->
 
 
 def test_two_quick_presses_by_keyboard_both_count(qapp: QApplication) -> None:
-    """A keyboard has no double-click, and the mouse doesn't move between
-    two presses: a second + pressed by the keyboard within the double-click
-    time was dropped (141's limit, polyglotic-hq 158). A double-click by the
-    mouse after them is still let go once."""
+    """Two keyboard presses must count separately even within the double-click
+    interval."""
     page, commands = home(
         Picker(
             available=(
@@ -418,7 +410,7 @@ def test_my_speechs_label_is_on_home(qapp: QApplication) -> None:
     assert card.speech.text().startswith(
         "My speech: not shown in any window - turn it on"
     )
-    # with nothing captioned there is no row to point at (135, 2026-11-07)
+    # with nothing captioned there is no row to point at
     page.picker_card.view.value = Picker(you=you)
     card.refresh()
     assert not card.speech.isVisible() and not card.you_label.isVisible()
@@ -450,9 +442,8 @@ def test_rename_inline(qapp: QApplication) -> None:
 
 
 def test_everything_the_pc_plays_replaces_the_rows(qapp: QApplication) -> None:
-    """A new learner's first launch (polyglotic-hq 484): its row, what it
-    takes in, said plainly, and one click on an app
-    playing captions that app instead."""
+    """A new learner's first launch: its row, what it takes in, said plainly, and one
+    click on an app playing captions that app instead."""
     everything = pc_or_mac("Everything the PC plays", "Everything the Mac plays")
     page, commands = home(
         Picker(
@@ -549,9 +540,9 @@ def test_signed_out_home_offers_sign_in_in_place_of_pause(
 
 
 def test_reconnecting_counts_down_to_the_next_try(qapp: QApplication) -> None:
-    """polyglotic-hq 133: Home stayed at "trying again in 22s" while the
-    caption windows counted down to 13 s. It counts down now, in the
-    windows' words, and stops ticking once the session isn't waiting."""
+    """Home stayed at "trying again in 22s" while the caption windows counted down to
+    13 s. It counts down now, in the windows' words, and stops ticking once the
+    session isn't waiting."""
     now = [100.0]
     card = StateCard(QAction("Pause captions"), clock=lambda: now[0])
     card.show_state(HomeState(ListeningState.WAITING, retry_at=122.0, chosen=True))
@@ -566,9 +557,9 @@ def test_reconnecting_counts_down_to_the_next_try(qapp: QApplication) -> None:
 
 
 def test_every_window_paused_reads_paused_not_listening() -> None:
-    """368 (336's Q2): every captioned app's window paused after being
-    hidden - nothing sent - read "Listening". Paused, and how to go on,
-    only while every one is; a bad connection state still comes first."""
+    """Every captioned app's window paused after being hidden - nothing sent - read
+    "Listening". Paused, and how to go on, only while every one is; a bad connection
+    state still comes first."""
     paused = AppRow("A", "A", "#fff", AppStatus.PLAYING, sight=Sight.PAUSED)
     rows = [replace(paused, paused_after=15), replace(paused, key="B", paused_after=30)]
     assert every_window_paused(rows) == 30
@@ -611,7 +602,7 @@ def test_paused_home_says_how_to_resume(qapp: QApplication) -> None:
         pc_mac_or_linux(
             "resume with Ctrl+Alt+P, or from the tray",
             "resume with Ctrl+Alt+P, or from the menu bar",
-            "resume with Ctrl+Alt+P, or here",  # no tray on GNOME (571)
+            "resume with Ctrl+Alt+P, or here",  # no tray on GNOME
         )
     )
 
@@ -632,9 +623,8 @@ def test_the_banner_in_the_windows_words(qapp: QApplication) -> None:
 
 
 def test_languages_and_timing_moved_to_settings(qapp: QApplication) -> None:
-    """248's section 2.1 (261): Home keeps the state, the picker and the
-    caption windows' row; Languages are Settings > Captions' (the Timing
-    panel went with every timing but Instant, DECISIONS #325)."""
+    """Home shows the session state, picker and caption windows. Languages live in
+    Settings."""
     from polyglotic_desktop.ui_next.panels import LanguagesPanel
 
     page, _ = home(Picker())
@@ -649,7 +639,7 @@ def test_the_shell(qapp: QApplication) -> None:
     window.add_page("account", "Account", label("today's account page"), "top", 720)
     window.add_page("help", "Help", label("today's help"), "foot", 720)
     window.add_page("transcript", "Transcript", label("transcript"), None, 720)
-    assert (window.minimumWidth(), window.minimumHeight()) == FLOOR  # 586
+    assert (window.minimumWidth(), window.minimumHeight()) == FLOOR
     window.go_to("home")
     window.nav_buttons["help"].click()
     assert window.current == "help"
@@ -667,8 +657,8 @@ def test_the_shell(qapp: QApplication) -> None:
 
 
 def test_every_sidebar_item_has_its_own_decorative_glyph(qapp: QApplication) -> None:
-    """838, 1017: labels stay the buttons' names; marks cover both nav groups and Quit,
-    with History using its own distinct clock glyph."""
+    """Labels stay the buttons' names; marks cover both nav groups and Quit, with
+    History using its own distinct clock glyph."""
     from polyglotic_desktop.ui_next.glyphs import Glyph
     from polyglotic_desktop.ui_next.main_window import SIDEBAR_GLYPHS, SidebarButton
 
@@ -758,9 +748,9 @@ def _grab_button(window: MainWindow, button: QWidget) -> QImage:
 def test_sidebar_grab_shows_section_hues_hover_lift_tinted_pill_and_brighter_actions(
     qapp: QApplication,
 ) -> None:
-    """964: main sections take their four hues (soft at rest, lifted on hover,
-    full strength with a same-hue tinted pill when selected); Settings, Help
-    and Quit keep brighter neutral icons; labels stay unchanged."""
+    """Main sections take their four hues (soft at rest, lifted on hover, full
+    strength with a same-hue tinted pill when selected); Settings, Help and Quit keep
+    brighter neutral icons; labels stay unchanged."""
     from polyglotic_desktop.ui_next.main_window import (
         SidebarQuitButton,
         sidebar_icon_colour,
@@ -921,7 +911,7 @@ def test_sidebar_grab_shows_section_hues_hover_lift_tinted_pill_and_brighter_act
 
 
 def test_sidebar_glyph_pixmap_is_reused(qapp: QApplication) -> None:
-    """838: repaints draw a cached DPR-specific pixmap, not the paths again."""
+    """Repaints draw a cached DPR-specific pixmap, not the paths again."""
     from polyglotic_desktop.ui_next import main_window
     from polyglotic_desktop.ui_next.glyphs import Glyph
 
@@ -937,8 +927,8 @@ def test_sidebar_glyph_pixmap_is_reused(qapp: QApplication) -> None:
 
 
 def test_the_machine_made_line_is_the_sidebars_quietest(qapp: QApplication) -> None:
-    """The line under Settings and Help is faint and small, like the foot's
-    buttons - not the brightest text in the sidebar (131)."""
+    """The line under Settings and Help is faint and small, like the foot's buttons -
+    not the brightest text in the sidebar."""
     from PySide6.QtWidgets import QLabel
 
     window = MainWindow(QAction("Quit"))
@@ -1001,9 +991,8 @@ def test_tab_walks_the_sidebar_top_to_bottom_then_the_page(qapp: QApplication) -
 def test_enter_on_a_sidebar_button_goes_there_as_space_does(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 133: Enter on a sidebar button did nothing (Space
-    worked) - Qt's buttons take Enter only in a dialog. Enter and Return
-    both go there now; Quit too."""
+    """Enter on a sidebar button did nothing (Space worked) - Qt's buttons take Enter
+    only in a dialog. Enter and Return both go there now; Quit too."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
@@ -1038,10 +1027,8 @@ def test_the_theme_is_the_windows_alone(qapp: QApplication) -> None:
 
 
 def test_the_main_window_fits_a_small_screen(qapp: QApplication) -> None:
-    """Its first size within the screen's work area - a 1920 x 1080 laptop
-    at 150 % has 1280 x 672 - title bar and all, never under its minimum;
-    a big screen gets its usual size (polyglotic-hq 133: its foot, with
-    Help and Quit, was under the taskbar)."""
+    """Fit the whole window, including its title bar, inside the screen's work
+    area."""
     window = MainWindow(QAction("Quit"))
     laptop = QRect(0, 0, 1280, 672)
     window.fit_to(laptop)
@@ -1071,8 +1058,8 @@ def test_update_needed_says_what_to_do(qapp: QApplication) -> None:
 def test_a_rows_language_chip_says_why_mongolian_and_kazakh_are_not_there(
     qapp: QApplication,
 ) -> None:
-    """At the end of the chip's list, as the transcript rail's Translate
-    into row says it (DECISIONS.md #40; polyglotic-hq 132's map, 144)."""
+    """At the end of the chip's list, as the transcript rail's Translate into row says
+    it."""
     page, _ = home(Picker(captioned=(_row("discord"),)))
     menu = page.picker_card.rows["discord"].chip.menu()
     names = [action.text() for action in menu.actions()]
@@ -1091,9 +1078,8 @@ def test_a_rows_language_chip_says_why_mongolian_and_kazakh_are_not_there(
 def test_the_dot_breathes_while_connecting_and_not_connected_has_a_next_step(
     qapp: QApplication,
 ) -> None:
-    """151's W8 (176): the state's dot pulses - alpha only - while the app
-    connects or reconnects, and stops after; "Not connected" says Help can
-    check what's wrong."""
+    """The state's dot pulses - alpha only - while the app connects or reconnects, and
+    stops after; "Not connected" says Help can check what's wrong."""
     from polyglotic_desktop.ui_next.controls import pulse_opacity
 
     card = StateCard(QAction("Pause captions"))
@@ -1110,25 +1096,23 @@ def test_the_dot_breathes_while_connecting_and_not_connected_has_a_next_step(
 
 
 def test_stopped_has_a_next_step(qapp: QApplication) -> None:
-    """polyglotic-hq 228 (224's finding 1): the red "Stopped" says what to
-    do, in the words Help's check uses for it, and where to look if it
-    keeps stopping."""
+    """The red "Stopped" says what to do, in the words Help's check uses for it, and
+    where to look if it keeps stopping."""
     card = StateCard(QAction("Pause captions"))
     card.show_state(HomeState(ListeningState.STOPPED, chosen=True))
     assert card.title_label.text() == "Stopped"
     assert card.detail.text() == pc_mac_or_linux(
         "quit from the tray and start Polyglotic again",
         "quit from the menu bar and start Polyglotic again",
-        "quit Polyglotic and start it again",  # 571
+        "quit Polyglotic and start it again",
     ) + (" - if it keeps stopping, Help can check what's wrong")
 
 
 def test_homes_first_click_is_the_whole_row_and_a_caption_chip(
     qapp: QApplication,
 ) -> None:
-    """151's W5 (176): a new learner's first click was a 24 px "+", under
-    an orange line. The whole row is the target now, its button says
-    Caption, and the first line is plain."""
+    """A new learner's first click was a 24 px "+", under an orange line. The whole
+    row is the target now, its button says Caption, and the first line is plain."""
     page, commands = home(Picker(available=(AddableApp("Spotify", "Spotify", True),)))
     card = page.picker_card
     row = card.add_rows["Spotify"]
@@ -1143,11 +1127,11 @@ def test_homes_first_click_is_the_whole_row_and_a_caption_chip(
 
 
 def test_home_says_one_thing_about_captions_failing(qapp: QApplication) -> None:
-    """184's QA (176): Home said "Listening" with a green dot under the
-    yellow "Captions failing" banner; and with the speech model gone, the
-    server's warm-up notice ("The speech model is starting", two minutes on
-    Home) stood above the failing one every caption window showed. Failing
-    comes first now, and the state isn't green while it lasts."""
+    """Home said "Listening" with a green dot under the yellow "Captions failing"
+    banner; and with the speech model gone, the server's warm-up notice ("The speech
+    model is starting", two minutes on Home) stood above the failing one every caption
+    window showed. Failing comes first now, and the state isn't green while it
+    lasts."""
     card = StateCard(QAction("Pause captions"))
     card.show_state(HomeState(ListeningState.LISTENING, chosen=True))
     assert card.dot.token == "SUCCESS"
@@ -1171,11 +1155,7 @@ def test_failing_never_turns_a_worse_state_better() -> None:
 
 
 def test_home_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
-    """polyglotic-hq 400 (found by 398): a hotkey another app has, or that was
-    never registered - 398's preview build registers none - is cleared from
-    its action (`DesktopApp.hotkeys_not_working`), and Home still said
-    "Ctrl+Alt+L" on Lock all, "Ctrl+Alt+H" on Hide all and a hidden window,
-    and "resume with Ctrl+Alt+P" - keys that did nothing."""
+    """Never advertise a shortcut that the app could not register."""
     page, _ = home(Picker(captioned=(_row("discord"),), hidden=True))
     page.show_state(HomeState(ListeningState.LISTENING, chosen=True, paused=True))
     row = page.picker_card.rows["discord"]
@@ -1321,7 +1301,8 @@ def test_addable_rows_are_reused_when_available_apps_change(
 def test_home_live_row_shows_duration_saved_and_new_words_with_stable_geometry(
     qapp: QApplication,
 ) -> None:
-    """2888: active rows show elapsed duration, saved and new-word counts without jumping."""
+    """Active rows show elapsed duration, saved and new-word counts without
+    jumping."""
     live0 = replace(_row("discord"), live=LiveSessionStats(0, 0, 0))
     page, _ = home(Picker(captioned=(live0,)))
     try:
@@ -1359,7 +1340,8 @@ def test_home_live_row_shows_duration_saved_and_new_words_with_stable_geometry(
 def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
     qapp: QApplication,
 ) -> None:
-    """2888: Recent shows the newest three sessions, All of History, and updates without jumping."""
+    """Recent shows the newest three sessions, All of History, and updates without
+    jumping."""
     page, _ = home(Picker())
     opened: list[str] = []
     history_clicks: list[bool] = []
@@ -1430,8 +1412,8 @@ def test_home_recent_shows_newest_three_all_of_history_and_stable_geometry(
 def test_home_recent_sits_above_sound_and_caption_windows_and_shows_language_tags(
     qapp: QApplication,
 ) -> None:
-    """Row 78 + 3199 quick win 2: Recent arrives above Sound & Caption windows
-    without shifting the top What-to-caption card and shows language pills."""
+    """Recent arrives above Sound & Caption windows without shifting the top
+    What-to-caption card and shows language pills."""
 
     actions = [QAction(t) for t in ("Pause captions", "Lock all", "Hide all")]
     pause, lock, hide = actions
@@ -1510,10 +1492,12 @@ def test_home_recent_sits_above_sound_and_caption_windows_and_shows_language_tag
         page.deleteLater()
 
 
+@pytest.mark.parametrize("dark", [True, False])
 def test_home_recent_card_has_panel_border_matching_other_cards(
     qapp: QApplication,
+    dark: bool,
 ) -> None:
-    """2910 nit 2: Recent draws the same homePanel card border as other Home cards."""
+    """Recent and the caption panels have the same uninterrupted surface to the edge."""
     page, _ = home(Picker())
     now = datetime(2026, 11, 30, 12, tzinfo=UTC)
     utc = QTimeZone(QByteArray(b"UTC"))
@@ -1532,18 +1516,38 @@ def test_home_recent_card_has_panel_border_matching_other_cards(
         duration_minutes=27,
     )
     try:
-        palette = MARGIN.light
-        page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette), dark=False)))
+        palette = MARGIN.dark if dark else MARGIN.light
+        page.setStyleSheet(style.stylesheet(style.Theme(asdict(palette), dark=dark)))
         page.resize(1000, 740)
         page.show()
+        page.show_just_ended(JustEndedSession(header.id, 2, 5))
         page.show_recent_sessions((header,), now=now, zone=utc)
         qapp.processEvents()
 
         assert page.recent_sessions.property("homePanel") is True
-        for panel in (page.picker_card.captioning, page.recent_sessions):
+        assert page.just_ended.isVisible()
+        banner = page.just_ended.grab().toImage()
+        background = banner.pixelColor(banner.width() // 2, 4).name()
+        assert background != palette.SURFACE.lower()
+        assert background == palette.SURFACE_2.lower()
+        picker = page.picker_card
+        assert not isinstance(picker, Card)
+        for panel in (
+            picker.captioning,
+            page.recent_sessions,
+            picker.adding,
+            picker.own_speech,
+        ):
+            assert not panel.findChildren(Card)
             image = panel.grab().toImage()
-            border_pixel = image.pixelColor(image.width() // 2, 0).name()
-            assert border_pixel == palette.BORDER.lower()
+            for y in (0, 4):
+                assert (
+                    image.pixelColor(image.width() // 2, y).name()
+                    == palette.SURFACE.lower()
+                )
+        canvas = page.widget()
+        assert canvas is not None
+        assert canvas.grab().toImage().pixelColor(2, 2).name() == palette.BG.lower()
     finally:
         page.close()
         page.deleteLater()
@@ -1552,9 +1556,10 @@ def test_home_recent_card_has_panel_border_matching_other_cards(
 def test_home_keeps_one_primary_button_before_and_after_first_session(
     qapp: QApplication,
 ) -> None:
-    """2910 nit 4: Try it on a sample leads only before the first session."""
+    """Try it on a sample leads only before the first session."""
     page, _ = home(Picker(sample=Sample.OFFERED, had_session=False))
     try:
+        assert page.state.pause.property("kind") == "quiet"
         card = page.picker_card
         assert card.sample_button.property("kind") == "startCaptioning"
         assert card.start.property("kind") != "startCaptioning"
@@ -1596,8 +1601,8 @@ def test_playing_wave_show_event_reads_motion_preference_under_gc(
     qapp: QApplication,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """2935: showing Home's PlayingWave reads QStyleHints.accessibility() without
-    dropping the temporary QStyleHints wrapper mid-chain under GC pressure."""
+    """Showing Home's PlayingWave reads QStyleHints.accessibility() without dropping
+    the temporary QStyleHints wrapper mid-chain under GC pressure."""
     spotify = AddableApp("Spotify", "Spotify", True)
     page, _ = home(Picker(available=(spotify,)))
     try:
@@ -1635,9 +1640,9 @@ def test_playing_wave_show_event_reads_motion_preference_under_gc(
 def test_start_cta_hides_while_actively_listening_and_preserves_keyboard_focus(
     qapp: QApplication,
 ) -> None:
-    """3206 / 3199 quick win 1: hide the competing 'Caption everything' CTA while
-    actively listening, restore it when idle or not listening, and keep keyboard
-    focus on a visible Home control when toggling."""
+    """Hide the competing 'Caption everything' CTA while actively listening, restore
+    it when idle or not listening, and keep keyboard focus on a visible Home control
+    when toggling."""
     from tests.ui_next.made_up import tab_stops
 
     discord = AddableApp("Discord", "Discord", True)
@@ -1699,9 +1704,8 @@ def test_start_cta_hides_while_actively_listening_and_preserves_keyboard_focus(
 def test_home_recent_and_just_ended_appear_above_fold_before_secondary_cards(
     qapp: QApplication,
 ) -> None:
-    """3206 / 3199 quick win 2: Recent and Just ended sit above secondary lower
-    utility cards (Sound, Caption windows) and visibly within the initial 680 px
-    MainWindow viewport height."""
+    """Recent and Just ended sit above secondary lower utility cards (Sound, Caption
+    windows) and visibly within the initial 680 px MainWindow viewport height."""
     from tests.ui_next.made_up import tab_stops
 
     theme = style.Theme(asdict(MARGIN.light), MARGIN.heading_family, dark=False)

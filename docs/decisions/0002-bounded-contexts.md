@@ -2,15 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** the contexts and their rules: the user, 2026-11-04
-  (polyglotic-hq DOMAIN.md). `core.shared` as their meeting point was
-  chosen by project 013 (2026-11-04) while encoding the rules; Claude
-  reviews it with the pull request. The server makes the same choice
-  (polyglotic-server decision 0002).
 
 ## Situation
 
-DOMAIN.md names seven bounded contexts and the rules between them: no
+The domain model defines seven bounded contexts and the rules between them: no
 shared objects (a dictionary entry and a saved word are different things,
 linked by an ID), and events where they can ("caption finished", "word
 looked up").
@@ -61,5 +56,5 @@ PC, for instant lookups) and Releases (version, channel, flags). The others
 - Split `core.shared` into one published-events module per context, with
   `ignore_imports` rules plus a contract that each such module imports
   nothing else from its context. About an hour, plus moving the types.
-- Merge or redraw contexts: change DOMAIN.md first, then move packages and
+- Merge or redraw contexts: change the domain model first, then move packages and
   update the contract lists; the layout test points to anything missed.

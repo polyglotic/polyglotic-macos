@@ -1,8 +1,4 @@
-"""W1j, the joined window (project 109's structure, 2a and 10.6), offscreen:
-join and separate with the windows' own places kept, a column each with
-its own choices, the window's own place and mode, a column removed or
-added, the last column becoming a window, the hover band, the popovers,
-lock, hide and the notice line - and its budgets (DECISIONS.md #53)."""
+"""Joining and separating windows preserves positions and per-column settings."""
 
 import ctypes
 import importlib.util
@@ -17,7 +13,7 @@ from PySide6.QtGui import QEnterEvent, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.budget_judge import sampled, within
-from tests.ui.fakes import chinese_tools
+from tests.ui.fakes import WindowStore, chinese_tools
 from tests.ui_next.made_up import SEPARATE, arriving, finished_updates
 from tests.ui_next.test_caption_window import _on_words
 from tools.recorded_captions import APP, MIC
@@ -68,29 +64,15 @@ def areas() -> list[Rect]:
     return [AREA]
 
 
-class Store:
-    """The settings port, in memory."""
-
-    def __init__(self, values: dict[str, object] | None = None) -> None:
-        self.values = dict(values or {})
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
+@pytest.fixture
+def store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})
 
 
 @pytest.fixture
-def store() -> Store:
-    return Store({"targets": ["en"]})
-
-
-@pytest.fixture
-def windows(qapp: QApplication, store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(store, MIC, areas)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     found.set_labels(
         {
             APP: SourceLabel("Discord", "#4dd0e1"),
@@ -184,9 +166,8 @@ def test_join_takes_the_commanding_windows_place_and_height_and_the_widths_toget
 def test_a_joined_window_has_its_transcript_once(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """polyglotic-hq 1010: the bar's way out, once a joined window - on
-    its first column, as its last holds the window's own controls - and on
-    each window again once they separate."""
+    """The bar's way out, once a joined window - on its first column, as its last
+    holds the window's own controls - and on each window again once they separate."""
     wanted: list[str] = []
     windows.transcript_toggle_wanted.connect(lambda key: wanted.append(key))
     windows.join("b")
@@ -275,7 +256,7 @@ def test_each_column_keeps_its_own_language_text_size_and_my_speech(
 
 
 def test_joined_or_separate_is_remembered_across_restarts(
-    qapp: QApplication, windows: CaptionWindows, store: Store
+    qapp: QApplication, windows: CaptionWindows, store: WindowStore
 ) -> None:
     windows.join()
     joined(windows).set_preset(Preset.TOP_CENTRE)
@@ -297,12 +278,8 @@ def test_joined_or_separate_is_remembered_across_restarts(
 def test_a_new_window_joins_the_first_until_the_learner_separates_them(
     qapp: QApplication,
 ) -> None:
-    """The user, 2026-11-20 (polyglotic-hq 554): "windows should start
-    joined by default when new windows are added". One window shows on its
-    own; a second app's window joins it as it opens. Separating is the
-    learner's choice, kept: a third app's window then opens on its own, and
-    so after a restart."""
-    store = Store({"targets": ["en"]})
+    """New caption windows join by default."""
+    store = WindowStore({"targets": ["en"]})
     windows = CaptionWindows(store, MIC, areas)
     again: CaptionWindows | None = None
     try:
@@ -327,10 +304,8 @@ def test_a_new_window_joins_the_first_until_the_learner_separates_them(
 
 
 def test_joined_is_the_default_unless_the_learner_chose_separate() -> None:
-    """Versions before 554 saved "on": false for everyone who never joined
-    the windows: they follow the new default. Separate counts as chosen
-    only where the windows had been joined (a joined window's place or its
-    columns' widths kept), or where the record says so."""
+    """A legacy false value can mean the learner never joined windows. Preserve an
+    explicit choice to separate."""
     assert JoinedChoices().on and not JoinedChoices().chosen
     never_joined = {"on": False, "position": "bottom_centre", "geometry": None}
     assert JoinedChoices.from_stored(never_joined).on
@@ -385,9 +360,8 @@ def test_a_new_app_adds_a_column_and_never_a_fourth(windows: CaptionWindows) -> 
 def test_a_resize_step_divides_the_width_equally_and_stops_at_its_columns_least(
     windows: CaptionWindows,
 ) -> None:
-    """At least MIN_COLUMN a column, and as wide as its strip needs - the
-    last one's beside the window's controls, 351 px at 100 % (polyglotic-hq
-    524: at 320 its buttons were squashed)."""
+    """At least MIN_COLUMN a column, and as wide as its strip needs - the last one's
+    beside the window's controls, 351 px at 100 %."""
     windows.join()
     window = joined(windows)
     start = place(window)
@@ -526,7 +500,7 @@ def test_the_window_has_its_own_presets(windows: CaptionWindows) -> None:
 def test_reset_positions_puts_the_joined_window_back_too(
     windows: CaptionWindows,
 ) -> None:
-    """Home's Reset positions and the look's Reset to defaults (115)."""
+    """Home's Reset positions and the look's Reset to defaults."""
     windows.join()
     window = joined(windows)
     window.set_preset(Preset.TOP_CENTRE)
@@ -557,8 +531,8 @@ def test_hover_shows_every_columns_strip_and_the_windows_controls(
 
 
 def on_words(column: CaptionWindow) -> QPointF:
-    """A point on the text of the newest caption drawn in `column` where the
-    mouse can be on it (`test_caption_window._on_words`, polyglotic-hq 578)."""
+    """A point on the text of the newest caption drawn in `column` where the mouse can
+    be on it."""
     return _on_words(column)
 
 
@@ -575,13 +549,7 @@ def move(column: CaptionWindow, point: QPointF) -> None:
 def test_captions_held_under_the_mouse_come_in_when_it_leaves_the_joined_window(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Bug (polyglotic-hq 543; the user, 2026-11-20: live captions "often
-    delay and then process it all at once"): while the mouse moves over a
-    column's words, new captions wait (158's "nothing moves under the
-    mouse") - and come in when it leaves, as in a window of its own. A
-    column left that to its joined window, which never did: they waited
-    for `HOLD_SEC` (4 s) after the mouse's last move, however soon it
-    left, then came at once."""
+    """Release held captions when the pointer leaves the column, even before HOLD_SEC."""
     windows.join()
     window = joined(windows)
     column = window.columns[0]
@@ -590,7 +558,7 @@ def test_captions_held_under_the_mouse_come_in_when_it_leaves_the_joined_window(
     for update in finished_updates(2, APP, start=30):
         windows.apply(update)
     shown = [str(line.caption_id) for line in column.view.lines]
-    assert shown[-2:] == [f"{APP}-00030", f"{APP}-00031"]  # in: never held (583)
+    assert shown[-2:] == [f"{APP}-00030", f"{APP}-00031"]  # in: never held
     assert not column.view.scroll.following  # the view holds instead
     column.leaveEvent(None)  # the mouse leaves: Qt tells the column ...
     window.leaveEvent(None)  # ... and the joined window
@@ -601,11 +569,10 @@ def test_captions_held_under_the_mouse_come_in_when_it_leaves_the_joined_window(
 def test_only_the_column_under_the_mouse_holds_its_captions_and_leaving_it_lets_them_in(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """polyglotic-hq 554 (DECISIONS #242's C): the mouse over a joined
-    window held every column's captions, wherever it was - over the band,
-    another column, the panel. Now only the words under it wait: the
-    other columns' come in, and moving on to the next column lets the
-    first's in at once."""
+    """The mouse over a joined window held every column's captions, wherever it was -
+    over the band, another column, the panel. Now only the words under it wait: the
+    other columns' come in, and moving on to the next column lets the first's in at
+    once."""
     windows.join()
     window = joined(windows)
     first, second = window.columns[0], window.columns[1]
@@ -616,7 +583,7 @@ def test_only_the_column_under_the_mouse_holds_its_captions_and_leaving_it_lets_
         *finished_updates(1, SECOND_APP, start=30),
     ):
         windows.apply(update)
-    # only the column pointed at holds its view; every caption is in (583)
+    # only the column pointed at holds its view; every caption is in
     assert not first.view.scroll.following and second.view.scroll.following
     assert [str(line.caption_id) for line in second.view.lines][
         -1
@@ -637,14 +604,13 @@ def test_a_columns_popover_has_its_own_rows_and_the_windows_the_rest(
     column.toggle_settings()
     assert column.popover is not None
     rows = list(column.popover.rows)
-    # 655: languages stay on the bar chip (bar_languages shows only when folded)
+    # languages stay on the bar chip (bar_languages shows only when folded)
     assert rows == list(COLUMN_ROWS)
     column.close_settings()
     window.toggle_settings()
     assert window.popover is not None and tuple(window.popover.rows) == WINDOW_ROWS
     window.controls["separate"].trigger()
     assert windows.joined_window is None
-    # separated: the column is a window again, with W1's own popover
     column.toggle_settings()
     assert column.popover is not None and "join" in column.popover.rows
 
@@ -652,11 +618,10 @@ def test_a_columns_popover_has_its_own_rows_and_the_windows_the_rest(
 def test_after_joining_a_windows_controls_still_work_without_errors(
     windows: CaptionWindows, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Joining (or separating) deletes a window's popover, built when it was
-    first opened; its buttons stayed connected to the window's actions, so
-    every later change - A+, Panel or Strip, a position - raised an uncaught
-    error on a deleted button (each one logged, and a crash report offered
-    at the next start; polyglotic-hq 141)."""
+    """Joining (or separating) deletes a window's popover, built when it was first
+    opened; its buttons stayed connected to the window's actions, so every later
+    change - A+, Panel or Strip, a position - raised an uncaught error on a deleted
+    button."""
     errors: list[BaseException] = []
     monkeypatch.setattr(
         sys, "excepthook", lambda _kind, error, _tb: errors.append(error)
@@ -871,10 +836,10 @@ class Paints(QObject):
 def test_a_resize_step_paints_each_column_once(
     full: CaptionWindows, qapp: QApplication
 ) -> None:
-    """The window resized, then painted once: one column's repaint had
-    painted all three - the resize had left the whole window to paint - and
-    the next two painted again, five paints a step for three columns, over
-    the frame on the Linux runner (polyglotic-hq 355)."""
+    """The window resized, then painted once: one column's repaint had painted all
+    three - the resize had left the whole window to paint - and the next two painted
+    again, five paints a step for three columns, over the frame on the Linux
+    runner."""
     full.join()
     window = joined(full)
     window.repaint()
@@ -893,9 +858,9 @@ def test_a_resize_step_paints_each_column_once(
 def test_a_divider_step_paints_each_column_once(
     full: CaptionWindows, qapp: QApplication
 ) -> None:
-    """A divider step lays the columns out and paints the window once: each
-    column's own repaint painted a neighbour that had moved too - four
-    paints a step for three columns (polyglotic-hq 355, 360)."""
+    """A divider step lays the columns out and paints the window once: each column's
+    own repaint painted a neighbour that had moved too - four paints a step for three
+    columns."""
     full.join()
     window = joined(full)
     window.repaint()
@@ -943,9 +908,8 @@ def test_a_new_caption_in_one_column(full: CaptionWindows, qapp: QApplication) -
 def test_the_mouse_over_a_joined_window_holds_no_column_off_its_words(
     windows: CaptionWindows,
 ) -> None:
-    """New captions waited in every column while the mouse was anywhere on
-    the joined window (polyglotic-hq 158), until its strip went; only a
-    column's words hold its own now (554, DECISIONS #242's C)."""
+    """New captions waited in every column while the mouse was anywhere on the joined
+    window, until its strip went; only a column's words hold its own now."""
     windows.join()
     window = joined(windows)
     enter(window)
@@ -956,19 +920,12 @@ def test_the_mouse_over_a_joined_window_holds_no_column_off_its_words(
 def test_a_joined_windows_own_words_are_in_the_interfaces_fonts(
     windows: CaptionWindows,
 ) -> None:
-    """176, 198: its notice and its band named no font, so their Chinese came
-    from whatever face Windows found (MS UI Gothic in an English locale)."""
+    """Its notice and its band named no font, so their Chinese came from whatever face
+    Windows found (MS UI Gothic in an English locale)."""
     windows.join("b")
     window = joined(windows)
     assert window.font().families() == style.UI_FAMILIES
     assert window.notice.font().families() == style.UI_FAMILIES
-
-
-# -- each column's width (polyglotic-hq 284) ---------------------------------------------
-# The user's live testing, 270's FEEDBACK.md: "For joint windows, you should
-# be able to select the size of each window": a drag on the divider between
-# two columns gives one's width to the other - neither under MIN_COLUMN -
-# kept across a resize and a restart.
 
 
 def test_columns_follow_their_shares_and_are_equal_without() -> None:
@@ -1040,7 +997,7 @@ def test_joined_divider_release_restores_the_body_cursor(
 
 
 def test_the_widths_are_remembered_across_restarts(
-    windows: CaptionWindows, store: Store
+    windows: CaptionWindows, store: WindowStore
 ) -> None:
     windows.set_captioned(THREE[:2])
     windows.join()
@@ -1076,8 +1033,8 @@ def test_a_locked_window_has_no_divider_to_drag(windows: CaptionWindows) -> None
 def test_its_notice_is_measured_again_at_a_new_text_size(
     windows: CaptionWindows,
 ) -> None:
-    """A text size change while it's open (polyglotic-hq 292): the notice
-    line restyled and measured again - its old width cut the larger text."""
+    """A text size change while it's open: the notice line restyled and measured again
+    - its old width cut the larger text."""
     windows.join()
     window = joined(windows)
     windows.set_paused(True)
@@ -1093,13 +1050,11 @@ def test_its_notice_is_measured_again_at_a_new_text_size(
 
 
 def test_no_column_is_narrower_than_its_strip_needs(qapp: QApplication) -> None:
-    """At Windows' 200 % and the app's Normal (2.25, decision 0244), three
-    columns at 500 px left the last one's strip - its buttons beside the
-    window's controls - 343 px for 378 (the UI lab, polyglotic-hq 524).
-    The window fits every column's strip, including all three chip icons."""
+    """Three columns need room for all strip controls at double Windows text size
+    (decision 0244)."""
     style.use_text_scale(2.0)  # before the windows are made: they're styled then
     style.use_app_text_size("normal")
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     windows.set_labels(
         {
             APP: SourceLabel("Discord", "#4dd0e1"),
@@ -1111,8 +1066,8 @@ def test_no_column_is_narrower_than_its_strip_needs(qapp: QApplication) -> None:
     windows.set_captioned(THREE)
     windows.join()
     window = joined(windows)
-    # 1,500 px before the strip's four toggles went into the preset chip's
-    # dropdown (polyglotic-hq 556): its strip needs less now
+    # 1,500 px before the strip's four toggles went into the preset chip's dropdown:
+    # its strip needs less now
     window.resize(1000, window.height())
     for column in window.columns:
         column.hovered = True
@@ -1128,7 +1083,7 @@ def test_no_column_is_narrower_than_its_strip_needs(qapp: QApplication) -> None:
 def test_no_window_or_menu_calls_a_platform_blur(
     qapp: QApplication, windows: CaptionWindows
 ) -> None:
-    """Caption, joined and menu surfaces are 0.1.14's plain opaque/tint paths."""
+    """Opacity and tint on caption, joined and menu surfaces."""
     window = next(iter(windows.windows.values()))
     windows.join("b")
     host = joined(windows)

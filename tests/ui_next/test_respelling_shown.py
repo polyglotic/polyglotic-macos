@@ -1,9 +1,7 @@
-"""A respelling above English (polyglotic-hq 511; 471's table, DECISIONS
-#200: KAY-oss, TYME, uu, ee): how each English word sounds, from the
-English dictionary's form readings, over what was said in English and a
-translation into English, once English is learned - past what the learner
-knows at first, its own choice. Offscreen, made-up captions and a
-made-up dictionary."""
+"""A respelling above English: how each English word sounds, from the English
+dictionary's form readings, over what was said in English and a translation into
+English, once English is learned - past what the learner knows at first, its own
+choice. Offscreen, made-up captions and a made-up dictionary."""
 
 from dataclasses import replace
 
@@ -61,9 +59,9 @@ def test_a_respelling_over_each_english_word(qapp: QApplication) -> None:
 def test_at_first_only_over_the_words_past_what_the_learner_knows(
     qapp: QApplication,
 ) -> None:
-    """DECISIONS #200: "only over new words" at first - they, keep and
-    running are within the 1,000 the learner knows, awkward isn't - and
-    the script readings' own choice (every word) leaves it as it is."""
+    """ "only over new words" at first - they, keep and running are within the 1,000
+    the learner knows, awkward isn't - and the script readings' own choice (every
+    word) leaves it as it is."""
     assert RESPELLING.respelling_past and not RESPELLING.reading_past
     shown = window(english_tools(), RESPELLING)
     said_in_english(shown)
@@ -99,8 +97,7 @@ def test_no_line_until_english_is_learned(qapp: QApplication) -> None:
 
 
 def test_its_own_switch_and_its_words_fixed(qapp: QApplication) -> None:
-    """Its own switch stays; which words it goes over is fixed at the
-    fresh choice since the row went (REMOVALS.md `respelling_past` on)."""
+    """The switch controls visibility while the choice of words stays fixed."""
     view = LookView(CaptionLook())
     panel = ReadingLinesPanel(view, notes=True)
     kept_widgets.append(panel)
@@ -116,7 +113,7 @@ def test_the_switch_and_its_choice_are_saved() -> None:
     stored = AppSettings.from_stored(look_settings(look)).to_stored()
     again = caption_look(AppSettings.from_stored(stored))
     assert again.reading_lines == ("en",)
-    assert "respelling_past" not in look_settings(look)  # fixed (0306)
+    assert "respelling_past" not in look_settings(look)  # fixed (decision 0306)
     old = AppSettings.from_stored({"respelling_past": False})
     assert old.respelling_past is False  # kept on disk
     assert caption_look(old).respelling_past is True

@@ -1,5 +1,5 @@
 r"""Which keyring answers the Secret Service, and whether it takes the plain
-session the app uses (polyglotic-hq 546 section 1.6, 550): on GitHub's
+session the app uses: on GitHub's
 runner, inside a session where one keyring runs - gnome-keyring, or KDE's
 (ksecretd or kwalletd6).
 
@@ -27,7 +27,7 @@ def main(argv: list[str]) -> int:
     if os.environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith(
         "linux"
     ):
-        sys.exit("550: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
     name, out = argv[0], Path(argv[1])
     from jeepney import DBusAddress, new_method_call
     from jeepney.io.blocking import open_dbus_connection

@@ -1,9 +1,10 @@
-"""Instant's one motion, `Glide`: a critically damped spring (decision
-0307; the founder, 2026-11-29) - and what is left of Steady's card stack
-(polyglotic-hq 552, decision 0260), which went with every timing but
-Instant in 0.2.0 (polyglotic-hq DECISIONS #325): the depth tunables 585's
-reading rules still check, and the caption id prefix its cards had.
-Plain Python, no Qt.
+"""Caption glides and card depth settings.
+
+`Glide` models a critically damped spring (decision 0307). Its state
+is an offset from the layout position, so another update can change
+the destination without resetting the velocity.
+
+The reading rules still check card depth settings (decision 0260).
 """
 
 import math
@@ -144,13 +145,12 @@ DEPTH_SCALES = tunable(
     (0.8, 1.0),
     source="552 card stack; 583 depth",
 )
-"""Subtitles that recede (Video; polyglotic-hq 583, the user, 2026-11-21:
-"instead of rolling up, I want it to go deeper into the screen, so
-they're still readable"): the newest card's text size, then each older
-card's, as a share of the window's - each laid out again at it, never a
-picture scaled. Video draws as many cards as there are steps. 0.8 at the
-back: 585's reading rules (provisional, 2026-11-21) count a card as
-readable at 0.8 of its height or more, and 0.6 of its ink."""
+"""Relative text sizes from newest to oldest.
+
+Lay out each card at its own size to keep the glyphs sharp.
+Reading rules require at least 80% of the original height and
+60% of the ink.
+"""
 DEPTH_INK = tunable(
     "cards.depth_ink",
     (1.0, 0.86, 0.74),

@@ -1,4 +1,4 @@
-"""Windows' own voices (`platform.windows.voices`, polyglotic-hq 286): listed
+"""Windows' own voices (`platform.windows.voices`): listed
 through WinRT, a word made into sound and its samples checked, the pace
 applied, and the output's format asked without opening a device. Nothing is
 played - the PC's speakers are never used by a test."""
@@ -56,7 +56,7 @@ def test_a_word_is_made_into_sound_and_slower_is_longer(
 def test_each_word_says_when_it_sounds(
     voices: WindowsVoices, found: tuple[Voice, ...]
 ) -> None:
-    """WinRT's word boundaries (polyglotic-hq 495): each word of the text
+    """WinRT's word boundaries: each word of the text
     given, in order, with when it starts inside the clip - what lights the
     word being read."""
     voice = found[0]

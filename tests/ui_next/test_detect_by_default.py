@@ -1,13 +1,4 @@
-"""Detect is the default everywhere, and nothing pushes the learner to name
-a language (polyglotic-hq 555; the user, 2026-11-20: "Detect should be the
-default mode and we shouldn't push users to force a language choice to
-caption"). Naming one stays possible.
-
-Every path to captioning starts on Detect: the settings, the first run's
-caption window and its set-up, every new window and dictation. The one
-push there was - a window asking "This sounds like Russian. Always hear it
-as Russian?" once Detect heard one language steadily (317) - was retired
-with its flag (1663 U4)."""
+"""Detect stays the default without prompting the learner to choose a language."""
 
 import importlib.util
 from collections.abc import Iterator
@@ -20,7 +11,7 @@ from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, Language
 from polyglotic_desktop.core.releases import flags
-from polyglotic_desktop.main import listening_settings
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.caption_window import (

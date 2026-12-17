@@ -9,6 +9,7 @@ from tools.recorded_captions import clause, finished
 from polyglotic_desktop import main
 from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.sources import SourceId
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 
 SOURCE = SourceId("made-up-player")
@@ -25,7 +26,7 @@ def test_worker_captions_reach_the_wired_windows_once_in_order(
     main.wire_transcripts(interface.transcripts, desktop)
     interface.windows.set_captioned([(APP_NAME, SOURCE)])
     interface.transcripts.show(APP_NAME)
-    listener = main.QtListener(desktop, None)
+    listener = QtListener(desktop, None)
     applied: list[CaptionUpdate] = []
     desktop.feed.applied.connect(applied.append)
     first = finished("known-1", clause("We meet on Tuesday."), source=SOURCE)

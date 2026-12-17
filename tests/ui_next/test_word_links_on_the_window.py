@@ -1,14 +1,13 @@
-"""Word links on the caption window's hover strip, where A- / A+ were; the
-text size in its settings popover (the user's rehearsal feedback F9,
-polyglotic-hq 249, 2026-11-08: "I want the word links toggle to be on the
-main caption window instead of font change")."""
+"""Word links on the caption window's hover strip, where A- / A+ were; the text size
+in its settings popover."""
 
 import sys
 from dataclasses import replace
 
 from PySide6.QtGui import QIcon
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
-from tests.ui_next.test_caption_window import MIC, Store, areas, window_of
+from tests.ui.fakes import WindowStore
+from tests.ui_next.test_caption_window import MIC, areas, window_of
 from tests.ui_next.test_joined_window import THREE
 
 from polyglotic_desktop.core.listening.display import WordLinks
@@ -66,10 +65,7 @@ def _brightest(drawn: QIcon, mode: QIcon.Mode) -> int:
 def test_with_what_was_said_hidden_the_button_says_why_it_does_nothing(
     qapp: QApplication,
 ) -> None:
-    """A link joins a word of what was said to its translation: with the
-    original hidden, the button changed nothing you could see (249's F9;
-    polyglotic-hq 258). It's off to clicks then, and says why in Look's
-    words; shown again, it works as before."""
+    """A word link needs both the original and the translation to be visible."""
     window = window_of(qapp)
     try:
         button = window.controls["links"]
@@ -101,7 +97,7 @@ def test_with_what_was_said_hidden_the_button_says_why_it_does_nothing(
 
 
 def test_every_window_s_button_reaches_the_look(qapp: QApplication) -> None:
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     windows.set_labels(
         {source: SourceLabel(name, "#4dd0e1") for name, source in THREE}, "You"
     )
@@ -141,7 +137,7 @@ def _popover(window: CaptionWindow, qapp: QApplication) -> None:
 
 
 def test_the_text_size_is_in_the_settings_popover(qapp: QApplication) -> None:
-    assert ROWS.index("translation_size") == ROWS.index("text_size") + 1  # 655
+    assert ROWS.index("translation_size") == ROWS.index("text_size") + 1
     assert "text_size" in COLUMN_ROWS  # a joined window's column has its own
     window = window_of(qapp)
     try:

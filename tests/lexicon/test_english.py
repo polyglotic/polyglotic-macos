@@ -46,7 +46,7 @@ def test_words_in_a_line() -> None:
 
 def test_a_word_keeps_the_marks_its_letters_carry() -> None:
     """Devanagari's vowel signs and Arabic's vowel marks are marks, not
-    letters, to Python: "हिंदी" had been cut into ह, द (polyglotic-hq 380).
+    letters, to Python: "हिंदी" had been cut into ह, द.
     A mark stays with its word; a word never starts with one."""
     line = "मैं हिंदी बोलता हूँ, وَالكتابُ ру́ку"
     assert [line[a:b] for a, b in words(line)] == [
@@ -62,8 +62,8 @@ def test_a_word_keeps_the_marks_its_letters_carry() -> None:
 
 def test_a_zero_width_joiner_is_inside_a_word_never_between_two() -> None:
     """Persian writes its plurals and its verbs' prefix on with a zero-width
-    non-joiner (داستان‌های, می‌کنم): it had cut them, so "های" was a word
-    (polyglotic-hq 387: 36 of the probe's misses). One at a word's edge is
+    non-joiner (داستان‌های, می‌کنم): it had cut them, so "های" was a word. One at a
+    word's edge is
     no part of it."""
     zwnj = "\u200c"
     line = f"داستان{zwnj}های علمی می{zwnj}کنم {zwnj}و"
@@ -77,8 +77,7 @@ def test_a_zero_width_joiner_is_inside_a_word_never_between_two() -> None:
 
 def test_a_word_among_chinese_characters_is_only_its_letters() -> None:
     """Code-switching (我用English说): the Latin word alone, not the Chinese
-    characters it touches (polyglotic-hq 133: a click on iPhone looked up
-    年的iPhone太贵了)."""
+    characters it touches."""
     line = "李明说2026年的iPhone太贵了！"
     assert word_at(line, line.index("P")) == (9, 15)
     assert word_at(line, line.index("贵")) is None  # the Chinese split's
@@ -103,8 +102,7 @@ def test_a_form_with_meanings_of_its_own_is_looked_up_after_its_lemma() -> None:
 
 def test_a_possessive_is_its_words_entry() -> None:
     """ "the game's graphics": ECDICT has no "game's" - a possessive is its
-    word's, straight or curly apostrophe, and counts for it in a line
-    (polyglotic-hq 329: the card said "Not in the dictionary")."""
+    word's, straight or curly apostrophe, and counts for it in a line."""
     d = dictionary()
     assert [e.headword for e in d.lookup("English's")] == ["English"]
     assert [e.headword for e in d.lookup("run’s")] == ["run"]
@@ -119,7 +117,7 @@ def test_a_possessive_is_its_words_entry() -> None:
 
 
 def test_a_form_the_dictionary_lacks_is_found_by_its_base_word() -> None:
-    """Real captions (polyglotic-hq 338, Claude's validation loop): ECDICT's
+    """Real captions: ECDICT's
     inflection table has no "thousands", "chilies", "flavorings" or
     "don't", so they were in no dictionary - linked "past what you know"
     at every known line, and "Not in the dictionary" on the card."""
@@ -165,8 +163,8 @@ def test_a_form_the_dictionary_lacks_is_found_by_its_base_word() -> None:
 
 def test_a_lower_case_word_found_only_capitalised_is_tried_so() -> None:
     """ECDICT has "North", "I" and "Mr" only capitalised: a lower-case
-    caption's "north", "i'm" or "mr" was in no dictionary (polyglotic-hq
-    447's top-200 check, 462). A word written in lower case is tried
+    caption's "north", "i'm" or "mr" was in no dictionary. A word written in lower
+    case is tried
     capitalised when it isn't found; a name never finds the word before
     its own entry."""
     records = [
@@ -195,7 +193,7 @@ def test_a_lower_case_word_found_only_capitalised_is_tried_so() -> None:
 def test_spoken_forms_open_the_word_they_are_made_of() -> None:
     """ "gonna", "cannot", "wanna" and "gotta" aren't in ECDICT: they were
     in no dictionary, though "gonna" is among English's commonest 500
-    words (polyglotic-hq 462's top-200 check, 463). Each opens its word:
+    words. Each opens its word:
     going to (go's), can not, want to, got to (get's)."""
     records = [
         record("go", "vi. 去", 47),
@@ -225,26 +223,8 @@ def test_capitalised_words_are_names_but_i_is_not() -> None:
     assert not d.lookup("run")[0].is_name
 
 
-def test_the_words_past_a_rank_are_the_ones_captions_count() -> None:
-    """What a learning load takes in (polyglotic-hq 324): commonest first;
-    "running" and "left" have ranks of their own, but a caption counts
-    them for "run" and "leave", so they are left out."""
-    past = dictionary().words_past(100, 10, "en-frequency")
-    assert [(rank, f.entry_id) for rank, f in past] == [
-        (202, "ecdict:run"),
-        (300, "ecdict:leave"),
-        (900, "ecdict:English"),
-    ]
-    assert dictionary().words_past(250, 1, "en-frequency")[0][0] == 300
-    # a batch of nothing but inflected forms is read past, not the end
-    assert [r for r, _ in dictionary().words_past(700, 1, "en-frequency")] == [900]
-    assert dictionary().words_past(900, 5, "en-frequency") == []
-
-
 def names_dictionary() -> EnglishDictionary:
-    """As polyglotic-hq 464's build writes them: "John" a name of our own
-    (ECDICT's john is a toilet); "Bill" the word bill, then the name;
-    "bit" its own entry, then bite's."""
+    """Use separate entries for the name John and the common noun john."""
     records = [
         record("john", "n. 厕所", 30000),
         record("John", "n. 约翰（男子名）"),
@@ -280,7 +260,7 @@ def test_a_word_is_inside_a_sentence_unless_it_starts_one() -> None:
 
 
 def test_a_given_name_ecdict_has_only_as_a_word_opens_as_a_name() -> None:
-    """polyglotic-hq 464: a caption's "John" opened john, 厕所 ("toilet");
+    """A caption's "John" opened john, 厕所 ("toilet");
     "Bill" inside a sentence is the name, but a sentence's first "Bill" is
     still looked up as the word, the name second."""
     d = names_dictionary()
@@ -306,7 +286,7 @@ def test_a_given_name_ecdict_has_only_as_a_word_opens_as_a_name() -> None:
 
 
 def test_a_form_listed_with_its_own_entry_first_counts_for_it() -> None:
-    """polyglotic-hq 464: "a bit" opened bite (咬), and counted for it. The
+    """ "a bit" opened bite (咬), and counted for it. The
     dictionary file lists bit's own entry first, then bite's."""
     d = names_dictionary()
     assert [e.headword for e in d.lookup("bit")] == ["bit", "bite"]

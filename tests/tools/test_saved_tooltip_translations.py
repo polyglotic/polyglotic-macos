@@ -1,12 +1,4 @@
-"""Caption-bar destination tooltip translations (polyglotic-hq 1384, 2891).
-
-1322 carried the old side-panel drafts ("Show saved sentences beside this
-caption window") onto the destination button's tooltip. In Preview 17
-(647d896df / 2915), the destination button became "Open in Polyglotic"
-(with its keycap appended at runtime). Every non-English catalog must carry
-a real non-empty translation naming Polyglotic rather than the old
-side-panel draft or copied English.
-"""
+"""Check translations for saved-word tooltips."""
 
 from pathlib import Path
 
@@ -16,7 +8,6 @@ from tools.i18n import ts
 
 TOOLTIP_KEY = ("CaptionWindow", "Open in Polyglotic", "")
 
-# Side-panel drafts carried over at base commit 5b12bfedc (1322).
 OLD_SIDE_PANEL_DRAFTS: dict[str, str] = {
     "cs": "Zobrazit uložené věty vedle tohoto okna titulků",
     "de": "Gespeicherte Sätze neben diesem Untertitelfenster anzeigen",

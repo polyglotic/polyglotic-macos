@@ -1,13 +1,13 @@
-"""Dictation's sign: a small pill at the bottom of the screen while the dictation key is held, and just after (polyglotic-hq 283, decision 0073).
+"""Dictation's sign: a small pill at the bottom of the screen while the dictation key
+is held, and just after (decision 0073).
 
 "Listening", with the mic's level, while the key is held; "Working..."
 from letting go to the text; then, if nothing was typed, why - for two
 seconds ("Didn't catch that", "Cancelled", "No answer from the server -
 nothing typed"...); five for "Not allowed to type", a Mac without the
 Accessibility permission, which Settings > Dictation explains with a way
-to System Settings (polyglotic-hq 438). Typed text needs no word: the sign just goes. Turned
-on, it says which key to hold for four seconds ("Hold Right Ctrl and
-speak"; polyglotic-hq 289).
+to System Settings. Typed text needs no word: the sign just goes. Turned
+on, it says which key to hold for four seconds ("Hold Right Ctrl and speak").
 
 It never takes the focus and lets clicks through (the window being typed
 into must keep the keyboard, and a full-screen game mustn't minimise). It
@@ -27,7 +27,7 @@ SAID_MS = 2000
 """How long the sign says why nothing was typed."""
 LONGER_SAID_MS = 5000
 """How long it says what the learner has to do something about: the
-OS not letting the app type (polyglotic-hq 438)."""
+OS not letting the app type."""
 LONGER = frozenset({"not_allowed"})
 HINT_MS = 4000
 """How long it says which key to hold, once dictation is turned on."""
@@ -60,7 +60,7 @@ def said_text(said: str, key: str = "") -> str:
         "no_server": _tr("Not connected to the server - nothing typed"),
         "window_changed": _tr("Another window has the keyboard - nothing typed"),
         "not_typed": _tr("Couldn't type it here"),
-        # a Mac without the Accessibility permission (polyglotic-hq 438)
+        # a Mac without the Accessibility permission
         "not_allowed": _tr("Not allowed to type - see Settings > Dictation"),
         "sign_in": _tr("Sign in to dictate"),
     }
@@ -86,7 +86,7 @@ class DictationSign(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # on a Mac a tool window hides while the app isn't active - and the
-        # app is never active while the learner is in another (polyglotic-hq 429)
+        # app is never active while the learner is in another
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.text = self._display = ""
         self.listening = False
@@ -116,7 +116,7 @@ class DictationSign(QWidget):
 
     def show_hint(self) -> None:
         """Dictation was just turned on: which key to hold, for
-        `HINT_MS` (polyglotic-hq 289)."""
+        `HINT_MS`."""
         if not self.key or self.isVisible():
             return
         self.listening = False

@@ -1,7 +1,7 @@
 """wordfreq's data files, written for the dictionary tools' tests: the
 Chinese build's (`test_build`) and the packs' (`test_packs`). Here, not in
 either test file, so the packs' tests don't load the Chinese build (the
-packs workflow's paths, polyglotic-hq 234)."""
+packs workflow's paths)."""
 
 
 def msgpack(value: object) -> bytes:

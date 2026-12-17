@@ -1,19 +1,7 @@
-"""W2, the transcript window, against the interface's budgets
-(polyglotic-hq DECISIONS.md #53, `perf.budgets`), offscreen, at 1,000
-lines: a resize step, a scroll step (and one past the layouts it keeps), a new caption with its caption
-window showing too, a search, a text size step and the rail opened or
-closed (project 116's brief) - and each again at three hours of a
-lecture's lines, 4,000, kept when the learner chooses (polyglotic-hq 334),
-with the retained whole-session export route holding them while the fixed
-live viewport is opened on its newest 1,000.
-
-As `test_budgets`: each action timed with the paint it causes, after a
-warm-up pass, with the garbage collector held off; its median held to the
-budget and any one run to the slot budget (50 ms), with one retry that
-reports both tries (`tests/budget_judge.py`).
-"""
+"""Transcript interaction budgets for 1,000 and 4,000 lines."""
 
 from collections.abc import Iterator
+from dataclasses import replace
 from functools import partial
 
 import pytest
@@ -23,6 +11,7 @@ from tests.budget_judge import sampled, within
 from tests.ui_next.made_up import EN, arriving, finished_updates
 from tools.recorded_captions import APP, MIC
 
+from polyglotic_desktop.core.listening.captions import CaptionKind, Clause
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -37,16 +26,14 @@ from tools import busy_pc
 
 LINES = 1_000
 THREE_HOURS = 4_000
-"""A three-hour lecture's lines: a caption every 2.7 s (334's brief:
-3,000-4,000)."""
+"""A three-hour lecture's lines: a caption every 2.7 s."""
 DISCORD = SourceLabel("Discord", "#4dd0e1")
 
 
 def kept(count: int) -> Transcript:
     """A transcript retaining `count` lines with its bounded live viewport."""
     lines = Transcript(APP, EN, mic=MIC)
-    # A full viewport reprojects its rows on every eviction. Fill this
-    # fresh model first, then evict the older rows in one pass before
+    # Fill this fresh model first, then evict the older rows in one pass before
     # timing. Subsequent arrivals still use the real 1,000-line limit.
     lines.captions.set_limits(count)
     for update in finished_updates(count):
@@ -96,10 +83,9 @@ def test_w2_a_scroll_step(window: TranscriptWindow, qapp: QApplication) -> None:
 def test_w2_a_scroll_step_past_the_lines_kept_laid_out(
     window: TranscriptWindow, qapp: QApplication
 ) -> None:
-    """Back at the oldest of the 1,000 lines, far past the layouts it keeps
-    (`LINES_LAID_OUT`, polyglotic-hq 239): each step towards the newest
-    lays out the lines it brings into view for the first time - judged as
-    first times, never warmed up."""
+    """Back at the oldest of the 1,000 lines, far past the layouts it keeps: each step
+    towards the newest lays out the lines it brings into view for the first time -
+    judged as first times, never warmed up."""
     window.list.go_to_oldest()
     window.list.repaint()
     assert window.list.engine.held <= LINES_LAID_OUT
@@ -146,13 +132,50 @@ def test_w2_a_new_caption_with_its_caption_window_showing(
         caption.close()
 
 
+@pytest.mark.timing
+def test_live_revisions_with_both_transcript_views(
+    window: TranscriptWindow, qapp: QApplication
+) -> None:
+    from tests.ui_next.test_side_panel import LEFT, Session
+
+    session = Session(qapp)
+    try:
+        session.windows.separate()
+        session.transcripts.transcripts[LEFT] = window.transcript
+        panel = session.open()
+        panel.tabs["transcript"].click()
+        draft = replace(
+            finished_updates(1, start=window.transcript.kept)[0], kind=CaptionKind.LIVE
+        )
+        session.feed(draft)
+        qapp.processEvents()
+        updates = iter(
+            [
+                replace(draft, clauses=(Clause(f"Still speaking {n}"),))
+                for n in range(20 * busy_pc.MOST_TRIES)
+            ]
+        )
+
+        def revise() -> None:
+            session.feed(next(updates))
+            window.refresh()
+            qapp.processEvents()
+            session.left.canvas.repaint()
+            window.list.repaint()
+            panel.canvas.repaint()
+
+        within(
+            budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: sampled(qapp, [revise] * 10)
+        )
+        assert panel.canvas.drawn[-1][0].live and window.list.drawn[-1][0].live
+    finally:
+        session.close()
+
+
 def test_w2_a_new_caption_has_new_captions_for_every_try(
     window: TranscriptWindow, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Over its budget on a busy runner, the judge tries the new caption up
-    to `busy_pc.MOST_TRIES` times: the test fails on its budget, saying so
-    for every try - never on running out of new captions first (polyglotic-
-    hq 577, 578: GitHub's Windows machine ran out on the third try)."""
+    """Supply enough captions for every retry on a busy runner."""
     monkeypatch.setattr(budget_judge, "fits", lambda budget, sample: False)
     monkeypatch.setattr(busy_pc, "saturated", lambda share, level=0.0: True)
     monkeypatch.setattr(budget_judge, "beside_main", lambda *_: "")

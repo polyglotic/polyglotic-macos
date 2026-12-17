@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 445,
   "prior_ceiling": 444,
-  "reason": "2907: add ui_next/caption/large_glyphs.py module"
+  "reason": "add ui_next/caption/large_glyphs.py module"
 }

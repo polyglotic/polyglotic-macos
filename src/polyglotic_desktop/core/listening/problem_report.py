@@ -1,4 +1,4 @@
-"""What "Report a problem" offers from listening, for alpha testers (polyglotic-hq 275; decision 0067).
+"""What "Report a problem" offers from listening, for alpha testers (decision 0067).
 
 The tester sees each part, its size and a way to look, and sends it only
 if it stays ticked (protocol.md, Problem reports):

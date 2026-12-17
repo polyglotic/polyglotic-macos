@@ -2,7 +2,6 @@
 
 - **Status** accepted
 - **Date** 2026-11-23
-- **Decided by** Polyglotic project 736, implemented in project 739
 
 A sense is one displayed gloss on a dictionary entry. Its word classes
 describe the lexical uses supported by that sense. A reviewed sense can
@@ -26,7 +25,7 @@ Caption evidence is computed while building the displayed lines and reused
 by contextual lookup. Painting and pointer motion use the cached result.
 
 The builders report coverage for each written gloss variant. For Mandarin
-and Cantonese, `--class-reviews DIR` accepts a reviewed 746 manifest as
+and Cantonese, `--class-reviews DIR` accepts a reviewed manifest as
 `<pack>.json` beside its frozen `<pack>.sqlite`. A reviewer supplies
 `reviewer`, `classes`, and `human_reviewed: true`. Import verifies the
 variant and frozen pack hash, then matches by stable entry ID, headword,

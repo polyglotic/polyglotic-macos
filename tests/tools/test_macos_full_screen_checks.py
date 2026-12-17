@@ -1,4 +1,4 @@
-"""The Mac's parity checks (polyglotic-hq 429): where a caption window is
+"""The Mac's parity checks: where a caption window is
 against a full-screen app, judged from the window list's order; the plan;
 and the macOS job running them and keeping what they found."""
 

@@ -7,11 +7,11 @@ server.
 | File | What it holds |
 |---|---|
 | `polyglotic_en.ts` | English's counts only: two forms each ("1 caption", "3 captions") |
-| `polyglotic_zh_CN.ts` | Simplified Chinese: every string, drafted 2026-11-07 and rewritten for meaning in polyglotic-hq 842 (2026-11-24) - a tick is one that rewrite was sure of, a "?" one still waiting for a native speaker |
+| `polyglotic_zh_CN.ts` | Simplified Chinese. A tick marks a confident translation and "?" marks one awaiting native review. |
 | `GLOSSARY-zh_CN.md` | Our Chinese words for the app's own terms, and how the Chinese is written - use them every time |
-| `polyglotic_zh_TW.ts` | Traditional Chinese, as Taiwan writes it (for Taiwan, Hong Kong and Macau): every string - drafted from the Simplified with OpenCC (2026-11-07), rewritten by hand in Taiwan's words in 842 (2026-11-24); ticks and "?" as the Simplified's |
+| `polyglotic_zh_TW.ts` | Traditional Chinese as written in Taiwan, for Taiwan, Hong Kong and Macau. The review marks match Simplified Chinese. |
 | `GLOSSARY-zh_TW.md` | Where Taiwan's words differ from the Simplified glossary, and how the draft was made |
-| `polyglotic_<code>.ts`, `GLOSSARY-<code>.md` | Spanish (es), French (fr), German (de), Portuguese as Brazil writes it (pt_BR, for Portugal too), Italian (it), Japanese (ja), Korean (ko), Vietnamese (vi), Indonesian (id), Turkish (tr), Russian (ru), Polish (pl), Dutch (nl), Ukrainian (uk), Filipino (fil), Thai (th), Hindi (hi), Malay (ms), Czech (cs): every string, machine drafts by Claude (polyglotic-hq 294, 2026-11-13) for a native reader's review, each with its glossary |
+| `polyglotic_<code>.ts`, `GLOSSARY-<code>.md` | Spanish (es), French (fr), German (de), Portuguese as Brazil writes it (pt_BR, for Portugal too), Italian (it), Japanese (ja), Korean (ko), Vietnamese (vi), Indonesian (id), Turkish (tr), Russian (ru), Polish (pl), Dutch (nl), Ukrainian (uk), Filipino (fil), Thai (th), Hindi (hi), Malay (ms), Czech (cs): every string, machine drafts for a native reader's review, each with its glossary |
 
 The app loads the compiled `.qm` files from
 `src/polyglotic_desktop/ui/assets/translations/`. They're built from the
@@ -61,7 +61,7 @@ window); text that's cut off in the screenshots of each state in the UI
 lab (`uv run python -m tools.ui_lab --language zh_CN --out build/ui-lab-zh`).
 A symbol after Chinese text (▾, ⚙) comes from Segoe UI Symbol
 (`style.use_symbols`); the lab's `missing_glyph` check fails on any
-character drawn as a box, in every language CI runs (project 176).
+character drawn as a box, in every language CI runs.
 
 ## Changing the interface's text (developers and agents)
 
@@ -107,7 +107,7 @@ so Git sees them. To supply deliberate matches, pass `--map MAP.json` with
 this shape:
 `{"Context": {"Old English": "New English"}}`.
 
-## Drafting a language (polyglotic-hq 294, decision 0087)
+## Drafting a language (decision 0087)
 
 ```
 uv run python -m tools.i18n draft de                       # the work
@@ -124,9 +124,8 @@ uv run python -m tools.i18n draft de --answers answers.tsv # the answers in, che
 2. **The drafter** reads it with `GLOSSARY-de.md` (write it first: the
    product's terms - caption, lookup, "Translate into" - said one way
    every time) and writes answers: a line per string, its id, a tab and
-   the translation, a count's forms split by " | ". Today the drafter is
-   Claude in a Claude Code session; no outside service gets the strings
-   without the user's say.
+   the translation, a count's forms split by " | ". Do not send strings to
+   an outside service without approval.
 3. `draft de --answers` checks each by machine (`keep.broken`: every
    `{name}` exactly, the count in every form, HTML tags in order, the
    number of forms) and writes the good ones as drafts ("?"). A refused
@@ -166,7 +165,7 @@ its own), else the interface language's (`ui.interface_language.formats`).
 Chinese counts stay exact with digit grouping ("12,430 个词"); 万 ("1.2 万")
 only if a screen ever shows large rounded counts - not yet.
 
-## Language names in a sentence (polyglotic-hq 560)
+## Language names in a sentence
 
 A string with `{language}` or `{languages}` is filled by
 `ui_next.languages.in_sentence`, never `.format()` (a test fails on a

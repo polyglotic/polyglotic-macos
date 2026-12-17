@@ -12,10 +12,10 @@ python -m tools.ui_lab seen                  # the strings shown most: build/ui-
 python -m tools.ui_lab languages [--jobs 4]  # every other language, its checks gated
 
 Approval records the intended change and its commit in the machine's
-`goldens/<machine>/APPROVALS.md` (polyglotic-hq 999). Only `prune` removes
-goldens (polyglotic-hq 258). On the user's PC, off CI, the command waits for the
+`goldens/<machine>/APPROVALS.md`. Only `prune` removes
+goldens. On the user's PC, off CI, the command waits for the
 shared Qt lock and 3.0 GB free, and holds the lock while it runs
-(`tools/qt_lock.py`, polyglotic-hq 563).
+(`tools/qt_lock.py`).
 """
 
 import argparse
@@ -210,7 +210,7 @@ def main(argv: list[str] | None = None) -> int:
     i18n.ensure_built()  # the .qm files the states' text comes from (not committed: 0034)
     # the learner's own languages as the interface language's, never this
     # PC's: the pictures are the same on any machine and say nothing of
-    # whose it is (polyglotic-hq 293)
+    # whose it is
     own = languages.own_targets([args.language.replace("_", "-")])
     languages.own_languages = lambda: own
     english = args.language == interface_language.ENGLISH
@@ -271,7 +271,7 @@ def main(argv: list[str] | None = None) -> int:
         states = [s for s in states if s.name not in other_sizes]
     # --checks-only judges no budget, so its states aren't timed on a calm PC:
     # every other language's runs, four at once, waited a second or more
-    # before each of their states (polyglotic-hq 994). --require-timings
+    # before each of their states. --require-timings
     # asks for them measured, so it keeps the waits.
     timed = not args.checks_only or args.require_timings
     results = lab.run(
@@ -389,7 +389,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.gate
         else None
     )
-    if said:  # last, so a golden's long note doesn't hide the rest (357)
+    if said:  # last, so a golden's long note doesn't hide the rest
         print(said, file=sys.stderr)
     return 1 if said else 0
 
@@ -403,7 +403,7 @@ def gate_failed(
 ) -> str | None:
     """The gate's one line when it fails, every reason counted - or None
     when it passes. A golden that differed hid the design findings that
-    failed beside it (polyglotic-hq 357)."""
+    failed beside it."""
     required_unmeasured = required_unmeasured or []
     if not (over or failed or differ or new_design or required_unmeasured):
         return None
@@ -468,7 +468,7 @@ def every_language(out: Path, jobs: int, app_text_size: str) -> int:
     language is installed once per process: `lab.run`), `jobs` at a time:
     every state's code checks gated - text clipped at the size its widget
     gives it, a glyph drawn as a box, Chinese in a Japanese face - not the
-    budgets, which runs side by side would make slow (polyglotic-hq 294).
+    budgets, which runs side by side would make slow.
     At `app_text_size` only (Normal by default): the states `text_sizes`
     builds at the other sizes are left out - a language's fit is judged at
     Normal, and CI's Largest runs judge English and Chinese there. Each
@@ -491,8 +491,8 @@ def every_language(out: Path, jobs: int, app_text_size: str) -> int:
 
 
 _WORKER_START = threading.Lock()
-"""One language worker at a time checks the memory gate and starts
-(polyglotic-hq 1023): two passing a 2.5 GB gate together would start about
+"""One language worker at a time checks the memory gate and starts: two passing a
+2.5 GB gate together would start about
 3 GB of processes at once."""
 
 
@@ -501,7 +501,7 @@ def language_worker(
 ) -> tuple[str, int, list[str]]:
     """Gate and run one language process. The gate belongs here, inside the
     pool task, so queued and concurrent workers each recheck memory immediately
-    before their roughly 1.5 GB process starts (polyglotic-hq 1023). The check
+    before their roughly 1.5 GB process starts. The check
     and the start share one lock, held `ui_lab.worker_settle_s` after the
     start so the next worker's reading includes this one's memory."""
     settle = ci_lock.checked_worker_settle_seconds(
@@ -582,7 +582,7 @@ def gated_timings(results: list[lab.Result]) -> dict[str, timing_record.Timing]:
 LOAD_WINDOW = 5
 """The states either side of a state whose reference steps are taken with
 its own for its load scale: a state's step alone varies by about a fifth
-on one load (2026-11-16, polyglotic-hq 381), and eleven states are about
+on one load (2026-11-16), and eleven states are about
 10-20 seconds of a run, short beside a busy spell of other jobs."""
 
 
@@ -753,7 +753,7 @@ def prune(store: Path | None = None) -> int:
 
 def locked(argv: list[str] | None = None) -> int:
     """`main`, holding the shared Qt lock on the user's PC once it's free
-    and the PC has 3.0 GB free (`tools/qt_lock.py`, polyglotic-hq 563);
+    and the PC has 3.0 GB free (`tools/qt_lock.py`);
     `languages`' runs, each its own process, run under it. Off the PC, or
     on CI, `main` at once."""
     args = sys.argv[1:] if argv is None else argv

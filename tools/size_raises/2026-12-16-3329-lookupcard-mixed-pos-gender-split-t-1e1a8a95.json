@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174975,
   "prior_ceiling": 174967,
-  "reason": "3329: LookupCard mixed-POS gender split & tag dedup (Carbon 3298 polish)"
+  "reason": "LookupCard mixed-POS gender split & tag dedup"
 }

@@ -1,14 +1,16 @@
-"""Saved sentences in the learning file (polyglotic-hq 459, version 9)."""
+"""Saved sentences in the learning file."""
 
 import sqlite3
 import subprocess
 import sys
 from collections.abc import Callable
+from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
+from tests.sqlite_files import MemoryDatabase
 from tools.settings_corpus.reopen import ReleaseSourceUnavailable, extract_release_src
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
@@ -36,16 +38,11 @@ def _sentence(n: int, text: str = "") -> StoredSentence:
     )  # fmt: skip
 
 
-def _store(path: Path) -> SqliteLearningStore:
-    return SqliteLearningStore(path)
-
-
-def test_a_saved_sentence_comes_back_whole_after_reopening(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
+def test_a_saved_sentence_comes_back_whole_after_reopening(learning_file: Path) -> None:
+    store = SqliteLearningStore(learning_file)
     store.save_sentence(_sentence(1))
     store.close()
-    again = SqliteLearningStore(path)
+    again = SqliteLearningStore(learning_file)
     assert again.saved_sentences() == [_sentence(1)]
     again.delete_sentence("s1")
     assert again.saved_sentences() == []
@@ -54,7 +51,7 @@ def test_a_saved_sentence_comes_back_whole_after_reopening(tmp_path: Path) -> No
 
 def _write_ten_edits(path: Path) -> None:
     """Write the same edits in the current store."""
-    store = _store(path)
+    store = SqliteLearningStore(path)
     store.save_sentence(_sentence(1))
     store.save_sentence(_sentence(2))
     for edit in range(10):
@@ -174,26 +171,24 @@ def test_sentences_go_with_their_category_and_with_the_learning_data() -> None:
     store.close()
 
 
-def test_sentence_archive_reference_survives_reopen(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
+def test_sentence_archive_reference_survives_reopen(learning_file: Path) -> None:
+    store = SqliteLearningStore(learning_file)
     store.save_sentence(replace(_sentence(1), session_id="session-7", line_number=42))
     store.close()
 
-    reopened = SqliteLearningStore(path)
+    reopened = SqliteLearningStore(learning_file)
     kept = reopened.saved_sentences()[0]
     assert (kept.session_id, kept.line_number) == ("session-7", 42)
     reopened.close()
 
 
 def test_last_release_positional_sql_still_reads_and_writes_new_file(
-    tmp_path: Path,
+    learning_file: Path,
 ) -> None:
-    """v15 adds spoken_language (DECISIONS #348, add-only) while keeping
+    """v15 adds spoken_language while keeping
     saved_sentence_lines beside saved_sentences so explicit-column writers
     (0.1.16/0.1.17) still read and write the store cleanly."""
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
+    store = SqliteLearningStore(learning_file)
     store.save_sentence(
         replace(
             _sentence(1),
@@ -204,7 +199,7 @@ def test_last_release_positional_sql_still_reads_and_writes_new_file(
     )
     store.close()
 
-    old = sqlite3.connect(path)
+    old = sqlite3.connect(learning_file)
     assert [row[1] for row in old.execute("PRAGMA table_info(saved_sentences)")] == [
         "id",
         "original",
@@ -237,7 +232,7 @@ def test_last_release_positional_sql_still_reads_and_writes_new_file(
     old.close()
     assert {row[0] for row in rows} == {"s1", "s2"}
 
-    reopened = SqliteLearningStore(path)
+    reopened = SqliteLearningStore(learning_file)
     by_id = {sentence.id: sentence for sentence in reopened.saved_sentences()}
     assert (by_id["s1"].session_id, by_id["s1"].line_number) == (
         "kept-session",
@@ -250,16 +245,15 @@ def test_last_release_positional_sql_still_reads_and_writes_new_file(
 
 
 def test_last_release_replacing_a_sentence_keeps_its_line_reference(
-    tmp_path: Path,
+    learning_file: Path,
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
+    store = SqliteLearningStore(learning_file)
     store.save_sentence(
         replace(_sentence(1), session_id="kept-session", line_number=42)
     )
     store.close()
 
-    old = sqlite3.connect(path)
+    old = sqlite3.connect(learning_file)
     old.execute(
         "INSERT OR REPLACE INTO saved_sentences "
         "(id, original, translation, parts, translation_language, category_id, saved_at) "
@@ -277,7 +271,7 @@ def test_last_release_replacing_a_sentence_keeps_its_line_reference(
     old.commit()
     old.close()
 
-    reopened = SqliteLearningStore(path)
+    reopened = SqliteLearningStore(learning_file)
     sentence = reopened.saved_sentences()[0]
     assert sentence.original == "edited by old app"
     assert (sentence.session_id, sentence.line_number) == ("kept-session", 42)
@@ -288,18 +282,14 @@ def test_last_release_replacing_a_sentence_keeps_its_line_reference(
 def test_v14_store_migrates_to_v15_with_spoken_language_and_deletes_with_sentence(
     tmp_path: Path,
 ) -> None:
-    """DECISIONS #348: v14 upgrades add-only to v15 with spoken_language='',
-    new saves store spoken_language, and deleting the sentence deletes it."""
     path = tmp_path / "learning.sqlite"
-    store = _store(path)
-    store.save_sentence(_sentence(1))
-    store.close()
-    db = sqlite3.connect(path)
-    db.execute("DROP TABLE saved_sentence_spans")  # version 16's
-    db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
-    db.execute("PRAGMA user_version = 14")
-    db.commit()
-    db.close()
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_sentence(_sentence(1))
+        db = store._db
+        db.execute("DROP TABLE saved_sentence_spans")  # version 16's
+        db.execute("ALTER TABLE saved_sentences DROP COLUMN spoken_language")
+        db.execute("PRAGMA user_version = 14")
+        path.write_bytes(db.serialize())
 
     migrated = SqliteLearningStore(path)
     assert migrated.saved_sentences() == [_sentence(1)]
@@ -327,18 +317,15 @@ def test_v14_store_migrates_to_v15_with_spoken_language_and_deletes_with_sentenc
     db.close()
 
 
-def test_deleting_a_sentence_deletes_its_line_reference(tmp_path: Path) -> None:
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
-    store.save_sentence(
-        replace(_sentence(1), session_id="kept-session", line_number=42)
-    )
-    store.delete_sentence("s1")
-    store.close()
-
-    db = sqlite3.connect(path)
-    assert db.execute("SELECT * FROM saved_sentence_lines").fetchall() == []
-    db.close()
+def test_deleting_a_sentence_deletes_its_line_reference() -> None:
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_sentence(
+            replace(_sentence(1), session_id="kept-session", line_number=42)
+        )
+        assert store.saved_sentence_lines("kept-session") == (42,)
+        store.delete_sentence("s1")
+        assert not store._db.in_transaction
+        assert store._db.execute("SELECT * FROM saved_sentence_lines").fetchall() == []
 
 
 def _delete(store: SqliteLearningStore) -> None:
@@ -353,20 +340,27 @@ def _delete_everything(store: SqliteLearningStore) -> None:
     store.delete_learning_data()
 
 
+@pytest.fixture(scope="module")
+def sentences_to_delete() -> bytes:
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_sentence(_sentence(0, "GONE1 " + "长" * 600))
+        for n in range(1, 30):
+            store.save_sentence(_sentence(n, f"KEPT{n}"))
+        return store._db.serialize()
+
+
 @pytest.mark.parametrize("remove", [_delete, _replace, _delete_everything])
 def test_a_deleted_sentence_leaves_none_of_its_text_readable(
-    tmp_path: Path, remove: Callable[[SqliteLearningStore], None]
+    tmp_path: Path,
+    remove: Callable[[SqliteLearningStore], None],
+    sentences_to_delete: bytes,
 ) -> None:
-    """As a saved word's line (polyglotic-hq 213): gone from the file and
-    its write-ahead log at once, not left in free space."""
+    """Check the real file and its write-ahead log while the app is running."""
     path = tmp_path / "learning.sqlite"
-    store = _store(path)
-    store.save_sentence(_sentence(0, "GONE1 " + "长" * 600))
-    for n in range(1, 30):
-        store.save_sentence(_sentence(n, f"KEPT{n}"))
-    store.close()
-
+    path.write_bytes(sentences_to_delete)
+    assert b"GONE1" in sentences_to_delete
     store = SqliteLearningStore(path)
+    assert store._db.execute("PRAGMA journal_mode").fetchone() == ("wal",)
     remove(store)
     on_disk = {each.name: each.read_bytes() for each in tmp_path.iterdir()}
     store.close()
@@ -381,22 +375,25 @@ def test_a_version_8_file_gains_saved_sentences_and_keeps_its_data(
 ) -> None:
     """0.1.7's learning file (version 8) opened by this app."""
     path = tmp_path / "learning.sqlite"
-    store = _store(path)
-    store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
-    store.close()
-    db = sqlite3.connect(path)
-    for column in ("note", "note_edited_at"):  # version 12's
-        db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
-    db.execute("DROP TABLE saved_sentence_spans")  # version 16's
-    db.execute("DROP TABLE saved_sentence_lines")  # version 13's
-    db.execute("DROP TABLE saved_sentences")
-    for table in ("curriculum_words", "status_history", "line_history", "set_words"):
-        db.execute(f"DROP TABLE {table}")  # version 10's
-    for column in ("days_heard", "last_heard"):  # version 11's
-        db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
-    db.execute("PRAGMA user_version = 8")
-    db.commit()
-    db.close()
+    with closing(SqliteLearningStore(":memory:")) as store:
+        store.save_status(StoredStatus("cedict:a", "known", "learner", AT))
+        db = store._db
+        for column in ("note", "note_edited_at"):  # version 12's
+            db.execute(f"ALTER TABLE saved_words DROP COLUMN {column}")
+        db.execute("DROP TABLE saved_sentence_spans")  # version 16's
+        db.execute("DROP TABLE saved_sentence_lines")  # version 13's
+        db.execute("DROP TABLE saved_sentences")
+        for table in (
+            "curriculum_words",
+            "status_history",
+            "line_history",
+            "set_words",
+        ):
+            db.execute(f"DROP TABLE {table}")  # version 10's
+        for column in ("days_heard", "last_heard"):  # version 11's
+            db.execute(f"ALTER TABLE exposures DROP COLUMN {column}")
+        db.execute("PRAGMA user_version = 8")
+        path.write_bytes(db.serialize())
 
     store = SqliteLearningStore(path)
     data = store.load()
@@ -407,6 +404,14 @@ def test_a_version_8_file_gains_saved_sentences_and_keeps_its_data(
     db = sqlite3.connect(path)
     assert db.execute("PRAGMA user_version").fetchone() == (VERSION,)
     db.close()
+
+
+@pytest.fixture(scope="module")
+def readable_sentences() -> bytes:
+    with closing(SqliteLearningStore(":memory:")) as store:
+        for n in range(1, 60):
+            store.save_sentence(_sentence(n))
+        return store._db.serialize()
 
 
 @pytest.mark.parametrize(
@@ -420,26 +425,24 @@ def test_a_version_8_file_gains_saved_sentences_and_keeps_its_data(
         '[[1, "b", "c", []]]',
     ],
 )
-def test_a_garbled_sentence_is_left_out_and_kept(tmp_path: Path, parts: str) -> None:
-    """A row this app can't read stays in the file and out of the load
-    (polyglotic-hq 207), never stopping the start."""
-    path = tmp_path / "learning.sqlite"
-    store = _store(path)
-    for n in range(1, 60):
-        store.save_sentence(_sentence(n))
-    store.close()
-    db = sqlite3.connect(path)
-    db.execute(
-        "INSERT INTO saved_sentences "
-        "(id, original, translation, parts, translation_language, category_id, saved_at) "
-        "VALUES ('bad', 'a', 'b', ?, 'en', 'saved', ?)",
-        (parts, AT.isoformat()),
-    )
-    db.commit()
-    db.close()
-    store = SqliteLearningStore(path)
-    assert len(store.saved_sentences()) == 59
-    store.close()
-    db = sqlite3.connect(path)
-    assert db.execute("SELECT count(*) FROM saved_sentences").fetchone() == (60,)
-    db.close()
+def test_a_garbled_sentence_is_left_out_and_kept(
+    memory_database: MemoryDatabase, readable_sentences: bytes, parts: str
+) -> None:
+    """The reader skips a bad row on startup but leaves it in the database."""
+    memory_database.seed(readable_sentences)
+    with closing(memory_database.connect()) as db:
+        db.execute(
+            "INSERT INTO saved_sentences "
+            "(id, original, translation, parts, translation_language, category_id, saved_at) "
+            "VALUES ('bad', 'a', 'b', ?, 'en', 'saved', ?)",
+            (parts, AT.isoformat()),
+        )
+        db.commit()
+        with closing(memory_database.open_learning()) as store:
+            sentences = store.saved_sentences()
+            assert len(sentences) == 59
+            assert {s.id for s in sentences} == {f"s{n}" for n in range(1, 60)}
+        assert db.execute("SELECT count(*) FROM saved_sentences").fetchone() == (60,)
+        assert db.execute(
+            "SELECT parts FROM saved_sentences WHERE id='bad'"
+        ).fetchone() == (parts,)

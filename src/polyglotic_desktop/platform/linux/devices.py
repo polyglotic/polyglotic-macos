@@ -1,5 +1,5 @@
 """The outputs and microphones plugged in now, from the sound server
-(`pulse.py`; polyglotic-hq 372, 550): for Home's and Settings' choice of
+(`pulse.py`): for Home's and Settings' choice of
 them, and how many outputs play, for the caption log's mic-bleed line.
 
 A device's id is the server's name for it (`alsa_output.pci-0000_00_1f.3.
@@ -20,7 +20,7 @@ def listed(
     outputs: list[pulse.Device], inputs: list[pulse.Device], defaults: pulse.Defaults
 ) -> SoundDevices:
     """The speakers and mics, by description, and the defaults - a default
-    input that is an output's monitor isn't a microphone (547)."""
+    input that is an output's monitor isn't a microphone."""
     mics = [source for source in inputs if source.monitor_of is None]
     mic_names = {source.name for source in mics}
     speaker_names = {sink.name for sink in outputs}

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The packed AppImage on a Linux desktop (polyglotic-hq 574): the desktop
+# The packed AppImage on a Linux desktop: the desktop
 # made on GitHub's runner - its window manager headless with XWayland, its
 # tray where it has one, the sound server, the keyring or none - a
 # full-screen Wayland window focused over it (a video or a game), and then

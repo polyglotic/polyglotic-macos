@@ -318,6 +318,7 @@ def _stat_tile(
     sub.setSpacing(4)
     sub.addWidget(_icon_label(glyph, size=12))
     label = QLabel(caption, tile)
+    label.setWordWrap(True)
     label.setProperty("foot", True)
     sub.addWidget(label, 1)
     col.addLayout(sub)
@@ -603,7 +604,7 @@ class SessionReviewDrawer(QWidget):
             self.panel.setMaximumHeight(16_777_215)
         else:
             # Below threshold, narrow tabs switch between Transcript and Review
-            # so neither pane pushes the other off-screen (3041).
+            # so neither pane pushes the other off-screen.
             self.setMinimumWidth(0)
             self.setMaximumWidth(16_777_215)
             self.setMaximumHeight(16_777_215)

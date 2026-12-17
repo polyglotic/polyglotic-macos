@@ -1,8 +1,8 @@
-"""Reading the Cantonese pack's sources (polyglotic-hq 371 and 450;
-decision 0160): CC-Canto and its Cantonese readings for CC-CEDICT,
+"""Reading the Cantonese pack's sources (decision 0160): CC-Canto and its Cantonese
+readings for CC-CEDICT,
 rime-cantonese's everyday readings, and HKCanCor's word counts.
 
-What speech says weighs above what writing says (polyglotic-hq 467):
+What speech says weighs above what writing says:
 - **Ranks.** Written Chinese (wordfreq) is Mandarin's: 的, 是, 在 and 他
   were among the pack's 60 commonest words, where Cantonese says and
   captions write 嘅, 係, 喺 and 佢. A word written `WRITTEN_ONLY` times or
@@ -14,9 +14,7 @@ What speech says weighs above what writing says (polyglotic-hq 467):
   wui6 that rime-cantonese weighs first.
 
 Jyutping is written in the pack with each tone number raised (hai⁶, not
-hai6): the card and the reading line show it as the pack has it (371
-measured raised tones 26 % wider than the characters' own text, plain
-digits 34 %).
+hai6): the card and the reading line show it as the pack has it.
 """
 
 from __future__ import annotations
@@ -120,8 +118,8 @@ def pointer_only(
     words: Iterable[tuple[str, tuple[str, ...]]], variant_of: tuple[str, ...]
 ) -> dict[str, str]:
     """Each headword whose entries ((headword, meanings) pairs) only say
-    "variant of" (`variant_of`) -> the word its first one points to
-    (polyglotic-hq 467): 瞭解 -> 了解, 尒 -> 爾. Such a form opens on that
+    "variant of" (`variant_of`) -> the word its first one points to: 瞭解 -> 了解, 尒 ->
+    爾. Such a form opens on that
     word's entries, then its own, and isn't ranked by written Chinese: its
     Simplified form is the other word's (尔's share ranked 尒 2,048th)."""
     by_word: dict[str, list[tuple[str, ...]]] = defaultdict(list)
@@ -145,8 +143,7 @@ def one_entry(lines: Iterable[tuple[str, ...]]) -> tuple[str, ...]:
     """The meanings of CC-Canto's lines of one word and reading, as one
     entry: plain lines (those adapted from CC-CEDICT: 都 "all", 法 "law")
     before lines it starts with a part of speech (`TAGGED`), which add a
-    rarer or a Cantonese meaning; else in the file's order
-    (polyglotic-hq 467)."""
+    rarer or a Cantonese meaning; else in the file's order."""
     lines = list(lines)
     tagged = [line for line in lines if line and line[0].lower().startswith(TAGGED)]
     plain = [line for line in lines if line not in tagged]
@@ -211,14 +208,14 @@ def read_rime_words(path: Path) -> dict[str, list[str]]:
 
 
 def _weight(text: str) -> float:
-    """A rime weight: "5%" -> 5; none given is the full weight (100)."""
+    """A rime weight: "5%" -> 5; none given is the full weight."""
     text = text.strip()
     return float(text.rstrip("%")) if text else 100.0
 
 
 def read_rime_chars(path: Path) -> dict[str, dict[str, float]]:
-    """A character -> each of its readings and its weight (none given:
-    100), as rime-cantonese's character list gives them."""
+    """A character -> each of its readings and its weight (none given), as
+    rime-cantonese's character list gives them."""
     found: dict[str, dict[str, float]] = defaultdict(dict)
     for row in _rime_rows(path):
         if len(row) >= 2 and len(row[0]) == 1:
@@ -462,7 +459,7 @@ FIRST_SENSES: Mapping[str, tuple[str, ...]] = {
 """A word -> the meanings its card opens on, in order: of its entries read
 as its first is (its everyday reading), the one with the first of them
 comes first, those meanings first in it. Read by hand on the pack's 300
-commonest words (polyglotic-hq 467), where CC-Canto's first meaning is a
+commonest words, where CC-Canto's first meaning is a
 rare one (都 "(noun) 1. city; 2. capital", 公司 "(noun) 1. shops") or a
 learner meets another (將 as the object marker, 時 "when")."""
 
@@ -474,7 +471,7 @@ OWN_SENSES: Mapping[str, tuple[str, ...]] = {
     "定": ("or (in a question: 你去定唔去, are you going or not?)",),
 }
 """Meanings neither CC-Canto nor CC-CEDICT gives a common word, written for
-the pack (polyglotic-hq 467): its card opens on them. 同 is Cantonese's
+the pack: its card opens on them. 同 is Cantonese's
 commonest "and"; 年前 after a number is "years ago" (幾年前 is cut 幾 +
 年前, and CC-CEDICT's 年前 is only "by the end of the year")."""
 
@@ -484,8 +481,7 @@ HEARD_LEAST = 5
 is the everyday one (`Everyday.heard`)."""
 HEARD_SHARE = 0.6
 """The share of a word's sayings in HKCanCor one reading must have to be
-the everyday one (polyglotic-hq 467 chose both on half of HKCanCor's
-recordings and measured them on the other half)."""
+the everyday one."""
 
 _SYLLABLES = re.compile(r"[a-z]+[1-6]")
 _TOKEN = re.compile(r"^\s*([^/\s]+)/[^/]*/([^/]*)/\s*$")
@@ -550,7 +546,7 @@ WRITTEN_ONLY = 50
 """How many times as often as speech a word must be written to count as
 written only (`Said.written`). At 50: 的, 是, 在, 了, 不, 他, 這, 說,
 我們, 們 and 誰 are; 被, 從, 時 and 以及, which the captions say, aren't;
-at 100, 不 wasn't (polyglotic-hq 467)."""
+at 100, 不 wasn't."""
 
 
 @dataclass(frozen=True)

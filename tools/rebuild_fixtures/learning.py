@@ -414,8 +414,17 @@ def _write_learning_answers(out: Path) -> None:
             "status": known.status,
             "confidence": known.confidence,
             "reason": known.reason,
-        }  # the status's part, as recorded before the chance joined it (2402)
-        answers.append({"entry": _plain(facts), "answer": _plain(answer)})
+        }  # the status's part, as recorded before the chance joined it
+        # The frozen inputs included four quiet-view fields. Every synthetic
+        # entry used their defaults, and known() never read them.
+        entry = {
+            **_plain(facts),
+            "spoken_rank": None,
+            "is_filler": False,
+            "spells_a_number": False,
+            "names_capitalised": False,
+        }
+        answers.append({"entry": entry, "answer": _plain(answer)})
     _json(out / "knowledge-200.json", answers)
 
 

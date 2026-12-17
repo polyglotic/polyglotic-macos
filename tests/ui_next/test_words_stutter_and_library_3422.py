@@ -1,13 +1,11 @@
-"""Tests for Track 2 (3422): Words tab stutter elimination and main section rename to Library."""
+"""Words tab responsiveness."""
 
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
-from pathlib import Path
 
 import pytest
-from PySide6.QtCore import QEvent, QModelIndex
+from PySide6.QtCore import QModelIndex
 from PySide6.QtGui import QFont
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
@@ -31,16 +29,6 @@ from polyglotic_desktop.ui_next.word_table import (
     WordTable,
 )
 from polyglotic_desktop.ui_next.words_page import TAB_SENTENCES, TAB_WORDS, WordsPage
-
-
-@pytest.fixture(autouse=True)
-def _cleanup_windows(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def _page_title(page: WordsPage) -> str:
@@ -116,7 +104,7 @@ def _300_standalone_table(qapp: QApplication) -> WordTable:
 
 
 def test_main_words_section_renamed_to_library_with_inner_tabs_kept(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     built = Built(tools=True)
     try:

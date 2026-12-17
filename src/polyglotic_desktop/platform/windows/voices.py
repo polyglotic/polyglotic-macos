@@ -1,4 +1,4 @@
-"""Windows' own voices, through ctypes (polyglotic-hq 286, decision 0077):
+"""Windows' own voices, through ctypes (decision 0077):
 the voices listed and a word made into sound by WinRT's
 `Windows.Media.SpeechSynthesis.SpeechSynthesizer`, played by winmm's
 `waveOut` on the default output device.
@@ -9,7 +9,7 @@ the voices listed and a word made into sound by WinRT's
   Vietnamese, no Kangkang, Yaoyao, Yating, Zhiwei or Mark). Narrator's
   natural voices are Narrator's own and aren't listed.
 - **Making the sound:** `SynthesizeTextToStreamAsync`, waited for on the
-  speaker's thread (60-110 ms for a word on the user's PC, 2026-11-11),
+  speaker's thread (60-110 ms for a word on the user's PC),
   read out as a WAV file (16 kHz mono 16-bit) - nothing is played by
   Windows' speech itself, so the app has the samples: their length for the
   captions' hush, and silence trimmed (`speaking.trimmed`). The pace is the
@@ -77,8 +77,7 @@ _IID_OPTIONS2 = GUID.parse("{1CBEF60E-119C-4BED-B118-D250C3A25793}")
 _IID_OPTIONS3 = GUID.parse("{401ED877-902C-4814-A582-A5D0C0769FA8}")
 _IID_ASYNC_INFO = GUID.parse("{00000036-0000-0000-C000-000000000046}")
 _IID_STREAM = GUID.parse("{0000000C-0000-0000-C000-000000000046}")
-# the word timings (polyglotic-hq 495; each checked on build 26200, 2026-11-18,
-# with Windows PowerShell's WinRT projection - `work/iids495.ps1`)
+# the word timings
 _IID_TRACK_PROVIDER = GUID.parse("{3B7F2024-F74E-4ADE-93C5-219DA05B6856}")
 _IID_MEDIA_TRACK = GUID.parse("{03E1FAFC-C931-491A-B46B-C10EE8C256B7}")
 _IID_METADATA_TRACK = GUID.parse("{9E6AED9E-F67A-49A9-B330-CF03B0E9CF07}")
@@ -268,7 +267,7 @@ class WindowsVoices:
                 release(silence)
             except OSError:
                 pass  # before 1809
-            try:  # when each word sounds: a reading's moving highlight (495)
+            try:  # when each word sounds: a reading's moving highlight
                 words = query_interface(options, _IID_OPTIONS)
                 method(words, _PUT_WORD_BOUNDARIES, ctypes.c_bool)(True)
                 release(words)
@@ -303,7 +302,7 @@ def _wait_for(operation: c_void_p) -> None:
 
 def _word_times(stream: c_void_p, text: str) -> tuple[WordTime, ...]:
     """When each word of `text` sounds in the synthesized `stream`: its
-    "SpeechWord" track's cues (polyglotic-hq 495) - none if Windows gave
+    "SpeechWord" track's cues - none if Windows gave
     none, or they can't be read (a reading is still heard, unlit)."""
     try:
         provider = query_interface(stream, _IID_TRACK_PROVIDER)

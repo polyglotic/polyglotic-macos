@@ -1,0 +1,8 @@
+{
+  "by": 3,
+  "date": "2026-12-16",
+  "dimension": "files",
+  "new_ceiling": 515,
+  "prior_ceiling": 512,
+  "reason": "Separate capture startup, dictation and settings coordination from main."
+}

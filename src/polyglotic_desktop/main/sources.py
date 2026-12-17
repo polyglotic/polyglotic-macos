@@ -42,7 +42,6 @@ log = logging.getLogger("polyglotic_desktop.main")
 
 
 def _tr_app(text: str) -> str:
-    """A source's own name, as today's interface translates it."""
     return QApplication.translate("DesktopApp", text)
 
 
@@ -64,17 +63,11 @@ class SourcePlan:
 def plan_sources(
     value: AppSettings, apps: list[PlayingApp], per_app: bool
 ) -> SourcePlan:
-    """The sources the settings ask for. Nothing while nothing is chosen
-    to caption (a new learner's is everything the PC plays: polyglotic-hq
-    484). Everything the PC plays when it's chosen, or
-    picked apps Windows can't capture on their own (Windows 10); otherwise
-    each app picked that's open - one that isn't joins when it opens -
-    and everything else beside the one app, if it's on. The mic follows
-    its own switch.
+    """Plan capture for selected sources, falling back to system audio when
+    individual capture is unavailable. The mic has its own switch.
 
-    Of several processes of one app, the same one each time, whatever
-    order Windows lists them in: one playing before one that isn't, then
-    the lowest process id - a different one would restart the source."""
+    Prefer a playing process, then the lowest process ID. Stable selection
+    avoids restarting capture when the OS reorders its process list."""
     if not value.source_chosen:
         return SourcePlan((), False, value.caption_mic)
     if value.whole_system or not per_app:
@@ -122,11 +115,8 @@ def app_capture_line(
     outcome: TrialOutcome | None = None,
     fell_back: Mapping[str, str] | None = None,
 ) -> str:
-    """The log's line on capturing apps one by one (decision 0076):
-    Windows' build, whether it was tried, and whether it worked or why not
-    - Windows' code, never an app's name. Content-free: it says what the
-    first Windows 10 tester's PC did. Without a Windows build (a Mac,
-    Linux) it names none: on Linux one app alone isn't there yet (550)."""
+    """Report the Windows build and per-app capture outcome without naming
+    the app (decision 0076)."""
     if not build:
         start = "capturing apps one by one: "
         if support is AppCaptureSupport.NO:
@@ -231,7 +221,7 @@ def fell_back_text() -> str:
             "This Mac couldn't caption one app alone, so Polyglotic captions "
             "everything the Mac plays. You can try apps again on Home."
         ),
-        _tr_app(  # Linux: the sound server, not Windows (571)
+        _tr_app(
             "This PC couldn't caption one app alone, so Polyglotic captions "
             "everything the PC plays. You can try apps again on Home."
         ),
@@ -239,46 +229,19 @@ def fell_back_text() -> str:
 
 
 class Sources:
-    """The pipeline's sources, following the settings: each app picked
-    (with everything else the PC plays beside one), or everything the PC
-    plays, and the mic - each a source of its own, with its own speech
-    detection and timing.
+    """Track capture sources with independent speech detection and timing.
 
-    A change starts and stops only what changed: an app picked closing, or
-    opening again, leaves the other sources as they were (speech in
-    progress included). Each app keeps one source id while the app runs -
-    `app-1`, `app-2`, ... in the order they were first captured, never its
-    name (protocol.md, `source.id`); `ids` maps the app's name to it, on
-    this PC only. `on_change` is told, after each change, each app's
-    source id, name and what it's called on screen (its public name if
-    it's a known app) - for its captions' labels; `on_capture`, what is
-    captured now - the mode, how many apps, the mic - for the listening
-    session's usage statistics (polyglotic-hq project 134).
+    Restart only changed sources to preserve speech in progress. Each app
+    keeps a stable source ID for this run (`protocol.md`, `source.id`). Keep
+    names and display labels on this PC. Usage statistics receive the mode,
+    app count and mic state.
 
-    **Everything else** (polyglotic-hq DECISIONS.md #59) is captured
-    leaving its one app out (`everything_else_capture`, by the app's
-    process id), so nothing is heard twice; while that app isn't open, it
-    is everything the PC plays - and it restarts, leaving the app out,
-    when the app opens (or closes again).
+    Exclude the selected app's process from Everything else to avoid duplicate
+    audio. Restart that capture when the process opens or closes. Silence
+    sources that can hear Polyglotic while it plays a word aloud.
 
-    **The app's own sound** (a looked-up word said aloud, polyglotic-hq
-    286): everything the PC plays, everything else and the mic can hear it,
-    so they're added as hearing the app (`hears_the_app`) and are silent
-    while it plays (`SpeechPipeline.hush`); an app on its own never hears
-    it, nor does the sample.
-
-    **Nothing is captured while signed out** (`signed_in`): audio is taken
-    only to serve the learner, and a signed-out app serves nothing - it
-    starts on signing in (polyglotic-hq 137; before, an app added on a
-    first run left at "Not signed in" was captured and run through speech
-    detection, 133).
-
-    **The sample** (polyglotic-hq 176): while it's on (`play_sample`) -
-    and nothing else is chosen - the recording `sample_capture` makes is a
-    source of its own (SAMPLE), started again each time it's turned on.
-    Played to its end (`sample_done`), `end_sample` turns it off and keeps
-    its window for lookups (`sample_kept`) until an app is chosen, or it's
-    tried again or closed (polyglotic-hq 208)."""
+    Capture only while signed in. The sample runs as a separate source when
+    nothing else is selected. After playback, keep its window for lookups."""
 
     def __init__(
         self,
@@ -308,7 +271,7 @@ class Sources:
         self._everything_else_capture = everything_else_capture
         self._sample_capture = sample_capture
         self.sample_on = False
-        self.sample_kept = False  # ended, its window kept for lookups (208)
+        self.sample_kept = False  # Keep the window available for lookups.
         self._sample: AudioCapture | None = None  # the one playing, if any
         self._samples = 0  # times turned on: each is a capture of its own
         self.plan: SourcePlan | None = None
@@ -319,15 +282,14 @@ class Sources:
         self._categories: dict[SourceId, SourceCategory] = {}
         self._reference: AudioBuffer | None = None  # what the PC played, for the mic
         self._devices: tuple[str | None, str | None] = (None, None)
-        """The speakers and mic chosen when last followed (372)."""
+        """Return the last selected output and microphone."""
 
     @property
     def per_app(self) -> bool:
         return capturing_apps(self._capture_mode)
 
     def mic_peak(self) -> float | None:
-        """The mic's loudest sample over the last tenth of a second, while
-        it's captured (Home's level meter, polyglotic-hq 372); else None."""
+        """Return the peak over the last tenth of a second during mic capture."""
         running = self._running.get(MIC)
         return running[1].peak() if running is not None else None
 
@@ -358,8 +320,7 @@ class Sources:
         return self.ids[name]
 
     def captured_now(self) -> tuple[SourceId, ...]:
-        """The sources captured now, in the order they started (the mic's
-        too): whom re-speaking can be for (polyglotic-hq 567)."""
+        """Return active sources in start order, including the mic."""
         return tuple(self._running)
 
     def shown(self) -> dict[SourceId, tuple[str, str]]:
@@ -400,17 +361,13 @@ class Sources:
             self.follow(self._value, again=True)
 
     def end_sample(self) -> None:
-        """The sample has played to its end: off, its window kept for
-        lookups (polyglotic-hq 208, 203's option B)."""
+        """Stop sample playback but keep the window available for lookups."""
         if self.sample_on:
             self.play_sample(False)
             self.sample_kept = True
 
     def set_signed_in(self, signed_in: bool) -> None:
-        """Signed in (capture follows the settings) or out (nothing is
-        captured). Signed out, the sample stops and its window goes, as an
-        app's does: it isn't in the plan, so an unchanged plan left it
-        playing aloud, captioned by nothing (polyglotic-hq 223)."""
+        """Stop all capture on sign-out, including samples outside the source plan."""
         if signed_in != self.signed_in:
             self.signed_in = signed_in
             gone = not signed_in and self.sample_shown
@@ -418,6 +375,16 @@ class Sources:
                 self.sample_on = self.sample_kept = False
             if self._value is not None:
                 self.follow(self._value, again=gone)
+
+    def seed_titles(self, value: AppSettings) -> None:
+        """Give the first windows their app labels before capture starts."""
+        self._apps_with_titles(value)
+
+    def _apps_with_titles(self, value: AppSettings) -> list[PlayingApp]:
+        wants_apps = self.per_app and not value.whole_system and value.apps
+        apps = self.apps.playing_apps() if wants_apps and self.signed_in else []
+        self._titles.update((app.name, app.title) for app in apps)
+        return apps
 
     def follow(self, value: AppSettings, again: bool = False) -> None:
         """Capture as `value` says - `again`: even if its plan is the same
@@ -427,20 +394,14 @@ class Sources:
             self.sample_on = False  # an app (or the PC) chosen: the sample's done
             self.sample_kept = False
             again = True
-        per_app = self.per_app
-        wants_apps = per_app and not value.whole_system and value.apps
-        apps = self.apps.playing_apps() if wants_apps and self.signed_in else []
-        plan = (
-            plan_sources(value, apps, per_app)
-            if self.signed_in
-            else SourcePlan((), False, False)
-        )
-        for app in apps:
-            self._titles[app.name] = app.title
+        apps = self._apps_with_titles(value)
+        if self.signed_in:
+            plan = plan_sources(value, apps, self.per_app)
+        else:
+            plan = SourcePlan((), False, False)
         by_process = {(app.process_id, app.name): app for app in apps}
         for process_id, name, _ in plan.apps:
             self._captured_apps[name] = by_process[process_id, name]
-        # another speaker or mic chosen (372): the same plan, captured anew
         devices = (value.speaker_device, value.mic_device)
         if plan == self.plan and devices == self._devices and not again:
             return
@@ -462,8 +423,7 @@ class Sources:
             source_id = self.app_id(name)
             wanted[source_id] = ("app", process_id, name)
             apps_wanted[source_id] = (process_id, name, category)
-        # a device chosen (polyglotic-hq 372) is part of what a source
-        # captures: choosing another restarts it on that one
+        # Include device IDs so switching devices restarts the affected capture.
         if plan.whole_system:
             wanted[WHOLE_SYSTEM] = ("system", value.speaker_device)
         # everything else leaves its one app out while it's open (by process id)
@@ -479,12 +439,8 @@ class Sources:
         if plan.mic:
             # the mic is checked for bleed against what the PC played
             # (decision 0004): the whole system's own audio, or a reference
-            wanted[MIC] = (
-                "mic",
-                plan.whole_system,
-                value.mic_device,
-                value.speaker_device,
-            )
+            speaker_device, mic_device = devices
+            wanted[MIC] = ("mic", plan.whole_system, mic_device, speaker_device)
         for source_id, (what, _) in tuple(self._running.items()):
             if wanted.get(source_id) == what:
                 continue
@@ -532,11 +488,9 @@ class Sources:
                 else:
                     reference = system[1]
                 mic = Source(MIC, SourceCategory.MIC)
+                capture = self._mic_capture(value.mic_device)
                 buffer = self.pipeline.add_source(
-                    mic,
-                    self._mic_capture(value.mic_device),
-                    reference,
-                    hears_the_app=True,
+                    mic, capture, reference, hears_the_app=True
                 )
             self._running[source_id] = what, buffer
         if self.on_change is not None:

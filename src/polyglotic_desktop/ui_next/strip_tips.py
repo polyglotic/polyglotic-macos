@@ -1,5 +1,4 @@
-"""What a caption window's strip buttons do, said on hover (polyglotic-hq
-395: "hovering caption nav bar icons should say what they do").
+"""What a caption window's strip buttons do, said on hover.
 
 Qt shows a widget's tooltip only while its window, or a window above it,
 is the active one (`QApplication`'s tooltip timer asks `isActiveWindow`),
@@ -300,7 +299,7 @@ class NoticeLabel(QLabel):
 
 
 class KeptNoticeBar(QWidget):
-    """Non-activating first-kept notice banner shared by W1 and W1j."""
+    """Non-activating first-kept notice banner shared by single and joined caption windows."""
 
     def __init__(
         self,

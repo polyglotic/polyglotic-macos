@@ -1,5 +1,4 @@
-"""The translation snapshot (859's N4, S4): a move keeps it; a lost string,
-a changed context, comment or plural each change it."""
+"""Moving code should leave the translation snapshot unchanged."""
 
 from tools.i18n import snapshot
 from tools.i18n.extract import Message, read_text
@@ -63,3 +62,14 @@ def test_each_lookup_field_counts_and_place_does_not() -> None:
     moved = Message("Home", "Listen", file="src/new.py", line=200)
     other = Message("Words", "Save")
     assert snapshot.text([first, other]) == snapshot.text([other, moved])
+
+
+def test_repeated_lookups_and_variants_are_counted_separately() -> None:
+    plain = Message("Home", "Save")
+    button = Message("Home", "Save", "button")
+    plural = Message("Home", "%n caption(s)", numerus=True)
+    before = snapshot.text([plain, button, plain, plural])
+    assert snapshot.changes(before, [button, plain, plural, plural]) == [
+        "lost: ('Home', 'Save', '', False)",
+        "new: ('Home', '%n caption(s)', '', True)",
+    ]

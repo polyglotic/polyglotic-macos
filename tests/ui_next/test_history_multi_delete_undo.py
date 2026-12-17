@@ -1,9 +1,4 @@
-"""Tests for 3051/3179: multi-select session delete, confirm dialog & Ctrl+Z batch undo.
-
-Drives real ``HistoryPage``, ``SessionPage``, ``SqliteHistory``, ``Vocabulary``,
-``SqliteLearningStore``, ``ClipStore`` and ``ClipRecorder`` production paths
-with synthetic data only.
-"""
+"""Deleting multiple sessions from History."""
 
 from __future__ import annotations
 
@@ -12,9 +7,10 @@ import time
 from concurrent.futures import Future
 from contextlib import closing
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from unittest.mock import Mock
 
 import numpy as np
+import pytest
 from PySide6.QtCore import QCoreApplication, QEvent, Qt, QTimer, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -25,15 +21,18 @@ from PySide6.QtWidgets import (
     QMessageBox,
 )
 from tests.lexicon.sample import english_sample
+from tests.sqlite_files import MemoryDatabase
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop import os_words
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
+from polyglotic_desktop.platform import clip_store as clip_store_module
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
@@ -60,8 +59,16 @@ _DELETE_BODY = (
 _EXCLUDED_LIVE_NOTE = "Live sessions can't be deleted and were left out."
 
 
-def _archive() -> SqliteHistory:
-    return SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+@pytest.fixture(name="clip_store")
+def memory_clips(
+    monkeypatch: pytest.MonkeyPatch, memory_database: MemoryDatabase
+) -> ClipStore:
+    """Keep one database alive across ClipStore's per-operation connections."""
+    path = Mock(spec_set=["exists"])
+    path.exists.return_value = True
+
+    monkeypatch.setattr(clip_store_module, "sqlite3", memory_database.sqlite_for(path))
+    return ClipStore(path)
 
 
 def _add_session(
@@ -226,7 +233,7 @@ def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
     qapp: QApplication,
 ) -> None:
     """Case 1: Ctrl-click, Shift-click and Ctrl+A select multiple rows; Delete acts on all."""
-    archive = _archive()
+    archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "s4"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -293,7 +300,7 @@ def test_multi_select_delete_of_three_removes_three_via_ctrl_shift_and_ctrl_a(
 
 def test_cancel_and_escape_keep_all_three_sessions(qapp: QApplication) -> None:
     """Case 2: Cancel button and Esc key keep all 3 selected sessions untouched."""
-    archive = _archive()
+    archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -324,15 +331,14 @@ def test_cancel_and_escape_keep_all_three_sessions(qapp: QApplication) -> None:
 
 
 def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
     """Case 3: Checkbox unticked keeps saved sentences & audio; ticked removes them."""
-    archive = _archive()
+    archive = history_archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
     _add_session(archive, "s2", 4, "Session 2", line_text="dos")
     learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
     vocab.sentence_clips = clips
     s1_saved = vocab.save_sentence(
@@ -392,15 +398,14 @@ def test_saved_sentences_checkbox_unticked_keeps_them_and_ticked_removes_them(
 
 
 def test_one_ctrl_z_restores_all_three_sessions_and_removed_saved_sentences(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
     """Case 4: One Ctrl+Z restores all 3 sessions & saved sentences (History + SessionPage)."""
-    archive = _archive()
+    archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "keep"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"line {idx}")
     learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
     vocab.sentence_clips = clips
     saved = [
@@ -481,7 +486,7 @@ def test_ctrl_z_in_text_field_edits_text_and_does_not_undo_delete(
     qapp: QApplication,
 ) -> None:
     """Case 5: Ctrl+Z in History search or SessionPage find box edits text, not delete."""
-    archive = _archive()
+    archive = history_archive()
     _add_session(archive, "s1", 2, "Session 1")
     _add_session(archive, "s2", 4, "Session 2")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -551,7 +556,7 @@ def test_live_session_is_never_deleted_alone_or_in_multi_select(
     qapp: QApplication,
 ) -> None:
     """Case 6: A live session is never deleted; mixed selection excludes it and tells user."""
-    archive = _archive()
+    archive = history_archive()
     _add_session(archive, "live-1", 1, "Live call", live=True)
     _add_session(archive, "ended-1", 3, "Ended 1")
     _add_session(archive, "ended-2", 5, "Ended 2")
@@ -591,13 +596,12 @@ def test_live_session_is_never_deleted_alone_or_in_multi_select(
 
 
 def test_failed_delete_still_blocks_audio_playback(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
     """Case 7: A failed audio delete stays blocked across multi-delete, Ctrl+Z undo & failure."""
-    archive = _archive()
+    archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}")
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     for sid in ("s1", "s2", "s3"):
         clip_store.append(
             Recording(sid, sid, 1.0, ClipMode.SESSION, "Video Player", 0),
@@ -656,9 +660,9 @@ def test_failed_delete_still_blocks_audio_playback(
 
         # And a failed audio recording deletion after Undo expires stays blocked.
         archive._db.execute("DROP TRIGGER block_s3")
-        with closing(sqlite3.connect(clip_store.path)) as db:
+        with closing(clip_store._open()) as db:
             db.execute(
-                "CREATE TRIGGER deny_clip_delete BEFORE DELETE ON recordings "
+                "CREATE TRIGGER deny_clip_delete AFTER DELETE ON recordings "
                 "BEGIN SELECT RAISE(ABORT, 'locked'); END"
             )
             db.commit()
@@ -669,7 +673,8 @@ def test_failed_delete_still_blocks_audio_playback(
             try:
                 clip_store.discard_session(sid)
                 archive.complete_audio_deletion(sid)
-            except sqlite3.Error:
+            except sqlite3.IntegrityError as error:
+                assert str(error) == "locked"
                 failed_audio.append(sid)
 
         page.finish_deleted_recording = finish_deleted
@@ -681,6 +686,8 @@ def test_failed_delete_still_blocks_audio_playback(
         hide_toast()
         _flush()
         assert failed_audio == ["s1"]
+        # A fresh reader still sees the clip after the trigger rolled back its delete.
+        assert clip_store.session_audio("s1") is not None
         assert archive.audio_deletion_pending("s1") is True
         assert page.playback_for("s1") is None
     finally:
@@ -690,15 +697,14 @@ def test_failed_delete_still_blocks_audio_playback(
 
 
 def test_undo_toast_and_learner_tools_restore_batch_and_new_delete_finalizes_clips(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
     """Production `learner=LearningTools(...)` path + Undo toast + supersede cleanup."""
-    archive = _archive()
+    archive = history_archive()
     for idx, sid in enumerate(("s1", "s2", "s3", "s4"), start=1):
         _add_session(archive, sid, idx * 2, f"Session {idx}", line_text=f"word {idx}")
     learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "en", lambda: NOW)
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
     vocab.sentence_clips = clips
     learner = LearningTools(vocab, EnglishDictionary(english_sample()), pack="en")
@@ -770,14 +776,14 @@ def test_undo_toast_and_learner_tools_restore_batch_and_new_delete_finalizes_cli
 
 
 def test_history_delete_undo_window_uses_five_second_undo_toast(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
-    """3213/3196 F3: History delete Undo uses UNDO_TOAST_SEC (5.0 s) and does not finalize at 1.6 s."""
-    archive = _archive()
+    """History delete Undo uses UNDO_TOAST_SEC (5.0 s) and does not finalize at 1.6
+    s."""
+    archive = history_archive()
     _add_session(archive, "s1", 2, "Session 1", line_text="uno")
     learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
     vocab.sentence_clips = clips
     saved = vocab.save_sentence(
@@ -846,16 +852,15 @@ def test_history_delete_undo_window_uses_five_second_undo_toast(
 
 
 def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurrection(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, clip_store: ClipStore
 ) -> None:
-    """3213/3196 F2: KeepFor.NEVER -> Delete them closes pending Undo so Ctrl+Z cannot resurrect."""
-    archive = _archive()
+    """KeepFor.NEVER -> Delete them closes pending Undo so Ctrl+Z cannot resurrect."""
+    archive = history_archive()
     _add_session(archive, "s1", 2, "Unkept 1", keep=False, line_text="uno")
     _add_session(archive, "s2", 4, "Unkept 2", keep=False, line_text="dos")
     _add_session(archive, "kept", 6, "Kept", keep=True, line_text="tres")
     learning_store = SqliteLearningStore(":memory:")
     vocab = Vocabulary(learning_store, lambda _entry, _scheme: None, "es", lambda: NOW)
-    clip_store = ClipStore(tmp_path / "clips.sqlite")
     clips = ClipRecorder(clip_store)
     vocab.sentence_clips = clips
     s1_saved = vocab.save_sentence(
@@ -947,8 +952,9 @@ def test_never_delete_existing_finalizes_pending_undo_and_prevents_ctrl_z_resurr
 def test_delete_filtered_out_session_from_session_page_falls_back_to_archive_and_protects_live(
     qapp: QApplication,
 ) -> None:
-    """3213/3196 F4: Deleting a filtered-out session resolves via archive + overlaps and protects live."""
-    archive = _archive()
+    """Deleting a filtered-out session resolves via archive + overlaps and protects
+    live."""
+    archive = history_archive()
     _add_session(archive, "s1", 2, "Alpha visible", line_text="alpha")
     _add_session(archive, "s2", 4, "Beta hidden", line_text="beta")
     # Overlapping group (g1, g2) sharing the same [start, end) interval.

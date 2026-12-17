@@ -1,15 +1,17 @@
-"""`--check-capture` (polyglotic-hq 412): the packed app's capture tried once
-on GitHub's Mac, proving catap's and PortAudio's libraries load inside the
-bundle - counts and a level in its report, never the audio, and refused on
-Windows, where it would hear the PC it runs on (the user's)."""
+"""Check that the packaged Mac app loads catap and PortAudio.
+
+`--check-capture` reports counts and a level without exposing audio.
+Windows must refuse the check to avoid capturing the user's sound.
+"""
 
 import json
 from pathlib import Path
 
 import numpy as np
 
-from polyglotic_desktop import main
 from polyglotic_desktop.main import diagnostics
+from polyglotic_desktop.main.boot import this_copy
+from polyglotic_desktop.main.cli import arguments
 from polyglotic_desktop.ports.capture import AudioCallback
 
 
@@ -38,7 +40,7 @@ class FakeCapture:
     def error(self) -> str | None:
         return self._error
 
-    restarts = 0  # never fails (566)
+    restarts = 0
 
 
 def test_each_source_heard_is_reported_without_its_audio(tmp_path: Path) -> None:
@@ -101,6 +103,6 @@ def test_it_is_refused_on_windows_without_starting_anything(tmp_path: Path) -> N
 
 
 def test_the_flag_is_there_hidden_and_takes_no_copy_lock() -> None:
-    args = main.arguments(["--check-capture", "out.json"])
+    args = arguments(["--check-capture", "out.json"])
     assert args.check_capture == Path("out.json")
-    assert main.this_copy(["--check-capture", "out.json"]) is None
+    assert this_copy(["--check-capture", "out.json"]) is None

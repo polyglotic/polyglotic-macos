@@ -1,8 +1,8 @@
-"""The Python a Mac build packs, checked against its pin (polyglotic-hq 523,
-512's finding): the macOS job sets `UV_PYTHON` to an exact version and
+"""The Python a Mac build packs, checked against its pin: the macOS job sets
+`UV_PYTHON` to an exact version and
 `UV_PYTHON_PREFERENCE=only-managed`, so uv builds the venv on its own
 CPython (python-build-standalone) - never the runner image's python.org
-Python, whose own root list hid 512's bug (0.1.7 was packed with the
+Python, whose own root list hid a sign-in bug (0.1.7 was packed with the
 image's 3.12.10), nor Homebrew's. PyInstaller packs the venv's interpreter,
 so the app a learner gets carries exactly this one.
 

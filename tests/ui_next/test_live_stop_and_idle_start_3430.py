@@ -1,4 +1,4 @@
-"""Red-before-fix UI tests for 3430: Unified Stop Captioning + Idle Sidebar Start Captions."""
+"""Stopping captions and returning to idle."""
 
 from __future__ import annotations
 
@@ -7,8 +7,9 @@ from pathlib import Path
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
@@ -23,6 +24,7 @@ from polyglotic_desktop.main import (
     wire_transcripts,
 )
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
+from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.study_page import StudyPage
 
@@ -63,6 +65,9 @@ def test_idle_sidebar_shows_start_captions_and_starts_everything_pc_plays(
 ) -> None:
     window = live_interface.hub.window
     desktop = live_interface.hub.desktop
+    # Whole-system capture defaults to on. The click must turn it on itself.
+    desktop.settings.update(whole_system=False)
+    assert not desktop.settings.value.whole_system
 
     start_btn = window.start_captions_button
     assert start_btn.objectName() == "sidebar.start_captions"
@@ -173,7 +178,31 @@ def test_live_session_bar_stop_button_stops_captioning_from_any_page(
     assert bar.stop_button.objectName() == "main_window.live_bar.stop"
     assert bar.stop_button.text() == "Stop"
     assert "Stop captioning" in bar.stop_button.accessibleName()
-    assert bar.stop_button.mapTo(bar, QPoint(0, 0)).x() >= bar.return_pill_rect.right()
+    font = QFont(bar.font())
+    font.setPixelSize(style.px(13))
+    font.setWeight(QFont.Weight.DemiBold)
+    status_width = QFontMetrics(font).horizontalAdvance(bar.text().replace("&&", "&"))
+    left = style.px(16) + style.px(7) + style.px(12)
+    assert bar.stop_button.x() == left + status_width + style.px(8)
+    assert bar.stop_button.geometry().right() < bar.return_pill_rect.left()
+    assert bar.return_pill_rect.right() == bar.width() - style.px(12)
+
+    bar.setFixedWidth(style.px(320))
+    bar.set_entries(((WHOLE_SYSTEM, "A long session name " * 10),))
+    qapp.processEvents()
+    pill = bar.return_pill_rect
+    stop = bar.stop_button.geometry()
+    assert stop.left() > left
+    assert stop.width() == bar.stop_button.sizeHint().width()
+    assert stop.right() < pill.left() < pill.right() == bar.width() - style.px(12)
+    assert bar.childAt(stop.center()) is bar.stop_button
+    assert bar.childAt(pill.center().toPoint()) is None
+    QTest.mouseClick(bar, Qt.MouseButton.LeftButton, pos=pill.center().toPoint())
+    qapp.processEvents()
+    assert window.current == "study"
+    assert desktop.settings.value.whole_system is True
+    window.go_to("settings")
+    qapp.processEvents()
 
     QTest.mouseClick(bar.stop_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
@@ -203,11 +232,23 @@ def test_study_page_header_stop_button_stops_across_layouts_and_hides_on_ended(
     assert study.stop_button.objectName() == "study.stop"
     assert study.stop_button.isVisible()
     assert study.stop_button.text() == "Stop"
-    assert (
-        study.stop_button.mapTo(study.header, QPoint(0, 0)).x()
-        >= study.title_label.mapTo(study.header, QPoint(0, 0)).x()
-        + study.title_label.width()
-    )
+
+    def check_header(*, ended: bool = False) -> None:
+        assert study.live_dot.isVisible() == (not ended)
+        assert study.stop_button.isVisible() == (not ended)
+        items: list[QWidget] = [study.live_badge, study.title_label]
+        if not ended:
+            items = [study.live_dot, *items, study.stop_button]
+        previous = None
+        for item in items:
+            assert item.isVisible()
+            assert study.header.rect().contains(item.geometry())
+            assert item.width() >= item.sizeHint().width()
+            if previous is not None:
+                assert item.x() - previous.geometry().right() - 1 == 8
+            previous = item
+
+    check_header()
 
     # Remains visible across Captions only, Panel only, Show both, and Detached.
     for btn_name in ("study.expand_captions", "study.expand_panel", "study.both"):
@@ -216,14 +257,14 @@ def test_study_page_header_stop_button_stops_across_layouts_and_hides_on_ended(
         )
         QTest.mouseClick(btn, Qt.MouseButton.LeftButton)
         qapp.processEvents()
-        assert study.stop_button.isVisible()
+        check_header()
 
     study.detach()
     qapp.processEvents()
-    assert study.stop_button.isVisible()
+    check_header()
     study._return_captions()
     qapp.processEvents()
-    assert study.stop_button.isVisible()
+    check_header()
 
     QTest.mouseClick(study.stop_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
@@ -234,7 +275,7 @@ def test_study_page_header_stop_button_stops_across_layouts_and_hides_on_ended(
 
     assert desktop.settings.value.whole_system is False
     assert study.live_badge.text() == "Ended"
-    assert not study.stop_button.isVisible()
+    check_header(ended=True)
 
 
 def test_study_stop_stops_active_sample_session(

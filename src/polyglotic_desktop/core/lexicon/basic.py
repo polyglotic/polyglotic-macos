@@ -1,6 +1,5 @@
 """Basic dictionaries: lookups in a caption language beyond Chinese and
-English, from a dictionary pack (decision 0035; polyglotic-hq project
-157's "basic" tier - open data, no human check of the meanings).
+English, from a dictionary pack (decision 0035).
 
 A pack is a dictionary file like CC-CEDICT's, plus a word split for its
 language (`ports.word_split`): Sudachi for Japanese, letters and
@@ -13,14 +12,14 @@ simplemma for Spanish. A word in a caption is looked up as, in order:
 3. the word split's out-of-context guesses (simplemma's lemma, then a
    word without its clitics: والكتاب, كتاب), if nothing else was found -
    the first guess that finds anything, so a likelier guess's entries
-   aren't shown beside a far-fetched one's (polyglotic-hq 380).
+   aren't shown beside a far-fetched one's.
 
 A word none of these finds may still be made of words the pack has: a
 hyphenated word, or a German compound (`parts`, `core.lexicon.compounds`).
 Its lookup still finds nothing - it isn't in the dictionary as a whole -
 but the card shows its parts, and a caption's words (`words_in`) are its
 parts, each over its own letters, so a link over it is known only when
-every part is (polyglotic-hq 390).
+every part is.
 
 Entries keep their pack's IDs (`jmdict:`, `wiktes:`), so statuses and
 lookups reach the server as they do for Chinese and English.
@@ -31,11 +30,10 @@ entry it has is shown with those meanings instead; one it hasn't keeps the
 pack's.
 
 A pack's language being learned keeps learning data of its own (decision
-0175; polyglotic-hq 391): the pack is then that learner's dictionary, as
-CC-CEDICT is a Chinese learner's - `facts`, `words_past`, `words_in_ranks`
+0175): the pack is then that learner's dictionary, as
+CC-CEDICT is a Chinese learner's - `facts`, `words_in_ranks`
 and the rest answer what Learning asks of one, from the pack's frequency
-ranks (a pack has no levels: the line is a number of words, DECISIONS
-#176).
+ranks (a pack has no levels: the line is a number of words).
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -62,7 +60,7 @@ NAME = "(name) "
 """How a pack's meanings start for a name: packs write "(pos) meaning"."""
 SMALL_WORDS = ("(article) ", "(pron) ", "(det) ", "(conj) ")
 """How a pack's meanings start for a small word, which is no part of a
-closed compound: "schreienden" isn't schreien + den (polyglotic-hq 390)."""
+closed compound: "schreienden" isn't schreien + den."""
 PARTS_KEPT = 2048
 """How many words' parts a dictionary keeps worked out (`parts`)."""
 
@@ -95,8 +93,7 @@ def entry_from_record(record: EntryRecord) -> DictionaryEntry:
     """A pack's entry. A name is what the pack says is one - every meaning
     a name's - not a capitalised headword, as English's rule has it:
     German writes every noun with a capital, and its nouns had all been
-    names, never pointed out as new nor counted as heard (polyglotic-hq
-    380). No spoken ranks: those are English's and Mandarin's (491)."""
+    names, never pointed out as new nor counted as heard."""
     meanings = record.meanings
     is_name = (
         bool(meanings)
@@ -330,26 +327,6 @@ class BasicDictionary(Dictionary):
         word met (as `EnglishDictionary.facts`)."""
         entry = self.entry(entry_id)
         return entry.facts(scheme_id) if entry else None
-
-    def words_past(
-        self, after: int, limit: int, scheme_id: str
-    ) -> list[tuple[int, EntryFacts]]:
-        """The words ranked past `after`, most common first, at most
-        `limit`, each with its rank and its entry's facts: what a learning
-        load takes in (as `EnglishDictionary.words_past`). A form a caption
-        counts for another entry (an inflected form with a rank of its
-        own) is left out: its entry has its own place."""
-        found: list[tuple[int, EntryFacts]] = []
-        while not found:
-            ranked = self._file.headwords_ranked(after, limit)
-            if not ranked:
-                break
-            for headword, rank in ranked:
-                entries = self.lookup(headword)
-                if entries and entries[0].headword == headword:
-                    found.append((rank, entries[0].facts(scheme_id)))
-            after = ranked[-1][1]
-        return found
 
 
 class EmptyDictionaryFile:

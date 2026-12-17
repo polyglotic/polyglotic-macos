@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 147542,
   "prior_ceiling": 147535,
-  "reason": "2864 completes virtualized archive paging and playback navigation on the shared canvas."
+  "reason": "completes virtualized archive paging and playback navigation on the shared canvas."
 }

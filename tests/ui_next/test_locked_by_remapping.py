@@ -1,11 +1,4 @@
-"""A lock or an unlock never changes the input shape of a mapped window
-(polyglotic-hq 547, 550): GNOME's window manager ignores a live change to
-it - over a Wayland window the click then went to nobody (547's runs, 0/2
-and 0/5 on mutter 46 and 51) - so clicks passing through are changed only
-while the window is hidden, and it's shown again after. And on Linux the
-floating windows are override-redirect: the window manager stacks them
-above a focused full-screen window (547: the only arrangement that never
-failed on GNOME 46, 51 and KDE 6.8)."""
+"""GNOME can ignore input shape changes on an already mapped window."""
 
 import sys
 from collections.abc import Iterator

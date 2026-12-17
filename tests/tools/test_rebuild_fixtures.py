@@ -36,8 +36,6 @@ def test_acceptance_scenarios_are_separate_and_complete() -> None:
 
 
 def test_the_check_covers_the_learning_corpus(monkeypatch: pytest.MonkeyPatch) -> None:
-    """`record --check` fails on a stale learning file too (933's learning-1),
-    and never writes one."""
     monkeypatch.setattr(learning, "check", lambda: ["ladder/v03.json"])
     monkeypatch.setattr(learning, "record", lambda: pytest.fail("wrote the corpus"))
     with pytest.raises(SystemExit, match="learning/ladder/v03.json"):

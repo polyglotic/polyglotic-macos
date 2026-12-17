@@ -1,6 +1,5 @@
 """Turkish words as a dictionary lists them: what a word in a caption may
-be made from, for a pack that hasn't got the word itself (polyglotic-hq
-388).
+be made from, for a pack that hasn't got the word itself.
 
 Turkish builds a word by adding suffixes to a stem, one after another:
 evlerimizde is ev (house) + ler (plural) + imiz (our) + de (in), "in our

@@ -106,7 +106,7 @@ class Hello(Message):
     time_zone: str | None = None
     """IANA time zone for the account's allowance refill."""
     live_translation: bool | None = None
-    """Project 694's optional listening capability, including on resume."""
+    """Optional listening capability, including on resume."""
 
 
 class Settings(Message):
@@ -160,9 +160,8 @@ class SpeechHeader(Message):
 
 
 class RecheckHeader(Message):
-    """The JSON header of a binary recheck frame: a flagged line's speech,
-    sent again to be checked on the best models (the server's decision
-    0031). Its audio is the line's, as first sent: never logged."""
+    """Header for rechecking a finished line (server decision 0031).
+    The frame carries the original audio, which must never be logged."""
 
     type: Literal["recheck"] = "recheck"
     caption_id: str
@@ -256,8 +255,7 @@ class Exposures(Message):
 
 
 class Agreement(Message):
-    """The tester agreement accepted on this PC (since 2026-11-08,
-    polyglotic-hq 185): its version and when."""
+    """The tester agreement accepted on this PC (since 2026-11-08): its version and when."""
 
     version: str
     at: str
@@ -346,7 +344,7 @@ class ReportSpeech(Message):
 
 
 class ProblemReportRequest(Message):
-    """`POST /v1/problem-reports`'s body (polyglotic-hq 275): what the tester
+    """`POST /v1/problem-reports`'s body: what the tester
     left ticked. Everything they wrote or that was said is kept out of
     `repr`."""
 
@@ -443,7 +441,7 @@ class PlanState(Message):
 
 class LimitReached(Message):
     """Listening stops because the account's Plus ended (protocol.md,
-    `limit_reached`; polyglotic-hq 193): at a listening `hello`, in place of
+    `limit_reached`): at a listening `hello`, in place of
     `welcome`, or after the caption in flight - then close 4009. `plan`: the
     plan as it is now. Codes are kept as strings (versioning rule 1)."""
 
@@ -505,7 +503,7 @@ class MaintenanceWindow(Message):
 
 class Maintenance(Message):
     """The planned maintenance window was set, moved or cleared (None)
-    while the session is open (servers of 2026-11-14 on; polyglotic-hq 319)."""
+    while the session is open (servers of 2026-11-14 on)."""
 
     type: Literal["maintenance"] = "maintenance"
     window: MaintenanceWindow | None = None
@@ -524,14 +522,14 @@ class Welcome(Message):
     limits: Limits = Limits()
     live_interval_min: float | None = None
     account_id: str | None = None  # from servers of 2026-11-05 on; opaque
-    learning_epoch: str | None = None  # from servers of 2026-11-07 on (166); opaque
+    learning_epoch: str | None = None  # from servers of 2026-11-07 on; opaque
     resumed: bool = False  # `hello.resume` taken (servers of 2026-11-08 on)
-    plan: PlanState | None = None  # from servers of 2026-11-08 on (178)
+    plan: PlanState | None = None  # from servers of 2026-11-08 on
     # the optional `source` fields of a speech header the server uses (its
-    # decision 0051); from servers of 2026-11-09 on (263) - none before
+    # decision 0051); from servers of 2026-11-09 on - none before
     source_fields: tuple[str, ...] = ()
     # the server's time, and the planned maintenance window that stands (its
-    # decision 0066); from servers of 2026-11-14 on (319) - neither before
+    # decision 0066); from servers of 2026-11-14 on - neither before
     server_time: str | None = None
     maintenance: MaintenanceWindow | None = None
 
@@ -551,7 +549,7 @@ class ServerBusy(Message):
     type: Literal["server_busy"] = "server_busy"
     retry_after: int
     # "maintenance": a planned window, ending at `until` - not a full server
-    # (servers of 2026-11-14 on; polyglotic-hq 319)
+    # (servers of 2026-11-14 on)
     reason: str | None = None
     until: str | None = None
 
@@ -602,8 +600,7 @@ class Clause(Message):
     # decision 0097; optional, additive - an older server sends none)
     written_in: dict[str, str] | None = None
     # when each word of `original` was said, in order (server decision
-    # 0099; optional, additive - no server sends it yet). Read by nothing
-    # yet: polyglotic-hq 526's spoken pace will (decision 0247)
+    # 0099; optional, additive - no server sends it yet).
     words: tuple[WordTime, ...] | None = Field(default=None, repr=False)
 
 
@@ -762,8 +759,7 @@ class HttpError(Message):
     retry_after: int | None = None
     reason: str | None = None
     """Why, where the error has more than one cause the app tells apart:
-    `subscription_ended` on `invite_code_not_valid` (server #252,
-    polyglotic-hq 256). Unknown reasons are read as none."""
+    `subscription_ended` on `invite_code_not_valid` (server #252). Unknown reasons are read as none."""
 
 
 FROM_SERVER: dict[str, type[Message]] = {

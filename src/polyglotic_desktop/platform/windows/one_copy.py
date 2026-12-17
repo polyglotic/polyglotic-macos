@@ -1,5 +1,4 @@
-r"""One copy of the app per user and data folder (polyglotic-hq 310,
-`ports.one_copy`, decision 0101), as Windows keeps it.
+r"""One copy of the app per user and data folder (`ports.one_copy`, decision 0101), as Windows keeps it.
 
 - `NamedMutex` is the `CopyLock`: a mutex named for the copy, in this
   session's own namespace (`Local\`). The first copy creates it and keeps

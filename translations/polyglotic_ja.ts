@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>単語リンク</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>字幕を小さく（Ctrl＋ホイール）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>字幕を大きく（Ctrl＋ホイール）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>翻訳を小さく</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>翻訳を大きく</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>揃える</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>翻訳のサイズを字幕のサイズと同じにします</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>すべての字幕ウィンドウをロック</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>設定</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>最小化</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>問題を報告</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>新しいウィンドウにもこの言語設定を使う</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>新しい字幕ウィンドウはこのウィンドウの言語を引き継ぎます（話されている言語も。自動検出にはなりません）</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>ウィンドウを開くときに確認</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>「既定として使う」を選ぶまで、新しい字幕ウィンドウを開くたびに、アプリで話される言語と翻訳先を確認します</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>歌詞</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>話される言語が「自動検出」の音楽プレーヤーで、歌にも字幕を付けます。話し声がなくても、音声を数秒ずつ送信します。オフの場合は話し声だけを送信します</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>ここに自分の声を表示</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>マイクの音声は、オンの間だけ字幕を表示するために送信されます</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>すべての字幕設定…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">色、フォント、単語リンクなど。すべてのウィンドウ共通で、設定にあります</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>すべての字幕をコピー</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>このウィンドウにあるすべての字幕を、時刻と翻訳つきで</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">サイドパネル</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Polygloticで開く</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>ウィンドウを結合</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>すべての字幕ウィンドウを1つのウィンドウに並べます</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} の字幕を停止</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>言語：{languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>原文のみ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>上端をドラッグすると行が増えます</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">セッションとその音声は、削除するまでこの PC に残ります。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">セッションとその音声は、削除するまでこの Mac に残ります。</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">変更</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">了解</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>PCの全音声の字幕がここに表示されます</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>音声を待っています…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>単語リンクには話された内容が必要です。設定で「翻訳の上に原文を表示」をオンにしてください</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>自動検出</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>原文のみ</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">セッションとその音声は、削除するまでこの PC に残ります。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">セッションとその音声は、削除するまでこの Mac に残ります。</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">変更</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">了解</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>復唱</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>単語リンク</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>字幕を小さく（Ctrl＋ホイール）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>字幕を大きく（Ctrl＋ホイール）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>翻訳を小さく</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>翻訳を大きく</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>揃える</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>翻訳のサイズを字幕のサイズと同じにします</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>すべての字幕ウィンドウをロック</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>設定</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>最小化</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>問題を報告</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>新しいウィンドウにもこの言語設定を使う</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>新しい字幕ウィンドウはこのウィンドウの言語を引き継ぎます（話されている言語も。自動検出にはなりません）</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>ウィンドウを開くときに確認</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>「既定として使う」を選ぶまで、新しい字幕ウィンドウを開くたびに、アプリで話される言語と翻訳先を確認します</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>歌詞</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>話される言語が「自動検出」の音楽プレーヤーで、歌にも字幕を付けます。話し声がなくても、音声を数秒ずつ送信します。オフの場合は話し声だけを送信します</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>ここに自分の声を表示</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>マイクの音声は、オンの間だけ字幕を表示するために送信されます</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>すべての字幕設定…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">色、フォント、単語リンクなど。すべてのウィンドウ共通で、設定にあります</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>すべての字幕をコピー</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>このウィンドウにあるすべての字幕を、時刻と翻訳つきで</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">サイドパネル</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Polygloticで開く</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>ウィンドウを結合</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>すべての字幕ウィンドウを1つのウィンドウに並べます</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">サイドパネルを隠す</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} の字幕を停止</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>単語リンクには話された内容が必要です。設定で「翻訳の上に原文を表示」をオンにしてください</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>言語：{languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>上端をドラッグすると行が増えます</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">字幕の保存を解除しました — 元に戻す</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>コピーできるものはまだありません</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">字幕にカーソルを合わせ、ブックマークをクリックして保存します。</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">字幕の保存を解除しました — 元に戻す</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>最新の字幕に戻る</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>最新の字幕をコピーしました</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Mac がマイクの使用を Polyglotic に許可しなかったため、自分の声には字幕が付きません。字幕を付けるには、システム設定 &gt; プライバシーとセキュリティ &gt; マイク で Polyglotic を許可してから、「ここに自分の声を表示」をオンにしてください。</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PCの音声</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}、{os}（{os_version}）</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} の学習データの一部をこのPCから削除できませんでした。Polyglotic を再起動してから、「アカウント」でもう一度削除してください。</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>{language} の学習データの一部をこのMacから削除できませんでした。Polyglotic を再起動してから、「アカウント」でもう一度削除してください。</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Macでオーディオソースの一覧を取得できませんでした。「システム設定」で画面収録とシステムオーディオ録音の許可を確認してください。</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Macで再生されるすべて</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Mac がマイクの使用を Polyglotic に許可しなかったため、自分の声には字幕が付きません。字幕を付けるには、システム設定 &gt; プライバシーとセキュリティ &gt; マイク で Polyglotic を許可してから、「ここに自分の声を表示」をオンにしてください。</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>PolygloticにはMacで再生中の音を聞く許可がありません</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>リセット</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>別のメールアドレスで購入した場合は、ログアウトしてそのアドレスを認証してください。</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Polygloticで開く</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>現地価格を取得できません。</translation>
     </message>

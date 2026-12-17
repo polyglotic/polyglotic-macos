@@ -1,7 +1,7 @@
-"""Mandarin's captions in the script the learner reads (polyglotic-hq 375;
-decision 0164): each caption's Mandarin converted as it arrives - what was
+"""Mandarin's captions in the script the learner reads: each caption's Mandarin
+converted as it arrives - what was
 said, unless it is Japanese or Cantonese, and translations written in
-Mandarin (432) - the choice kept in the settings, and Taiwan's and Hong Kong's Windows
+Mandarin - the choice kept in the settings, and Taiwan's and Hong Kong's Windows
 starting at Traditional."""
 
 import time
@@ -19,7 +19,7 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId, WithdrawalReason
-from polyglotic_desktop.main import MandarinScript
+from polyglotic_desktop.main.panels_and_offers import MandarinScript
 from polyglotic_desktop.ui.interface_language import reads_traditional
 from polyglotic_desktop.ui.settings import AppSettings
 
@@ -50,7 +50,7 @@ def test_mandarins_originals_and_translations_into_chinese_are_converted() -> No
     first, second = written.clauses
     assert (first.original, second.original) == ("我的頭髮", "發展")
     assert first.translations == {EN: "hair"}  # not Chinese: as it came
-    assert second.translations == {Language("zh"): "發展"}  # 432
+    assert second.translations == {Language("zh"): "發展"}
     assert first.links == {EN: (LINK,)}  # spans kept: one character for one
     assert written.caption_id == "c1" and written.language == "zh"
 
@@ -62,7 +62,7 @@ def test_mixed_captions_are_converted_but_japanese_and_cantonese_are_not() -> No
     for language in ("ja", "yue"):
         written = mandarin_written(update(language), upper)
         assert [c.original for c in written.clauses] == ["我的头发", "发展"]
-        # its translation into Chinese is Mandarin all the same (432)
+        # its translation into Chinese is Mandarin all the same
         assert written.clauses[1].translations == {Language("zh"): "發展"}
 
 
@@ -81,7 +81,7 @@ def test_a_second_language_line_in_chinese_is_converted_too() -> None:
     """English heard in a window into English, Chinese its second language:
     the server keeps the Chinese line under English (protocol.md's
     `second_languages`) - the learner who chose Traditional saw it in
-    Simplified (polyglotic-hq 432)."""
+    Simplified."""
     seconds = {EN: Language("zh")}
     written = mandarin_written(second_line("en", "en", "头发"), upper, seconds)
     assert written.clauses[0].translations == {EN: "頭髮"}
@@ -128,7 +128,7 @@ def test_the_session_converts_only_while_traditional_is_wanted() -> None:
     shown = script.caption(plain)
     assert [c.original for c in shown.clauses] == ["我的頭髮", "發展"]
     assert shown.clauses[1].translations == {Language("zh"): "發展"}
-    # a second-language line in Chinese, as the settings name it (432)
+    # a second-language line in Chinese, as the settings name it
     line = second_line("en", "en", "头发")
     assert script.caption(line).clauses[0].translations == {EN: "头发"}
     script.seconds = {EN: Language("zh")}
@@ -177,7 +177,7 @@ def told(dictionary: ChineseDictionary, wanted: bool = True) -> bool:
 def test_traditional_is_told_to_the_dictionary_from_the_start_not_the_first_caption() -> (
     None
 ):
-    """442: before any caption (a card opened from Words), the dictionary
+    """Before any caption (a card opened from Words), the dictionary
     already finds Taiwan's forms - 著 is 着, 於 is 于."""
     dictionary = ChineseDictionary(chinese_sample(CEDICT_SAMPLE + ZHE))
     script = MandarinScript(lambda: dictionary)

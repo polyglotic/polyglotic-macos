@@ -1,6 +1,4 @@
-"""Marking the commonest words known at once, Undo and Reset (polyglotic-hq
-342; the user, 2026-11-15: "a quick select option to mark first x
-thousand words as known, make this resettable too"): one move of the known
+"""Marking the commonest words known at once, Undo and Reset: one move of the known
 line, never a status per word, so the learner's own marks survive all
 three - and the learning file's statuses are the same before and after."""
 

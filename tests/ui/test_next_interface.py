@@ -1,7 +1,5 @@
-"""The new interface wired by `main` (decisions 0031 and 0032; polyglotic-hq
-projects 112 and 132): the caption windows and the main window (`Hub`) in
-step with the app's commands, state, tray and settings. Made-up apps and
-captions only, offscreen."""
+"""Exercise the main window, caption windows and session through the app's Qt wiring
+(decision 0031, decision 0032)."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -22,12 +20,10 @@ from polyglotic_desktop.core.listening.sources import MIC, WHOLE_SYSTEM, SourceI
 from polyglotic_desktop.main import (
     Hub,
     Panels,
-    QtListener,
     adding_app,
     caption_look,
     captioned_apps,
     languages_settings,
-    listening_settings,
     look_settings,
     picker_of,
     plan_sources,
@@ -37,6 +33,8 @@ from polyglotic_desktop.main import (
     stop_captioning,
     wire_caption_windows,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
@@ -71,9 +69,7 @@ def test_every_window_original_only_keeps_todays_targets_for_an_older_server() -
 
 
 def test_each_windows_spoken_language_is_its_sources_own() -> None:
-    """The session's is the one every window names - what a server from
-    before 2026-11-09 hears every source as - or Detect when they differ
-    (263)."""
+    """Use a shared spoken language when all windows agree and Detect otherwise."""
     value = AppSettings(spoken_language="en")
     agreed = listening_settings(value, {APP_1: (EN,)}, {APP_1: ZH, MIC: ZH})
     assert agreed.spoken_language == ZH and agreed.spoken_language_of(APP_1) == ZH
@@ -84,8 +80,7 @@ def test_each_windows_spoken_language_is_its_sources_own() -> None:
 
 
 def test_a_windows_second_language_is_kept_by_language() -> None:
-    """Kept by language; English, every language's but English's own
-    by default, isn't kept as a choice, and none is (polyglotic-hq 555)."""
+    """Keep choices by language without persisting implicit defaults."""
     value = AppSettings(second_languages={"fr": "zh"})
     assert second_languages_changes(value, {"en": "zh"}) == {
         "second_languages": {"fr": "zh", "en": "zh"},
@@ -141,7 +136,7 @@ def test_the_windows_look_is_todays_captions_settings() -> None:
     fresh look's whatever the file holds (decision 0306)."""
     look = caption_look(AppSettings(opacity=0.5, fade_after=30.0, caption_contrast=20))
     assert (look.opacity, look.fade_after) == (CaptionLook().opacity, None)
-    assert (look.preview, look.contrast) == (False, 20)  # Instant only (#325)
+    assert (look.preview, look.contrast) == (False, 20)
 
 
 @pytest.fixture
@@ -171,10 +166,8 @@ def test_captions_reach_the_window(
 def test_a_window_takes_its_apps_name_once_its_source_is_found(
     switched: tuple[DesktopApp, CaptionWindows],
 ) -> None:
-    """At every start the caption windows open before capture finds the
-    apps: a window called its app by its file name ("vlc.exe" - its strip,
-    its title, "Stop captioning vlc.exe") while Home said "VLC", until a
-    setting changed (polyglotic-hq 141)."""
+    """Replace file names with display names when app discovery finishes after
+    startup."""
     desktop, windows = switched
     window = windows.windows["Web Browser"]
     assert window.label.name == "Web Browser"  # the key, before the source is known
@@ -211,7 +204,7 @@ def test_a_listening_sessions_server_says_whether_windows_spoken_languages_count
     assert windows.spoken_per_source is None
     listener.status_changed(Status(SessionState.LISTENING, source_fields=()))
     qapp.processEvents()
-    assert windows.spoken_per_source is False  # a server from before 2026-11-09
+    assert windows.spoken_per_source is False  # One session language.
     fields = ("targets", "spoken_language")
     listener.status_changed(Status(SessionState.LISTENING, source_fields=fields))
     qapp.processEvents()
@@ -221,8 +214,6 @@ def test_a_listening_sessions_server_says_whether_windows_spoken_languages_count
 def test_homes_spoken_language_is_every_windows(
     switched: tuple[DesktopApp, CaptionWindows],
 ) -> None:
-    """Settings > Captions > Speech's Spoken language sets each window's own
-    (263)."""
     desktop, windows = switched
     panels = Panels(desktop.settings, windows)
     panels.languages.set_spoken("yue")
@@ -249,7 +240,7 @@ def test_the_windows_buttons_use_the_apps_commands(
 ) -> None:
     desktop, windows = switched
     window = windows.windows["Web Browser"]
-    assert not hasattr(window, "timing_wanted")  # Instant only (DECISIONS #325)
+    assert not hasattr(window, "timing_wanted")
     assert not hasattr(desktop.settings.value, "caption_mode")
     desktop.pause.setChecked(True)
     window._tick()
@@ -268,7 +259,7 @@ def test_the_sessions_state_shows_on_the_windows_notice_line(
     window = windows.windows["Web Browser"]
     window._tick()
     assert window.notice.text().startswith("Reconnecting - trying again in")
-    desktop.set_connection(ConnectionState.SERVER_BUSY, 24.0)  # 203's item 4
+    desktop.set_connection(ConnectionState.SERVER_BUSY, 24.0)
     window._tick()
     assert window.notice.text() == "Polyglotic is busy - trying again soon"
 
@@ -304,7 +295,7 @@ def test_the_panels_values_are_todays_settings() -> None:
     )
     languages = session_languages(value, ["en", "ja"])
     assert languages.in_use == ("en", "ja") and languages.live_updates
-    assert not hasattr(languages, "spelling_hints")  # retired (1663 U4): not shown
+    assert not hasattr(languages, "spelling_hints")
     changes = languages_settings(value, languages)
     assert "spelling_hints" not in changes  # nor written: the file keeps them
     assert settings_from(changes) == AppSettings(
@@ -340,7 +331,7 @@ def test_a_panel_change_is_saved_and_the_windows_follow(
     panels.save_look()
     assert desktop.settings.value.caption_contrast == 30
     assert window.look.opacity == 0.75
-    assert not hasattr(panels, "timing")  # Instant only (DECISIONS #325)
+    assert not hasattr(panels, "timing")
     panels.languages.set_spoken("zh")
     assert desktop.settings.value.spoken_language == "zh"
     assert panels.languages.value.in_use == ("en",)  # the window's language
@@ -484,7 +475,6 @@ def test_saved_entry_selects_newest_in_viewport(qapp: QApplication, entry: str) 
 
     def click_entry() -> None:
         if entry == "count":
-            # 1673: Saved left the bar for its menu; Transcript took its place
             window.controls["saved_sentences"].trigger()
         else:
             toast = current_toast()
@@ -549,7 +539,7 @@ def test_hover_save_toast_opens_the_newest_sentence_in_words(
     built.hub.window.resize(900, 420)
     card = page.sentences
     card.sort.setCurrentIndex(card.sort.findData("oldest"))
-    window.controls["saved_sentences"].trigger()  # 1673: on the menu now
+    window.controls["saved_sentences"].trigger()
     qapp.processEvents()
     qapp.processEvents()
     # Put Words on an older row before returning to the caption window.
@@ -756,10 +746,7 @@ def test_home_follows_the_session_and_the_picker_acts(
 def test_the_first_run_ends_on_home_picking_what_to_caption(
     qapp: QApplication,
 ) -> None:
-    """DECISIONS.md #25 and 109's section 7: with nothing chosen - a
-    learner who stopped everything; a new one captions everything the PC
-    plays since 484 - the main window opens on Home with the picker - "Pick
-    what to caption", nothing captured or shown until an app is ticked."""
+    """With all sources stopped, offer the picker."""
     store = MemorySettingsStore({"targets": ["en"], "whole_system": False})
     desktop = DesktopApp(store, None, FakeAppList())
     windows = CaptionWindows(store, MIC, lambda: [Rect(0, 0, 1920, 1040)])
@@ -834,9 +821,8 @@ def test_free_minutes_used_on_home_and_every_window(
 def test_captions_failing_on_the_server_on_home_and_every_window(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """The speech model stopped mid-session: every finished caption failed
-    (`processing_failed`) while Home said Listening and the windows stayed
-    blank (polyglotic-hq 145). Two in a row are said; a caption ends it."""
+    """Show a warning after two consecutive processing failures and clear it on
+    success."""
     desktop, windows, built = hub
     desktop.set_connection(ConnectionState.LISTENING)
     window = windows.windows["Web Browser"]
@@ -862,8 +848,7 @@ def test_captions_failing_on_the_server_on_home_and_every_window(
 def test_an_unstable_connection_on_home_and_every_window_until_it_holds(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """polyglotic-hq 165: a connection that keeps dropping is said once it
-    has dropped twice, and comes off by itself once it has held."""
+    """Warn about repeated disconnects and clear the warning after recovery."""
     desktop, windows, built = hub
     window = windows.windows["Web Browser"]
 
@@ -891,9 +876,8 @@ def test_an_unstable_connection_on_home_and_every_window_until_it_holds(
 def test_a_stalled_connection_is_said_while_it_lasts(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """polyglotic-hq 165: a 30-second outage never closed the connection -
-    "Listening" the whole time, captions 10-24 s late. A stall is said at
-    once, and comes off when answers flow (or the session's state says more)."""
+    """A connection can stall without disconnecting. Clear the warning when answers
+    resume."""
     desktop, windows, built = hub
     window = windows.windows["Web Browser"]
     desktop.set_connection(ConnectionState.LISTENING)
@@ -968,7 +952,7 @@ def test_homes_join_button_joins_and_separates(
     join = built.home.join
     assert not join.isEnabled()  # one window
     windows.set_captioned([("Web Browser", APP_1), ("Video Player", APP_2)])
-    built.follow()  # a second window joins the first (554)
+    built.follow()
     assert windows.joined_window is not None
     assert join.isEnabled() and join.text() == "Separate windows"
     join.click()

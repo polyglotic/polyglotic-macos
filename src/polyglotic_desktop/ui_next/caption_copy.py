@@ -1,4 +1,4 @@
-"""Caption-window focus activation and line copy helpers (polyglotic-hq 1424).
+"""Caption-window focus activation and line copy helpers.
 
 Kept outside `caption_window.py` so the window stays below its size ceiling
 while hover, click-focus and held-selection Ctrl+C share one path.

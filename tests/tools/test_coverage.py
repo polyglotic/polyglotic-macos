@@ -1,5 +1,4 @@
-"""The coverage probe (polyglotic-hq project 157's rule for the basic
-tier): how it counts, and - where the packs are built - that Spanish and
+"""The coverage probe: how it counts, and - where the packs are built - that Spanish and
 Japanese pass the basic floor.
 
 The packs need about 350 MB of sources, so the second test runs only where
@@ -38,9 +37,6 @@ def test_the_probe_counts_content_words_with_letters() -> None:
 
 
 def test_a_word_the_card_shows_by_its_parts_counts_as_found() -> None:
-    """polyglotic-hq DECISIONS #227: a word the pack hasn't got whole, but
-    whose card shows it by its parts with every part found, is found - as
-    Thai's, Vietnamese's and Cantonese's word splits already count it."""
     d = german()
     line = "Internetmaterialien Arbeitsplatz T-Rex Kovelun Haus"
     result = coverage.measure(d, FakeSplit(), [line])
@@ -56,7 +52,7 @@ def test_a_pack_records_its_coverage_and_says_if_it_passes(
 ) -> None:
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
     (tmp_path / "registry").mkdir()
-    paths = sources(tmp_path / "upstream")
+    paths = sources(tmp_path / "upstream", "ja")
     stats = packs.build(PACKS["ja"], paths, tmp_path)
     # a four-word fixture finds little of the real sentences
     assert stats["passes the basic floor"] is False
@@ -95,8 +91,7 @@ def test_running_words_weigh_each_word_by_its_frequency() -> None:
 
 
 RUNNING_WORDS_TARGETS = {"ru": 0.95}
-"""The share of running words a pack must find (polyglotic-hq 298: a full
-Russian dictionary finds 95 %)."""
+"""The share of running words a pack must find."""
 
 
 @pytest.mark.skipif(not PACKS_BUILT, reason="the packs aren't built (POLYGLOTIC_PACKS)")
@@ -111,8 +106,8 @@ def test_russian_finds_its_target_share_of_running_words(language: str) -> None:
 def test_the_commonest_words_are_each_found_or_said_why_not(
     monkeypatch: MonkeyPatch,
 ) -> None:
-    """A pack's build checks wordfreq's 200 commonest words in its script
-    (polyglotic-hq 390): Polish's "i" had had no entry."""
+    """A pack's build checks wordfreq's 200 commonest words in its script: Polish's "i"
+    had had no entry."""
     spanish = BasicDictionary(SPANISH, FakeSplit(), "es")
     freq = {"casa": 1e-2, "the": 5e-3, "supe": 1e-3, "1990": 9e-4, "xyz": 1e-4}
     monkeypatch.setitem(coverage.EXEMPT, "es", {"the": "English"})
@@ -127,12 +122,12 @@ def test_thais_build_checks_its_commonest_words_by_common_voice(
 ) -> None:
     """wordfreq has no Thai list, so the check had skipped Thai; its pack
     is ranked by Common Voice's sentences, and their commonest words are
-    checked instead, commonest first (polyglotic-hq 394, 396)."""
+    checked instead, commonest first."""
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
     (tmp_path / "registry").mkdir()
     out = tmp_path / "out"
     out.mkdir()
-    stats = packs.build(PACKS["th"], sources(tmp_path / "upstream"), out)
+    stats = packs.build(PACKS["th"], sources(tmp_path / "upstream", "th"), out)
     assert stats["finds its commonest words"] is True
     assert str(stats["top words"]).startswith("missing none")
     top = coverage.probe_top_words_of(
@@ -142,9 +137,6 @@ def test_thais_build_checks_its_commonest_words_by_common_voice(
 
 
 def test_an_elided_word_is_looked_up_as_captions_write_it() -> None:
-    """wordfreq cuts "l'homme" into "l" and "homme"; the split gives "l'",
-    looked up as le or la (polyglotic-hq 390). French's "l" and "j" had
-    passed only as the letters' entries, which 387 dropped."""
     french = FakeDictionaryFile(
         [EntryRecord("wiktfr:le", "le", "", "", ("(article) the",), 3)],
         {"le": ["wiktfr:le"]},
@@ -157,7 +149,7 @@ def test_the_commonest_running_words_open_as_the_treebanks_use_them() -> None:
     """The top-words check asks only whether a word is found: Hindi's लिए,
     the 12th commonest running word, was - on लेना, "to take", though the
     treebanks use it as a postposition (के लिए, "for"). The build lists
-    such words (polyglotic-hq 448, 461): here "vengo" opens on venir, a
+    such words: here "vengo" opens on venir, a
     verb, but is used as an adposition; "casa" (a noun, used so) and "supe" (too
     few uses) pass."""
     hindi_like = FakeDictionaryFile(

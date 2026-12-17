@@ -1,12 +1,4 @@
-"""Deleting the learning data on this PC deletes every open language's
-(DECISIONS #135, polyglotic-hq 306): Account's "Also delete it from this
-PC" empties each language's own learning data file and deletes the copies
-set aside from each (207, 213) - none of it readable afterwards - for a
-language opened during the run too, and one whose file is open but empty.
-One that can't be deleted is named, and the others are deleted all the
-same. Nothing is sent again afterwards; Words and the caption windows'
-marks empty at once in every language. Made-up words; the sample
-dictionaries; offscreen."""
+"""Delete local learning data for every language and verify that it stays deleted."""
 
 import sqlite3
 import threading
@@ -21,7 +13,6 @@ from tests.fake_server import wait_until
 from tests.lexicon.sample import chinese_sample, english_sample
 from tests.test_learning_set_aside import DAMAGE
 from tests.ui.fakes import tools_beside, tools_for
-from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.background_learning import BackgroundLearningStore
@@ -36,6 +27,7 @@ from polyglotic_desktop.core.lexicon.entries import (
     ENGLISH_FREQUENCY,
 )
 from polyglotic_desktop.core.shared import LearningEvent, WordStatus
+from polyglotic_desktop.main.qt_exchange import QtExchange
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
@@ -65,11 +57,11 @@ class Opened:
     """`main`'s learning tools on the sample dictionaries: Chinese, and each
     other full language opened beside it as `main` opens them."""
 
-    def __init__(self, tmp_path: Path, damaged: bool = False) -> None:
-        self.folder = sample_dictionaries(tmp_path / "dictionaries")
+    def __init__(self, tmp_path: Path, folder: Path, damaged: bool = False) -> None:
+        self.folder = folder
         self.data = tmp_path / "data"
         self.data.mkdir()
-        if damaged:  # each language's file set aside at the start (206)
+        if damaged:  # Simulate a damaged copy for each language.
             make, _ = DAMAGE["cut off"]
             make(main.learning_file(self.data, "zh"))
             make(main.learning_file(self.data, "en"))
@@ -84,7 +76,7 @@ class Opened:
     def delete_here(self) -> None:
         """The server's "deleted", with "Also delete it from this PC" ticked
         - `main`'s listener, told on a session's thread."""
-        exchanged = main.QtExchange(self.tools, data=self.data)
+        exchanged = QtExchange(self.tools, data=self.data)
         exchanged.delete_here = True
         told = threading.Thread(target=exchanged.learning_deleted)
         told.start()
@@ -106,9 +98,9 @@ def on_disk(data: Path) -> bytes:
 
 
 def test_every_open_language_and_its_copies_set_aside_are_deleted(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    opened = Opened(tmp_path, damaged=True)
+    opened = Opened(tmp_path, bundled_dictionaries, damaged=True)
     opened.open_beside("en")
     try:
         zh, en = opened.tools, opened.tools.of("en")
@@ -126,9 +118,9 @@ def test_every_open_language_and_its_copies_set_aside_are_deleted(
         for tools in (zh, en):
             assert tools.vocabulary.saved_words == []
             assert tools.vocabulary.met_entries() == []
-            assert tools.learning_set_aside is None  # gone with it (213)
+            assert tools.learning_set_aside is None
         assert set_aside_in(opened.data) == []
-        held = on_disk(opened.data)  # none of it readable afterwards (207)
+        held = on_disk(opened.data)
         assert ZH_SENTENCE.encode() not in held and EN_SENTENCE.encode() not in held
         assert b"ecdict:run" not in held
     finally:
@@ -136,11 +128,14 @@ def test_every_open_language_and_its_copies_set_aside_are_deleted(
 
 
 def test_local_deletion_includes_a_learner_still_opening(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    opened = Opened(tmp_path)
+    opened = Opened(tmp_path, bundled_dictionaries)
     zh = opened.tools
-    exchanged = main.QtExchange(zh, data=opened.data)
+    exchanged = QtExchange(zh, data=opened.data)
     bedside: list[BackgroundLearningStore] = []
     release = threading.Event()
 
@@ -183,13 +178,14 @@ def test_local_deletion_includes_a_learner_still_opening(
 
 
 def test_a_language_not_open_is_deleted_too(
-    qapp: QApplication, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """Decision 0175, polyglotic-hq 391: a language learned before and
-    stopped, or a pack language whose pack was removed, has its file on
-    this PC still. "Also delete it from this PC" empties it too, keeping
-    its level and categories; one from a newer app is left, and logged."""
-    before = Opened(tmp_path)
+    """Include languages no longer studied and packs no longer installed (decision
+    0175)."""
+    before = Opened(tmp_path, bundled_dictionaries)
     before.open_beside("en")
     try:
         en = before.tools.of("en")
@@ -208,7 +204,7 @@ def test_a_language_not_open_is_deleted_too(
 
     opened = Opened.__new__(Opened)  # the next run: Chinese only
     opened.data = tmp_path / "data"
-    opened.folder = tmp_path / "dictionaries"
+    opened.folder = bundled_dictionaries
     opened.tools, store = main.learner_tools(opened.folder, False, opened.data)
     opened.stores = [store]
     try:
@@ -233,9 +229,9 @@ def test_a_language_not_open_is_deleted_too(
 
 
 def test_a_language_opened_during_the_run_is_deleted_too(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    opened = Opened(tmp_path)
+    opened = Opened(tmp_path, bundled_dictionaries)
     try:
         learned(opened.tools, "电脑", ZH_SENTENCE)
         opened.open_beside("en")  # "Learn it" on Learning, after the start
@@ -249,9 +245,9 @@ def test_a_language_opened_during_the_run_is_deleted_too(
 
 
 def test_an_open_but_empty_language_is_deleted_without_a_fault(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    opened = Opened(tmp_path)
+    opened = Opened(tmp_path, bundled_dictionaries)
     opened.open_beside("en")  # English's file new: nothing in it yet
     try:
         en = opened.tools.of("en")
@@ -269,11 +265,14 @@ def test_an_open_but_empty_language_is_deleted_without_a_fault(
 
 
 def test_one_that_cant_be_deleted_is_named_and_the_others_still_go(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication,
+    bundled_dictionaries: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """English's file busy (not damaged): its data stays in it, and it says
     so - Home's notice names English; Chinese's is deleted all the same."""
-    opened = Opened(tmp_path)
+    opened = Opened(tmp_path, bundled_dictionaries)
     opened.open_beside("en")
     try:
         zh, en = opened.tools, opened.tools.of("en")
@@ -335,7 +334,7 @@ def english() -> LearningTools:
 
 
 def deleted_here(tools: LearningTools) -> None:
-    exchanged = main.QtExchange(tools)
+    exchanged = QtExchange(tools)
     exchanged.delete_here = True
     exchanged.learning_deleted()
     settle()
@@ -395,9 +394,7 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
 def test_a_copy_set_aside_that_cant_be_deleted_says_so_too(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The store emptied, but a copy set aside from it in use (207 keeps
-    it): that language's data isn't all gone from this PC - told, as a
-    store that couldn't be emptied is."""
+    """A locked backup makes deletion incomplete even if the main store was cleared."""
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 
     path = tmp_path / "learning-en.sqlite"

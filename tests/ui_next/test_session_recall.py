@@ -2,13 +2,13 @@
 
 import json
 from dataclasses import replace
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QListWidgetItem
 from tests.ui.test_pack_delivery import until
+from tests.ui_next.capture import assert_png_capture
 from tests.ui_next.test_words import settle
 from tests.ui_next.test_words_sentence_card_rows import app, local_data
 
@@ -65,7 +65,7 @@ def _each() -> list[SessionLine]:
 
 @pytest.mark.parametrize("theme", ["light", "dark"])
 def test_history_recall_skips_reveals_and_returns_to_exact_source(
-    app: tuple[Interface, LearningTools], tmp_path: Path, theme: str
+    app: tuple[Interface, LearningTools], theme: str
 ) -> None:
     built, _ = app
     archive = built.history_archive
@@ -101,7 +101,7 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
     assert session is not None and session.isVisible()
     recall = session.quick_recall
     if session._split_review():
-        # 3041: wide sessions (>= 860 px) show the Review column side-by-side with recall collapsed.
+        # wide sessions show the Review column side-by-side with recall collapsed.
         assert recall.isVisible() and not recall.body.isVisible()
     else:
         assert recall.isHidden() or not recall.isVisible()
@@ -123,8 +123,7 @@ def test_history_recall_skips_reveals_and_returns_to_exact_source(
         "草莓",
         "葡萄",
     }
-    frame = session.grab()
-    assert not frame.isNull() and frame.save(str(tmp_path / f"recall-{theme}.png"))
+    assert_png_capture(session)
 
     wrong = next(choice for choice in recall.answers if choice.text() == "草莓")
     QTest.mouseClick(wrong, Qt.MouseButton.LeftButton)

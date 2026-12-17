@@ -1,10 +1,9 @@
 """What a buyer reads about a plan's terms on the Upgrade page
-(`ui_next/upgrade_terms.py`): every period the page can sell has its
-title, and every subscription period its rate and first-period price, so a
-period in `upgrade._PERIODS` without its words can't raise on the money
-page; and the three- and six-month terms reach a catalogue apart, by their
-disambiguation, so a language whose plural depends on the number can say
-them differently (1722's F7)."""
+(`ui_next/upgrade_terms.py`): every period the page can sell has its title, and every
+subscription period its rate and first-period price, so a period in `upgrade._PERIODS`
+without its words can't raise on the money page; and the three- and six-month terms
+reach a catalogue apart, by their disambiguation, so a language whose plural depends
+on the number can say them differently."""
 
 from collections.abc import Iterator
 

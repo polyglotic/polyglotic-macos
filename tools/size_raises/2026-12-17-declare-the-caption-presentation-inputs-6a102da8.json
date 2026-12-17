@@ -1,0 +1,8 @@
+{
+  "by": 248,
+  "date": "2026-12-17",
+  "dimension": "physical_lines",
+  "new_ceiling": 181287,
+  "prior_ceiling": 181039,
+  "reason": "Declare the caption presentation inputs and keep widget entry points and signal ownership on the caption window."
+}

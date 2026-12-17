@@ -1,4 +1,4 @@
-"""Shared tinted language tag pills for History and Words (1017 §3, §7).
+"""Shared tinted language tag pills for History and Words.
 
 One palette, one contrast calculation and one variety formatting helper so
 History rows and Words' saved sentence cards draw the same language pill in

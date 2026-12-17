@@ -1,15 +1,14 @@
 # 0106 The start's parts are recorded beside main's, not gated
 
-- **Status:** accepted (reversible; adds to decisions 0046 and 0103)
+- **Status:** accepted (reversible; adds to decision records 0046 and 0103)
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 314 (brief: "a guard that records the start's parts ... so the next 15 ms added shows up as a named part growing"). Claude reviews it with the pull request. No budget changes: `START_FROM_SOURCE` stays 400 ms (the user's, decision 0031).
 
 ## Situation
 
 The start gate (decision 0046) says one number: the time from `main()` to
 the window. When it failed on 2026-11-13 nobody could say from the run
-which part had grown, or whether any had: 312 needed 122 starts to show it
-was the PC's load. 314 measured the parts by hand (the learner's tools
+which part had grown, or whether any had: it took 122 starts to show it
+was the PC's load. Manual timings separated the parts (the learner's tools
 about 135 ms, the pages about 120, the first paint about 27) and found the
 start had lost its margin a few milliseconds at a time.
 

@@ -1,4 +1,4 @@
-"""The signed feed (decisions 0019 and 0020): a feed and package we signed
+"""The signed feed: a feed and package we signed
 are let through to a folder for Velopack; a tampered feed, a feed signed by
 anyone else or for another channel, a swapped package or a path in a file
 name are refused - and leave no feed for Velopack to read. And the release
@@ -8,7 +8,10 @@ checked first."""
 import base64
 import hashlib
 import json
+import os
 from collections.abc import Iterator
+from io import BytesIO
+from itertools import pairwise
 from pathlib import Path
 from typing import ClassVar
 
@@ -126,7 +129,7 @@ def test_a_feed_we_signed_and_its_newest_package_reach_velopacks_folder(
 def test_the_feed_alone_is_checked_and_its_package_fetched_when_asked(
     key: SigningKey, tmp_path: Path
 ) -> None:
-    """polyglotic-hq 345: a look on a metered connection finds the update
+    """A look on a metered connection finds the update
     without downloading it - the package comes with `fetch_package`, the
     learner's Download anyway or a look off a metered connection."""
     storage = published(key, FEED)
@@ -172,9 +175,6 @@ def test_nothing_newer_no_package_downloaded(key: SigningKey, tmp_path: Path) ->
 def test_once_installed_the_checked_package_is_removed(
     key: SigningKey, tmp_path: Path
 ) -> None:
-    """Project 042, Low 7: the package checked for 0.2.0 stayed in the
-    folder after 0.2.0 was installed - 82 MB until the next release. When
-    nothing is wanted, nothing is kept (a half-downloaded one neither)."""
     storage = published(key, FEED)
     feed = checked(storage, key, tmp_path)
     folder = feed.refresh(CHANNEL, "0.1.0", switching=False)  # 0.2.0 checked
@@ -234,9 +234,6 @@ def test_one_changed_byte_is_enough_to_refuse(key: SigningKey) -> None:
 def test_another_channels_signed_feed_is_refused(
     key: SigningKey, tmp_path: Path
 ) -> None:
-    """Project 042, Low 6: the beta's feed and signature, ours and intact,
-    served under the alpha's names (by whoever holds the storage) would move
-    alpha testers to the beta. The channel is inside what's signed."""
     storage = published(key, FEED)
     storage.files[FEED_NAME + ".sig"] = signature_of(key, FEED, "win-x64-beta")
 
@@ -301,14 +298,54 @@ def test_a_package_is_downloaded_no_further_than_the_signed_size(
     assert list((tmp_path / CHANNEL).iterdir()) == []  # no package, no feed
 
 
-def test_fetch_to_stops_at_the_limit(tmp_path: Path) -> None:
-    served = tmp_path / "served.nupkg"
-    served.write_bytes(b"x" * 3_000_000)  # more than one read block
-    out = tmp_path / "part"
+# Keep the saved prefix, the limit and the end of the body between blocks.
+RANGED = bytes(range(256)) * 3
+BLOCK = 97
+PREFIX = 157
 
-    fetch_to(served.as_uri(), out, 1_500_001)
 
-    assert out.stat().st_size == 1_500_001
+def test_fetch_to_stops_at_the_limit(disposable_store_dir: Path) -> None:
+    limit = 481
+
+    class Response(BytesIO):
+        status = 200
+
+        def read(self, size: int | None = -1, /) -> bytes:
+            assert size is not None and 0 < size <= limit - self.tell()
+            # Short reads exercise the default block across several iterations.
+            return super().read(min(size, BLOCK))
+
+    out = disposable_store_dir / "part"
+    fetch_to(
+        BASE + "served.nupkg",
+        out,
+        limit,
+        open_url=lambda request, timeout: Response(RANGED),
+    )
+
+    assert out.read_bytes() == RANGED[:limit]
+
+
+def test_fetch_to_bounds_default_reads_for_large_packages() -> None:
+    # EOF exposes the requested size without transferring or storing a large body.
+    requests: list[int | None] = []
+
+    class Response(BytesIO):
+        status = 200
+
+        def read(self, size: int | None = -1, /) -> bytes:
+            requests.append(size)
+            return b""
+
+    fetch_to(
+        BASE + "served.nupkg",
+        Path(os.devnull),
+        (1 << 20) + 1,
+        open_url=lambda request, timeout: Response(),
+    )
+
+    assert len(requests) == 1
+    assert requests[0] is not None and 0 < requests[0] <= 1 << 20
 
 
 def test_a_path_in_a_file_name_is_refused_even_signed(
@@ -497,7 +534,7 @@ def test_a_pasted_private_key_with_a_line_break_still_signs(
 class CutShort(Storage):
     """Storage whose connection drops after `cut` bytes of a package, on
     the first try only; each try carries on from what's there, as
-    `fetch_to` does (polyglotic-hq 302)."""
+    `fetch_to` does."""
 
     def __init__(self, files: dict[str, bytes], cut: int) -> None:
         super().__init__(files)
@@ -517,9 +554,7 @@ class CutShort(Storage):
 def test_a_download_cut_short_is_kept_and_carried_on_at_the_next_check(
     key: SigningKey, tmp_path: Path
 ) -> None:
-    """polyglotic-hq 302: a tester's 0.1.4 (about 90 MB) was cut short on a
-    connection that dropped every few minutes - "FeedNotTrusted" - and
-    each try began from nothing."""
+    """Resume a partial download after a dropped connection."""
     storage = CutShort(published(key, FEED).files, cut=7)
     feed = checked(storage, key, tmp_path)
 
@@ -573,9 +608,6 @@ def test_a_whole_part_is_checked_without_fetching_it_again(
     ]
 
 
-RANGED = bytes(range(256)) * 12_000  # about 3 MB: more than one read block
-
-
 class Ranges(QuietHandler):
     """Serves RANGED, honouring `Range: bytes=N-` unless told not to, or
     answering it from the wrong place."""
@@ -612,35 +644,46 @@ def ranges() -> Iterator[str]:
         Ranges.honour = "yes"
 
 
-def test_fetch_to_asks_for_only_the_rest_of_a_part(ranges: str, tmp_path: Path) -> None:
-    part = tmp_path / "package.nupkg.part"
-    part.write_bytes(RANGED[:1_000_000])
+@pytest.fixture
+def part(disposable_store_dir: Path) -> Path:
+    # Resume must append to, replace or remove the same file across opens.
+    path = disposable_store_dir / "package.nupkg.part"
+    path.write_bytes(RANGED[:PREFIX])
+    return path
 
-    fetch_to(ranges, part, len(RANGED) + 1)
 
-    assert Ranges.asked == ["bytes=1000000-"]
+def test_fetch_to_asks_for_only_the_rest_of_a_part(ranges: str, part: Path) -> None:
+    progress = [PREFIX]
+
+    def on_block(written: int) -> bool:
+        progress.append(written)
+        return True
+
+    fetch_to(ranges, part, len(RANGED) + 1, block=BLOCK, on_block=on_block)
+
+    assert progress[-1] == len(RANGED)
+    assert all(0 < end - start <= BLOCK for start, end in pairwise(progress))
+    assert Ranges.asked == [f"bytes={PREFIX}-"]
     assert part.read_bytes() == RANGED
 
 
 def test_fetch_to_starts_again_when_the_whole_file_comes(
-    ranges: str, tmp_path: Path
+    ranges: str, part: Path
 ) -> None:
     Ranges.honour = "no"
-    part = tmp_path / "package.nupkg.part"
-    part.write_bytes(RANGED[:1_000_000])
 
-    fetch_to(ranges, part, len(RANGED) + 1)
+    fetch_to(ranges, part, len(RANGED) + 1, block=BLOCK)
 
-    assert part.read_bytes() == RANGED  # not the first MB twice
+    assert Ranges.asked == [f"bytes={PREFIX}-"]
+    assert part.read_bytes() == RANGED
 
 
 def test_fetch_to_drops_a_part_answered_from_the_wrong_place(
-    ranges: str, tmp_path: Path
+    ranges: str, part: Path
 ) -> None:
     Ranges.honour = "wrong"
-    part = tmp_path / "package.nupkg.part"
-    part.write_bytes(RANGED[:1_000_000])
 
     fetch_to(ranges, part, len(RANGED) + 1)
 
+    assert Ranges.asked == [f"bytes={PREFIX}-"]
     assert not part.exists()  # the next try starts from nothing

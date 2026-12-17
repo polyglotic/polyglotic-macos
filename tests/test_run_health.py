@@ -1,4 +1,4 @@
-"""Run health (polyglotic-hq 1009): the running note, its run id tying the
+"""Run health: the running note, its run id tying the
 offer to the run that failed, the quit's limit, the freeze watch, the
 crash details' privacy filter and Windows' session end.
 
@@ -131,7 +131,7 @@ def test_windows_asks_the_process_and_never_os_kill(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """On Windows `os.kill(pid, 0)` sends Ctrl+C to, or ends, whatever
-    process has that id now (polyglotic-hq RULES #50): the check must only
+    process has that id now: the check must only
     ask for a running process's image."""
 
     def never(*_args: object) -> None:

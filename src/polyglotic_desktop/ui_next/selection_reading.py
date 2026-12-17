@@ -23,8 +23,8 @@ from polyglotic_desktop.ui_next.views.speech import (
 )
 
 SAID_NOW = QColor(255, 214, 102, 140)
-"""Behind the word being read aloud, in a caption window or a transcript
-(488's mock-up's amber), over the selection's blue."""
+"""Behind the word being read aloud, in a caption window or a transcript, over the
+selection's blue."""
 RECHECK_MS = 600
 """A side with no voice is asked about again this long after: the speaker
 looks for voices behind (one just added in Windows' settings)."""
@@ -138,7 +138,7 @@ class SelectionReading(QObject):
     def add_voice(self) -> None:
         """Windows' speech settings, where Add voices is; a Mac's Spoken
         Content, where Manage Voices is. Linux has no such page: its steps
-        are in words (591)."""
+        are in words."""
         if not on_linux():
             self._open_url(pc_or_mac(SPEECH_SETTINGS, MAC_SPEECH_SETTINGS))
 

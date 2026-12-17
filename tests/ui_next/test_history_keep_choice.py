@@ -1,11 +1,11 @@
 from concurrent.futures import Future
 from datetime import UTC, datetime
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -13,9 +13,9 @@ from polyglotic_desktop.ports.history import SessionHeader
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 
 
-def _archive(tmp_path: Path, retention: Retention) -> SqliteHistory:
+def _archive(retention: Retention) -> SqliteHistory:
     now = datetime.now(UTC)
-    archive = SqliteHistory(tmp_path / "history.db", rules=retention, now=now)
+    archive = history_archive(rules=retention)
     archive.add_session(
         SessionHeader(
             id="one",
@@ -48,10 +48,10 @@ def _choose(page: HistoryPage, keep_for: KeepFor) -> None:
 
 @pytest.mark.parametrize("use_callback", [True, False], ids=["settings", "archive"])
 def test_choosing_7_days_is_saved_for_the_next_start(
-    qapp: QApplication, tmp_path: Path, use_callback: bool
+    qapp: QApplication, use_callback: bool
 ) -> None:
     initial = Retention(KeepFor.FOREVER, frozenset({"Excluded App"}))
-    archive = _archive(tmp_path, initial)
+    archive = _archive(initial)
     saved: list[Retention] = []
     page = HistoryPage(
         archive,
@@ -70,11 +70,9 @@ def test_choosing_7_days_is_saved_for_the_next_start(
     assert [session.id for session in archive.list_sessions()] == ["one"]
 
 
-def test_going_back_to_until_you_delete_them_is_saved(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_going_back_to_until_you_delete_them_is_saved(qapp: QApplication) -> None:
     initial = Retention(KeepFor.DAYS_30)
-    archive = _archive(tmp_path, initial)
+    archive = _archive(initial)
     saved: list[Retention] = []
     page = HistoryPage(archive, retention=initial, retention_changed=saved.append)
     page.show()
@@ -86,10 +84,10 @@ def test_going_back_to_until_you_delete_them_is_saved(
 
 
 def test_the_menu_opens_on_the_saved_choice_and_a_refresh_changes_nothing(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     initial = Retention(KeepFor.DAYS_30)
-    archive = _archive(tmp_path, initial)
+    archive = _archive(initial)
     saved: list[Retention] = []
     page = HistoryPage(archive, retention=initial, retention_changed=saved.append)
     page.show()
@@ -107,10 +105,10 @@ def test_the_menu_opens_on_the_saved_choice_and_a_refresh_changes_nothing(
 
 @pytest.mark.parametrize("delete", [True, False], ids=["delete", "keep"])
 def test_dont_keep_still_asks_before_deleting_sessions(
-    qapp: QApplication, tmp_path: Path, delete: bool
+    qapp: QApplication, delete: bool
 ) -> None:
     initial = Retention(KeepFor.FOREVER)
-    archive = _archive(tmp_path, initial)
+    archive = _archive(initial)
     saved: list[Retention] = []
     page = HistoryPage(archive, retention=initial, retention_changed=saved.append)
     page.show()
@@ -133,10 +131,10 @@ def test_dont_keep_still_asks_before_deleting_sessions(
 
 @pytest.mark.parametrize("failure", ["flush", "transaction"])
 def test_keep_them_failure_preserves_policy_archive_and_allows_retry(
-    qapp: QApplication, tmp_path: Path, failure: str
+    qapp: QApplication, failure: str
 ) -> None:
     initial = Retention(KeepFor.FOREVER, frozenset({"game"}))
-    archive = _archive(tmp_path, initial)
+    archive = _archive(initial)
     saved: list[Retention] = []
     attempts = iter((failure != "flush", True))
 

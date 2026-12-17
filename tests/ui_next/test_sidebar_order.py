@@ -1,8 +1,4 @@
-"""The sidebar's order and names (0.2.0 crosswalk row 41, signed): Home,
-Words, Languages, History, Account at the top; Settings and Help at its
-foot - whatever order `main` adds the pages in (History comes last, from
-`new_interface`). Built through `main.new_interface`, as the app's start
-builds it; read as shown, top to bottom. Made-up settings; offscreen."""
+"""The sidebar keeps Settings and Help at the foot of the window."""
 
 import threading
 from collections.abc import Iterator
@@ -259,11 +255,7 @@ def test_row79_sidebar_live_strip_lists_two_sources_highlights_active_study_and_
 def test_home_recent_opens_the_only_session_with_its_save_counts(
     qapp: QApplication, local_data: Path
 ) -> None:
-    archive = SqliteHistory(
-        local_data,
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
-    )
+    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
     try:
         header = SessionHeader(
             id="session-home-1",
@@ -367,11 +359,7 @@ def test_home_recent_loads_three_off_thread_and_all_of_history_opens_history(
 
     monkeypatch.setattr(SqliteHistory, "list_sessions", observe)
 
-    archive = SqliteHistory(
-        local_data,
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
-    )
+    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
     try:
         for index in range(4):
             header = SessionHeader(
@@ -612,7 +600,7 @@ def test_history_change_routes_to_settings_keep_sessions_and_lights_row(
 def test_home_first_show_within_30ms_and_with_data_within_100ms(
     qapp: QApplication, local_data: Path
 ) -> None:
-    """Part 2 §9 budgets: Home 30 ms first show and 100 ms with data."""
+    """Home has 30 ms for first show and 100 ms with data."""
     from polyglotic_desktop.ui_next.home import HomePage
     from polyglotic_desktop.ui_next.views.home import (
         AppRow,
@@ -622,11 +610,7 @@ def test_home_first_show_within_30ms_and_with_data_within_100ms(
         PickerView,
     )
 
-    archive = SqliteHistory(
-        local_data,
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 30, 12, tzinfo=UTC),
-    )
+    archive = SqliteHistory(local_data, rules=Retention(KeepFor.FOREVER))
     start = datetime(2026, 11, 30, 10, tzinfo=UTC)
     headers: list[SessionHeader] = []
     try:

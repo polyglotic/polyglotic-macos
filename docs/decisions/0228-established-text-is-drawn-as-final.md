@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** the user, 2026-11-18 ~07:08 (polyglotic-hq DECISIONS.md #211: "two agree" every 1.0 s, no ghost text); built by polyglotic-hq project 494; Claude reviews before merge
 - **Builds on:** polyglotic-server decision 0095 (the `established` count); 0088 and 0099 (settled text)
 
 ## Situation
@@ -13,8 +12,7 @@ Quick preview's provisional line dim and italic). From 2026-11-18 the
 server says how much of a live caption's start two live updates in a row
 agreed on (`established`): on live's speech model the finished caption
 changes 2.6 % of that text, against 13-18 % of a live update's last word,
-and it covers about half the words 2.4-2.6 s before the finished caption
-(polyglotic-hq 487).
+and it covers about half the words 2.4-2.6 s before the finished caption.
 
 ## Decision
 
@@ -41,16 +39,16 @@ and it covers about half the words 2.4-2.6 s before the finished caption
   shown when settled words differ from the update's, never ending inside
   a word.
 - **Word links** stay as they were: never on a live caption's last clause,
-  established or not (a next step: polyglotic-hq 494's report).
+  established or not.
 
 ## Why
 
-- Holding established text against a later live update (the brief's "only
-  grows") leaves more wrong words up as final, for as many corrections.
-  On 487's conversation trace, 4.5 % of live updates every 1.0 s change
+- Preventing edits to established text leaves more wrong words in finished
+  captions for the same number of corrections.
+  On a conversation trace, 4.5 % of live updates every 1.0 s change
   established words, and the finished caption then sides with the later
   update 53 times in 64. Measured on real speech through this app's own
-  Live updates path at 1.0 s (polyglotic-hq 494, the validation copy, 8
+  Live updates path at 1.0 s (the validation copy, 8
   minutes of ASCEND's Mandarin-English conversation): following the newer
   hearing, the finished caption changes 3.2 % of established words and 1
   in 4 lines with established text shows a correction (24.7 %, counted
@@ -66,7 +64,7 @@ and it covers about half the words 2.4-2.6 s before the finished caption
 - Paint-time colour, not a second layout: established text moves no
   words and costs no layout, and the UI lab's goldens (no established
   text in them) don't move.
-- Not taken: 487's mock-up recoloured the whole rest of the line after a
+- Not taken: a mock-up recoloured the whole rest of the line after a
   change; recolouring only the replacing words says less, more exactly.
 
 ## What would make us reverse it

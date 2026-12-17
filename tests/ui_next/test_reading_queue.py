@@ -1,4 +1,4 @@
-"""Plain-Python unit tests for 585 learner reading queue (3104 / 3199)."""
+"""Reading queue behaviour."""
 
 from __future__ import annotations
 

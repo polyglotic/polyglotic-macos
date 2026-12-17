@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# Linux updating itself on Fedora 45 (polyglotic-hq 574; 546's section 3,
-# check 7): linux_update_rehearsal.sh's first part - the one a learner
+# Linux updating itself on Fedora 45: linux_update_rehearsal.sh's first part - the one a learner
 # meets - in a fedora:45 container, with FUSE 3 as Fedora's desktops have it
 # and no FUSE 2: the older AppImage in ~/Applications, its own check
 # passing, the newer version found in a feed in a folder and downloaded,

@@ -1,9 +1,8 @@
 """Normal microphone capture after the retired re-speaking mask is cut."""
 
-from pathlib import Path
+from typing import Any
 
 from PySide6.QtWidgets import QApplication
-from tests.shell.test_shell_net import record_in_subprocess
 from tests.test_speech_pipeline import FakeCapture, LoudnessDetector, drain, pattern
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tools.recorded_captions import clause, finished
@@ -24,12 +23,11 @@ MIC = Source(SourceId("mic"), SourceCategory.MIC)
 
 
 def test_normal_microphone_caption_reaches_the_production_wired_display(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, linux_startup: dict[str, Any]
 ) -> None:
     """The supported startup paints, then the mic-to-window path shows You."""
-    startup = record_in_subprocess("linux_start_to_quit", tmp_path / "startup")
-    assert startup["exit_code"] == 0
-    assert startup["notes"]["main_window_grab"]["is_null"] is False
+    assert linux_startup["exit_code"] == 0
+    assert linux_startup["notes"]["main_window_grab"]["is_null"] is False
 
     store = MemorySettingsStore({"apps": [APP_NAME], "caption_mic": True})
     desktop = DesktopApp(store, None, FakeAppList())

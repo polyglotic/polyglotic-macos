@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 427,
   "prior_ceiling": 426,
-  "reason": "2470: add the current-UI language-picker module while preserving its legacy import"
+  "reason": "add the current-UI language-picker module while preserving its legacy import"
 }

@@ -1,17 +1,5 @@
-"""On Windows a pytest run ends as the app ends itself: with the run's own
-status, at once, once pytest has finished (polyglotic-hq 1112).
-
-Everything the run writes is done by then: the summary (the budget tests'
-among it), the JUnit report, the cache and the clean-up of older temporary
-folders all happen in or before `pytest_sessionfinish`, and this is the last
-`pytest_unconfigure`. What it skips is Python's and the libraries' own
-teardown: a whole-suite run leaves thousands of the tests' windows behind,
-and on Windows Qt's native teardown then crashed after every test had passed
-(GitHub's Windows machine, 2026-11-29: "Fatal Python error: Aborted", then
-access violations, no Python frame), so the checks ended non-zero - 1 on the
-second PC - with nothing printed. The app's quit ends that way for the same
-reason (`run_health.hard_exit`, polyglotic-hq 1009).
-"""
+"""Exit Windows test runs with pytest's status after session cleanup, before Qt
+teardown can crash the interpreter."""
 
 from __future__ import annotations
 

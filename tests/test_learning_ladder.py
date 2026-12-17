@@ -1,23 +1,18 @@
-"""The learning store's ladder (933's learning-1; `tools/rebuild_fixtures/
-ladder.py`): a recorded store at every schema version, each upgraded by
-today's app to what was recorded - its rows, the ones it can't read among
-them, and its level - and nothing lost on the way.
-
-Each rung's SQL is checked in, so an edited old migration shows as a
-changed rung, and a new version fails here until its rung is recorded
-(`uv run python -m tools.rebuild_fixtures.record`)."""
+"""Check each step of the learning store's schema migrations."""
 
 import shutil
 import sqlite3
 from contextlib import closing
+from functools import cache
 from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication
 from tests import budget_judge
+from tests.sqlite_files import MemoryDatabase
 from tools.rebuild_fixtures import ladder
 from tools.rebuild_fixtures.learning import DEFAULT_OUT
-from tools.rebuild_fixtures.store_dump import dump, materialise
+from tools.rebuild_fixtures.store_dump import dump, materialise_memory
 
 from polyglotic_desktop.adapters.sqlite_learning import (
     _MIGRATION_DIGEST_COLUMNS,
@@ -45,6 +40,7 @@ MIGRATION_DIGEST_BUDGET = Budget(
 )
 
 
+@cache
 def _rung(version: int) -> str:
     return (LADDER / f"v{version:02d}.sql").read_text(encoding="utf-8")
 
@@ -53,9 +49,17 @@ def _recorded(name: str) -> str:
     return (LADDER / name).read_text(encoding="utf-8")
 
 
-def _opened_once(version: int, folder: Path) -> Path:
-    path = materialise(_rung(version), folder / "learning.sqlite")
-    SqliteLearningStore(path).close()
+@cache
+def _rung_image(version: int) -> bytes:
+    with closing(materialise_memory(_rung(version))) as db:
+        return db.serialize()
+
+
+def _rung_file(version: int, folder: Path) -> Path:
+    # Migration, rollback and reopen checks need a private file. Only the
+    # construction of the historical input can skip the file journal.
+    path = folder / "learning.sqlite"
+    path.write_bytes(_rung_image(version))
     return path
 
 
@@ -80,15 +84,15 @@ def _as_dumped(value: object) -> object:
 def test_every_historical_store_upgrades_and_reopens_without_losing_data(
     version: int, tmp_path: Path
 ) -> None:
-    path = materialise(_rung(version), tmp_path / "learning.sqlite")
-    before = dump(path)
-    tables = before["tables"]
+    path = _rung_file(version, tmp_path)
+    with closing(sqlite3.connect(path)) as db:
+        before = dump(db)
+        tables = before["tables"]
+        columns = {name: table["columns"] for name, table in tables.items()}
+        digest = _migration_digest(db, columns)
     assert sorted(tables) == sorted(ladder.tables_of(version))
     assert all(tables[name]["rows"] for name in tables)
     assert set(tables) - set(ladder.UNREADABLE) <= {"level", "handed_over_days"}
-    with closing(sqlite3.connect(path)) as db:
-        columns = {name: table["columns"] for name, table in tables.items()}
-        digest = _migration_digest(db, columns)
 
     opened = ladder.opened(path)
     upgraded = opened["file"]
@@ -138,7 +142,7 @@ def test_version_11_declares_only_the_old_columns_its_sql_uses() -> None:
 def test_a_partial_replace_refuses_the_whole_migration(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    path = materialise(_rung(10), tmp_path / "learning.sqlite")
+    path = _rung_file(10, tmp_path)
     before = dump(path)
     partial_replace = (
         "INSERT OR REPLACE INTO exposures "
@@ -165,7 +169,7 @@ def test_the_ladder_digest_catches_a_migration_that_drops_a_row(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Exercise an actual rung, rather than merely inspecting migration SQL."""
-    path = materialise(_rung(10), tmp_path / "learning.sqlite")
+    path = _rung_file(10, tmp_path)
     migrations = (
         *ladder.sqlite_learning._MIGRATIONS[:10],
         (
@@ -190,7 +194,7 @@ def test_a_digest_check_at_30000_words_is_within_one_upgrades_budget(
     """The budget judge holds the median of nine complete before/after checks."""
     qapp = QApplication.instance() or QApplication([])
     assert isinstance(qapp, QApplication)
-    source = materialise(_rung(10), tmp_path / "source.sqlite")
+    source = _rung_file(10, tmp_path)
     db = sqlite3.connect(source)
     db.execute("DELETE FROM exposures")
     db.executemany(
@@ -220,38 +224,32 @@ def test_a_digest_check_at_30000_words_is_within_one_upgrades_budget(
         db.close()
 
 
-def _with_entry_ids(path: Path) -> dict[str, int]:
-    db = sqlite3.connect(path)
-    try:
-        return {
-            table: db.execute(
-                f"SELECT COUNT(*) FROM {table} WHERE entry_id = ?", (ladder.FORGOTTEN,)
-            ).fetchone()[0]
-            for (table,) in db.execute(
-                "SELECT name FROM sqlite_master WHERE type = 'table'"
-            )
-            if "entry_id"
-            in {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
-        }
-    finally:
-        db.close()
+def _with_entry_ids(db: sqlite3.Connection) -> dict[str, int]:
+    return {
+        table: db.execute(
+            f"SELECT COUNT(*) FROM {table} WHERE entry_id = ?", (ladder.FORGOTTEN,)
+        ).fetchone()[0]
+        for (table,) in db.execute(
+            "SELECT name FROM sqlite_master WHERE type = 'table'"
+        )
+        if "entry_id" in {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
+    }
 
 
 @pytest.mark.parametrize("version", VERSIONS)
 def test_a_forgotten_entry_is_left_only_where_it_is_kept(
-    version: int, tmp_path: Path
+    version: int, memory_database: MemoryDatabase
 ) -> None:
-    """`forget_entry` (an entry merged into another) takes the entry out of
-    every table that has entries - a table added later too - but the daily
-    counts and the status history."""
-    path = _opened_once(version, tmp_path)
-    before = _with_entry_ids(path)
-    # in every table with entries that the rung's version had, to start with
-    assert all(before[t] for t in ladder.tables_of(version) if t in before), before
-    store = SqliteLearningStore(path)
-    store.forget_entry(ladder.FORGOTTEN)
-    store.close()
-    after = _with_entry_ids(path)
+    """Forgetting a merged entry keeps only daily counts and status history,
+    including when the store has gained tables since the entry was saved."""
+    memory_database.seed(_rung_image(version))
+    memory_database.open_learning().close()
+    with closing(memory_database.connect()) as db:
+        before = _with_entry_ids(db)
+        assert all(before[t] for t in ladder.tables_of(version) if t in before), before
+        with closing(memory_database.open_learning()) as store:
+            store.forget_entry(ladder.FORGOTTEN)
+        after = _with_entry_ids(db)
     kept = {t: n for t, n in before.items() if n and t in ladder.KEPT_WHEN_FORGOTTEN}
     assert {t: n for t, n in after.items() if n} == kept
 

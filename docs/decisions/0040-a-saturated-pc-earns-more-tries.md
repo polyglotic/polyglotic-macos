@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 197 (brief item 4: "the smallest honest change ... never just widening the budgets"); Claude reviews it with the pull request. Adds to project 140's judging (a warm-up, the garbage collector held off, one retry; `tests/budget_judge.py`, `tools/ui_lab/lab.py`). No budget changes: the numbers stay the user's (decision 0031, polyglotic-hq DECISIONS.md #53).
 
 ## Situation
 
@@ -11,7 +10,6 @@ the user's PC, which the CI runners and every agent's test runs share.
 Since 140 (2026-11-07), an action over budget is timed once more and
 judged on the second try.
 
-Measured for 197:
 - **CI, 2026-11-07 10:22-18:27 UTC** (192 desktop CI runs, 368 Windows jobs,
   read from their logs):
   - **The UI lab:** 79 of 185 jobs needed a second run for at least one state, and every second run passed. Of the 39 retried actions whose numbers the logs showed:
@@ -19,8 +17,8 @@ Measured for 197:
     - 7 were actions timed once (a cold page switch, a theme change), so their one run is their median.
   - **The pytest budget tests:** 1 retry in 180 jobs (4,680 judgements).
   - **Failures:** no budget failed a CI job.
-- **This PC on 2026-11-08,** while the user played a game and agents ran, with the CPU 53-100 % busy (median 71 % of 16 threads): 260 judgements and 4 lab runs (316 state runs, two at 200 % text) needed no second try. The typical margins are wide: medians of 1-15 ms and longest runs of 2-19 ms, against budgets of 8-50 ms.
-- **Project 179, 2026-11-07,** with many agents testing at once: the lab at 200 % text went over **in both runs** on some runs and not others:
+- With CPU load at 53-100 % (median 71 % of 16 threads), 260 judgements and 4 lab runs needed no second try. Medians were 1-15 ms against budgets of 8-50 ms.
+- Under concurrent test load, the lab at 200 % text sometimes went over **in both runs**.
   - the transcript (`w2_1000`'s rail, `w2_rail_popover`);
   - Home (`w4_picker_full`, `w4_everything_else`).
 
@@ -35,7 +33,7 @@ When a try is over budget and its retry is over too, the judge reads
 the system's own counters (Windows' `GetSystemTimes`, Linux's
 `/proc/stat`; `tools/busy_pc.py`).
 
-- At **50 % or more** (saturated), the action gets another try, up to **4 tries** in all. It was 90 % until 2026-11-11: with several agents working, the PC sat at 49-56 % busy, every physical core taken, and the start-time check failed five times in one evening on changes that added nothing at start (polyglotic-hq journal 2026-11-11). A real slowdown still fails every try.
+- At **50 % or more** (saturated), retry up to **4 tries** in all. At 49-56 % busy every physical core could already be occupied, so a 90 % threshold missed contention.
 - Otherwise it fails as before.
 - The verdict always names the reading: "over in both tries (...; the PC 60% busy)", "ok on try 4 (...; the PC 97% busy)".
 - Where the counters can't be read, no extra tries are given.
@@ -47,8 +45,8 @@ rules, and the first retry are unchanged. Tests pin the load
 
 ## Why
 
-- **It's measured, not assumed:** more tries are given only when the PC is shown to be saturated, at the moment of judging. A calm or merely busy PC gets exactly 140's rules. A real slowdown is over in every try, saturated or not, and still fails: the test "a real slowdown fails on a saturated PC too" checks it.
-- **No budget moves.** The brief ruled out widening them, and so does decision 0031.
+- **It's measured, not assumed:** more tries are given only when the PC is shown to be saturated, at the moment of judging. A calm or merely busy PC gets exactly two tries. A real slowdown is over in every try, saturated or not, and still fails: the test "a real slowdown fails on a saturated PC too" checks it.
+- **No budget moves** (decision 0031).
 - **The failure says why.** A budget failure now names the PC's load, so "main is red" and "the PC was saturated" can be told apart without a rerun.
 - **Alternatives not taken:**
   - **The median of 3 tries:** passing 2 of 3 is stricter than today's 1 of 2. With a chance p of one slow moment, it fails about 3p² against p², so it would fail more on a busy PC, not less.
@@ -63,7 +61,7 @@ rules, and the first retry are unchanged. Tests pin the load
 
 ## How we'd reverse it
 
-Set `busy_pc.MOST_TRIES` to 2. The judging is then 140's again, and the
+Set `busy_pc.MOST_TRIES` to 2. The judging is then back to two tries, and the
 verdicts still name the load. Removing it entirely means deleting
 `tools/busy_pc.py` and the loops in `within` and `run` (about 30 lines)
 and the tests that pin the load.

@@ -1,60 +1,34 @@
-r"""The app's tour on this OS's real windows (polyglotic-hq 410): the app
-from source, signed in to a stand-in server on this machine
-(`tests/fake_server.py`), captioning a recording fed straight into it
-(`platform/replay.py`: the app's own FLEURS sample, CC BY 4.0) - no sound
-device, no microphone, no account, nothing leaves the machine.
+r"""Tour the app's windows using a local stand-in server and a FLEURS sample.
+
+By default, `platform/replay.py` feeds the bundled recording (CC BY 4.0)
+directly to the app. This requires no audio device, microphone or account.
 
     uv run --no-sync python -m tools.app_tour OUT [--dictionaries DIR] [--limit S]
 
-OUT gets `checks.json` (what was checked, pass or fail, and the facts: the
-OS, Qt's platform plugin, the screens) and a picture of each window by its
-own `grab()` - never a picture of the screen: `home.png`,
-`caption-window.png`, `card.png` (the lookup card on a word of the
-caption), `words.png`, `settings.png`, `transcript.png`. Exits 0 when every
-check passed.
+OUT contains `checks.json` with results and platform details, plus Qt
+`grab()` images of Home, captions, the lookup card, Words, Settings and
+the transcript. The tour exits with status 0 if all checks pass.
 
-What's swapped, as polyglotic-hq 346's loop does: the capture (the
-recording for the one app listed, silence for the rest), the apps playing,
-the device token (in memory, for the stand-in server), hotkeys, the
-dictation key, voices and sound out, staying on top and the copy lock
-(nothing of the OS's session is taken), links opened. Everything else is
-the OS's own adapters (`main.os_adapters`), so on macOS this is the first
-look at `platform/macos` running.
+The default tour substitutes capture, the app list, token storage,
+hotkeys, dictation keys, speech and audio output, window pinning, the
+copy lock and external links. Other adapters come from `main.os_adapters`.
+Run in a desktop session, with `QT_QPA_PLATFORM=offscreen`, or on a
+private Windows desktop (`tools/private_desktop.py`).
 
-Run by `.github/workflows/macos.yml` on GitHub's macOS machine, which is
-signed in to a desktop session.
+Linux options
 
-`--unlocking` (Linux, polyglotic-hq 570; `.github/workflows/linux.yml`):
-once captions show, the OS's own hotkeys (not swapped) and real input
-through the session's compositor (`tools/linux_input.py`): Ctrl+Alt+Shift+L
-pressed over the full-screen window - it locks where the app says its
-hotkeys work and not where it says they don't; `--lock`, `--pause` and
-`--hide` from a second process, each on and back; on a Wayland desktop the
-locked window's corner, the mouse arriving on it offering Unlock and a
-click there unlocking; the first lock's notice; and the settings popover
-closed by Esc and by a click elsewhere (`unlocking.json`'s facts beside the
-checks, the desktop's pictures of each).
-
-`--real-capture` (Linux, polyglotic-hq 550; `.github/workflows/linux.yml`
-on GitHub's Ubuntu runner): nothing is fed in. The recording is *played*
-through the sound server to its default output, and a second one into the
-input the session made the default mic, and the app captions everything
-the PC plays and the mic with the OS's own captures; the device token is
-kept in the OS's own keyring under an entry of the tour's (`--credentials`),
-deleted at the end. With `--one-app` (polyglotic-hq 561) one app is
-captioned alone: the recording played by `pw-play` (listed as `pw-cat`, its
-executable) - the app captioned,
-chosen as a learner would on Home - while `paplay`, a second app, plays a
-1 kHz tone; the tour checks the app list names both, the stand-in server
-hears the app's source, and the audio captioned has the recording and not
-the tone (`one_app.json`). On Linux the card's Say it is pressed with the
-OS's own speaker (polyglotic-hq 591): speech-dispatcher's stream heard on
-the sound server, its level measured from that stream alone, and the card
-pictured after it (`card-said.png`: 518's notice worded for Linux, or why
-there's no voice where speech-dispatcher isn't installed). Runs on Windows
-and Linux too: offscreen
-with `QT_QPA_PLATFORM=offscreen` (how it was tried before its first macOS
-run), or on a private desktop on Windows (`tools/private_desktop.py`).
+- `--unlocking` uses the compositor's input and native hotkeys. It tests
+  locking over a full-screen window, second-process commands, the Wayland
+  unlock corner, the first lock notice and dismissing the settings popover.
+  See `unlocking.json` and the desktop pictures.
+- `--real-capture` plays recordings through the sound server's default
+  output and test microphone. The app uses native capture and a temporary
+  keyring entry named by `--credentials`. The Say it check measures only
+  the speech-dispatcher stream and saves the result in `card-said.png`,
+  including the explanation if no voice is available.
+- `--one-app` selects `pw-play` on Home while `paplay` plays a 1 kHz tone.
+  The tour checks that both players are listed and only the recording
+  reaches the stand-in server on the selected source (`one_app.json`).
 """
 
 from __future__ import annotations
@@ -81,6 +55,8 @@ from PySide6.QtWidgets import QAbstractButton, QApplication, QScrollArea, QWidge
 from tests import fake_server
 from tests.fakes import MemoryCredentialStore
 
+import polyglotic_desktop.main.boot as boot_module
+import polyglotic_desktop.main.first_window as first_window_module
 from polyglotic_desktop import main as app
 from polyglotic_desktop.platform.replay import ReplayCapture, join, read_clip
 from polyglotic_desktop.platform.sample import sample_file
@@ -98,9 +74,7 @@ TOKEN = DeviceCredentials("install-410-tour", "pgd_" + "t" * 43)
 """The stand-in server takes any token of the protocol's shape."""
 SYSTEM_KEY = "system"
 ONE_PLAYER, ONE_APP = "pw-play", "pw-cat"
-"""`--one-app`: the app captioned alone - PipeWire's own player, whose
-executable and process are only on its client (547). Listed by its
-executable's name: `pw-play` is a link to `pw-cat` (561's first run)."""
+"""PipeWire reports the executable on the client. `pw-play` links to `pw-cat`."""
 OTHER_PLAYER, OTHER_APP = "paplay", "pacat"
 """`--one-app`: the app playing something else meanwhile (a tone);
 `paplay` is a link to `pacat`."""
@@ -303,14 +277,14 @@ def adapters(real: Callable[[str], Any], audio: np.ndarray) -> Callable[..., Any
             from polyglotic_desktop.ports.capture import AppCaptureSupport
 
             swaps["app_capture_support"] = lambda: AppCaptureSupport("yes")
-        if REAL["on"]:  # the OS's own captures and keyring (550)
+        if REAL["on"]:  # Use native capture and keyring.
             for kept in ("app_capture_support", "credentials", "app_list"):
                 swaps.pop(kept, None)
-            if sys.platform.startswith("linux"):  # the OS's own voice (591)
+            if sys.platform.startswith("linux"):
                 swaps.pop("speaker", None)
             swaps["system_capture"] = noted(found.system_capture)
             swaps["mic_capture"] = noted(found.mic_capture)
-            if REAL["one_app"]:  # the OS's own capture of one app (561)
+            if REAL["one_app"]:
                 real_app = found.app_capture
                 swaps["app_capture"] = lambda *a, **k: Kept(real_app(*a, **k))
         return dataclasses.replace(
@@ -321,8 +295,7 @@ def adapters(real: Callable[[str], Any], audio: np.ndarray) -> Callable[..., Any
 
 
 def seed_settings(data: Path) -> None:
-    """A learner of Mandarin, translated into English, with the player
-    captioned: written before the app starts, as 346's loop does."""
+    """Set up Mandarin captions, English translations and the selected player."""
     data.mkdir(parents=True, exist_ok=True)
     window = {"position": "bottom_centre", "spoken_language": "detect",
               "translate_into": "en", "text_size": 1.0, "translation_size": 1.0,
@@ -333,7 +306,7 @@ def seed_settings(data: Path) -> None:
         "whole_system": False,
         "caption_windows": {"windows": {PLAYER: window}, "last": dict(window)},
     }
-    if REAL["one_app"]:  # one app alone, chosen on Home below (561)
+    if REAL["one_app"]:  # Select the player on Home below.
         settings |= {"apps": [], "whole_system": False, "caption_windows": {
             "windows": {ONE_APP: window}, "last": dict(window)}}  # fmt: skip
     elif REAL["on"]:  # everything the PC plays, and the mic in its window
@@ -358,8 +331,7 @@ class Players:
         self._threads: list[threading.Thread] = []
 
     def play(self, clip: Path, device: str | None, app: str | None = None) -> None:
-        """`app`: this player only (`pw-play` or `paplay`), as an app of its
-        own (561); else whichever there is."""
+        """Use the requested player or fall back to any available player."""
         import shutil
         import subprocess
 
@@ -505,7 +477,7 @@ Step = Generator[tuple[Callable[[], object], float, str], None, None]
 
 
 class VoiceStream:
-    """Linux (591): speech-dispatcher's stream on the sound server, watched on
+    """Monitor speech-dispatcher's stream on the Linux sound server on
     a thread of its own while the card says its word - when it was first
     and last seen, and its loudest 20 ms, recorded from that stream alone
     (its output's monitor, `monitor_of`), so the recording the tour plays
@@ -525,9 +497,7 @@ class VoiceStream:
 
     @staticmethod
     def _ours(stream: Any) -> bool:
-        """A voice's stream: "speech-dispatcher-espeak-ng" (played by
-        speech-dispatcher itself), never its dummy's, which is never paused
-        and never sounds (591's probe)."""
+        """Ignore speech-dispatcher's silent dummy stream."""
         name = stream.app_name or ""
         return name.startswith("speech-dispatcher") and not name.endswith("-dummy")
 
@@ -582,9 +552,7 @@ class VoiceStream:
 
 
 def say_it(card: Any) -> Step:
-    """The card's Say it, pressed as a learner does (Linux, 591): with
-    speech-dispatcher, its stream plays the word on the sound server; the
-    card then shows 518's notice for Linux. Without it, the card says why."""
+    """Invoke Say it and check the speech stream or the missing-voice notice."""
     speech = card.speech
     if not check("the card can say its word", speech is not None):
         return
@@ -656,8 +624,7 @@ def finished_lines() -> list[Any]:
 
 
 def second_start(*more: str) -> Any:
-    """`polyglotic --lock` and the like (570): the app started again on
-    the tour's data folder, from source, as a desktop's shortcut starts it."""
+    """Run a second copy against the same data folder as a desktop shortcut would."""
     import subprocess
 
     return subprocess.Popen(
@@ -676,8 +643,7 @@ def closed(window: Any) -> bool:
 
 
 def unlocking() -> Step:
-    """Linux's hotkeys, commands, unlock spot, first lock and popover
-    (polyglotic-hq 570), through the compositor's own input."""
+    """Exercise Linux locking and popover controls through compositor input."""
     from tools.linux_input import Input
 
     desktop = STATE["desktop"]
@@ -702,7 +668,7 @@ def unlocking() -> Step:
     given.click(*away)  # the window beneath takes the keyboard back
     yield pause(1.0)
     given.press("ctrl", "alt", "shift", "l")
-    if "lock" in working:  # Lock's key, by its name (567)
+    if "lock" in working:
         yield wait(lock.isChecked, 4, "the lock hotkey")
     else:
         yield pause(2.0)  # said not to work here: nothing should lock
@@ -824,7 +790,7 @@ def a_word(window: Any) -> QPointF | None:
 def desk(name: str, home_hidden: bool = False) -> Step:
     """The desktop's own picture of its screen at this moment, where the
     run has a window manager that takes one (POLYGLOTIC_DESK_PICTURES: a
-    folder `tools/linux_desktop_pictures.py serve` answers, 550) - asked
+    folder `tools/linux_desktop_pictures.py serve` answers) - asked
     for, and waited for up to 40 s; never a failed check. `home_hidden`:
     with the main window hidden meanwhile, so what's beneath the caption
     windows - a full-screen window, focused again - is what shows."""
@@ -840,7 +806,7 @@ def desk(name: str, home_hidden: bool = False) -> Step:
         yield pause(1.0)
         return
     asked = Path(folder)
-    name = f"{REAL['prefix']}{name}"  # the one-app tour's own (561)
+    name = f"{REAL['prefix']}{name}"
     (asked / f"{name}.want").write_text("", encoding="utf-8")
     for _ in range(80):
         if (asked / f"{name}.png").exists() or (asked / f"{name}.failed").exists():
@@ -1106,8 +1072,7 @@ def tone_over_neighbours(samples: np.ndarray, hz: float) -> tuple[float, float]:
 
 
 def one_app_checks(heard: list[str]) -> None:
-    """`--one-app` (561): the app's own source heard, and in what it
-    delivered the recording but not the other app's tone."""
+    """Check that the selected source carries the recording without the other tone."""
     apps_heard = [h for h in heard if h.startswith("app-")]
     check("the app was captioned on its own source", apps_heard, heard)
     check("nothing else was captioned", set(heard) <= set(apps_heard), heard)
@@ -1199,14 +1164,14 @@ def main(argv: list[str] | None = None) -> int:
             soundfile.write(str(tone), 0.3 * np.sin(2 * np.pi * TONE_HZ * seconds),
                             16_000)  # fmt: skip
             players.play(tone, None, OTHER_PLAYER)
-            STATE["app_list"] = app.os_adapters().app_list()
+            STATE["app_list"] = boot_module.os_adapters().app_list()
         else:
             players.play(clip, None)  # everything the PC plays
             mine = sample_file("en") or sample
             spoken = OUT / "spoken-en.wav"
             soundfile.write(str(spoken), join([read_clip(mine)], gap=1.0), 16_000)
             players.play(spoken, args.mic_sink)  # the learner's own speech
-        store = app.os_adapters().credentials(args.credentials)
+        store = boot_module.os_adapters().credentials(args.credentials)
         try:
             store.save(TOKEN)  # the keyring keeps it; the app reads it there
             check("the keyring kept the tour's token", store.load() == TOKEN)
@@ -1233,7 +1198,7 @@ def main(argv: list[str] | None = None) -> int:
         STATE["interface"] = real_interface(*a, **k)
         return STATE["interface"]
 
-    class Recorded(app.DesktopApp):
+    class Recorded(first_window_module.DesktopApp):
         def __init__(self, *a: Any, **k: Any) -> None:
             super().__init__(*a, **k)
             STATE["desktop"] = self
@@ -1241,10 +1206,10 @@ def main(argv: list[str] | None = None) -> int:
     from polyglotic_desktop import dialog_widgets
 
     dialog_widgets.QDesktopServices = NoLinks  # type: ignore[misc, assignment]
-    app.os_adapters = adapters(app.os_adapters, audio)
-    app.QApplication = Driven  # type: ignore[misc, assignment]
+    boot_module.os_adapters = adapters(boot_module.os_adapters, audio)
+    boot_module.QApplication = Driven  # type: ignore[misc, assignment]
     app.new_interface = new_interface
-    app.DesktopApp = Recorded  # type: ignore[misc]
+    first_window_module.DesktopApp = Recorded  # type: ignore[misc]
     began = time.monotonic()
     given = ["--credentials", args.credentials] if REAL["on"] else []
     try:

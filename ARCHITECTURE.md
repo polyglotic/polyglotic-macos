@@ -1,11 +1,11 @@
 # Architecture
 
 This map shows how the desktop packages work together and where their
-boundaries are checked. See the [interface vocabulary](tools/ui_lab/checklist.md#the-glossarys-words),
-[structural decisions](docs/decisions/) and [local checks](AGENTS.md#checks).
-The server owns the protocol. The client tests its copy of the
-[wire examples](tests/protocol_examples/). References to CI describe
-the development repository, and older project IDs give historical context.
+boundaries are checked. The shared engineering standards and domain
+glossary live in `polyglotic-docs` (`engineering/standards.md` and
+`glossary.md`). Desktop records
+[structural decisions](docs/decisions/) here. The server owns the wire
+protocol in `polyglotic-server/docs/protocol.md`.
 
 ## Module map
 
@@ -86,7 +86,7 @@ records timings and counts without recording speech or caption content.
 |---|---|---|
 | `core` | The domain rules of each context the app runs, in the glossary's words | I/O; Qt; imports of `ui`, `platform`, `connection`, `adapters`, `main` or infrastructure libraries |
 | `core.shared` | Events contexts publish ("caption finished", "word looked up") and shared IDs (caption id, entry ID). Small immutable types - including what Lexicon tells Learning about the words in a line (`WordInLine`, `EntryFacts`). | Logic; imports of any context |
-| `core.<context>` | The model and rules of one context | Imports of another context; it reacts to others' events instead |
+| `core.<context>` | That context's model and rules (`polyglotic-docs/architecture/desktop.md`) | Imports of another context; it reacts to others' events instead |
 | `app` | Application services for sessions, History, learning and settings | Qt, direct SQLite access or imports of `adapters` |
 | `platform` | Turning one app's audio, the whole system's or the mic into speech segments | Caption rules; imports of `ui` or `connection` |
 | `connection` | The WebSocket per listening session, the handshake, protocol messages <-> core, reconnecting, the offline event buffer; usage events only with consent; the server's address checked (TLS to anything but this PC, `addresses.py`) | Caption rules; imports of `ui` or `platform` |
@@ -112,7 +112,7 @@ into startup and the developer CLI. See [decision 0289](docs/decisions/0289-tuna
 | The new interface's views use no Qt | import-linter `views-no-qt` |
 | The new caption surfaces keep to their budgets at 1,000 captions | `tests/ui_next/test_budgets.py`, `test_transcript_budgets.py`; CI's UI lab job (`tools/ui_lab`, every new part's state) |
 | An hour of captions, once the windows and transcripts are full, grows the app's private memory by at most 3 MB (`perf.budgets.MEMORY_HOUR`) | `tests/ui/test_memory_over_an_evening.py`, a synthetic evening on the interface as `main` wires it (Windows; decision 0049) |
-| Words opens, and its first search answers, within budget (50 ms) for a learner with 10,000 words met | CI's UI lab job: the `words_met_*` states (`tools/ui_lab/pages.py`; 30,000 recorded, not held; polyglotic-hq 212, 220); `tests/ui/test_words_read_ahead.py` (the first search reads nothing) |
+| Words opens, and its first search answers, within budget (50 ms) for a learner with 10,000 words met | CI's UI lab job: the `words_met_*` states (`tools/ui_lab/pages.py`; 30,000 recorded, not held); `tests/ui/test_words_read_ahead.py` (the first search reads nothing) |
 | Every string the interface shows reaches the translation files; English's counts read as English; translations keep their placeholders, counts, tags and forms; every language offered has its file, and every file is offered | `tests/ui/test_translations.py` (`tools/i18n`, decision 0034) |
 | `perf` records names and durations only: span names are constants; the watchdog names code, never its data | `tests/test_perf.py` |
 | `core` and `ports` import no Qt, audio, Windows API, network, storage or vendor library | import-linter `core-no-infrastructure` (the list is in `pyproject.toml`) |
@@ -124,11 +124,11 @@ into startup and the developer CLI. See [decision 0289](docs/decisions/0289-tuna
 | The current shared cases reproduce Desktop’s rules and the historical snapshot stays intact | `tests/test_rule_cases.py` and `tools/rule_cases.py` (decision 0022) |
 | Usage events only from the server's tracking plan, only with consent | `connection.exchange` keeps usage events and exposure counts only with their consent (`tests/test_exchange.py`); every property and value the app can send, from its own enums and builders, against a copy of the plan kept by `tools/tracking_plan.py` (`tests/test_usage_events_fit_the_plan.py`, decision 0271) |
 | Feature flags have an owner and expiry in `core.releases.flags` | `tests/releases/test_flags.py` (decision 0263) |
-| Never log audio or captions. App names and window titles stay on the device. Even with usage consent, only the app category is reported, with call apps sent as `other` (decisions #304 and #279). | Review (checklist item 9), [speech and summaries](tests/test_session_summary.py), [usage events](tests/test_usage_events_fit_the_plan.py) and [problem reports](tests/test_report_facts_any_os.py) |
+| Never log audio or captions. App names and window titles stay on the device. Even with usage consent, only the app category is reported, with call apps sent as `other`. | Review (checklist item 9), [speech and summaries](tests/test_session_summary.py), [usage events](tests/test_usage_events_fit_the_plan.py) and [problem reports](tests/test_report_facts_any_os.py) |
 
 Loosen a contract only with a decision record saying why.
 
-## The interface's rebuild (decisions 0031 and 0032)
+## The interface's rebuild (decision records 0031 and 0032)
 
 Since the switch-over (decision 0032, 2026-11-07), `main` wires the
 [shared interface state](src/polyglotic_desktop/ui/) to the windows in
@@ -138,11 +138,10 @@ stylesheet.
 - **`ui_next/` sits in `ui/`'s layer;** neither imports the other.
 - **`ui_next/views/` is plain Python, no Qt:** what each surface shows,
   tested without Qt. Qt widgets draw a view and hand actions back to it.
-- **One caption layout engine** for caption windows and transcripts:
-  newest first, only what shows, cached per caption x width x text size
-  for the lines each surface can show again (a caption window's 150, a
-  transcript's last 300 shown; polyglotic-hq 239); text painted directly;
-  marks drawn at paint time.
+- Caption windows and transcripts share [one layout engine](docs/caption-model.md).
+  It lays out visible captions newest first and caches the results by
+  caption, width and text size (150 captions per window, the last 300
+  shown per transcript). Marks are applied at paint time.
 - **`perf`** (spans, the interface-thread watchdog, timings as JSON) sits
   between the interface and core, so `ui`, `ui_next` and `main` can use
   it; the budgets live in `perf.budgets` and are tests.
@@ -150,9 +149,10 @@ stylesheet.
   PNG and a timing JSON per state, and runs the code checks on every
   window a state shows (`checks.py`: clipped text, text under 12 px,
   contrast, accessible names, keyboard reach, horizontal scrollbars,
-  squashed layouts). The [machine registry](tools/ui_lab/machines.toml)
-  separates approved picture and design comparisons by machine.
-  An unknown machine reports findings without enforcing gates. A
+  squashed layouts), and compares each new part's picture with its
+  approved golden (`goldens.py`; `goldens/` holds the PNGs, made on the
+  user's PC where CI runs); CI gates the new parts' budgets, checks and
+  goldens and records today's interface's numbers and findings. A
   timing over budget is retried once, and up to twice more while the PC
   measures saturated (`tools/busy_pc.py`, decision 0040). On a pull
   request, a timing still over but not 1.5x slower than main's record on
@@ -188,10 +188,10 @@ stylesheet.
 - [0012 The server connection is `websockets` on asyncio, in a thread of its own](docs/decisions/0012-websockets-on-asyncio-in-a-thread.md)
 - [0013 What waits for the server is kept in an outbox on disk; sync sessions open on threads of their own](docs/decisions/0013-outbox-and-sync-sessions.md)
 - [0014 The user's data lives in `%APPDATA%\Polyglotic`, outside the installer's folder](docs/decisions/0014-user-data-in-roaming-app-data.md)
-- [0015 Stamp packaged versions and keep release addresses in code](docs/decisions/0015-version-from-the-tag-addresses-in-code.md)
+- [0015 A release's version comes from its git tag; the server and update addresses are constants in code](docs/decisions/0015-version-from-the-tag-addresses-in-code.md)
 - [0016 The app is packed by PyInstaller as one folder, built and checked by `tools/package/build.py`](docs/decisions/0016-pyinstaller-one-folder-build.md)
 - [0017 Updates: Velopack behind a port; core decides when; applied at the next start](docs/decisions/0017-updates-through-velopack.md)
-- [0018 Releases are built, packed and published by a tag-only workflow, and the public feed is checked daily](docs/decisions/0018-release-workflow.md)
+- [0018 Releases are built, packed and published by a tag-only workflow](docs/decisions/0018-release-workflow.md)
 - [0019 The signed update feed: Ed25519, checked by the app before Velopack reads it - built, switched off](docs/decisions/0019-signed-update-feed.md)
 - [0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature](docs/decisions/0020-feed-signed-as-served.md)
 - [0022 The app's rules are written down as shared test cases, in JSON, for any later port to pass](docs/decisions/0022-rules-as-shared-test-cases.md)
@@ -210,7 +210,7 @@ stylesheet.
 - [0056 The Microsoft Store gets the same build, packed again as an MSIX; the Store updates that copy](docs/decisions/0056-the-store-gets-the-same-build-as-an-msix.md)
 - [0057 The installer gives the app and its shortcuts one taskbar ID: the pack ID's `.Desktop`](docs/decisions/0057-the-installer-names-the-app-polyglotic-desktop.md)
 - [0066 A change settles before it leaves the interface: shown at once, saved and sent 300 ms after the last](docs/decisions/0066-a-change-settles-before-it-leaves-the-interface.md)
-- [0073 Dictation: a source of its own on the listening session, one piece per hold, typed into the program with the keyboard](docs/decisions/0073-dictation-rides-the-listening-session-and-is-typed.md)
+- [0073 Send standalone microphone dictation over the listening session](docs/decisions/0073-dictation-rides-the-listening-session-and-is-typed.md)
 - [0081 Dictation's key is the learner's choice; Right Ctrl alone is read, never hooked](docs/decisions/0081-dictations-key-is-the-learners-choice-right-ctrl-is-read-not-hooked.md)
 - [0077 A looked-up word is said in Windows' own voices, behind a `Speaker` port, and kept out of the captions](docs/decisions/0077-a-word-said-in-windows-own-voices-behind-a-speaker-port.md)
 - [0080 The install id outlives signing out, and each server keeps its own sign-in](docs/decisions/0080-the-install-id-outlives-signing-out.md)
@@ -218,15 +218,16 @@ stylesheet.
 - [0091 Two hearings are lined up by the fewest words passed over](docs/decisions/0091-two-hearings-are-lined-up-by-the-fewest-words-passed-over.md)
 - [0095 Every full language learned is open at once, each line in its own; each keeps its own learning data and categories](docs/decisions/0095-every-full-language-learned-is-open-at-once.md)
 - [0097 Live updates wait their turn under the server's speech ceiling](docs/decisions/0097-live-updates-wait-their-turn-under-the-speech-ceiling.md)
-- [0099 How long shown text may still change is the learner's choice, 0 to 3 seconds](docs/decisions/0099-how-long-shown-text-may-change-is-the-learners-choice.md)
+- [0099 Limit how long shown words can change](docs/decisions/0099-how-long-shown-text-may-change-is-the-learners-choice.md)
 - [0101 One copy per user and data folder: a named mutex holds it, a local socket asks it to show](docs/decisions/0101-one-copy-per-data-folder-a-named-mutex-and-a-local-socket.md)
 - [0102 A consent choice is dated after the one it replaces, and goes again at most once a day](docs/decisions/0102-a-consent-choice-is-dated-after-the-one-it-replaces.md)
-- [0100 A poured caption keeps a layout per row: the pour only says where each row's lines go](docs/decisions/0100-a-poured-caption-keeps-a-layout-per-row.md)
+- [0100 Keep a text layout for each clause side](docs/decisions/0100-a-poured-caption-keeps-a-layout-per-row.md)
 - [0122 Dictionary packs arrive by a signed list on the update storage, downloaded when a language is added](docs/decisions/0122-dictionary-packs-arrive-by-a-signed-list.md)
 - [0123 The installed app splits a pack's words without simplemma; Sudachi stays out](docs/decisions/0123-the-installed-app-splits-pack-words-without-simplemma.md)
 - [0124 Chosen dictionary packs can ride in the installer, by a build switch, off by default](docs/decisions/0124-chosen-packs-can-ride-in-the-installer.md)
 - [0126 Captions are copied as the transcript copies them, to the clipboard only](docs/decisions/0126-captions-are-copied-as-the-transcript-copies-them.md)
-- [0131 "Looks wrong?" leaves the interface; the protocol and the server keep the recheck](docs/decisions/0131-looks-wrong-leaves-the-interface.md)
+- [0131 Keep caption refresh after removing “Looks wrong?”](docs/decisions/0131-looks-wrong-leaves-the-interface.md)
+- [0132 Use one caption model and composer for every layout](docs/decisions/0132-one-model-of-a-caption-one-layout.md)
 - [0133 A full dictionary for every language pair is a pack plus riders: meanings in the learner's language, and words recorded ahead of time](docs/decisions/0133-a-full-dictionary-for-every-pair-is-a-pack-plus-riders.md)
 - [0164 Mandarin is shown in Traditional by converting each caption on the PC as it arrives, one character for one](docs/decisions/0164-mandarin-in-traditional-is-converted-as-captions-arrive.md)
 - [0168 Languages paired with English: one Wiktionary reader, and word splits named by what they need](docs/decisions/0168-languages-paired-with-english-one-reader-and-splits-by-what-they-need.md)
@@ -242,5 +243,6 @@ stylesheet.
 - [0275 A music player is heard on Detect, whatever new windows start with](docs/decisions/0275-a-music-player-is-heard-on-detect.md)
 - [0287 Songs mode: a Lyrics switch has a music player on Detect sent while no speech is heard](docs/decisions/0287-songs-mode-a-lyrics-switch-for-music-players.md)
 - [0309 Build Windows packages automatically on version tags](docs/decisions/0309-windows-packaging-on-tags.md)
+- [0311 Run extra checks on demand](docs/decisions/0311-run-extra-checks-on-demand.md)
 - Protocol version 1, with the app deciding live-update timing:
   polyglotic-server's decision 0003 (the server owns the protocol).

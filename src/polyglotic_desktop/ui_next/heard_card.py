@@ -1,11 +1,10 @@
-"""Words' "What you've heard": what the learner heard, counted on this PC
-(polyglotic-hq project 163, from 155's design: section 5, mock 1).
+"""Words' "What you've heard": what the learner heard, counted on this PC.
 
 - **Coverage, last 7 days:** of the words heard in finished captions, the
   share the learner knew as they heard them (`core.learning.coverage`),
   with the research's reference lines in its own words - 95 % "can
   follow, with effort", 98 % "comfortable, guess the rest". Never called
-  comprehension: the research doesn't let us claim it (155, 3.3). Under
+  comprehension: the research doesn't let us claim it. Under
   200 words heard in the 7 days there's no number - one short session
   swings it.
 - **Listening:** the time captions were on, in all and in the last 7
@@ -167,7 +166,7 @@ class Tile(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(4)
-        self.title = label(title.upper(), "SectionLabel", wrap=True)  # 354
+        self.title = label(title.upper(), "SectionLabel", wrap=True)
         self.number = label("", "Stat")
         self.meaning = label("", "Dim", wrap=True)
         self.note = label("", "Faint", wrap=True)

@@ -3,23 +3,17 @@
 - **Status:** accepted; its "one full dictionary runs at a time" replaced by
   [0095](0095-every-full-language-learned-is-open-at-once.md) (2026-11-14)
 - **Date:** 2026-11-09
-- **Decided by:** Claude, for polyglotic-hq project 262 (248's IA.md
-  section 3, answered "Q2 A, Q3 A" by the user on 2026-11-09: "Go with
-  all your safe defaults"; DECISIONS.md #65: "You're learning becomes a
-  list"). Reversible - a technical choice. (Numbered 0062, not the next
-  free number, because 261, 263 and 267 were adding records beside it.)
 
 ## Situation
 
 "You're learning" was one choice, Chinese or English, on Home's
 Languages panel: it picked the dictionary and the learning data the app
 builds at the start (`main.learner_tools`), and a change applied at the
-next start. #65 makes it a list - any caption language, in tiers (full,
+next start. The new design makes it a list - any caption language, in tiers (full,
 basic, none yet) - and the lookup asks "Learn Japanese too?". But
 everything that uses Learning - the caption windows' marks, the lookup
 card, Words, the sync - takes one `LearningTools`, built for one full
-dictionary. Running several at once is Words per language's work
-(polyglotic-hq 265), not this page's.
+dictionary. Running several at once requires per-language support in Words.
 
 ## Decision
 
@@ -45,7 +39,7 @@ dictionary. Running several at once is Words per language's work
 
 ## What would make us reverse it
 
-Words per language (265) or the first run's deferral (266) needing
+Words per language or the first run's deferral needing
 several full dictionaries running at once - which this makes the next
 step, not a reversal: `cards(..., running)` takes a set of running
 languages, the "Use X instead" button goes, and `main` builds a

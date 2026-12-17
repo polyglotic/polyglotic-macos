@@ -1,5 +1,4 @@
-"""The learning and outbox schema versions never go down between releases
-(polyglotic-hq project 107, 104's G8; RELEASING.md section 5).
+"""The learning and outbox schema versions never go down between releases.
 
 A downgraded version would let an older app open a file a newer one has
 migrated (and write to it as if it knew the shape). The version is the

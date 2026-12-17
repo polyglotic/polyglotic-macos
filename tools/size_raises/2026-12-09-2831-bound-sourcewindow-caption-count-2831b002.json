@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142040,
   "prior_ceiling": 142024,
-  "reason": "2831: bound SourceWindow caption count within its 10-minute window"
+  "reason": "bound SourceWindow caption count within its 10-minute window"
 }

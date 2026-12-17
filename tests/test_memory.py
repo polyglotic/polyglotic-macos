@@ -1,4 +1,4 @@
-"""Memory the app would otherwise waste (polyglotic-hq project 136)."""
+"""Memory the app would otherwise waste."""
 
 import subprocess
 import sys

@@ -3,26 +3,38 @@
 import json
 import os
 import re
+import subprocess
+import zlib
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from html import escape
 from http.client import HTTPException
+from io import BytesIO
 from pathlib import Path
 from statistics import median
-from typing import Any
+from typing import Any, TypeGuard
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
+from zipfile import ZIP_DEFLATED, ZIP_STORED, BadZipFile, ZipFile
+
+from tools.ci_output import BLOCKS_PER_MIB, HIGH_OUTPUT, TOP_WRITERS
 
 Record = dict[str, Any]
 
 
-def _fetch(repo: str, endpoint: str) -> Record:
-    token = os.getenv("GITHUB_TOKEN")
-    if not token:
-        return {}
-    request = Request(
-        f"https://api.github.com/repos/{repo}/actions/{endpoint}",
-        headers={"Authorization": f"Bearer {token}"},
+def _request(repo: str, endpoint: str) -> Request:
+    request = Request(f"https://api.github.com/repos/{repo}/actions/{endpoint}")
+    # Artifact downloads redirect to signed storage URLs outside the API.
+    request.add_unredirected_header(
+        "Authorization", f"Bearer {os.environ['GITHUB_TOKEN']}"
     )
+    return request
+
+
+def _fetch(repo: str, endpoint: str) -> Record:
+    if not os.getenv("GITHUB_TOKEN"):
+        return {}
+    request = _request(repo, endpoint)
     try:
         with urlopen(request, timeout=5) as response:
             payload = json.load(response)
@@ -40,6 +52,11 @@ def _records(repo: str, endpoint: str, key: str) -> list[Record]:
     return (
         [row for row in rows if isinstance(row, dict)] if isinstance(rows, list) else []
     )
+
+
+def _linux_job(repo: str, run: int, attempt: int) -> Record:
+    jobs = _records(repo, f"runs/{run}/attempts/{attempt}/jobs?per_page=100", "jobs")
+    return next((j for j in jobs if j.get("name") == "Checks (Linux)"), {})
 
 
 def _history(repo: str, run: int, current: int) -> list[Record]:
@@ -105,7 +122,80 @@ def _duration(seconds: float | None) -> str:
     return f"{minutes}m {rest:02}s"
 
 
-def _metrics() -> tuple[list[Record], list[Record]]:
+@dataclass
+class _Output:
+    blocks: int | None = None
+    writers: list[tuple[str, int]] = field(default_factory=list)
+    syncs: int | None = None
+    # Keep partial totals visible but never use them as a comparison.
+    valid: bool = True
+    rows: int = 0
+
+    def add(self, row: Record) -> bool:
+        total, writers = row.get("output_blocks"), row.get("writers")
+        if (
+            row["lane"] != "functional"
+            or not _count(total)
+            or not isinstance(writers, list)
+        ):
+            return False
+        samples = []
+        for pair in writers:
+            if not isinstance(pair, list) or len(pair) != 2:
+                return False
+            name, blocks = pair
+            if (
+                not isinstance(name, str)
+                or not name.isprintable()
+                or not re.fullmatch(r"tests/[^\[\]]+\.py(?:::\w+)+", name)
+                or not _count(blocks)
+                or not blocks
+            ):
+                return False
+            samples.append((name, blocks))
+        if sum(blocks for _, blocks in samples) > total:
+            return False
+        self.rows += 1
+        self.blocks = (self.blocks or 0) + total
+        self.writers.extend(samples)
+        return True
+
+    def html(self) -> str:
+        if self.blocks is None and self.syncs is None:
+            return ""
+        parts = ["<h3>Functional test output</h3>"]
+        if self.blocks is not None:
+            parts.append(
+                f"<p><b>{self.blocks / BLOCKS_PER_MIB:,.2f} MiB attributed output</b> "
+                "from ru_oublock (512-byte blocks, self and waited children). "
+                "Shared fixtures count where they run. This is separate from GNU time "
+                "and does not measure physical SSD writes.</p>"
+            )
+        if self.syncs is not None:
+            parts.append(
+                f"<p>Successful fsync + fdatasync calls across the functional suite · <b>{self.syncs:,}</b></p>"
+            )
+        if self.writers:
+            ranked = sorted(self.writers, key=lambda sample: (-sample[1], sample[0]))
+            alerts = sum(blocks >= HIGH_OUTPUT for _, blocks in ranked)
+            if alerts:
+                parts.append(
+                    '<p class="alert"><b>⚠ High output advisory · '
+                    f"{alerts} test invocation{'s' if alerts != 1 else ''} "
+                    f"≥ {HIGH_OUTPUT // BLOCKS_PER_MIB} MiB</b></p>"
+                )
+            parts.append("<h4>Top functional writers</h4><ol>")
+            for name, blocks in ranked[: max(TOP_WRITERS, alerts)]:
+                flag = "<b>⚠</b> " if blocks >= HIGH_OUTPUT else ""
+                parts.append(
+                    f"<li>{flag}{blocks / BLOCKS_PER_MIB:,.2f} MiB · <code>{escape(name)}</code></li>"
+                )
+            parts.append("</ol>")
+        return "".join(parts)
+
+
+def _metrics() -> tuple[list[Record], list[Record], _Output]:
+    output = _Output()
     lanes: list[Record] = []
     batches: list[Record] = []
     path = os.getenv("CI_METRICS_PATH")
@@ -116,13 +206,18 @@ def _metrics() -> tuple[list[Record], list[Record]]:
                     try:
                         row = json.loads(line)
                     except (ValueError, RecursionError):
+                        output.valid = False
                         continue
                     if not isinstance(row, dict) or row.get("lane") not in (
                         "functional",
                         "timing",
                     ):
+                        output.valid = False
                         continue
-                    if "batch" in row:
+                    if "output_blocks" in row or "writers" in row:
+                        if not output.add(row) or row.get("complete") is not True:
+                            output.valid = False
+                    elif "batch" in row:
                         if _count(row["batch"]) and _time(row.get("seconds")):
                             batches.append(row)
                     elif (
@@ -136,11 +231,34 @@ def _metrics() -> tuple[list[Record], list[Record]]:
                     ):
                         lanes.append(row)
         except OSError:
+            output.valid = False
             print("CI report: worker metrics unavailable")
-    return lanes, sorted(batches, key=lambda row: row["seconds"], reverse=True)[:5]
+        try:
+            count = Path(path + ".syncs").read_bytes().strip()
+            if re.fullmatch(rb"[0-9]{1,19}", count) and _count(int(count)):
+                output.syncs = int(count)
+        except OSError:
+            pass
+    # A failed append leaves no trace in the file. Require exactly one
+    # functional lane and all expected reports before comparing totals.
+    expected = [
+        row.get("expected_output_rows") for row in lanes if row["lane"] == "functional"
+    ]
+    if (
+        len(expected) != 1
+        or not _count(expected[0])
+        or not output.rows
+        or output.rows != expected[0]
+    ):
+        output.valid = False
+    return (
+        lanes,
+        sorted(batches, key=lambda row: row["seconds"], reverse=True)[:5],
+        output,
+    )
 
 
-def _count(value: object) -> bool:
+def _count(value: object) -> TypeGuard[int]:
     return type(value) is int and 0 <= value < 2**63
 
 
@@ -150,6 +268,166 @@ def _time(value: object) -> bool:
         and not isinstance(value, bool)
         and 0 <= value < 2**63
     )
+
+
+@dataclass(frozen=True)
+class _Source:
+    sha: str
+    run_id: int
+    run_attempt: int
+
+    def metadata(self) -> Record:
+        return {
+            "version": 1,
+            "sha": self.sha,
+            "run_id": self.run_id,
+            "run_attempt": self.run_attempt,
+        }
+
+
+def _main_push(repo: str, sha: str) -> _Source | None:
+    query = urlencode({"branch": "main", "event": "push", "head_sha": sha})
+    for row in _records(repo, f"workflows/ci.yml/runs?{query}", "workflow_runs"):
+        run, attempt = row.get("id"), row.get("run_attempt")
+        if (
+            row.get("event") == "push"
+            and row.get("head_branch") == "main"
+            and row.get("head_sha") == sha
+            and _count(run)
+            and run
+            and _count(attempt)
+            and attempt
+        ):
+            return _Source(sha, run, attempt)
+    return None
+
+
+def _download(repo: str, source: _Source) -> tuple[int, int] | None:
+    name = f"ci-report-{source.run_id}-{source.run_attempt}"
+    endpoint = f"runs/{source.run_id}/artifacts?name={name}"
+    for item in _records(repo, endpoint, "artifacts"):
+        artifact = item.get("id")
+        if (
+            item.get("name") != name
+            or item.get("expired") is not False
+            or not _count(artifact)
+            or not artifact
+        ):
+            continue
+        # Read just the small numeric sidecar in memory. Never extract an archive
+        # into the checkout or execute the contents of an earlier run.
+        request = _request(repo, f"artifacts/{artifact}/zip")
+        with urlopen(request, timeout=5) as response:
+            archive = response.read(2**20 + 1)
+        if len(archive) > 2**20:
+            return None
+        with ZipFile(BytesIO(archive)) as report:
+            info = report.getinfo("ci-report.json")
+            if info.file_size > 4096 or info.compress_type not in (
+                ZIP_STORED,
+                ZIP_DEFLATED,
+            ):
+                return None
+            data = json.loads(report.read(info))
+        if not isinstance(data, dict) or any(
+            type(data.get(k)) is not type(v) or data[k] != v
+            for k, v in source.metadata().items()
+        ):
+            return None
+        blocks, syncs = data.get("output_blocks"), data.get("syncs")
+        if _count(blocks) and _count(syncs):
+            return blocks, syncs
+    return None
+
+
+def _comparison(repo: str, sha: str, blocks: int, syncs: int) -> str:
+    # Read the actual merge headers even in a shallow checkout. The PR's
+    # current base on GitHub can advance while the tests are running.
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], timeout=5)
+    if head.strip() != sha.encode():
+        return ""
+    commit = subprocess.check_output(["git", "cat-file", "-p", "HEAD"], timeout=5)
+    headers = commit.partition(b"\n\n")[0]
+    parents = re.findall(rb"^parent ([a-f0-9]{40})$", headers, re.MULTILINE)
+    if len(parents) != 2:
+        return ""
+    source = _main_push(repo, parents[0].decode())
+    if not source:
+        return ""
+    # Other jobs can still be running. Check the Linux job in the exact
+    # attempt that published the artifact, independently of workflow status.
+    job = _linux_job(repo, source.run_id, source.run_attempt)
+    job_id = job.get("id")
+    if (
+        job.get("status") != "completed"
+        or job.get("conclusion") != "success"
+        or not _count(job_id)
+        or not job_id
+    ):
+        return ""
+    baseline = _download(repo, source)
+    if baseline is None:
+        return ""
+    delta = blocks - baseline[0]
+    calls = syncs - baseline[1]
+    link = f"https://github.com/{repo}/actions/runs/{source.run_id}/job/{job_id}"
+    details = (
+        f'Against <a href="{link}">main {source.sha[:9]}</a> · '
+        f"{delta / BLOCKS_PER_MIB:+,.2f} MiB · {calls:+,} syncs"
+    )
+    # Compare the raw suite increase independently of individual writer alerts.
+    if delta >= 8 * BLOCKS_PER_MIB or calls >= 250:
+        return f'<p class="alert"><b>⚠ Write regression advisory</b> · {details}</p>'
+    return f"<p>{details}</p>"
+
+
+def _writes(repo: str, run: int, attempt: int, status: str, output: _Output) -> str:
+    event = os.getenv("GITHUB_EVENT_NAME")
+    sha = os.getenv("GITHUB_SHA", "")
+    try:
+        # A reused runner directory must never publish a previous job's totals.
+        (Path(os.environ["RUNNER_TEMP"]) / "ci-report.json").unlink(missing_ok=True)
+    except (OSError, KeyError):
+        print("CI report: could not clear write metrics")
+    if status != "success":
+        return ""
+    unavailable = "<p>Write comparison unavailable for the tested main commit.</p>"
+    if not (
+        re.fullmatch("[a-f0-9]{40}", sha)
+        and output.valid
+        and _count(output.blocks)
+        and _count(output.syncs)
+    ):
+        return unavailable if event == "pull_request" else ""
+    if event == "push" and os.getenv("GITHUB_REF_NAME") == "main":
+        data = _Source(sha, run, attempt).metadata()
+        data.update(output_blocks=output.blocks, syncs=output.syncs)
+        try:
+            path = Path(os.environ["RUNNER_TEMP"]) / "ci-report.json"
+            with path.open("x", encoding="utf-8") as stream:
+                json.dump(data, stream)
+        except (OSError, KeyError):
+            print("CI report: could not publish write metrics")
+    if event != "pull_request":
+        return ""
+    if os.getenv("GITHUB_TOKEN"):
+        try:
+            return _comparison(repo, sha, output.blocks, output.syncs) or unavailable
+        except (
+            OSError,
+            subprocess.SubprocessError,
+            HTTPException,
+            ValueError,
+            KeyError,
+            BadZipFile,
+            EOFError,
+            RuntimeError,
+            zlib.error,
+        ):
+            # Exceptions can contain signed download URLs. Keep the local
+            # report usable even when the artifact is missing or corrupt.
+            print("CI report: could not read the baseline")
+    return unavailable
 
 
 Bar = tuple[str, str, float | None]
@@ -220,6 +498,7 @@ section{background:white;border:1px solid #dce5ef}
 h1,h2,p{margin:0 0 10px}h1{font-size:26px}h2{font-size:18px}
 p,small{color:#526681}header p{color:#bddeff}a{color:#1759ac}
 .stats{display:flex;gap:12px 36px;flex-wrap:wrap}
+.alert{color:#803b00;background:#fff1ce;padding:12px;border-left:5px solid #cf7100}
 strong{display:block;font-size:22px}
 .row{display:grid;grid-template-columns:32% 16% 1fr 6em;gap:10px;align-items:center;
 padding:6px 0;border-bottom:1px solid #edf2f7;font-size:14px}
@@ -242,8 +521,7 @@ def main() -> None:
     if status not in ("success", "failure", "cancelled"):
         status = "unknown"
     snapshot = datetime.now(UTC).isoformat()
-    jobs = _records(repo, f"runs/{run}/attempts/{attempt}/jobs?per_page=100", "jobs")
-    job = next((j for j in jobs if j.get("name") == "Checks (Linux)"), {})
+    job = _linux_job(repo, run, attempt)
     start = job.get("started_at")
     queue = _duration(_seconds(job.get("created_at"), start))
     elapsed = _duration(_seconds(start, snapshot))
@@ -257,7 +535,7 @@ def main() -> None:
         for s in (steps if isinstance(steps, list) else [])
         if isinstance(s, dict) and s.get("status") == "completed"
     ]
-    lanes, batches = _metrics()
+    lanes, batches, output = _metrics()
     workers = []
     summary = [
         f"## Checks (Linux) · {status} before upload",
@@ -273,6 +551,11 @@ def main() -> None:
         )
         workers.append(f"<p>{detail}</p>")
         summary.append(f"- {detail}")
+    # GitHub summaries support HTML blocks. Keep names inside escaped code
+    # elements so Markdown punctuation cannot create links or alter the list.
+    output_html = output.html() + _writes(repo, run, attempt, status, output)
+    if output_html:
+        summary.append(output_html)
     slow = [(f"{b['lane']} #{b['batch']}", "batch", b["seconds"]) for b in batches]
     history = _history_html(repo, _history(repo, run, number))
     event = _event(env.get("GITHUB_EVENT_NAME"), env.get("GITHUB_REF_NAME"))
@@ -283,6 +566,7 @@ def main() -> None:
 <h1>Checks (Linux) · {status}</h1><div class="stats">
 <div>Job queue<strong>{queue}</strong></div><div>Job so far<strong>{elapsed}</strong></div>
 <div>Snapshot before upload<strong>{snapshot[:19].replace("T", " ")} UTC</strong></div></div></header>
+{"<section>" + output_html + "</section>" if output_html else ""}
 <section><h2>Completed steps</h2>{_chart(durations)}</section>
 <section><h2>Worker slots</h2>{"".join(workers) or "<p>No lane metrics available</p>"}
 {"<h3>Slowest batches</h3>" + _chart(slow) if slow else ""}</section>

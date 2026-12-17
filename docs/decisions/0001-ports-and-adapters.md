@@ -3,11 +3,6 @@
 - **Status:** accepted; where interfaces live replaced by
   [0008](0008-ports-and-adapters-packages.md) (they're in `ports/` now)
 - **Date:** 2026-11-04
-- **Decided by:** the user, 2026-11-04 (polyglotic-hq ENGINEERING.md,
-  "Principles" and "Architecture"). Where the interfaces core needs live,
-  and keeping `ui`, `connection` and `platform` independent of each other,
-  were chosen by project 013 (2026-11-04) while encoding it; Claude reviews
-  them with the pull request.
 
 ## Situation
 
@@ -46,7 +41,7 @@ speech), it states it as a small `typing.Protocol` in its own package, and
 
 ## Why
 
-- ENGINEERING.md principle 3: core knows nothing about Qt, the network or
+- Core knows nothing about Qt, the network or
   the platform, so a new OS means a new `platform/` package, a new
   transport means a new `connection`, and core's rules (such as the timing
   state machine) can move to the server unchanged.

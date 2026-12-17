@@ -7,7 +7,8 @@
   "cohort": "alpha",
   "channel": "win-x64-alpha",
   "features": {
-    "word_times": false
+    "word_times": false,
+    "translate_text": true
   },
   "minutes_left": null,
   "limits": {
@@ -21,7 +22,8 @@
     "learning_events": 500,
     "usage_events": 100,
     "speech_seconds_per_minute": 600,
-    "ping_seconds": 25
+    "ping_seconds": 25,
+    "translate_text_chars": 512
   },
   "live_interval_min": null,
   "account_id": "4f6a8c0e-2d4f-4a6b-8c0e-1f2a3b4c5d6e",

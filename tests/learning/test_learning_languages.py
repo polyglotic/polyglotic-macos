@@ -1,8 +1,4 @@
-"""The languages a learner learns (`core.learning.languages`; polyglotic-hq
-262, 248's section 3, DECISIONS.md #65): every caption language in a tier,
-every full dictionary learned open at once (306, DECISIONS.md #110), the
-others in the order added, and a lookup's "Learn Japanese too?" asked
-once."""
+"""Learning tiers and simultaneous access to all open full dictionaries."""
 
 from polyglotic_desktop.core.learning.languages import (
     BASIC,
@@ -93,7 +89,7 @@ def nothing_kept(code: str) -> bool:
 
 
 def test_the_language_learned_runs_once_its_chosen() -> None:
-    """polyglotic-hq 293: the first run asks no language; once Learning has
+    """The first run asks no language; once Learning has
     one, it's the one whose learning data runs."""
     assert starting_language("en", "zh", nothing_kept) == "en"
     assert starting_language("zh", "zh", lambda c: c == "en") == "zh"
@@ -118,11 +114,11 @@ def test_learning_data_kept_for_the_other_keeps_it_running() -> None:
 
 
 def test_every_other_full_language_learned_opens_beside_the_starting_one() -> None:
-    """306 (DECISIONS #110): Chinese and English both learned - main or
+    """Chinese and English both learned - main or
     added - both open; a basic or no-dictionary language opens nothing."""
     assert open_beside(LearningLanguages("zh", ("ja", "en", "th")), "zh") == ("en",)
     assert open_beside(LearningLanguages("en", ("zh",)), "en") == ("zh",)
-    # none chosen yet, English guessed from Windows (293): Chinese added opens
+    # none chosen yet, English guessed from Windows: Chinese added opens
     assert open_beside(LearningLanguages(None, ("zh",)), "en") == ("zh",)
     # the main one made English this run, before it opened: both open next
     assert open_beside(LearningLanguages("en", ("zh",)), "zh") == ("en",)
@@ -130,7 +126,7 @@ def test_every_other_full_language_learned_opens_beside_the_starting_one() -> No
 
 
 def test_until_a_full_language_is_learned_the_other_opens_too() -> None:
-    """368: nothing learned, a German PC's guess is English - and its first
+    """Nothing learned, a German PC's guess is English - and its first
     Chinese caption could be looked up nowhere. Until one is learned, a
     caption's words are looked up in its own language's dictionary: the
     other full one opens beside the guess - never the learner's own."""

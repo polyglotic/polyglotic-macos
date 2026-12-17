@@ -22,7 +22,7 @@ def reset_store() -> Iterator[None]:
 def test_all_declarations_are_collected_and_have_unique_names() -> None:
     found = list(tunables.locations(tunables.SOURCE))
     # each declaring module imported here, whatever ran before in this worker:
-    # one no earlier test imported failed it by order (polyglotic-hq 1110)
+    # one no earlier test imported failed it by order
     for _, path, _ in found:
         parts = path.relative_to(tunables.SOURCE.parent).with_suffix("").parts
         if parts[-1] == "__init__":
@@ -102,15 +102,13 @@ def test_file_selection_parse_failure_and_rule_are_logged(
     assert dwell.READ_START_SEC.value == 0.35
 
 
-def test_reading_pace_and_depth_scales_use_the_new_snapshot(
-    tmp_path: Path,
-) -> None:
+def test_reading_pace_and_depth_scales_use_the_new_snapshot() -> None:
     assert read_seconds("word", is_original=True) == pytest.approx(0.4)
-    path = tmp_path / "longer.toml"
-    path.write_text(
-        "[dwell]\nsaid_pace_spaced = 5.0\n[cards]\ndepth_scales = [1, 0.95, 0.83]"
+    snapshot = tunable_config.configuration(
+        {}, {"dwell.said_pace_spaced": 5.0, "cards.depth_scales": [1, 0.95, 0.83]}, {}
     )
-    assert not tunable_config.load(tmp_path, path, {}).warnings
+    assert not snapshot.warnings
+    install(snapshot)
     assert read_seconds("word", is_original=True) == pytest.approx(0.8)
     assert cards.DEPTH_SCALES.value[1] == 0.95
 
@@ -136,7 +134,7 @@ def test_cli_validates_before_promoting_and_preserves_other_bytes(
     assert "dwell.read_least" in capsys.readouterr().out
 
 
-def test_startup_loads_defaults_without_the_toml_parser(tmp_path: Path) -> None:
+def test_startup_loads_defaults_without_the_toml_parser(test_profile: Path) -> None:
     import subprocess
     import sys
 
@@ -148,7 +146,9 @@ defaults = load(Path(sys.argv[1]), None, {})
 assert defaults.values["line_actions.pc_voice_notice"] == 4.5
 assert "tomllib" not in sys.modules
 """
-    subprocess.run([sys.executable, "-c", script, str(tmp_path)], check=True)
+    subprocess.run(
+        [sys.executable, "-c", script, str(test_profile / "no-tunables")], check=True
+    )
 
 
 def test_startup_collects_every_declaration_before_loading_overrides() -> None:

@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** Claude, under polyglotic-hq project 368's brief (item 5:
-  "decide the rule from what a learner expects"); QA 361's B5 found it
 
 ## Situation
 

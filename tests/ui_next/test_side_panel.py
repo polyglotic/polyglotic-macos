@@ -1,4 +1,4 @@
-"""Caption Side panel entry points, positioning, and source routing (2891)."""
+"""Caption Side panel entry points, positioning, and source routing."""
 
 import sys
 from collections.abc import Callable, Iterator
@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from statistics import median
 from time import perf_counter
+from unittest.mock import patch
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt
@@ -15,6 +16,7 @@ from PySide6.QtGui import QCursor
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QMainWindow, QScrollBar, QToolTip, QWidget
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.capture import assert_png_capture
 from tests.ui_next.made_up import OTHER_APP, finished_updates
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.recorded_captions import APP, MIC
@@ -60,8 +62,13 @@ class Session:
             },
             "You",
         )
+        self.finished: list[CaptionUpdate] = []
         self.transcripts = Transcripts(
-            self.windows, None, learner=self.learner, clock=clock
+            self.windows,
+            None,
+            learner=self.learner,
+            clock=clock,
+            finished_caption=self.finished.append,
         )
         self.learner.changed.connect(self.transcripts.learning_changed)
         self.windows.set_captioned([(LEFT, APP), (RIGHT, OTHER_APP)])
@@ -95,6 +102,106 @@ def session(qapp: QApplication) -> Iterator[Session]:
         yield made
     finally:
         made.close()
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_lookup_connection_survives_session_reset_and_ends_on_close(
+    session: Session,
+) -> None:
+    panel = session.open()
+    card = session.windows.card
+    assert card is not None
+    with patch.object(panel, "word_looked_up", wraps=panel.word_looked_up) as notify:
+        card.word_looked_up.emit("first")
+        notify.assert_called_once_with()
+        session.transcripts.reset_session()
+        notify.reset_mock()
+        card.word_looked_up.emit("first")
+        notify.assert_called_once_with()
+
+    panels = session.transcripts.side_panels
+    panels.close()
+    card.word_looked_up.emit("later")
+    assert not panels._looked_up
+    panels.close()
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_panels_disconnect_the_original_card_when_detached(session: Session) -> None:
+    card = session.windows.card
+    assert card is not None
+    session.windows.card = None
+    try:
+        panels = session.transcripts.side_panels
+        panels.close()
+        card.word_looked_up.emit("later")
+        assert not panels._looked_up
+    finally:
+        session.windows.card = card
+
+
+@pytest.mark.filterwarnings("error::RuntimeWarning")
+def test_panels_close_after_destroyed_card(session: Session) -> None:
+    card = session.windows.card
+    assert card is not None
+    session.windows.close()
+    session.windows.card = None
+    card.deleteLater()
+    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    session.transcripts.side_panels.close()
+
+
+def test_streaming_panel_updates_in_place_and_only_finished_lines_can_be_saved(
+    session: Session,
+) -> None:
+    from polyglotic_desktop.ui_next.line_actions import LineActionKey
+
+    panel = session.open()
+    panel.tabs["transcript"].click()
+    canvas = panel.canvas
+    draft = replace(finished_updates(1)[0], kind=CaptionKind.LIVE)
+    keys = []
+    for text in ("Draft", "Draft longer"):
+        session.feed(replace(draft, clauses=(Clause(text),)))
+        session.qapp.processEvents()
+        with patch.object(canvas.engine, "paint", wraps=canvas.engine.paint) as paint:
+            canvas.grab()
+        (line,) = panel.model.lines
+        assert line.live and line.rows[0].text.startswith(text)
+        assert paint.call_args.args[1] is line
+        assert 0 < paint.call_args.args[4].live_alpha < 1
+        keys.append(line.key)
+        assert not session.finished
+        assert canvas.sentence_save_state(line.key) is None
+        assert not canvas.toggle_sentence_save(line.key)
+        assert not canvas.line_menu(line).actions()
+        QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
+        assert canvas.hovered_line == line.key
+        assert canvas._pill is None or not canvas._pill.isVisible()
+        QTest.keyClick(canvas, Qt.Key.Key_E)
+        assert canvas.editing is not None and canvas.editing.editor is None
+        assert panel.save_strip is None
+        panel.search.setText("Draft")
+        assert not panel.model.lines
+        panel.search.clear()
+    panel.tabs["saved"].click()
+    assert not panel.saved_cards
+    panel.tabs["transcript"].click()
+    finished = replace(draft, kind=CaptionKind.FINISHED)
+    session.feed(finished)
+    session.qapp.processEvents()
+    canvas.repaint()
+    (line,) = panel.model.lines
+    assert not line.live and keys == [line.key, line.key]
+    assert session.finished == [finished]
+    assert canvas.sentence_save_state(line.key) is False
+    QTest.mouseMove(canvas, canvas.placed[-1][1].center().toPoint())
+    assert canvas._pill is not None and canvas._pill.isVisible()
+    canvas._pill.buttons[LineActionKey.SAVE].click()
+    assert panel.save_strip is not None
+    panel.save_strip.save_button.click()
+    session.qapp.processEvents()
+    assert canvas.is_bookmarked(line)
 
 
 def caption_pixels(host: CaptionTopLevel) -> QRect:
@@ -201,9 +308,7 @@ def test_docked_panel_wheel_stays_in_list(
         assert (scroll.anchor, scroll.following) == before, phase
 
 
-def test_caption_wheel_outside_panel(
-    session: Session, docked: SidePanel, tmp_path: Path
-) -> None:
+def test_caption_wheel_outside_panel(session: Session, docked: SidePanel) -> None:
     scroll = session.left.view.scroll
     for tab in ("words", "saved", "transcript"):
         viewport, bar = _panel_list(docked, tab)
@@ -212,7 +317,7 @@ def test_caption_wheel_outside_panel(
         _wheel(viewport, 120)
         assert bar.value() < bar.maximum(), tab
         assert scroll.following
-        assert session.left.grab().save(str(tmp_path / f"3053-{tab}.png"))
+        assert_png_capture(session.left)
     _wheel(session.left.canvas, 120)
     assert scroll.anchor is not None and not scroll.following
     first = scroll.anchor
@@ -474,7 +579,7 @@ def test_saved_word_appears_and_counts_only_in_its_session(session: Session) -> 
 
 
 @pytest.mark.timing
-def test_panel_budgets_and_captures(session: Session, tmp_path: Path) -> None:
+def test_panel_budgets_and_captures(session: Session) -> None:
     session.left.set_show_mic(True)
     session.feed(
         *finished_updates(60),
@@ -488,20 +593,20 @@ def test_panel_budgets_and_captures(session: Session, tmp_path: Path) -> None:
         QTest.keyClick(session.left, Qt.Key.Key_S)
     session.left._show_band(True)
     session.qapp.processEvents()
-    assert host.grab().save(str(tmp_path / "2891-after-bar.png"))
+    assert_png_capture(host)
     before = caption_pixels(host)
     start = perf_counter()
     panel = session.open()
     panel.repaint()
     cold = (perf_counter() - start) * 1000
     drift = (caption_pixels(host).topLeft() - before.topLeft()).manhattanLength()
-    assert host.grab().save(str(tmp_path / "2891-after-saved.png"))
+    assert_png_capture(host)
     panel.tabs["words"].click()
-    assert host.grab().save(str(tmp_path / "2891-after-words.png"))
+    assert_png_capture(host)
     panel.tabs["transcript"].click()
-    assert host.grab().save(str(tmp_path / "2891-after-transcript.png"))
+    assert_png_capture(host)
     panel.select_source(OTHER_APP)
-    assert host.grab().save(str(tmp_path / "2891-after-filter.png"))
+    assert_png_capture(host)
     panel.select_source(None)
 
     opens, reveals = [], []
@@ -520,7 +625,7 @@ def test_panel_budgets_and_captures(session: Session, tmp_path: Path) -> None:
         panel.canvas.repaint()
         session.qapp.processEvents()
         reveals.append((perf_counter() - start) * 1000)
-    assert host.grab().save(str(tmp_path / "2891-after-revealed.png"))
+    assert_png_capture(host)
 
     filters = {}
     for tab in ("saved", "words", "transcript"):
@@ -576,8 +681,8 @@ def test_sources_combo_keeps_drop_inside_and_saved_starts_at_top(
 def test_side_panel_icon_buttons_carry_keys_and_show_tooltips_on_keyboard_focus(
     session: Session,
 ) -> None:
-    """2915: Side panel icon buttons (Close, Previous, Next) name their keys
-    and show beside tooltips on keyboard focus."""
+    """Side panel icon buttons (Close, Previous, Next) name their keys and show beside
+    tooltips on keyboard focus."""
     session.feed(*finished_updates(2))
     panel = session.open()
     host = session.left.host or session.left
@@ -625,8 +730,8 @@ def test_side_panel_icon_buttons_carry_keys_and_show_tooltips_on_keyboard_focus(
 def test_side_panels_installs_app_event_filter_only_while_a_host_is_open(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2930: SidePanels must not intercept every QEvent during startup before
-    any caption window or Study page exists."""
+    """SidePanels must not intercept every QEvent during startup before any caption
+    window or Study page exists."""
     from tests.ui.wiring_snapshot import track_filters
 
     filters = track_filters(monkeypatch)
@@ -820,6 +925,14 @@ def test_row10_scrolled_transcript_live_pill_counts_new_lines_and_fits_narrow_wi
     assert panel.live.isVisible()
     assert panel.live.words.text() == "Back to live"
 
+    anchor = panel.model.scroll.anchor
+    for n in range(12):
+        session.feed(
+            replace(updates[25], kind=CaptionKind.LIVE, clauses=(Clause(f"Draft {n}"),))
+        )
+        session.qapp.processEvents()
+        assert panel.model.scroll.anchor == anchor
+        assert panel.live.words.text() == "Back to live"
     session.feed(*updates[25:])
     panel.refresh()
     session.qapp.processEvents()
@@ -1104,7 +1217,7 @@ def _panel_heading_pos(panel: SidePanel, line_key: int, label: str) -> QPoint:
 
 @pytest.mark.row(97, 98, 99)
 def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
-    session: Session, tmp_path: Path
+    session: Session, history_file: Path
 ) -> None:
     from PySide6.QtWidgets import QCheckBox, QDialog, QLineEdit, QPushButton, QWidget
     from tests.ui_next.made_up import EN
@@ -1116,7 +1229,7 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
     now = datetime(2026, 12, 12, 1, 0, tzinfo=UTC)
     rules = Retention(KeepFor.FOREVER)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=now),
+        lambda: SqliteHistory(history_file, rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -1130,6 +1243,7 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
             language=MANDARIN,
             clauses=(Clause("我喝茶。", {EN: "I drink tea."}),),
         )
+        session.feed(replace(raw_update, kind=CaptionKind.LIVE))
         ref = history(raw_update)
         assert ref is not None
         session.feed(raw_update)
@@ -1200,7 +1314,7 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
 
         # Archive persisted the edit while keeping lines.original untouched.
         assert history.recorder.flush()
-        archive = SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=now)
+        archive = SqliteHistory(history_file, rules=rules)
         try:
             (stored,) = archive.lines_for_refs([ref])
             assert stored.original == "我喝茶。"
@@ -1221,7 +1335,7 @@ def test_row97_98_99_side_panel_inline_edit_show_as_heard_and_restore(
         session.qapp.processEvents()
         assert panel.canvas.lines[0].rows[0].text == "我喝茶。"
         assert history.recorder.flush()
-        archive = SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=now)
+        archive = SqliteHistory(history_file, rules=rules)
         try:
             (stored,) = archive.lines_for_refs([ref])
             assert stored.original == "我喝茶。" and not stored.has_edit

@@ -1,9 +1,4 @@
-"""0.2.0's watching rows (lane B, unit 1800), proven through the real caption
-window: hover a caption with the pointer and read what is drawn.
-
-Real windows, offscreen; made-up captions, the sample Chinese dictionary and
-a made-up Japanese pack (its word split the real one, Sudachi small).
-"""
+"""Caption interactions through the real window."""
 
 import re
 import time
@@ -50,7 +45,8 @@ windows = cards.windows
 keys = cards.keys
 problem = cards.problem
 learner = furigana.learner
-__all__ = ["keys", "learner", "problem", "windows"]
+reading_dictionaries = furigana.reading_dictionaries
+__all__ = ["keys", "learner", "problem", "reading_dictionaries", "windows"]
 
 
 @pytest.fixture(autouse=True)
@@ -96,8 +92,8 @@ def _shown_buttons(shown: CaptionWindow) -> list[QToolButton]:
 def test_row2_hover_shows_save_listen_copy_in_that_order(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Keep the row's test ID and exercise the approved hover action order
-    including 3208's inline Edit action."""
+    """Keep the row's test ID and exercise the approved hover action order inline Edit
+    action."""
     shown = window(windows)
     _hover_last_caption(shown, qapp)
 
@@ -175,8 +171,8 @@ def _at_rest(learner: LearningTools) -> CaptionWindow:
     with HEARD said into it."""
     shown = reading_window.window(learner, caption_look(AppSettings(), own=("en",)))
     shown.setGeometry(0, 40, 780, 740)  # on the 800 x 800 test screen: in reach
-    # They all arrive at one moment (578), then the clock steps past the
-    # app's default arrival, so every caption is in its place at rest.
+    # They all arrive at one moment, then the clock steps past the app's default
+    # arrival, so every caption is in its place at rest.
     now = [time.monotonic()]
     shown.clock = lambda: now[0]
     for n, (language, said, meant) in enumerate(HEARD):
@@ -249,8 +245,6 @@ def test_row3_saved_bookmark_is_filled_and_stays_without_hover(
     unsaved = _grab(shown, bar)
 
     _hover_last_caption(shown, qapp)
-    # The bar's Save: `S` isn't bound in the caption window at the base
-    # (keyPressEvent has P and the copy keys only; keys are 1801's).
     QTest.mouseClick(shown.line_save_button, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     if shown.save_strip is not None and shown.save_strip.isVisible():
@@ -268,8 +262,6 @@ def test_row3_saved_bookmark_is_filled_and_stays_without_hover(
     # Where the bar's filled bookmark was, something is still drawn.
     assert _grab(shown, bar) != unsaved
 
-
-# -- row 4: unsaved with Undo, within 30 ms ---------------------------------------------
 
 WRITES = ("save_sentence", "unsave_sentence", "restore_sentence")
 """What the vocabulary writes for a save, an unsave and an Undo."""
@@ -351,8 +343,7 @@ def test_row4_undo_reads_one_store_write_per_press(
 def test_row4_near_proof_the_bars_save_removes_on_a_second_press_and_undo_restores(
     windows: CaptionWindows, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Row 4's path through the hover bar's Save, not `S` (unbound at the
-    base): not marked, so it never passes the row on its own."""
+    """Exercise Save through the hover bar."""
     steps = _second_press_and_undo(windows, qapp, monkeypatch, _press_bar_save)
     assert steps == [1, 1, 1]
 
@@ -405,8 +396,8 @@ def _rest(shown: CaptionWindow, qapp: QApplication) -> None:
 def test_row3_an_unsaved_caption_draws_no_bookmark_at_rest(
     learner: LearningTools, qapp: QApplication
 ) -> None:
-    """1938: only a saved caption keeps a bookmark at rest - the one above
-    it, unsaved, draws the same as before anything was saved."""
+    """Only a saved caption keeps a bookmark at rest - the one above it, unsaved,
+    draws the same as before anything was saved."""
     shown = _at_rest(learner)
     _hover_caption(shown, qapp, 0)
     first_bar = shown.line_actions.geometry()
@@ -434,7 +425,7 @@ def test_row3_an_unsaved_caption_draws_no_bookmark_at_rest(
 def test_row4_s_reads_the_declared_key_not_a_literal(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """1938: the window saves with the configured key, B in this case."""
+    """The window saves with the configured key, B in this case."""
     windows.local_keys.follow({}, {"save": "b"}, True)
     shown = window(windows)
     vocabulary = cards.tools(windows).vocabulary
@@ -456,8 +447,8 @@ def test_row4_s_reads_the_declared_key_not_a_literal(
 def test_row4_s_with_nothing_hovered_or_clicked_saves_nothing(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """1938: S over no caption - none hovered, none clicked - saves nothing,
-    not the newest; on a hovered caption it saves that one."""
+    """S over no caption - none hovered, none clicked - saves nothing, not the newest;
+    on a hovered caption it saves that one."""
     shown = window(windows)
     vocabulary = cards.tools(windows).vocabulary
     _rest(shown, qapp)
@@ -472,7 +463,7 @@ def test_row4_s_with_nothing_hovered_or_clicked_saves_nothing(
     hide_toast()
 
 
-# -- 2854 Unit 1: 1017 Caption window checks -------------------------------------------
+# Caption window
 
 
 def test_caption_hides_time_at_rest_and_paints_hh_mm_on_hover_only(
@@ -757,8 +748,8 @@ def test_caption_pill_shows_the_current_line_bindings(qapp: QApplication) -> Non
 def test_row2_listen_button_is_disabled_without_speaker_and_first_press_shows_notice(
     qapp: QApplication,
 ) -> None:
-    """2915: Listen disables when line_speaker is None; with a speaker wired,
-    the first Listen press shows the one-time PC-voice notice and persists it."""
+    """Listen disables when line_speaker is None; with a speaker wired, the first
+    Listen press shows the one-time PC-voice notice and persists it."""
 
     store = MemorySettingsStore({})
     built = Built(store)
@@ -815,7 +806,7 @@ def test_row2_listen_button_is_disabled_without_speaker_and_first_press_shows_no
 def test_w1_rest_line_hover_and_hint_ui_lab_states_are_registered(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """2915: UI lab registers w1_rest, w1_line_hover and w1_hint_* and each renders."""
+    """UI lab registers w1_rest, w1_line_hover and w1_hint_* and each renders."""
     from tools.ui_lab import caption_window as lab_cw
     from tools.ui_lab.lab import Lab
 

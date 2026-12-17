@@ -28,7 +28,7 @@ captures only that: the clips are trimmed of silence at their ends, joined
 with `--gap` seconds of silence, played quietly (peak -26 dBFS) and handed
 to the player in memory. `--replay` feeds the clips straight into the app
 instead, with no player and no audio device (`platform/replay.py`). Use
-public test audio (polyglotic-hq's FLEURS clips), never someone's real
+public test audio (FLEURS clips), never someone's real
 audio.
 
 `bleed` is for a learner whose speakers' sound is captioned as their own

@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** project 022 (D3a, the thin connection), 2026-11-04 -
-  the choice its brief asked for ("`websockets` with asyncio in a thread,
-  or Qt's `QWebSocket`, and record why; it must not block Qt or the
-  capture threads"); Claude reviews it with the pull request.
 
 ## Situation
 
@@ -15,7 +11,7 @@ any time, a `ping` every 25 seconds, a watch for 60 seconds of silence,
 and reconnects with backoff. Capture runs on its own threads (decision
 0006) and the interface on Qt's; neither may ever wait on the network.
 The same code should also run headless - in CI, and as the benchmark's
-load (project 023) - without a Qt application.
+load - without a Qt application.
 
 ## Decision
 
@@ -40,7 +36,7 @@ load (project 023) - without a Qt application.
 
 - **Headless and testable without Qt.** The tests drive real WebSockets
   against a stand-in server on 127.0.0.1 in seconds, with no Qt event
-  loop; the benchmark (023) and a CI end-to-end run need the same.
+  loop; the benchmark and a CI end-to-end run need the same.
   `QWebSocket` would tie the connection to a running `QCoreApplication`
   and put it on the Qt thread, competing with drawing captions.
 - **Never blocks Qt or capture:** all waiting happens on the session's

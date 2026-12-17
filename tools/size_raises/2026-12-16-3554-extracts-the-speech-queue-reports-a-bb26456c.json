@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 495,
   "prior_ceiling": 492,
-  "reason": "3554 extracts the speech queue, reports and shortcuts into three modules under main."
+  "reason": "extracts the speech queue, reports and shortcuts into three modules under main."
 }

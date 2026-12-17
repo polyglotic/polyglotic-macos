@@ -1,4 +1,4 @@
-"""Window-level Home/End shortcuts and auto-hiding overlay scroll bar (951)."""
+"""Window-level Home/End shortcuts and auto-hiding overlay scroll bar."""
 
 from dataclasses import replace
 

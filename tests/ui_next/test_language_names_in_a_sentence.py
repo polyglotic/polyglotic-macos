@@ -1,7 +1,6 @@
-"""A language's name reads right in the middle of a sentence, in every
-interface language: "Decirla en inglés", not "en Inglés"; "голос для языка
-«английский»", not "для языка английский" (polyglotic-hq 560, after 551
-found about 50 such strings)."""
+"""A language's name reads right in the middle of a sentence, in every interface
+language: "Decirla en inglés", not "en Inglés"; "голос для языка «английский»", not
+"для языка английский"."""
 
 import ast
 import re

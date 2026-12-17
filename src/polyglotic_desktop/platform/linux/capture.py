@@ -1,4 +1,4 @@
-"""Capturing audio on Linux (polyglotic-hq 546, 547, 550): everything the PC
+"""Capturing audio on Linux: everything the PC
 plays and the mic, through the sound server's own library (`pulse.py`) -
 the `AudioCapture` port.
 
@@ -10,7 +10,7 @@ the `AudioCapture` port.
 - **The mic:** a record stream on the input chosen while it's plugged in,
   else the default input. A default input that is an output's monitor
   (`monitor_of`) is no microphone at all: a PC without one gets its
-  output's monitor as the default source (547) - captioning that as the
+  output's monitor as the default source - captioning that as the
   learner's own speech would caption the game. Nothing is captured then,
   and the capture says why.
 - **Following changes:** each capture subscribes to the server's changes
@@ -20,12 +20,12 @@ the `AudioCapture` port.
   within a moment. A stream is never moved by the server itself
   (`PA_STREAM_DONT_MOVE`): it ends with its device, and is opened again
   on what's wanted now.
-- **One app** (561, decision 0268): a record stream on each stream the
+- **One app** (decision 0268): a record stream on each stream the
   app plays (a sink input), from the monitor of the output it plays to,
   with `pa_stream_set_monitor_stream` - only that stream's sound, about
-  109 dB clear of the others (547) - each fixed to its stream
+  109 dB clear of the others - each fixed to its stream
   (`PA_STREAM_DONT_MOVE`): when the app's stream ends the record stream
-  ends too (`FAILED`), rather than WirePlumber moving it to the mic (547),
+  ends too (`FAILED`), rather than WirePlumber moving it to the mic,
   and the capture takes the app's next stream. Several streams are summed
   on the app's clock (`Mixer`); one alone goes straight on. The app is
   known by its key (`apps.app_key`: its executable's name), its streams
@@ -76,7 +76,7 @@ startup and short pauses without leaving an empty caption window unexplained."""
 log = logging.getLogger(__name__)
 MIX_BEHIND_SEC = 0.1
 """How long several streams' audio waits to be summed: a piece of one
-arriving that late still counts (each comes about every 20 ms, 547)."""
+arriving that late still counts (each comes about every 20 ms)."""
 
 
 class Recording(Protocol):
@@ -140,7 +140,7 @@ def output_monitor(
 def microphone(server: Server, chosen: str | None) -> tuple[str, str] | None:
     """The input to record as the mic, with its description: `chosen` (by
     name) while it's there, else the default input - unless that is an
-    output's monitor, which means there is no microphone (547)."""
+    output's monitor, which means there is no microphone."""
     inputs = {source.name: source for source in server.sources()}
     found = inputs.get(chosen or "")
     if found is None or found.monitor_of is not None:
@@ -389,7 +389,7 @@ class MicCapture(_Capture):
         return microphone(server, self.device_id)
 
 
-# -- one app at a time (561) -----------------------------------------------------
+# -- one app at a time -----------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -462,7 +462,7 @@ def taps_of(
 class _Streams(_Capture):
     """Apps' streams: a record stream on each (`Tap`), summed (`Mixer`) -
     opened as the app's streams come and closed as they go, each fixed to
-    its stream (`PA_STREAM_DONT_MOVE`: it ends with the stream, 547). One
+    its stream (`PA_STREAM_DONT_MOVE`: it ends with the stream). One
     stream alone is delivered as it comes, without the mixer's wait."""
 
     def _taps(self, server: Server) -> frozenset[Tap] | None:
@@ -583,7 +583,7 @@ class _Streams(_Capture):
 class AppCapture(_Streams):
     """One app's audio: a record stream on each stream it plays (by its
     key, `PlayingApp.name`), summed - re-attached to the app's next stream
-    when one ends (547: `FAILED` there means the app's stream ended),
+    when one ends (`FAILED` there means the app's stream ended),
     silence while it plays none, and ended once the app has closed (no
     stream, the process it was chosen by gone, and no other process of it
     running: `apps.running`)."""
@@ -653,7 +653,7 @@ class EverythingElseCapture(_Streams):
 def app_capture_support(
     load: Callable[[], object] = pulse.library,
 ) -> AppCaptureSupport:
-    """One app alone (polyglotic-hq 561): wherever the sound server's
+    """One app alone: wherever the sound server's
     library is - PipeWire's pulse server and PulseAudio both give each
     app's stream a monitor of its own; without it nothing is captured."""
     try:

@@ -1,14 +1,4 @@
-"""The hover band comes with the mouse even when Windows loses its arrival
-(the user's live testing, polyglotic-hq 272: "Sometimes when locking and
-unlocking screens it leads to bugs where hovering the screen doesn't reveal
-top settings bar in captioning window").
-
-Locking Windows switches to another desktop; Qt's windows plugin can be
-left believing the mouse is still over the window it was over, so no
-enter (and no leave) reaches it again. A mouse move still does: a move
-over a window not hovered counts as the mouse coming over it, and a
-hovered window checks the mouse is still there. Offscreen: the events are
-sent by hand, as Windows would after an unlock - no enter event first."""
+"""The hover band must respond to motion even if Windows drops the enter event."""
 
 from collections.abc import Iterator
 

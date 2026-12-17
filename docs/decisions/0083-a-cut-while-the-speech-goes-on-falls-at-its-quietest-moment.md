@@ -2,17 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** Claude, under polyglotic-hq brief 291 (the user,
-  2026-11-11: "Check reports for bugs"); reversible. How captions are cut
-  in general (polyglotic-hq topic D1) stays the user's: this fixes the
-  plain faults of the cut there is.
 
 ## Situation
 
 Steady and Quick preview finish a caption at a breath once it has run 3s,
 or cut it at 6s anyway (the breath cut, `BREATH_CUTS`); every mode splits
-at 20s (the long-speech split). A tester's problem reports (polyglotic-hq
-291, 2026-11-11) showed a fast-talking video in Steady: 30-odd captions in
+at 20s (the long-speech split). A tester's problem reports showed a fast-talking video in Steady: 30-odd captions in
 a row, each exactly 6.02s, each ending in a full stop, and in about half
 the next caption began with the last one to three characters of the one
 before. The tester's words: the text arrived "sucked in together and
@@ -56,13 +51,13 @@ a pause unchanged; no loudness, no change), `tests/test_speech_pipeline.py`
   the cut here: its probability stayed at 1.0 through the gaps between
   words that the loudness shows.
 - Looking back, not ahead: the limit is the promise (a caption every 6s at
-  most, polyglotic-hq 268); waiting past it for a quieter moment would
+  most); waiting past it for a quieter moment would
   break it. 1.5s back keeps each piece at least 4.5s, past the breath
   cut's 3s.
 - Removing the overlap rather than de-duplicating the text: matching words
   across pieces is fuzzy, and the speech model was paid for the same audio
   twice.
-- Not done (the user's, D1): cutting by meaning (the speech model's own
+- Not done: cutting by meaning (the speech model's own
   sentence ends), a longer limit for fast speech, or one caption that keeps
   growing on screen while its pieces are finished underneath.
 

@@ -86,7 +86,7 @@ def test_a_meanings_file_reads_back_and_hides_an_unapproved_machines_rows(
     tmp_path: Path,
 ) -> None:
     """People's meanings are shown; a row a machine made isn't, until the
-    card can say so (DECISIONS #110) - the dictionary's own are."""
+    card can say so - the dictionary's own are."""
     path = meanings_file(
         tmp_path,
         "es",
@@ -270,9 +270,9 @@ def test_a_meanings_rider_the_list_gets_wrong_is_left_out() -> None:
 
 
 def test_taiwans_meanings_go_up_beside_simplified_chinese(tmp_path: Path) -> None:
-    """JMdict's Chinese drafts come in Simplified and in Taiwan's Traditional
-    (polyglotic-hq 915). The app reads a `zh_TW` rider, but the publish step
-    dropped it as not a language's code (polyglotic-hq 985)."""
+    """JMdict's Chinese drafts come in Simplified and in Taiwan's Traditional. The app
+    reads a `zh_TW` rider, but the publish step
+    dropped it as not a language's code."""
     folder = tmp_path / "meanings"
     for language in ("zh", "zh_TW"):
         meanings_file(

@@ -1,15 +1,6 @@
-"""Main's Qt wiring at run time (859's N5, S5).
-
-`tests/ui/wiring_snapshot.py` builds the interface offscreen as
-`test_main_wiring` does, plus a caption window, a transcript and Settings,
-and records every QObject by a stable path: class, name, child count, each
-signal's receiver count, event filters and each QTimer's interval, single
-shot and state. A split that drops or doubles a `.connect`, loses a timer or
-an event filter changes it; renaming a local or moving code does not.
-Each capture runs in a fresh process (it needs its own QApplication).
-Accept an intended change on the current system with
-`uv run python -m tests.ui.wiring_snapshot --update` (Qt lock).
-"""
+"""Capture the Qt object tree in a fresh process. Stable paths, receiver counts, event
+filters and timer properties expose wiring changes. Refresh intentional changes under
+the Qt lock with uv run python -m tests.ui.wiring_snapshot --update."""
 
 from __future__ import annotations
 
@@ -64,8 +55,8 @@ def differences(before: Snapshot, after: Snapshot) -> list[str]:
 
 
 RECORDED = ("linux", "win32")
-"""Each CI platform maintains its own wiring record. A missing record
-on Linux or Windows fails the test (1995). Other platforms skip it."""
+"""Require a platform record on Linux and Windows. Skip other platforms if none
+exists."""
 
 
 def expected_record(path: Path, system: str) -> Snapshot:
@@ -84,12 +75,30 @@ def test_update_preserves_the_other_record(
     tmp_path: Path, system: str, other: str
 ) -> None:
     path = tmp_path / GOLDEN.name
-    before: Snapshot = {"/button": {"children": 1}, "/timer": {"active": True}}
-    after: Snapshot = {"/button": {"children": 0}, "/menu": {"children": 1}}
+    idle = {
+        "class": "Button",
+        "children": 0,
+        "filters": [],
+        "name": "",
+        "receivers": {},
+    }
+    wired = {
+        "class": "Button",
+        "children": 1,
+        "filters": ["watcher"],
+        "name": "save",
+        "receivers": {"clicked()": 1},
+    }
+    before: Snapshot = {"/button": wired, "/old": idle}
+    after: Snapshot = {"/button": idle, "/new": wired}
     update_record(path, system, before)
     update_record(path, other, before)
     original = path.read_bytes()
-    assert json.loads(original)["shared"] == before
+    assert json.loads(original)["shared"] == {
+        "/button": wired,
+        "/old": {"class": "Button"},
+    }
+    assert read_records(path) == {system: before, other: before}
 
     update_record(path, system, after)
     assert read_records(path) == {system: after, other: before}
@@ -146,8 +155,7 @@ the record (its `triggered` has three, `changed` and `hovered` one)."""
 def test_a_new_connection_missing_from_the_record_fails(
     tmp_path: Path, as_is: Snapshot
 ) -> None:
-    """1995: one `.connect` on a signal with no receivers recorded is one
-    difference, naming the object and the signal."""
+    """Report a new connection even when the recorded signal had no receivers."""
     quit_row = as_is[QUIT.strip()]
     receivers = quit_row["receivers"]
     assert isinstance(receivers, dict) and CONNECTED not in receivers

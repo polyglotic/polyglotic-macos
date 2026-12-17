@@ -1,9 +1,6 @@
-"""History's page budgets (polyglotic-hq 1140), offscreen and judged.
-
-Each test opens its own database in ``tmp_path`` before measurement. The
-timed work includes building and first painting the index or transcript,
-changing a filter, scrolling, and switching pages.
-"""
+"""History's page budgets, offscreen and judged. Each test opens its own database in
+``tmp_path`` before measurement. The timed work includes building and first painting
+the index or transcript, changing a filter, scrolling, and switching pages."""
 
 from __future__ import annotations
 

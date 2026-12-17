@@ -99,7 +99,7 @@ def progress_text(code: str, progress: PackProgress) -> str:
         )
     if problem is Problem.METERED:
         left = size_text(max(0, progress.total - progress.done))
-        if on_linux():  # NetworkManager's setting, not Windows' (571)
+        if on_linux():  # NetworkManager's setting, not Windows'
             return _tr(
                 "Paused: this connection is set as metered. {size} left to download."
             ).format(size=left)
@@ -214,7 +214,7 @@ def shown(code: str, line: PackLine) -> tuple[str, tuple[str, ...], float | None
         return said, ("download",), None
     # Retry tries for real - a pack published since is found - and then says
     # why. None to be had (not in the list held, or none published) isn't
-    # "checking"; a list that couldn't be read says only that (330)
+    # "checking"; a list that couldn't be read says only that
     if line.not_offered:
         return _tr("Its dictionary isn't ready to download yet."), ("retry",), None
     if line.unlisted:
@@ -275,7 +275,7 @@ class PackRow(QWidget):
         column.setSpacing(6)
         line = QHBoxLayout()
         line.setSpacing(12)
-        self.said = Text(self)  # its words can be copied (343)
+        self.said = Text(self)  # its words can be copied
         self.said.setObjectName(f"learning.{code}.pack_said")
         self.said.setWordWrap(True)
         line.addWidget(self.said, 1)

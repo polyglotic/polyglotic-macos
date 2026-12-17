@@ -2,16 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq DECISIONS #143 (326's design, stage 1) and
-  #110 ("meanings in the interface's language"); the user, 2026-11-14:
-  "solve this such that dictionaries are displayed in app language". The
-  brief (polyglotic-hq 328) fixed "not kept" until the user decides 326's
-  stage 2. Finished captions only is 328's proposal, for the user's review.
 
 ## Situation
 
 Most cards' meanings are in the dictionary's language - English for
-Chinese words, Chinese for English ones (326, table 1) - not the
+Chinese words, Chinese for English ones - not the
 learner's. But every caption line already holds a translation in the
 language the learner reads and word links joining its words to the
 original's (`Clause.links`, from the server). The card got the line and
@@ -30,7 +25,7 @@ its translation, not the linked words.
   transcript (`views.lookup.with_counterpart`) as plain text and its
   language. Learning's code carries it to the card and nowhere else.
 - **Which links:** every one in the clause, key or minor, drawn or not -
-  the Look's settings and which links the learner sees (323) change only
+  the Look's settings and which links the learner sees change only
   what's drawn. The translation used is the one shown with the row in the
   window or transcript the word was in; a word in a translation row gets
   what was said.
@@ -52,16 +47,16 @@ its translation, not the linked words.
   already carries.
 - Not kept, for now: one line's counterpart is one sense, sometimes a
   paraphrase; a saved word's meaning should be stable. Whether a saved
-  word keeps its line's counterpart is 326's stage 2, the user's call.
+  word keeps its line's counterpart is undecided.
 - Not taken: showing it on a live caption and updating the open card (more
-  moving parts for a few seconds' gain); only drawn links (323's thinning
+  moving parts for a few seconds' gain); only drawn links (thinning
   would hide the counterpart of a word the learner knows - the very words
   they look up to check).
 
 ## What would make us reverse it
 
-- The user deciding a saved word keeps its line's counterpart (326's
-  stage 2): `Vocabulary.learn` and `save` then store it, with the privacy
+- Saving the counterpart with a word would affect `Vocabulary.learn`,
+  `save` and the privacy
   notice's line on what a saved word keeps.
 - Learners finding the counterpart wrong often enough to mislead (the
   aligner's links are about 81 % right, 039): show it only above a link

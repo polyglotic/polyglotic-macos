@@ -28,14 +28,14 @@ from polyglotic_desktop.core.shared.papers import (
     TESTER_AGREEMENT,
     TESTER_AGREEMENT_VERSION,
 )
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main.first_window import (
     ConsentDialog as ProductionConsentDialog,
 )
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main.first_window import (
     first_run_from_os_region,
     usage_statistics_country,
-    window_theme,
 )
+from polyglotic_desktop.main.hub import window_theme
 from polyglotic_desktop.perf import budgets
 from polyglotic_desktop.platform.linux import categories as linux_apps
 from polyglotic_desktop.platform.macos import categories as macos_apps
@@ -186,8 +186,7 @@ AGREED = Agreement(TESTER_AGREEMENT_VERSION, datetime(2026, 11, 16, 9, tzinfo=UT
 def test_no_further_without_the_yes_to_the_agreement(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 185: Continue waits for the yes, and the other way out
-    is Quit. The screen names no age (the user, 2026-11-11): the papers do."""
+    """Continue requires consent. The linked terms provide the age requirement."""
     dialog = ConsentDialog(clock=lambda: AGREED.at)
     texts = [label.text() for label in dialog.findChildren(QLabel)]
     shown = texts + [box.text() for box in dialog.findChildren(QCheckBox)]
@@ -196,8 +195,7 @@ def test_no_further_without_the_yes_to_the_agreement(
     assert dialog.quit.text() == "Quit Polyglotic"
     assert dialog.agreement() is None
     assert dialog.agree is not None
-    # its words are never cut off: a check box doesn't wrap, so it has the
-    # dialog's width to itself (cut by the button beside it, 185's pictures)
+    # A checkbox cannot wrap, so its label needs the full width.
     dialog.show()
     dialog.resize(dialog.minimumWidth(), dialog.height())
     qapp.processEvents()
@@ -205,7 +203,7 @@ def test_no_further_without_the_yes_to_the_agreement(
     dialog.close()
     dialog.agree.setChecked(True)
     assert dialog.ok.isEnabled()
-    assert dialog.agreement() is None  # given with Continue (polyglotic-hq 250)
+    assert dialog.agreement() is None
     dialog.ok.click()
     assert dialog.agreement() == AGREED
     dialog.agree.setChecked(False)
@@ -230,10 +228,7 @@ def test_the_papers_open_in_the_browser(
 def test_enter_on_the_first_screen_never_opens_the_browser(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The first screen opens with the focus on "Read the privacy notice":
-    a keyboard user's Enter - to go on - opened the browser (polyglotic-hq
-    203). Enter goes to Continue, which waits for the yes; Space on the
-    focused button still opens the page."""
+    """Enter on the first screen must not open the privacy notice."""
     opened: list[str] = []
     monkeypatch.setattr(
         QDesktopServices, "openUrl", lambda url: opened.append(url.toString())
@@ -266,11 +261,7 @@ class ShortScreen:
 def test_the_first_screen_fits_a_150_percent_laptop_with_continue_in_view(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, size: str
 ) -> None:
-    """At 150 % on a 1920 x 1080 laptop the first screen was 721 px tall
-    with 672 px above the taskbar: Continue sat under the taskbar, and
-    there's no going on without it (polyglotic-hq 203). The explanation and
-    choices scroll now; the yes and Continue stay in view, nothing is cut -
-    at each of the app's text sizes (Normal, the default, is 1.3: 524)."""
+    """Keep Continue above the taskbar on a scaled laptop display."""
     style.use_app_text_size(size)
     dialog = ConsentDialog()
     dialog.setStyleSheet(style.stylesheet(window_theme()))
@@ -299,20 +290,14 @@ class TallScreen:
 
 
 TALL_SIZES = [("smaller", 1.0), ("normal", 1.0), ("normal", 1.1)]
-"""The app's text sizes, and Windows': at Normal (1.3) and Windows' 110 %
-the text is wider still - as Linux's fonts are at Normal, where the first
-screen scrolled in CI (polyglotic-hq 524) - and the screen grows wider
-rather than scroll (`ConsentDialog._fit`, `WIDEST`)."""
+"""Allow the dialog to widen for larger fonts before resorting to scrolling."""
 
 
 @pytest.mark.parametrize(("size", "windows"), TALL_SIZES)
 def test_on_a_tall_screen_nothing_scrolls(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, size: str, windows: float
 ) -> None:
-    """At the app's default text size too (polyglotic-hq 524: at 1.3 its
-    fixed 520 px scrolled the first screen on a 1920 x 1080 screen): its
-    least width grows with its text (`TextDialog.set_least_width`), and it
-    grows wider before it scrolls."""
+    """Fit the first screen at the default text size without scrolling."""
     style.use_app_text_size(size)
     style.use_text_scale(windows)
     dialog = ConsentDialog()
@@ -347,7 +332,7 @@ def test_first_run_data_has_three_blocks_while_history_is_off(
         label.accessibleName() == "kept_here"
         for label in dialog.body.findChildren(QLabel)
     )
-    assert dialog.usage.isChecked()  # RULES #29's existing regional default
+    assert dialog.usage.isChecked()  # Regional default
     dialog.close()
 
 
@@ -478,10 +463,7 @@ def test_first_run_data_next_answers_within_one_interface_slot(
 def test_on_a_tall_screen_no_scroll_bar_flashes_at_the_first_paint(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, size: str, windows: float
 ) -> None:
-    """269 and 278 saw it on real windows: the screen first painted with a
-    scroll bar over its text - cutting words at the right and the
-    explanation's last line - until a later layout pass took the bar away.
-    It all fits, so no bar from the first paint on."""
+    """Check first paint before a later resize can hide clipping."""
     from PySide6.QtCore import QEvent, QObject
 
     style.use_app_text_size(size)
@@ -512,7 +494,7 @@ def test_on_a_tall_screen_no_scroll_bar_flashes_at_the_first_paint(
 def test_asked_again_only_for_new_words_of_the_agreement(qapp: QApplication) -> None:
     at = datetime(2026, 11, 4, tzinfo=UTC)
     assert agreement_needed(None)  # the first run
-    assert agreement_needed(ConsentChoice("a", at, True, False, False))  # before 185
+    assert agreement_needed(ConsentChoice("a", at, True, False, False))
     older = Agreement("tester-2026-11-05", at)
     assert agreement_needed(ConsentChoice("a", at, True, False, False, older))
     given = ConsentChoice("a", at, True, False, False, AGREED)
@@ -531,9 +513,7 @@ def test_what_the_service_needs_is_explained_not_asked(qapp: QApplication) -> No
     texts = " ".join(label.text() for label in dialog.findChildren(QLabel))
     for words in ("never stored", "never its name", "aren't optional", "delete"):
         assert words in texts
-    # why learning data is kept, as the privacy notice says (project 041):
-    # saved words and statuses sync; lookups aren't synced, they're kept to
-    # learn how people learn
+    # Saved words and statuses sync. Lookups stay on this device.
     assert (
         "saved words and word statuses follow you to another "
         + pc_or_mac("PC", "computer")
@@ -564,11 +544,7 @@ def test_deleting_on_this_pc_is_a_separate_choice_off_until_ticked(
 def test_deleting_says_every_language_goes_from_the_server_and_this_pc(
     qapp: QApplication,
 ) -> None:
-    # `learning_delete` names no language: the server deletes every
-    # language's learning data; this PC's copy is per language (project 043)
-    # and every open language's file is emptied (DECISIONS #135, 306) - not
-    # "for the language you're learning now", which with two open was
-    # ambiguous.
+    # The server deletes all languages at once. Local stores must each be cleared.
     dialog = DeleteLearningDialog()
     texts = " ".join(label.text() for label in dialog.findChildren(QLabel))
     assert "in every language you learn" in texts
@@ -578,9 +554,8 @@ def test_deleting_says_every_language_goes_from_the_server_and_this_pc(
 
 
 def test_usage_statistics_say_which_app_names_are_shared(qapp: QApplication) -> None:
-    """None: usage statistics carry the kind of app, never its name
-    (polyglotic-hq DECISIONS.md #304, 2026-12-05, replacing #30's known app
-    names; decision 0309), and the dialog says so."""
+    """The dialog must explain that usage statistics include app categories only
+    (decision 0309)."""
     dialog = ConsentDialog(None)
     text = " ".join(label.text() for label in dialog.findChildren(QLabel))
     assert "the kind of app you listen to (a browser, a video, a game or music)" in text
@@ -629,7 +604,6 @@ def test_usage_check_catches_local_labels_without_matching_parts_of_words() -> N
 
 
 def test_the_usage_choice_names_no_app_in_any_language(qapp: QApplication) -> None:
-    """Check the usage checkbox and its explanation as rendered (#304)."""
     choices = {ENGLISH: _usage_text()}
     for language in sorted(set(OFFERED) - {ENGLISH}):
         installed = install(qapp, language)
@@ -654,9 +628,7 @@ def test_the_usage_choice_names_no_app_in_any_language(qapp: QApplication) -> No
 
 
 def test_what_the_service_needs_is_shown_in_full(qapp: QApplication) -> None:
-    """The intro paragraph is nine lines at the dialog's width; Qt's size
-    hint for wrapped text guessed a shorter dialog and cut it off (135,
-    2026-11-07)."""
+    """Measure the wrapped paragraph at the dialog's actual width."""
     dialog = ConsentDialog()
     dialog.setStyleSheet(style.stylesheet(window_theme()))
     dialog.show()
@@ -676,8 +648,7 @@ def test_what_the_service_needs_is_shown_in_full(qapp: QApplication) -> None:
 def test_deleting_says_how_many_copies_set_aside_go_with_it(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 207: the copies set aside after damage hold the same
-    data, and go with it - said only when there are some."""
+    """Mention copies set aside after damage only when they exist."""
     dialog = DeleteLearningDialog(set_aside=2)
     assert dialog.set_aside is not None
     assert dialog.set_aside.text() == (
@@ -693,10 +664,7 @@ def test_deleting_says_how_many_copies_set_aside_go_with_it(
 def test_the_copies_set_aside_are_said_to_go_only_while_this_pc_is_ticked(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 223: unticked, nothing on this PC is deleted, the copies
-    set aside included - so "This also deletes the 1 copy..." shows only
-    while "Also delete it from this PC" is ticked (QA saw it promised with
-    the box unticked)."""
+    """Mention local backups only when local deletion is selected."""
     dialog = DeleteLearningDialog(set_aside=1)
     dialog.setStyleSheet(style.stylesheet(window_theme()))
     dialog.resize(865, dialog.heightForWidth(865))
@@ -708,7 +676,7 @@ def test_the_copies_set_aside_are_said_to_go_only_while_this_pc_is_ticked(
     dialog.on_this_pc.setChecked(True)
     qapp.processEvents()
     assert line.isVisible()
-    # the dialog grew for it: nothing above it squeezed (QA saw the title cut)
+    # Keep the title visible when the explanation expands.
     for label in dialog.findChildren(QLabel):
         if label.isVisible() and label.wordWrap():
             assert label.height() >= label.heightForWidth(label.width()), label.text()
@@ -721,10 +689,7 @@ def test_the_copies_set_aside_are_said_to_go_only_while_this_pc_is_ticked(
 def test_nothing_runs_on_a_dialog_deleted_before_its_first_fit(
     qapp: QApplication,
 ) -> None:
-    """The dialog fits itself a moment after it's shown. One deleted before
-    that moment must not be fitted: the timer's call on a deleted dialog
-    raised inside a later test's wait (polyglotic-hq 277: Linux's checks
-    failed on main in test_look_drag.py and test_settings_handoff.py)."""
+    """The deferred resize must tolerate a dialog deleted before the timer fires."""
     import shiboken6
 
     dialog = ConsentDialog()

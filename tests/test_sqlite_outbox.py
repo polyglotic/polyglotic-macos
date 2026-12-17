@@ -68,7 +68,7 @@ def test_notes_and_consent_survive_reopening(tmp_path: Path) -> None:
 
 
 def test_the_agreement_accepted_is_kept_with_the_choice(tmp_path: Path) -> None:
-    # polyglotic-hq 185: which tester agreement this PC accepted, and when
+    # Which tester agreement this PC accepted, and when
     path = tmp_path / "outbox.sqlite"
     outbox = SqliteOutbox(path)
     agreed = Agreement("tester-2026-11-08", AT)
@@ -80,7 +80,7 @@ def test_the_agreement_accepted_is_kept_with_the_choice(tmp_path: Path) -> None:
 
 
 def test_an_outbox_from_before_the_agreement_keeps_its_choice(tmp_path: Path) -> None:
-    # version 1's file (the app before 185): its choice is read as having no
+    # A version 1 file stores the choice without a
     # agreement, so the app asks for one at start
     path = tmp_path / "outbox.sqlite"
     with sqlite3.connect(path) as db:
@@ -122,7 +122,7 @@ def test_an_unreadable_outbox_is_set_aside_and_a_fresh_one_started(
     tmp_path: Path, caplog: pytest.LogCaptureFixture, newer: bool
 ) -> None:
     """It's only a buffer: a damaged file, or one from a newer app, mustn't
-    stop the app starting (project 042, Medium 4). Kept aside, not deleted;
+    stop the app starting. Kept aside, not deleted;
     the fresh one never reads the old one's write-ahead log; logged without
     its contents."""
     path = tmp_path / "outbox.sqlite"

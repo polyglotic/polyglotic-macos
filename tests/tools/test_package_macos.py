@@ -1,4 +1,4 @@
-"""The macOS side of packing (polyglotic-hq 410): the app bundle's layout,
+"""The macOS side of packing: the app bundle's layout,
 its icon and Info.plist, Qt's cocoa plugin kept, and the packed app finding
 the build's files in the bundle's Resources. Checked here on any OS; the
 bundle itself is built and started on GitHub's macOS machine
@@ -11,6 +11,7 @@ import struct
 from pathlib import Path
 
 import pytest
+from tests.tools.test_package_build import packed
 from tools.package import build, lazy_imports
 
 from polyglotic_desktop.main import beside_the_app
@@ -34,15 +35,6 @@ def test_the_build_s_files_sit_beside_the_exe_on_windows_and_in_resources_on_mac
     assert build.MACOS.executable == "Contents/MacOS/Polyglotic"
 
 
-def packed_app(tmp_path: Path) -> Path:
-    """An app bundle with every part the app needs (empty files)."""
-    folder = tmp_path / "Polyglotic.app"
-    for need in build.needed(build.MACOS):
-        (folder / need).parent.mkdir(parents=True, exist_ok=True)
-        (folder / need).write_bytes(b"")
-    return folder
-
-
 def test_a_whole_app_bundle_has_no_problems_and_a_missing_part_is_one(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -51,7 +43,7 @@ def test_a_whole_app_bundle_has_no_problems_and_a_missing_part_is_one(
         "archive_modules",
         lambda exe: ["polyglotic_desktop.main", *lazy_imports.hidden_imports()],
     )
-    folder = packed_app(tmp_path)
+    folder = packed(tmp_path, build.MACOS)
     assert build.problems(folder, build.MACOS) == []
     (folder / "Contents/Resources/dictionaries/cedict.sqlite").unlink()
     assert build.problems(folder, build.MACOS) == [
@@ -136,7 +128,7 @@ def test_the_spec_keeps_cocoa_and_drops_what_it_drops_on_windows(
 def test_the_spec_keeps_the_portals_theme_on_linux_only(
     path: str, on_linux: bool, elsewhere: bool
 ) -> None:
-    """574 (decision 0280): Linux's package keeps Qt's portal theme, for the
+    """Linux's package keeps Qt's portal theme, for the
     desktop's own file dialogs, and no other theme - GTK 3's would load the
     system's GTK beside the app's own GLib."""
     for linux, kept in ((True, on_linux), (False, elsewhere)):
@@ -165,7 +157,7 @@ def test_the_info_plist_asks_for_the_mic_and_system_audio_in_our_words() -> None
 
 def test_the_packed_app_is_an_accessory_from_its_start() -> None:
     """No Dock icon: a window first shown while an app is in the Dock never
-    joins a full-screen app's Space (polyglotic-hq 429, decision 0201)."""
+    joins a full-screen app's Space."""
     assert build.info_plist("0.2.0")["LSUIElement"] is True
 
 
@@ -181,9 +173,6 @@ def test_the_icon_is_one_icns_of_pngs() -> None:
 
 
 def test_the_app_bundle_needs_captures_native_libraries() -> None:
-    """polyglotic-hq 411, 412: without catap's Core Audio library nothing
-    the Mac plays is heard, and without PortAudio's the mic isn't; each is
-    loaded from beside its package's code, where the spec puts it."""
     needed = build.needed(build.MACOS)
     code = "Contents/Frameworks/"
     assert f"{code}catap/native/libcatap_coreaudio.dylib" in needed
@@ -245,8 +234,7 @@ def test_portaudios_licence_goes_with_the_app_that_bundles_it(
     assert not (windows / "licenses" / "PortAudio").exists()
 
 
-# Signing with the release's certificate, and the release's zip
-# (polyglotic-hq 422, decision 0196).
+# Release signing and packaging
 
 
 def _codesign(said: dict[str, str], failing: tuple[str, ...] = ()) -> object:

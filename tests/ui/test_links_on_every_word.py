@@ -1,18 +1,4 @@
-"""Word links on every word by default, the learning side too
-(polyglotic-hq 555; the user, 2026-11-20: "Default arrow links to every
-word, even learning section").
-
-Captions' "Most words" is every word the server links (grammar words -
-particles, fillers - it never links), and has been the default since the
-start. What linked fewer was the learning side: 0.1.9 and
-0.1.10-preview.1 chose "Past what you know" by themselves for each
-language added (323). A language added now writes no choice, and a file
-from those versions has that choice cleared once; a choice the learner
-made that can be told apart (a place to start from, or Off) stays.
-
-The files in `settings_files/` are what those versions saved, made by
-their own settings code (polyglotic-hq project 555's
-`work/make_settings_files.py`)."""
+"""Link every word by default on both sides of a translation."""
 
 import json
 from pathlib import Path

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 145946,
   "prior_ceiling": 145894,
-  "reason": "2850: Use native viewport row layout for variable-height archived transcripts while retaining item navigation and selection."
+  "reason": "Use native viewport row layout for variable-height archived transcripts while retaining item navigation and selection."
 }

@@ -2,19 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-06
-- **Decided by:** the user, 2026-11-06 19:54 ("keep margin as the default
-  for now, perhaps the app will have themes they can change it to
-  anyway"), in polyglotic-hq project 098's brief; the directions are
-  project 091's (its brand page and report).
 
 ## Situation
 
-Project 091 drew three visual directions for Polyglotic - **Margin** (ink
+Three visual directions were considered for Polyglotic - **Margin** (ink
 on paper, a pink marker; the logo is the dotted "new word" mark),
-**Glaze** (celadon and cobalt) and **Signal** (graphite and amber) - and
-recommended Margin. The window had one blue palette, dark or light (054),
-and a drawn speech-bubble icon. The user picked Margin as the default and
-kept the other two as themes the learner can choose.
+**Glaze** (celadon and cobalt) and **Signal** (graphite and amber).
+Margin is the default. The other two are available as themes.
 
 ## Decision
 
@@ -52,8 +46,7 @@ kept the other two as themes the learner can choose.
 
 ## Why
 
-- Margin brands the learning (the mark under a word), not the captioning;
-  091's recommendation, and the user's.
+- Margin uses the mark under a word to emphasise learning.
 - Keeping all three as themes costs a few palettes and two small fonts, and
   lets the learner choose; the brand stays Margin's (the icon, installer,
   website).
@@ -68,7 +61,7 @@ kept the other two as themes the learner can choose.
 
 ## What would make us reverse it
 
-- The trade-mark search (091's next step) forces a new name or mark: the
+- The trade-mark search forces a new name or mark: the
   masters and the theme names change, not the structure.
 - Learners ignore the theme choice, or a theme confuses support: drop it
   to Margin alone (remove two `Theme`s and the Settings row).

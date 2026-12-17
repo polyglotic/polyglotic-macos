@@ -10,7 +10,7 @@ import unicodedata
 PROBLEM_TEXT_LIMIT = 2_000
 SUGGESTION_TEXT_LIMIT = 1_500
 QUESTION_TEXT_LIMIT = 1_500
-WORK_WITH_US_TEXT_LIMIT = 5_000  # Existing protocol allowance; unchanged by 912.
+WORK_WITH_US_TEXT_LIMIT = 5_000  # Existing protocol allowance.
 REPLY_TO_LIMIT = 254  # RFC 5321's maximum mailbox length.
 COUNTER_THRESHOLD = 0.8  # Quiet until useful; avoids noise while drafting.
 LOG_TEXT_LIMIT = 256 * 1024  # Keeps the request comfortably below 512 KiB.

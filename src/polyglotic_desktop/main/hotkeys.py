@@ -81,9 +81,7 @@ def type_in_app(text: str) -> bool:
 
 
 class LocalHotkeys(QObject):
-    """Handle hotkeys scoped to In Polyglotic's windows (caption, joined,
-    transcript, main), leaving text entry and listening key boxes alone
-    (polyglotic-hq 966)."""
+    """Handle local hotkeys outside text entry and shortcut capture fields."""
 
     def __init__(self, app: QApplication, pressed: Callable[[str], None]) -> None:
         super().__init__(app)
@@ -129,11 +127,8 @@ class LocalHotkeys(QObject):
 def not_working(
     hotkeys: Iterable[str], bound: Iterable[str], taken: Iterable[str]
 ) -> list[str]:
-    """The app's hotkeys that do nothing here: those another app has
-    (`taken`), and those never handed to Windows (not `bound` - a preview
-    build registers none, so the installed copy keeps them: polyglotic-hq
-    398). Nothing then names them - a locked window says where else to
-    unlock it."""
+    """Exclude unavailable shortcuts from hints. Preview builds leave global
+    shortcuts unbound so the installed copy keeps them."""
     working = set(bound) - set(taken)
     return [key for key in hotkeys if key not in working]
 
@@ -156,8 +151,7 @@ def _make_hotkeys(
 
 
 class AppHotkeys:
-    """The app's hotkeys, split by scope (`HotkeyScope.APP` vs `EVERYWHERE`)
-    and taken from the OS as the settings say (polyglotic-hq 567, 966):
+    """Register hotkeys according to their scope.
     - `APP`-scoped hotkeys are kept in `local_bound` (handled by `LocalHotkeys`
       while one of Polyglotic's windows is active);
     - `EVERYWHERE`-scoped hotkeys are registered globally, with typing keys
@@ -428,10 +422,8 @@ class LocalDictationKey(QObject):
 
 
 class DictationKeyHeld:
-    """Dictation's key in the scope the settings say (polyglotic-hq 283,
-    289, 973): let go while Settings' key box listens for a
-    new one; a key pressed there tried before it's kept - one another
-    program has leaves the key before."""
+    """Release the dictation key during shortcut capture. Keep the previous
+    binding if another application owns the proposed key."""
 
     def __init__(self, hold_key: Callable[[str], HoldKey]) -> None:
         """`hold_key`: the OS's key, as kept ("right_ctrl"), not started."""

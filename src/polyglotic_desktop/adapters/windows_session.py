@@ -11,7 +11,7 @@ the query at once and clean up on WM_ENDSESSION.
 
 Qt answers the query itself and emits `aboutToQuit` on the end, so the
 filter only adds the clean quit and lets every message through. Unproven on
-a real Windows shutdown until Claude's rehearsal (polyglotic-hq 1009).
+a real Windows shutdown.
 """
 
 from __future__ import annotations

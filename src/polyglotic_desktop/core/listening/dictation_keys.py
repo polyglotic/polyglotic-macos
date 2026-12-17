@@ -1,9 +1,9 @@
 """Dictation's key: the key or combination the learner holds to dictate, and the ones it can't be.
 
-polyglotic-hq 289 and the desktop's decision 0081. The learner presses the
+The learner presses the
 key they want in Settings; it's kept as text (`str(key)`): the modifiers
 in a fixed order, then the key - "ctrl+alt+d", "f9", "right_ctrl",
-"ctrl+win" (modifiers alone, held together). The keys 283 offered
+"ctrl+win" (modifiers alone, held together). The original keys
 ("insert", "f8", "f9", "f10", "scroll_lock", "pause") read as before.
 
 - **A key that types or edits** (like Space or Shift+A) is available for
@@ -32,21 +32,21 @@ HOLD_RELEASE_POLLS = tunable(
     3,
     "polls",
     (1, 10),
-    source="651: consecutive up-polls (15 ms each) to confirm a registered hold key is released, absorbing key bounce and auto-repeat gaps",
+    source="Consecutive up-polls (15 ms each) to confirm a registered hold key is released, absorbing key bounce and auto-repeat gaps",
 )
 HOLD_REPEAT_SEC = tunable(
     "linux_hotkeys.x11_repeat_wait",
     0.02,
     "seconds",
     (0.005, 0.1),
-    source="2584: wait briefly for the matching press in an X11 auto-repeat pair",
+    source="Wait briefly for the matching press in an X11 auto-repeat pair",
 )
 PORTAL_POLL_SEC = tunable(
     "shortcut_portal.stop_poll",
     0.1,
     "seconds",
     (0.05, 0.5),
-    source="2584: let a pending portal dialog or hold be cancelled on rebinding",
+    source="Let a pending portal dialog or hold be cancelled on rebinding",
 )
 
 
@@ -186,8 +186,7 @@ class DictationKey:
 
 DEFAULT_KEY = DictationKey(key="right_ctrl")
 """Right Ctrl, held alone: on every desktop keyboard and nearly every
-laptop's, rarely used, one finger (polyglotic-hq 289; the user decides
-against Ctrl + Win). Whoever saved another key keeps it."""
+laptop's, rarely used, one finger. Whoever saved another key keeps it."""
 
 
 class Refusal(StrEnum):

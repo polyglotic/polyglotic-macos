@@ -34,7 +34,7 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.history import CaptionHistory
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.main import show_history_session_end
+from polyglotic_desktop.main.window_wiring import show_history_session_end
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.platform.session_audio import SessionAudio
@@ -90,7 +90,7 @@ def finish_for_card(history: CaptionArchiveSubscription, windows: EndWindows) ->
 
 
 def real_history(
-    path: Path,
+    path: Path = Path(":memory:"),
     *,
     never_keep: bool = False,
     category: AppCategory = AppCategory.VIDEO,
@@ -100,7 +100,7 @@ def real_history(
         frozenset({"player.exe"}) if never_keep else frozenset(),
     )
     history = caption_archive(
-        lambda: SqliteHistory(path, rules=rules, now=NOW),
+        lambda: SqliteHistory(path, rules=rules),
         rules=rules,
         now=lambda: NOW,
         enabled=True,
@@ -122,7 +122,7 @@ def real_history(
 
 
 def archive_counts(path: Path) -> tuple[int, int]:
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     try:
         return (
             archive._db.execute("SELECT count(*) FROM sessions").fetchone()[0],
@@ -133,9 +133,9 @@ def archive_counts(path: Path) -> tuple[int, int]:
 
 
 def test_end_card_counts_saved_items_and_first_encounters_this_session(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    history = real_history(tmp_path / "history.db")
+    history = real_history()
     windows = EndWindows(QWidget())
     learner = chinese_tools()
     record = CaptionSessionRecord(CaptionHistory(your_sources=(MIC,)), learner)
@@ -179,10 +179,8 @@ def test_end_card_counts_saved_items_and_first_encounters_this_session(
         history.close()
 
 
-def test_empty_end_card_has_review_without_a_count_line(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    history = real_history(tmp_path / "history.db")
+def test_empty_end_card_has_review_without_a_count_line(qapp: QApplication) -> None:
+    history = real_history()
     windows = EndWindows(QWidget())
     record = CaptionSessionRecord(CaptionHistory(), None)
     transcripts = Transcripts(CaptionWindows(None, MIC, list), None)
@@ -280,14 +278,9 @@ def test_never_keep_card_has_no_question(qapp: QApplication) -> None:
 
 
 @pytest.mark.row(109)
-def test_first_game_notice_declines_and_is_not_shown_again(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    """The one-time game notice went in 1872 (polyglotic-hq DECISIONS #301):
-    a first game, a later game and an ordinary source all end on the
-    generic card, with no game line and no never-keep offer."""
-    path = tmp_path / "history.db"
-    history = real_history(path, category=AppCategory.GAME)
+def test_first_game_notice_declines_and_is_not_shown_again(qapp: QApplication) -> None:
+    """The first game, subsequent games and other sources follow the same path."""
+    history = real_history(category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     for category in (AppCategory.GAME, AppCategory.GAME, AppCategory.VIDEO):
         windows.source = category.value
@@ -319,7 +312,7 @@ def test_first_game_notice_declines_and_is_not_shown_again(
 
 @pytest.mark.row(109, 110)
 def test_a_game_session_ends_with_the_generic_keep_or_discard(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """A learner who never saw the old game notice finishes a game session
     through the end path the app wires (`show_history_session_end` with
@@ -331,12 +324,11 @@ def test_a_game_session_ends_with_the_generic_keep_or_discard(
         "history",
         "windows",
     ]
-    path = tmp_path / "history.db"
-    history = real_history(path, category=AppCategory.GAME)
+    history = real_history(history_file, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     card = windows.card
-    assert card is not None and not hasattr(card, "game")  # the line went (U5)
+    assert card is not None and not hasattr(card, "game")
     assert card.findChild(QPushButton, "caption.end_session.never_keep_game") is None
     status = card.findChild(QLabel, "caption.end_session.status")
     assert status is not None and status.text() == "Session kept in History"
@@ -346,17 +338,16 @@ def test_a_game_session_ends_with_the_generic_keep_or_discard(
     card.finish()
     qapp.processEvents()
     assert history.recorder.flush()
-    assert archive_counts(path)[1] == 0
+    assert archive_counts(history_file)[1] == 0
     history.close()
 
 
 def test_never_keep_list_still_skips_a_listed_app(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    """The never-keep list stays (1872 removed only the game notice): a
-    listed game's session is not kept, and the card says why."""
-    path = tmp_path / "history.db"
-    history = real_history(path, never_keep=True, category=AppCategory.GAME)
+    """The never-keep list stays: a listed game's session is not kept, and the card
+    says why."""
+    history = real_history(history_file, never_keep=True, category=AppCategory.GAME)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     card = windows.card
@@ -365,18 +356,17 @@ def test_never_keep_list_still_skips_a_listed_app(
     assert status is not None
     assert status.text() == "Not kept: this app is on your never-keep list"
     assert history.recorder.flush()
-    assert archive_counts(path)[1] == 0
+    assert archive_counts(history_file)[1] == 0
     history.close()
 
 
-def test_recorder_discard_removes_session_header_and_lines(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_recorder_discard_removes_session_header_and_lines(history_file: Path) -> None:
     now = datetime(2026, 11, 29, tzinfo=UTC)
     rules = Retention(KeepFor.FOREVER)
     recorder = SessionRecorder(
         lambda _header, _lines: None,
         enabled=True,
-        store_factory=lambda: SqliteHistory(path, rules=rules, now=now),
+        store_factory=lambda: SqliteHistory(history_file, rules=rules),
     )
     header = SessionHeader(
         "session", now.isoformat(), None, "video", "app", "ja,en", "", "", False
@@ -388,7 +378,7 @@ def test_recorder_discard_removes_session_header_and_lines(tmp_path: Path) -> No
     assert recorder.flush()
     recorder.close()
 
-    archive = SqliteHistory(path, rules=rules, now=now)
+    archive = SqliteHistory(history_file, rules=rules)
     assert archive.list_sessions() == []
     assert archive.lines_after("session", None, limit=2) == []
     archive.close()
@@ -396,23 +386,22 @@ def test_recorder_discard_removes_session_header_and_lines(tmp_path: Path) -> No
 
 @pytest.mark.row(110)
 def test_real_history_file_keeps_lines_when_card_gets_no_action(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    history = real_history(tmp_path / "history.db")
+    history = real_history(history_file)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     assert history.recorder.flush()
-    assert archive_counts(tmp_path / "history.db") == (1, 1)
+    assert archive_counts(history_file) == (1, 1)
     history.close()
 
 
 @pytest.mark.row(110)
 def test_real_history_file_deletes_lines_only_after_card_finishes(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, history_file: Path
 ) -> None:
-    history_path = tmp_path / "history.db"
     clip_path = tmp_path / "clips.db"
-    history = real_history(history_path)
+    history = real_history(history_file)
     line = history.line_for("line-1")
     assert line is not None
     clips = ClipRecorder(ClipStore(clip_path))
@@ -435,11 +424,11 @@ def test_real_history_file_deletes_lines_only_after_card_finishes(
         assert action is not None
         action.click()
         assert history.recorder.flush()
-        assert archive_counts(history_path) == (1, 1)
+        assert archive_counts(history_file) == (1, 1)
         assert list(clips.playback("discarded"))
         windows.card.finish()
         assert history.recorder.flush()
-        assert archive_counts(history_path) == (0, 0)
+        assert archive_counts(history_file) == (0, 0)
     finally:
         history.close()
         clips.close()
@@ -454,9 +443,9 @@ def test_real_history_file_deletes_lines_only_after_card_finishes(
 
 @pytest.mark.row(110)
 def test_real_history_file_keeps_lines_after_undo(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    history = real_history(tmp_path / "history.db")
+    history = real_history(history_file)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     assert windows.card is not None
@@ -464,12 +453,12 @@ def test_real_history_file_keeps_lines_after_undo(
     windows.card.undo()
     windows.card.finish()
     assert history.recorder.flush()
-    assert archive_counts(tmp_path / "history.db") == (1, 1)
+    assert archive_counts(history_file) == (1, 1)
     history.close()
 
 
 def test_dont_keep_does_not_delete_a_saved_sentence(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_file: Path
 ) -> None:
     from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
     from polyglotic_desktop.ports.learning import (
@@ -477,8 +466,7 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
         StoredSentencePart,
     )
 
-    learning_path = tmp_path / "learning.sqlite"
-    learning = SqliteLearningStore(learning_path)
+    learning = SqliteLearningStore(learning_file)
     saved = StoredSentence(
         "saved-line-1",
         "learner's made-up line",
@@ -490,7 +478,7 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
     learning.save_sentence(saved)
     learning.close()
 
-    history = real_history(tmp_path / "history.db")
+    history = real_history()
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     assert windows.card is not None
@@ -499,15 +487,15 @@ def test_dont_keep_does_not_delete_a_saved_sentence(
     assert history.recorder.flush()
     history.close()
 
-    learning = SqliteLearningStore(learning_path)
+    learning = SqliteLearningStore(learning_file)
     assert learning.saved_sentences() == [saved]
     learning.close()
 
 
 def test_never_keep_file_is_empty_and_card_explains_why(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    history = real_history(tmp_path / "history.db", never_keep=True)
+    history = real_history(history_file, never_keep=True)
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
     assert windows.card is not None
@@ -515,7 +503,7 @@ def test_never_keep_file_is_empty_and_card_explains_why(
     assert status is not None
     assert status.text() == "Not kept: this app is on your never-keep list"
     assert history.recorder.flush()
-    assert archive_counts(tmp_path / "history.db") == (0, 0)
+    assert archive_counts(history_file) == (0, 0)
     history.close()
 
 
@@ -526,10 +514,8 @@ def test_history_off_shows_no_card_and_creates_no_file(tmp_path: Path) -> None:
     assert not (tmp_path / "history.db").exists()
 
 
-def test_listening_end_ends_the_real_recorder_once(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    history = real_history(tmp_path / "history.db")
+def test_listening_end_ends_the_real_recorder_once(qapp: QApplication) -> None:
+    history = real_history()
     history.recorder.end = Mock(wraps=history.recorder.end)  # type: ignore[method-assign]
     windows = EndWindows(QWidget())
     finish_for_card(history, windows)
@@ -539,12 +525,11 @@ def test_listening_end_ends_the_real_recorder_once(
 
 @pytest.mark.parametrize("how", ["keep", "keep_all", "keep_direct_recording"])
 def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open(
-    qapp: QApplication, tmp_path: Path, how: str
+    qapp: QApplication, tmp_path: Path, history_file: Path, how: str
 ) -> None:
-    history_path = tmp_path / "history.db"
     clip_path = tmp_path / "clips.db"
     audio_root = tmp_path / "session-recordings"
-    history = real_history(history_path)
+    history = real_history(history_file)
     line = history.line_for("line-1")
     assert line is not None
     session_audio = SessionAudio(audio_root)
@@ -583,9 +568,7 @@ def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open
         if how == "keep_all":
             assert history.recorder.keep_existing().result(5)
         else:
-            archive = SqliteHistory(
-                history_path, rules=Retention(KeepFor.FOREVER), now=NOW
-            )
+            archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
             try:
                 archive.set_session_kept(line.session_id)
             finally:
@@ -596,8 +579,8 @@ def test_end_card_dont_keep_preserves_session_and_recording_kept_while_card_open
         history.close()
         clips.close()
 
-    assert archive_counts(history_path) == (1, 1)
-    reopened = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    assert archive_counts(history_file) == (1, 1)
+    reopened = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
     try:
         stored = reopened.get_session(line.session_id)
         assert stored is not None and stored.keep

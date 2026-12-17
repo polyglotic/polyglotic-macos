@@ -1,15 +1,13 @@
 """The learner's level as a known line, and the learning window past it.
 
-Three kinds of word (polyglotic-hq 323, the user, 2026-11-14; decision
+Three kinds of word (decision
 0114), each estimated from how common a word is, never stored, so moving
 the line moves every estimate at once:
 
 - **known**: the words up to the known line - "I know about the 3,000
   most common words";
-- **learning**: the learning window - the next 1,000 words past the
-  line: the ones a caption points out;
-- **rarer**: everything past the window - never pointed out, still looked
-  up on hover or a click.
+- **learning**: the learning window, the next 1,000 words past the line;
+- **rarer**: everything past the window.
 
 A word's status set by hand (known, in the deck, ignored, new again)
 always wins over the estimate (`statuses`).
@@ -22,13 +20,13 @@ frequency list for Chinese is counted from written text, where 谢谢 is the
 and the syllabus says so. A word with neither is past every line: rarer.
 
 **A line kept as a level** (`KnownLine.by_level`) is how every level was
-kept before 323 - an HSK level or an English frequency band, as the level
+kept by older versions - an HSK level or an English frequency band, as the level
 picker set it. It reads as it always did: words at or below the level are
 known, the level above is the learning window, and words the scheme leaves
 out are rarer. Nothing a learner sees changes until they say how many
 words they know.
 
-Before 323 the level was a curve (a midpoint, a slope, and the chance from
+Originally the level was a curve (a midpoint, a slope, and the chance from
 which a word counted as known). With whole levels the curve only ever cut
 at the level picked, so it is a line now; what was stored (a scheme and a
 midpoint half a level above the level picked) reads as the same line.
@@ -47,16 +45,15 @@ level scheme's ID: a line kept as a level."""
 
 STARTING_LEVEL = 3
 """The level words are estimated at until the learner sets theirs - the
-first run doesn't ask (polyglotic-hq 293): the middle of the level
+first run doesn't ask: the middle of the level
 picker's eight choices, HSK 3 (about 1,000 words on the 2025 syllabus) or
 the 3,000 most common English words."""
 
 
 DEFAULT_WINDOW = 1000
 """The learning window's size: the next 1,000 words past the known line.
-Learners chose it per language before 0.2.0 (decision 0114); that choice
-went with Learning's window editor (1872, DECISIONS #301), and what an
-older settings file keeps for it stays there, unread (`LanguageChoices`)."""
+Before 0.2.0 learners chose it per language. Older choices stay on disk
+for rollback (`LanguageChoices`), while the window is fixed (decision 0114)."""
 
 
 LevelWords = Callable[[str, int], int | None]
@@ -155,19 +152,15 @@ class LearningWindow:
         return self.line.known + (1 if self.line.by_level else DEFAULT_WINDOW)
 
     def reaches(self, facts: EntryFacts) -> bool:
-        """Whether the word is no rarer than the window's end: a new word
-        that is, is one to point out - a word past it is rarer. (A word
-        before the line is new only if the learner said so.)"""
+        """Whether the word falls at or before the window's last place."""
         at = facts.level if self.line.by_level else place(facts)
         return at is not None and at <= self.last
 
 
 class LinkChoice(StrEnum):
-    """Which of a language's words are linked to their translation (the
-    user, 2026-11-14: "didn't want basic words to be linked ... probably
-    make it configurable")."""
+    """Which of a language's words are linked to their translation."""
 
-    EVERY = "every"  # as before 323
+    EVERY = "every"  # as in older versions
     PAST_KNOWN = "past_known"  # only words past what the learner knows
     OFF = "off"
 
@@ -180,7 +173,7 @@ UNKNOWN_LEVEL_LINKS_FROM = 1000
 but whose level isn't kept - one with a basic dictionary, which keeps no
 learning data (decision 0035; its pack's frequency ranks, decision 0120)
 - until the learner chooses: about the words a learner is estimated to
-know until they set a level (HSK 3, `STARTING_LEVEL`). Before 338 only
+know until they set a level (HSK 3, `STARTING_LEVEL`). Originally only
 key links showed there, and the server marks every Russian or Spanish
 word key: every word was linked."""
 

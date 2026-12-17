@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146800,
   "prior_ceiling": 146483,
-  "reason": "2858: add Transcript controls and integrate saved-line navigation and Undo"
+  "reason": "add Transcript controls and integrate saved-line navigation and Undo"
 }

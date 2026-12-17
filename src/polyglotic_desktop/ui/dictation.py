@@ -1,38 +1,17 @@
 """Dictation in the running app: hold the key, speak, let go - the words typed where the cursor is.
 
-polyglotic-hq 283 and decision 0073. `Dictating` holds core's `Dictation`
-(the holds, their pieces in order, what the sign says) and does what it
-decides, on the interface's thread:
-- **the key** (`key_down` / `key_up`, from the key's own thread): the mic
-  opened at the press - after asking `main` for a listening session
-  (`session`, False when signed out: "Sign in to dictate") - and closed
-  `TAIL_SEC` after the release; a press under 0.3 s drops it. When the
-  caption pipeline already hears the source, the hold follows its finished
-  lines and uses the captions' results without opening this recorder (703);
-- **the pieces** the mic hands on (`HeldMic`): each one's request and
-  speech to `send` (`main` puts them where the listening session takes
-  speech), the window that had the keyboard noted for it;
-- **the answers** (`answered`, from the session's thread): the text typed
-  (`TypeText`) only into the window it was meant for, in order - and
-  never while the key is held: text ready during a new hold waits for it
-  to come up, so it never lands with Ctrl held (polyglotic-hq 289);
-- **a shortcut** (`key_other`): another key went down with a key held
-  alone (Right Ctrl + C) - the hold dropped quietly, nothing sent or said;
-- **Esc** (read, not taken - `KeyState`) cancels whatever isn't typed;
-  a piece unanswered for 10 s is given up; a hold of 5 minutes ends;
-- **the listening session** (`connection_changed`): in a state that can't
-  be answered - the server out of reach, the session closed or refused -
-  a hold under way is given up at once and the sign says why, and a press
-  then opens no mic (polyglotic-hq 299: it said "No answer" after 10 s).
-  What was given up and still waits to be sent is dropped
-  (`forget_unsent`), so nothing said is sent once nothing is to be typed;
-- **the sign** (`sign_changed`): Listening with the mic's level, Working,
-  then what happened - the interface draws it (`ui_next.dictation_sign`).
+Run core's `Dictation` decisions on the UI thread. Reuse finished captions
+when the caption pipeline already hears the source. Otherwise open the
+mic for the hold and keep it open for `TAIL_SEC` after release.
 
-`session_wanted` says whether dictation needs a listening session now: a
-hold under way, or one answered less than a minute ago. Off
-(`settings.dictation`), the key does nothing. Logs what happened and how
-long it took - never the words or the audio.
+Type answers in order and only into the original window. Wait for the
+key to come up even if the answer belongs to a previous hold. A shortcut
+such as Right Ctrl + C cancels the hold. Esc cancels pending text without
+consuming the keystroke. If the session can no longer answer, cancel the
+hold and discard unsent audio via `forget_unsent`.
+
+Keep the session open through the hold and its idle period. Log outcomes
+and timings only. Never log words or audio.
 """
 
 import logging
@@ -76,10 +55,9 @@ UNANSWERED: dict[ConnectionState, Said] = {
     ConnectionState.STOPPED: Said.NO_SERVER,
     ConnectionState.SIGN_IN_NEEDED: Said.SIGN_IN,
 }
-"""The listening session's states no answer comes in, and what the sign
-says then; Home's state line says why (polyglotic-hq 299). Connecting,
-listening - and not connected, before a press opens a session - may be
-answered."""
+"""States that prevent dictation. Home explains the cause.
+A disconnected session can still open on demand.
+"""
 
 
 @dataclass(slots=True)
@@ -136,9 +114,8 @@ class Dictating(QObject):
         pieces given up that still wait to be sent are dropped.
         `share_captions`: use an existing caption capture for the hold, if
         one covers this audio. It uses the same clock as the capture.
-        `typing_allowed`: whether the OS lets the app type (a Mac's
-        Accessibility, polyglotic-hq 438) - asked when typing fails, so the
-        sign says why."""
+        `typing_allowed`: check for OS permission (macOS Accessibility)
+        after a typing failure so the sign can explain it."""
         super().__init__(parent)
         self.settings = settings
         self.dictation = holds if holds is not None else Dictation()
@@ -160,8 +137,7 @@ class Dictating(QObject):
         self._pressed_at = 0.0
         self._last_activity: float | None = None
         self._waiting_to_type: list[ToType] = []
-        """Text ready while the key is held: typed once it comes up, so it
-        never lands with Ctrl (or Alt, Win) held down (polyglotic-hq 289)."""
+        """Defer typing until release so held modifiers cannot alter the text."""
         self._key_held = False
         """The key is down - for dictation or, after `key_other`, a
         shortcut."""
@@ -358,8 +334,6 @@ class Dictating(QObject):
 
     @Slot(object)
     def _answered(self, update: CaptionUpdate) -> None:
-        # Detect, plain spelling: a forced language or Australian spelling
-        # in an older file is kept there, never read (1871, DECISIONS #301).
         ready = self.dictation.answer(update)
         self._waiting_to_type.extend(ready)
         if not self._key_held:

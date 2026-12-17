@@ -1,5 +1,5 @@
-"""Words' word detail (2874, 1017 §3): its Back button, and the kept
-session lines a saved word was heard in (DECISIONS #348), under the saved
+"""Words' word detail: its Back button, and the kept
+session lines a saved word was heard in, under the saved
 sentences that hold it.
 
 Each line has Listen and Show in transcript, the line actions every surface
@@ -496,7 +496,7 @@ def _tatoeba_credit(author: str, number: int, licence: str) -> str:
 
 
 def example_credit_text(example: Example) -> str:
-    """Single Tatoeba attribution line for an example pair (row 36)."""
+    """Single Tatoeba attribution line for an example pair."""
     parts: list[str] = []
     if example.text:
         first = _tatoeba_credit(example.author, example.sentence_id, example.licence)
@@ -562,7 +562,7 @@ def populate_examples(
 
 
 class WordDetailView(QWidget):
-    """Opened word view under Words (2909): headword, reading, meaning,
+    """Opened word view under Words: headword, reading, meaning,
     Save and Known toggles, learner's note with pencil, one Heard in list,
     and dictionary examples. Back (or Alt+Left) returns to the list."""
 
@@ -617,7 +617,7 @@ class WordDetailView(QWidget):
         head.add_layout(self.language_box)
         self.card.add(head)
 
-        # Your note above the unchanged dictionary meaning (row 105; visible when saved)
+        # Your note above the unchanged dictionary meaning
         self.note_row = QWidget(self)
         self.note_row.setObjectName("words.detail.note_row")
         note_layout = QHBoxLayout(self.note_row)

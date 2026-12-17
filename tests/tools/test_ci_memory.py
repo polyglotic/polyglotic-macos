@@ -1,5 +1,5 @@
 """`tools/ci_memory.py`: a Linux CI step's memory against its runner
-container's cap (polyglotic-hq 344, 350) - its peak said every time, and a
+container's cap - its peak said every time, and a
 kill for memory named with the step. A stand-in cgroup folder here."""
 
 import os
@@ -55,7 +55,7 @@ def test_a_steps_peak_is_said_against_the_cap(tmp_path: Path) -> None:
 
 
 def test_a_step_killed_for_memory_is_named_with_what_it_reached(tmp_path: Path) -> None:
-    """polyglotic-hq 350: a kill (exit 137) says which step, and that it
+    """A kill (exit 137) says which step, and that it
     needed more than the cap - the evidence for setting the cap."""
     folder = cgroup(tmp_path / "cg", 2100)
     killed = (

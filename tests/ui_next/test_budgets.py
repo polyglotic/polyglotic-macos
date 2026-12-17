@@ -1,15 +1,5 @@
-"""The new caption surfaces against the interface's budgets (polyglotic-hq
-DECISIONS.md #53, `perf.budgets`), offscreen, with 1,000 captions: a
-resize step, a text-size change and a new caption - W1, the caption
-window: a resize step, a text size step, a new caption, a language switch
-and the hover band - and W3, the lookup, on the sample dictionary: shown
-after the hover delay, pinned, and a Learning action.
-
-Each action is timed as the interface thread does it - the change and
-the paint it causes - after a warm-up pass, with the garbage collector held
-off; its median is held to the budget and any one run to the slot budget
-(50 ms), with one retry that reports both tries (`tests/budget_judge.py`).
-"""
+"""Offscreen budgets for caption windows and dictionary lookups with 1,000
+captions."""
 
 import time
 from collections.abc import Callable, Iterator
@@ -135,7 +125,7 @@ def test_a_new_caption_with_its_transcript_showing(
     within(budgets.NEW_CAPTION_WITH_TRANSCRIPT, lambda: sampled(qapp, [arrive] * 10))
 
 
-# -- W1, the caption window (project 109's structure, section 2) -------------------
+# Caption window
 
 
 @contextmanager
@@ -221,7 +211,7 @@ def test_w1_the_hover_band(w1: CaptionWindow, qapp: QApplication) -> None:
     within(budgets.FRAME, lambda: sampled(qapp, shows))
 
 
-# -- W3, the lookup (project 109's structure, section 6) ----------------------------------
+# Lookup
 
 
 @pytest.fixture
@@ -287,9 +277,9 @@ def test_w3_the_lookup_after_the_hover_delay(
 def test_w3_a_new_caption_while_a_hover_card_follows_its_word(
     w3: CaptionWindows, qapp: QApplication
 ) -> None:
-    """A hover card up from the window, following its word (polyglotic-hq
-    1111): each new caption applied and drawn, the card's word re-read as
-    it's drawn, within the new caption's budget."""
+    """A hover card up from the window, following its word: each new caption applied
+    and drawn, the card's word re-read as it's drawn, within the new caption's
+    budget."""
     card, shown = w3.card, w3.windows["app"]
     assert card is not None
     (request,) = _requests(w3, "电脑")
@@ -310,9 +300,9 @@ def test_w3_a_new_caption_while_a_hover_card_follows_its_word(
 def test_w3_following_the_card_is_a_key_check_with_none_up(
     w3: CaptionWindows, qapp: QApplication
 ) -> None:
-    """What following adds to a new caption's paint (1111): with no card
-    up, a key check; with a hover card up, its word re-read - a small part
-    of the new caption's budget. The medians are printed for the report."""
+    """What following adds to a new caption's paint: with no card up, a key check;
+    with a hover card up, its word re-read - a small part of the new caption's budget.
+    The medians are printed for the report."""
     card, shown = w3.card, w3.windows["app"]
     assert card is not None
 

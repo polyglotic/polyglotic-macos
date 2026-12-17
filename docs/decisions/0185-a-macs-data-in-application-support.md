@@ -2,14 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** polyglotic-hq project 409 (the app starts on a Mac),
-  from 408's plan and Apple's file-system guidelines; Claude reviews it
-  with the pull request. The folder name follows the app ID,
-  `Polyglotic`, as on Windows (decision 0014).
 
 ## Situation
 
-The first Mac build (polyglotic-hq 408, 409) needs a data folder: settings,
+The first Mac build needs a data folder: settings,
 `learning.sqlite`, `outbox.sqlite`, the logs and the one-copy lock files.
 On Windows it's `%APPDATA%\Polyglotic`, outside the installer's folder, so
 reinstalling or uninstalling never deletes what the learner built

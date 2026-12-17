@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>단어 연결</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>자막 작게 (Ctrl+휠)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>자막 크게 (Ctrl+휠)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>번역 작게</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>번역 크게</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>맞추기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>번역 크기를 자막 크기와 같게 설정합니다</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>모든 자막 창 잠그기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>설정</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>최소화</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>문제 신고</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>새 창의 기본 언어로 사용</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>새 자막 창이 이 창의 언어를 따릅니다 - 말하는 언어도, 자동 감지가 아니라</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>창이 열릴 때 묻기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>‘기본값으로 사용’을 선택할 때까지 새 자막 창마다 앱에서 쓰는 언어와 번역할 언어를 묻습니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>가사</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>말하는 언어를 ‘자동 감지’로 설정한 음악 앱에서는 노래에도 자막을 표시합니다. 말소리가 없어도 소리를 몇 초씩 나눠 보냅니다. 끄면 말소리만 보냅니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>여기에 내 목소리 표시</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>이 옵션을 켠 동안에만 내 자막을 만들기 위해 마이크 소리를 보냅니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>모든 자막 설정…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">색, 글꼴, 단어 연결 등 - 모든 창에 적용, 설정에서</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>모든 자막 복사</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>이 창에 있는 모든 자막을 시간, 번역과 함께</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">사이드 패널</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Polyglotic에서 열기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>창 합치기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>모든 자막 창을 한 창에 나란히</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>{app} 자막 중지</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>언어: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>원문만</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>위쪽 가장자리를 끌면 줄이 늘어납니다</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">세션과 오디오는 삭제할 때까지 이 PC에 보관됩니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">세션과 오디오는 삭제할 때까지 이 Mac에 보관됩니다.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">변경</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">확인</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>이 창에 PC의 모든 소리 자막 표시</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>오디오를 기다리는 중…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>단어 연결에는 원래 말이 필요합니다. 설정에서 &apos;번역 위에 원문 표시&apos;를 켜세요</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>자동 감지</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>원문만</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">세션과 오디오는 삭제할 때까지 이 PC에 보관됩니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">세션과 오디오는 삭제할 때까지 이 Mac에 보관됩니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">변경</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">확인</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>따라 말함</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>단어 연결</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>자막 작게 (Ctrl+휠)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>자막 크게 (Ctrl+휠)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>번역 작게</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>번역 크게</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>맞추기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>번역 크기를 자막 크기와 같게 설정합니다</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>모든 자막 창 잠그기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>설정</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>최소화</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>문제 신고</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>새 창의 기본 언어로 사용</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>새 자막 창이 이 창의 언어를 따릅니다 - 말하는 언어도, 자동 감지가 아니라</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>창이 열릴 때 묻기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>‘기본값으로 사용’을 선택할 때까지 새 자막 창마다 앱에서 쓰는 언어와 번역할 언어를 묻습니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>가사</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>말하는 언어를 ‘자동 감지’로 설정한 음악 앱에서는 노래에도 자막을 표시합니다. 말소리가 없어도 소리를 몇 초씩 나눠 보냅니다. 끄면 말소리만 보냅니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>여기에 내 목소리 표시</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>이 옵션을 켠 동안에만 내 자막을 만들기 위해 마이크 소리를 보냅니다.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>모든 자막 설정…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">색, 글꼴, 단어 연결 등 - 모든 창에 적용, 설정에서</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>모든 자막 복사</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>이 창에 있는 모든 자막을 시간, 번역과 함께</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">사이드 패널</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Polyglotic에서 열기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>창 합치기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>모든 자막 창을 한 창에 나란히</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">사이드 패널 숨기기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>{app} 자막 중지</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>단어 연결에는 원래 말이 필요합니다. 설정에서 &apos;번역 위에 원문 표시&apos;를 켜세요</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>언어: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>위쪽 가장자리를 끌면 줄이 늘어납니다</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">자막 저장 해제됨 — 실행 취소</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>아직 복사할 내용이 없습니다</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">자막에 마우스를 올리고 북마크를 클릭해 저장하세요.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">자막 저장 해제됨 — 실행 취소</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>최신 자막으로 돌아가기</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>최신 자막 복사됨</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Mac에서 Polyglotic의 마이크 사용을 허용하지 않아 내 목소리에는 자막이 표시되지 않습니다. 자막을 표시하려면 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 마이크에서 Polyglotic을 허용한 다음 &apos;여기에 내 목소리 표시&apos;를 켜세요.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">PC 오디오</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>{language} 학습 데이터 일부를 이 PC에서 삭제하지 못했습니다. Polyglotic을 다시 시작한 뒤 계정에서 다시 삭제하세요.</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>{language} 학습 데이터 일부를 이 Mac에서 삭제하지 못했습니다. Polyglotic을 다시 시작한 뒤 계정에서 다시 삭제하세요.</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac에서 오디오 소스 목록을 가져올 수 없습니다. 시스템 설정에서 화면 및 시스템 오디오 녹음 권한을 확인하세요.</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Mac에서 재생되는 모든 소리</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Mac에서 Polyglotic의 마이크 사용을 허용하지 않아 내 목소리에는 자막이 표시되지 않습니다. 자막을 표시하려면 시스템 설정 &gt; 개인정보 보호 및 보안 &gt; 마이크에서 Polyglotic을 허용한 다음 &apos;여기에 내 목소리 표시&apos;를 켜세요.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic에 Mac에서 재생되는 소리를 들을 권한이 없습니다</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>초기화</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>다른 이메일로 구매한 항목을 복원하려면 로그아웃하고 해당 이메일을 인증하세요.</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Polyglotic에서 열기</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>현지 가격을 불러올 수 없습니다.</translation>
     </message>

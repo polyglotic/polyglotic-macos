@@ -7,9 +7,7 @@ from statistics import median
 from tools.ui_lab.machines import TIMING_FACTOR_MAX, TIMING_FACTOR_MIN
 
 REFERENCE_MS = 2.29
-"""Median of 365 gated reference steps, GPUbox, 2026-12-15 AEDT.
-Train #2009, run 49266881700, ui-lab-timings artifact 16759219430,
-summary.json reference_ms, normal English 100%. See HQ 3113."""
+"""Median of 365 gated reference steps on GPUbox at 100% scale in English."""
 
 STEPS = 11
 """One full UI lab load window, five neighbours on each side (ADR 0169).

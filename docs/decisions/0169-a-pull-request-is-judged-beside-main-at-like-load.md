@@ -1,8 +1,7 @@
 # 0169 A pull request's timings are judged beside main's at like load
 
-- **Status:** accepted (reversible; adds to decision 0136, which it keeps)
+- **Status:** Accepted. Adds load scaling to the [UI lab comparison](0136-a-pull-request-over-budget-is-judged-beside-mains-record.md).
 - **Date:** 2026-11-16
-- **Decided by:** polyglotic-hq project 381 (brief: "a PR's timing judged against main's record scaled by the run's own measured load ... a busy run of unchanged code passes; a real 2x regression on a calm or busy run still fails"). Claude reviews it with the pull request. No budget changes: the numbers stay the user's (decision 0031).
 
 ## Situation
 
@@ -13,14 +12,14 @@ is whatever load it has. The PC is shared by two CI runners and every
 agent's tests, and its load moves from about 25 % to over 80 % busy within
 an hour.
 
-- 367 (2026-11-15/16) found Settings' section switch at 8-10 ms on busy
-  pull requests against main's calm 5.3-6.7 ms: #694's run was 9.9 against
-  5.33, 1.86x, with nothing changed.
+- On 2026-11-15 and 2026-11-16, switching Settings sections took 8-10 ms
+  on busy pull request runs against 5.3-6.7 ms on a quiet main run.
+  Pull request #694 took 9.9 ms against 5.33 ms, 1.86x, with nothing changed.
 - Pull request #711 failed the UI lab at 2026-11-16 00:46 on
   `w4_settings_timing: section_switch` at the Largest text size: 12.2 ms
   after four tries, the PC 80 % busy.
 - A section's first show was timed as a section switch (fixed beside this,
-  381's other pull request: `section_first_show`), but any action near its
+  `section_first_show`), but any action near its
   budget meets the same thing on a busy PC.
 
 ## Decision
@@ -37,7 +36,7 @@ an hour.
   scale before 0136's comparison: the median step of the state and its 5
   neighbours either side, now, over the same states' median in main's
   record (`load_scales` in `tools/ui_lab/__main__.py`). Over 1.5x main's
-  *at like load* fails; otherwise it is "over its budget as main is", as
+  _at like load_ fails; otherwise it is "over its budget as main is", as
   in 0136. Each line now says the scale ("the PC 1.30x as slow as for
   main's"), and an action that fails beside main's record says so
   ("slower than main's - ...").
@@ -45,21 +44,21 @@ an hour.
   to it): scale 1, 0136 as it was.
 - The scale works both ways: a pull request on a calmer PC than main's run
   is compared with less than main's record.
-- Unchanged: the budgets, the retries (0040), main's runs held to the
+- Unchanged: the budgets, the retries (0040), reference runs held to the
   budget alone, the starts (0103), the pytest budget tests (0136's
   `beside_main` still compares unscaled).
 
 ## Why
 
 - **It asks 0136's question at like load:** did this change make the
-  action slower, on this PC as busy as it is now? 381's bench (main's code,
+  action slower, on this PC as busy as it is now? A benchmark (main's code,
   2026-11-16, Settings' seven states at two text sizes, a run at 42-49 %
   busy as main's record against runs at 64-76 % busy with four
   below-normal busy loops added): of the runs over a budget, 0136 failed
   88 pairs of Settings' first shows and 56 of the old section switch; at
   like load, 17 and 9.
   (Each bench group was 7 states, so the 11-state window was the whole
-  group.) The whole gate, main's code with 381's split, a record kept as
+  group.) The whole gate, main's code with the split, a record kept as
   main's then a pull request's run with four busy loops added (88-91 %
   busy at its retries): 8 actions over budget; 0136 would have failed 4,
   at like load 2.
@@ -79,14 +78,14 @@ an hour.
   10-20 seconds of a run, short beside a busy spell of other jobs.
 - **Why a step of interface work, though 0040 turned one down:** 0040's
   calibration step (pure Python, against its quickest in the process)
-  scaled a *budget*, so on a calm PC it loosened the budget whenever the
+  scaled a _budget_, so on a calm PC it loosened the budget whenever the
   CPU's clock moved. Here the budget is untouched, and the step scales
   main's timing against main's own step: a clock change that slows the
   step slows the action too, and only the comparison with main moves.
 - **Alternatives not taken:**
   - **The CPU's busy share as the scale:** it doesn't say how much slower
-    the interface thread runs. 381 measured the old section switch only
-    1.03-1.06x slower at 64-65 % busy than at 47-49 %, where 367 saw
+    the interface thread runs. Tests measured the old section switch only
+    1.03-1.06x slower at 64-65 % busy than at 47-49 %, where earlier tests saw
     1.5-1.9x on CI's runs at 35-80 %; the step measures the slowdown itself.
   - **Main's record from a calm run only:** the PC is rarely calm while CI
     works, and a pull request on a busy PC would still meet a calm record.

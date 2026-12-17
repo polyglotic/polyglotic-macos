@@ -1,4 +1,5 @@
 import re
+import shutil
 import sqlite3
 import sys
 import time
@@ -6,15 +7,14 @@ from concurrent.futures import Future
 from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from threading import Event
 from unittest.mock import patch
 
 import numpy as np
 import pytest
 from PySide6.QtCore import (
-    QBuffer,
     QByteArray,
-    QIODevice,
     QLocale,
     QPoint,
     Qt,
@@ -35,10 +35,13 @@ from PySide6.QtWidgets import (
     QScrollBar,
     QWidget,
 )
+from tests.legacy_clips import seed_legacy_session
 from tests.lexicon.sample import english_sample
 from tests.ui.fakes import MemorySettingsStore, make_app
+from tests.ui_next.capture import assert_png_capture
 from tests.ui_next.history_delete import confirm_delete
 from tests.ui_next.history_seed import history_archive, save_history
+from tests.ui_next.recorded_audio import recorded_audio
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
@@ -52,7 +55,6 @@ from polyglotic_desktop.core.listening.sources import MIC, WHOLE_SYSTEM
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.main import new_interface
-from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.ports.clips import ClipMode, Recording
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine, SessionMark
@@ -67,14 +69,6 @@ from polyglotic_desktop.ui_next.toast import current_toast, hide_toast, toast_te
 from polyglotic_desktop.ui_next.transcript_controls import TranscriptLineActions
 from polyglotic_desktop.ui_next.transcript_window import CaptionLineCanvas
 from polyglotic_desktop.ui_next.views.list_selection import UNDO_TOAST_SEC
-
-
-def _assert_png_capture(widget: QWidget) -> None:
-    """Exercise both rendering and PNG encoding without keeping unused captures."""
-    buffer = QBuffer()
-    assert buffer.open(QIODevice.OpenModeFlag.WriteOnly)
-    assert widget.grab().save(buffer, "PNG")
-    assert buffer.size() > 0
 
 
 def _history_shell(work, case):
@@ -125,7 +119,7 @@ def _history_shell(work, case):
                 state["desktop"].show_window()
                 hub = built.hub.window
                 app.processEvents()
-                _assert_png_capture(hub)
+                assert_png_capture(hub)
                 hub.nav_buttons["history"].click()
                 assert page.isVisible()
                 if reopen:
@@ -161,7 +155,7 @@ def _history_shell(work, case):
                     _assert_audio_mark(page, session, "Recording")
                     silent = dict(_session_rows(page))["one"]
                     assert "Recording" not in silent and "Recorded audio" not in silent
-                    _assert_png_capture(hub)
+                    assert_png_capture(hub)
                     button.click()
                     clips.drain()
                     _wait_for(
@@ -170,7 +164,7 @@ def _history_shell(work, case):
                     assert "Recording" not in row()
                     _assert_audio_mark(page, session, "Recorded audio")
                     assert dict(_session_rows(page))["one"] == silent
-                    _assert_png_capture(hub)
+                    assert_png_capture(hub)
                 elif case == "rename":
                     assert "Untitled" in dict(_session_rows(page))["one"]
                     page.rename_session(session)
@@ -198,7 +192,7 @@ def _history_shell(work, case):
                     assert len(_session_rows(page)) == 1
                 if case == "audio":
                     assert "Recorded audio" in row() and "Recording" not in row()
-                    _assert_png_capture(hub)
+                    assert_png_capture(hub)
             except Exception as error:  # noqa: BLE001 - propagate out of the Qt callback
                 errors.append(error)
             finally:
@@ -227,6 +221,11 @@ def _run_history_shell(tmp_path, case):
     import subprocess
     import sys
 
+    from tests.shell.recorder import prepare_dictionaries
+
+    # Build the sample databases once in the parent. Each profile still has
+    # private dictionaries and keeps them across its shell restarts.
+    prepare_dictionaries("normal_tray_quit", tmp_path)
     result = subprocess.run(
         [
             sys.executable,
@@ -250,8 +249,17 @@ def test_live_history_first_line_and_close(tmp_path):
     _run_history_shell(tmp_path, "live")
 
 
-def test_history_audio_marks(tmp_path):
-    _run_history_shell(tmp_path, "audio")
+@pytest.fixture(scope="module")
+def recorded_history(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    # The shell checks the live marks while recording. Wait for a clean exit
+    # before sharing the resulting Opus files and their matching History IDs.
+    work = tmp_path_factory.mktemp("recorded-history")
+    _run_history_shell(work, "audio")
+    return work
+
+
+def test_history_audio_marks(recorded_history):
+    assert list((recorded_history / "data" / "session-recordings").glob("*/*.opus"))
 
 
 def _assert_audio_mark(page, sid, expected):
@@ -424,46 +432,71 @@ def _check_audio_deletion(page, case, reads):
         QTest.mouseClick(session.back, Qt.MouseButton.LeftButton)
 
 
-def test_history_audio_pending_deletion(tmp_path):
-    _audio_deletion_journey(tmp_path, "delete")
+def _add_legacy_audio(
+    archive: SqliteHistory, store: ClipStore, sid: str, offset: int, block: bytes
+) -> None:
+    stamp = (
+        datetime(2026, 11, 29, 12, tzinfo=UTC) + timedelta(hours=offset)
+    ).isoformat()
+    header = replace(_header(), id=sid, started_at=stamp, ended_at=stamp, title=sid)
+    archive.add_lines(header, [SessionLine(sid, 1, stamp, sid, "")])
+    store.append(Recording(sid, sid, 1, ClipMode.SESSION, "Legacy", 0), [(0, block)])
 
 
-def test_history_pending_delete_revokes_open_player(tmp_path):
-    _audio_deletion_journey(tmp_path, "revoke")
-
-
-def _audio_deletion_journey(tmp_path, case):
+@pytest.fixture(scope="module")
+def _deletion_seed(
+    tmp_path_factory: pytest.TempPathFactory, recorded_history: Path
+) -> tuple[Path, str, bytes]:
     from tests.shell.test_recording_retention_quit import PCM
 
-    _run_history_shell(tmp_path, "audio")
-    data = tmp_path / "data"
+    # Only extend a private copy. The audio-mark test can run before or after
+    # either deletion, and neither deletion can consume the other's recording.
+    data = tmp_path_factory.mktemp("deletion-seed")
+    shutil.copytree(
+        recorded_history / "data",
+        data,
+        dirs_exist_ok=True,
+        ignore=shutil.ignore_patterns("logs"),
+    )
     store = ClipStore(data / "audio-clips.sqlite")
+    block = flac(PCM)
     with closing(_archive(data)) as archive:
         (opus,) = [h.id for h in archive.list_sessions() if h.id != "one"]
-        legacy = ["legacy", "control"]
-        if case == "revoke":
-            legacy.append("cached")
-            store.append(
-                Recording("fallback", opus, 1, ClipMode.SESSION, "Legacy", 0),
-                [(0, flac(PCM))],
-            )
-        for offset, sid in enumerate(legacy, 1):
-            stamp = (
-                datetime(2026, 11, 29, 12, tzinfo=UTC) + timedelta(hours=offset)
-            ).isoformat()
-            h = replace(_header(), id=sid, started_at=stamp, ended_at=stamp, title=sid)
-            archive.add_lines(h, [SessionLine(sid, 1, stamp, sid, "")])
-            store.append(
-                Recording(sid, sid, 1, ClipMode.SESSION, "Legacy", 0), [(0, flac(PCM))]
-            )
-    folder = data / "session-recordings" / opus
-    assert list(folder.glob("*.opus"))
+        _add_legacy_audio(archive, store, "legacy", 1, block)
+        _add_legacy_audio(archive, store, "control", 2, block)
     with closing(sqlite3.connect(store.path)) as db:
         db.execute(
             "CREATE TRIGGER deny_delete BEFORE DELETE ON recordings WHEN OLD.session!='control' "
             "BEGIN SELECT RAISE(ABORT, 'blocked write'); END"
         )
         db.commit()
+    return data, opus, block
+
+
+def test_history_audio_pending_deletion(tmp_path, _deletion_seed):
+    _audio_deletion_journey(tmp_path, _deletion_seed, "delete")
+
+
+def test_history_pending_delete_revokes_open_player(tmp_path, _deletion_seed):
+    _audio_deletion_journey(tmp_path, _deletion_seed, "revoke")
+
+
+def _audio_deletion_journey(
+    tmp_path: Path, seed: tuple[Path, str, bytes], case: str
+) -> None:
+    source, opus, block = seed
+    data = tmp_path / "data"
+    shutil.copytree(source, data)
+    store = ClipStore(data / "audio-clips.sqlite")
+    if case == "revoke":
+        store.append(
+            Recording("fallback", opus, 1, ClipMode.SESSION, "Legacy", 0),
+            [(0, block)],
+        )
+        with closing(_archive(data)) as archive:
+            _add_legacy_audio(archive, store, "cached", 3, block)
+    folder = data / "session-recordings" / opus
+    assert list(folder.glob("*.opus"))
     _run_history_shell(tmp_path, case)
     assert bool(list(folder.glob("*.opus"))) == (case == "revoke")
     _run_history_shell(tmp_path, "blocked")
@@ -757,8 +790,16 @@ def _delete_history_row(page, *sessions, undo=False, expire=False):
 _SYSTEM = pc_or_mac("Everything the PC plays", "Everything the Mac plays")
 
 
-def test_history_source_number_after_delete(qapp, tmp_path):
-    with _numbered_history(tmp_path) as (page, archive, listen):
+@pytest.fixture
+def history_dir(tmp_path: Path, _history_schema: bytes) -> Path:
+    # The writer, competing connections and restarts need the same real file.
+    # Each case starts with its own copy of the closed, empty schema.
+    (tmp_path / "history.db").write_bytes(_history_schema)
+    return tmp_path
+
+
+def test_history_source_number_after_delete(qapp, history_dir):
+    with _numbered_history(history_dir) as (page, archive, listen):
         (first,) = listen("first", WHOLE_SYSTEM)
         (other,) = listen("other", MIC)
         (highest,) = listen("last", WHOLE_SYSTEM)
@@ -772,7 +813,7 @@ def test_history_source_number_after_delete(qapp, tmp_path):
         _delete_history_row(page, first, undo=True)
         assert archive.get_session(first.id).title == "Practice"
 
-    with _numbered_history(tmp_path) as (_, archive, listen):
+    with _numbered_history(history_dir) as (_, archive, listen):
         assert archive.get_session(first.id).title == "Practice"
         group = listen("both", WHOLE_SYSTEM, MIC)
         assert [h.title for h in group] == ["player 2", "player 2"]
@@ -780,8 +821,8 @@ def test_history_source_number_after_delete(qapp, tmp_path):
         assert next_other.title == "Discord 2"
 
 
-def test_history_surviving_numbers(qapp, tmp_path):
-    with _numbered_history(tmp_path) as (page, _, listen):
+def test_history_surviving_numbers(qapp, history_dir):
+    with _numbered_history(history_dir) as (page, _, listen):
         (other,) = listen("other", MIC)
         (first,) = listen("first", WHOLE_SYSTEM)
         (second,) = listen("second", WHOLE_SYSTEM)
@@ -793,27 +834,27 @@ def test_history_surviving_numbers(qapp, tmp_path):
         ]
         _delete_history_row(page, second)
 
-    with _numbered_history(tmp_path) as (page, _, listen):
+    with _numbered_history(history_dir) as (page, _, listen):
         (fourth,) = listen("fourth", WHOLE_SYSTEM)
         assert fourth.title == "player 4"
         _delete_history_row(page, first)
         _delete_history_row(page, third)
         _delete_history_row(page, fourth, expire=True)
 
-    with closing(sqlite3.connect(tmp_path / "history.db")) as db:
+    with closing(sqlite3.connect(history_dir / "history.db")) as db:
         assert db.execute("SELECT id FROM sessions").fetchall() == [(other.id,)]
         assert db.execute("SELECT * FROM session_title_numbers").fetchall() == [
             (other.id, 1)
         ]
 
-    with _numbered_history(tmp_path) as (_, _, listen):
+    with _numbered_history(history_dir) as (_, _, listen):
         (reset,) = listen("reset", WHOLE_SYSTEM)
         (next_other,) = listen("mic", MIC)
         assert [reset.title, next_other.title] == ["player 1", "Discord 2"]
 
 
-def test_history_renamed_highest_group_survives_undo(qapp, tmp_path):
-    with _numbered_history(tmp_path) as (page, _, listen):
+def test_history_renamed_highest_group_survives_undo(qapp, history_dir):
+    with _numbered_history(history_dir) as (page, _, listen):
         (first,) = listen("one", WHOLE_SYSTEM)
         assert first.title == "player 1"
         group = listen("both", WHOLE_SYSTEM, MIC)
@@ -822,7 +863,7 @@ def test_history_renamed_highest_group_survives_undo(qapp, tmp_path):
         assert all(page.archive.get_session(h.id).title == "Lesson 94" for h in group)
         _delete_history_row(page, *group, undo=True)
 
-    with _numbered_history(tmp_path) as (_, archive, listen):
+    with _numbered_history(history_dir) as (_, archive, listen):
         assert [archive.get_session(h.id).title for h in group] == [
             "Lesson 94",
             "Lesson 94",
@@ -890,8 +931,9 @@ def test_history_gate_controls_sidebar_and_page(qapp, archive):
 @pytest.mark.row(114, 116)
 @pytest.mark.parametrize("aligned", [False, True], ids=["legacy", "late-start"])
 def test_reopened_session_plays_and_seeks_across_a_gap(
-    qapp, tmp_path, monkeypatch, aligned
+    qapp, tmp_path, history_file, monkeypatch, aligned
 ):
+    """Reopen both files to check the saved History clock against legacy FLAC."""
     from collections.abc import Callable
 
     from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
@@ -912,23 +954,21 @@ def test_reopened_session_plays_and_seeks_across_a_gap(
     rate = VAD_SAMPLE_RATE
     path = tmp_path / "audio-clips.sqlite"
     store = ClipStore(path)
-    recorder = ClipRecorder(store, clock=lambda: 100)
-    recorder.start(
-        "app",
-        "Video",
-        ClipMode.SESSION,
-        session_id="one",
-        session_origin=98 if aligned else None,
+    seed_legacy_session(
+        store,
+        Recording("legacy", "one", 1, ClipMode.SESSION, "Video", 0),
+        [
+            (100 * rate, flac(np.full(rate, 8192, dtype=np.int16))),
+            (110 * rate, flac(np.full(rate, -8192, dtype=np.int16))),
+        ],
+        origin=98 * rate if aligned else None,
     )
-    recorder.frame("app", 100, np.full(rate, 0.25, dtype=np.float32))
-    recorder.frame("app", 110, np.full(rate, -0.25, dtype=np.float32))
-    recorder.close()
     store.append(
         Recording("saved", "text", 1, ClipMode.SENTENCE, "Video", 0),
         [(100 * rate, flac(np.ones(rate, dtype=np.int16)))],
     )
 
-    archive = _archive(tmp_path)
+    archive = history_archive(history_file)
     header = _header()
     text_only = replace(
         header, id="text", title="Text only", started_at=header.ended_at, ended_at=None
@@ -964,7 +1004,7 @@ def test_reopened_session_plays_and_seeks_across_a_gap(
     )
     archive.close()
 
-    archive = _archive(tmp_path)
+    archive = history_archive(history_file)
     store = ClipStore(path)
     speaker = Speaker()
     page = HistoryPage(archive)
@@ -1199,8 +1239,10 @@ def test_save_as_exports_the_whole_kept_transcript_with_edits(
 
 
 @pytest.mark.parametrize("kept", [False, True])
-def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, kept):
-    archive = _archive(tmp_path)
+def test_row_has_all_details_and_file_backed_rename_delete_undo(
+    qapp, history_file, kept
+):
+    archive = history_archive(history_file)
     header = replace(_header(keep=kept), clock_origin_at=_header().started_at)
     archive.add_session(header)
     archive.add_lines(
@@ -1261,7 +1303,7 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
     assert archive.list_sessions()[0].title == "Renamed lesson"
     assert archive.open_at("one", 0)[0].original == "hola"
     archive.close()
-    archive = _archive(tmp_path)
+    archive = history_archive(history_file)
     restored = archive.open_at("one", 0)
     assert [(line.number, line.edited, line.edited_original) for line in restored] == [
         (1, None, "buenas"),
@@ -1285,16 +1327,14 @@ def test_row_has_all_details_and_file_backed_rename_delete_undo(qapp, tmp_path, 
     archive.close()
 
 
-def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
-    qapp, tmp_path
-):
+def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(qapp, archive):
     header = _header()
     tail = SessionLine(
         "one", 100_001, header.started_at, "original 100001", "meaning 100001"
     )
 
-    # Secure deletion and Undo rewrite every row. Use the same UTC instant
-    # in basic ISO format and keep both text fields distinct on every line.
+    # Keep the timestamp compact and both text fields distinct so a skipped
+    # or duplicated line anywhere in the undo snapshot is detectable.
     at = datetime.fromisoformat(header.started_at).strftime("%Y%m%dT%HZ")
 
     def lines():
@@ -1302,12 +1342,9 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
             yield SessionLine("one", n, at, f"a{n:x}", f"b{n:x}")
         yield tail
 
-    with closing(history_archive()) as seed:
-        seed.add_session(header)
-        seed.add_lines(header, lines())
-        save_history(seed, tmp_path / "history.db")
+    archive.add_session(header)
+    archive.add_lines(header, lines())
 
-    archive = _archive(tmp_path)
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
     confirm_delete()
@@ -1316,19 +1353,16 @@ def test_delete_undo_restores_the_tail_beyond_one_hundred_thousand_lines(
     toast = current_toast()
     assert toast is not None
     QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
-    archive.close()
 
-    archive = _archive(tmp_path)
     restored = archive.open_at("one", 0, limit=-1)
     assert len(restored) == 100_001
     assert restored[-1] == tail
     for actual, expected in zip(restored, lines(), strict=True):
         assert actual == expected
-    archive.close()
 
 
-def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
-    archive = _archive(tmp_path)
+def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, history_dir):
+    archive = _archive(history_dir)
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1338,7 +1372,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     page = HistoryPage(archive)
     page.list.setCurrentRow(1)
     archive._db.execute("PRAGMA busy_timeout = 0")
-    writer = sqlite3.connect(tmp_path / "history.db")
+    writer = sqlite3.connect(history_dir / "history.db")
     try:
         writer.execute("BEGIN IMMEDIATE")
         confirm_delete()
@@ -1351,7 +1385,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     confirm_delete()
     page.tile_actions.delete_button.click()
     assert archive.get_session("one") is None
-    writer = sqlite3.connect(tmp_path / "history.db")
+    writer = sqlite3.connect(history_dir / "history.db")
     try:
         writer.execute("BEGIN IMMEDIATE")
         toast = current_toast()
@@ -1370,7 +1404,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     toast = current_toast()
     assert toast is not None
     QTest.mouseClick(toast, Qt.MouseButton.LeftButton)
-    reader = sqlite3.connect(tmp_path / "history.db")
+    reader = sqlite3.connect(history_dir / "history.db")
     assert reader.execute("SELECT * FROM sessions").fetchall() == []
     assert reader.execute("SELECT * FROM lines").fetchall() == []
     assert reader.execute("SELECT * FROM marks").fetchall() == []
@@ -1384,7 +1418,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
     page.deleteLater()
     qapp.processEvents()
     archive.close()
-    archive = _archive(tmp_path)
+    archive = _archive(history_dir)
     assert archive.open_at("one", 0)[0].original == "hola"
     assert archive.marks("one") == [SessionMark("one", 1, "word", "saved-hola", 0, 4)]
 
@@ -1401,7 +1435,7 @@ def test_delete_undo_rolls_back_on_dependent_insert_failure(qapp, tmp_path):
 
     # A second connection can only create a competing row after recording
     # cleanup releases the journal claim. Establish the conflict before Undo.
-    competitor = _archive(tmp_path)
+    competitor = _archive(history_dir)
     try:
         competitor.complete_audio_deletion("one")
         competitor.add_session(surviving)
@@ -1837,9 +1871,10 @@ def test_back_from_an_external_saved_list_uses_its_restore_callback(qapp, archiv
     assert restored == [True]
 
 
-def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(qapp, tmp_path):
-    path = tmp_path / "history.db"
-    archive = _archive(tmp_path)
+def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(
+    qapp, history_file
+):
+    archive = history_archive(history_file)
     header = _header()
     archive.add_session(header)
     archive.add_lines(
@@ -1866,7 +1901,7 @@ def test_edit_restore_and_edited_copy_leave_lines_rows_byte_for_byte(qapp, tmp_p
     restored.close()
     archive.close()
 
-    reopened = sqlite3.connect(path)
+    reopened = sqlite3.connect(history_file)
     try:
         assert (
             reopened.execute("SELECT * FROM lines ORDER BY rowid").fetchall() == before
@@ -2478,6 +2513,9 @@ def test_history_hover_saves_and_unsaves_the_original_source_occurrence(qapp):
             pill.buttons[LineActionKey.COPY].click()
             assert qapp.clipboard().text() == "Friend"
             pill.buttons[LineActionKey.SAVE].click()
+            assert page.save_strip is not None and page.save_strip.isVisible()
+            assert page.save_strip.state.selected_original() == "Friend"
+            page.save_strip.save_button.click()
             QTest.qWait(30)
             saved = learner.vocabulary.sentences_saved_in(two.id)
             assert [(item.original, item.line_number) for item in saved] == [
@@ -2499,7 +2537,15 @@ def test_history_hover_saves_and_unsaves_the_original_source_occurrence(qapp):
             history.close()
 
 
-def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
+def _add_legacy_recording(store: ClipStore, header: SessionHeader, sample: int) -> None:
+    seed_legacy_session(
+        store,
+        Recording(header.id, header.id, 1, ClipMode.SESSION, header.source_id, 0),
+        [(0, flac(np.full(VAD_SAMPLE_RATE, sample, dtype=np.int16)))],
+    )
+
+
+def test_history_listens_to_each_source_recording_in_the_group(qapp):
     from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
 
     class Speaker:
@@ -2514,7 +2560,6 @@ def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
         ) -> None:
             self.load = load
 
-    store = ClipStore(tmp_path / "audio-clips.sqlite")
     speaker = Speaker()
     first = replace(_header(), source_id="system")
     began = datetime.fromisoformat(first.started_at)
@@ -2524,21 +2569,11 @@ def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
         source_id="Discord.exe",
         started_at=(began + timedelta(seconds=1)).isoformat(),
     )
-    for header, amplitude in ((first, 0.25), (second, -0.25)):
-        recorder = ClipRecorder(store, clock=lambda: 100)
-        recorder.start(
-            header.source_id,
-            header.source_id,
-            ClipMode.SESSION,
-            session_id=header.id,
-            session_origin=100,
-        )
-        recorder.frame(
-            header.source_id, 100, np.full(VAD_SAMPLE_RATE, amplitude, dtype=np.float32)
-        )
-        recorder.close()
     with closing(history_archive()) as archive:
-        for header in (first, second):
+        recordings = {}
+        for header, sample in ((first, 8192), (second, -8192)):
+            encoded = flac(np.full(VAD_SAMPLE_RATE, sample, dtype=np.int16))
+            recordings[header.id] = recorded_audio(header.source_id, encoded)
             archive.add_lines(
                 header,
                 [
@@ -2557,7 +2592,7 @@ def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
         history = HistoryPage(archive)
 
         def playback_for(session_id: str) -> SessionPlayback | None:
-            audio = store.session_audio(session_id)
+            audio = recordings.get(session_id)
             return SessionPlayback(audio, speaker, lambda *_: None) if audio else None
 
         history.playback_for = playback_for
@@ -2585,7 +2620,7 @@ def test_history_listens_to_each_source_recording_in_the_group(qapp, tmp_path):
 
 
 def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
-    qapp, tmp_path
+    qapp, history_file
 ) -> None:
     first = _header(keep=False)
     second = replace(first, id="two", source_id="Discord.exe")
@@ -2593,16 +2628,14 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
         {"history_enabled": True, "history_keep_for": KeepFor.FOREVER.value}
     )
     finished_on_close: list[str] = []
-    with closing(_archive(tmp_path)) as archive:
+    with closing(history_archive(history_file)) as seed:
         for header in (first, second):
-            archive.add_session(header)
+            seed.add_session(header)
 
     with (
         closing(make_app(store)) as desktop,
         closing(
-            new_interface(
-                desktop, store, None, per_app=True, archive_path=tmp_path / "history.db"
-            )
+            new_interface(desktop, store, None, per_app=True, archive_path=history_file)
         ) as built,
     ):
         history, archive = built.history_page, built.history_archive
@@ -2633,7 +2666,7 @@ def test_grouped_delete_finishes_recording_cleanup_when_the_interface_closes(
 
 
 def test_no_you_title_when_system_and_you_share_session(qapp, tmp_path) -> None:
-    """DECISIONS #380 Case A: system + You must never title as 'You N'."""
+    """System + You must never title as 'You N'."""
     from collections import Counter
 
     from tests.ui_next.test_archive_presentation import _open_history_row
@@ -2710,7 +2743,7 @@ def test_no_you_title_when_system_and_you_share_session(qapp, tmp_path) -> None:
 
 
 def test_no_you_title_when_you_speaks_first(qapp, tmp_path) -> None:
-    """DECISIONS #380 Case B: You speaking first while captioning PC/app attaches cleanly."""
+    """You speaking first while captioning PC/app attaches cleanly."""
     from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
     from tests.ui.test_sample import sources_with_sample
     from tests.ui_next.test_archive_presentation import _open_history_row
@@ -2721,7 +2754,7 @@ def test_no_you_title_when_you_speaks_first(qapp, tmp_path) -> None:
     from polyglotic_desktop.ui.app import DesktopApp
     from polyglotic_desktop.ui.settings import AppSettings
 
-    # Case B1: You speaks FIRST before any PC audio caption lands, then PC speaks.
+    # The mic caption arrives before the first PC audio caption.
     with _live_history(tmp_path / "case_b1") as built:
         page = built.history_page
         archive = built.history_archive
@@ -2746,7 +2779,7 @@ def test_no_you_title_when_you_speaks_first(qapp, tmp_path) -> None:
         assert session_page.header.title == f"{_SYSTEM} 1"
         QTest.mouseClick(session_page.back, Qt.MouseButton.LeftButton)
 
-    # Case B2: You speaks ALONE while captioning a specific app (no app captions ever land).
+    # Only mic captions arrive while captioning a specific app.
     store = MemorySettingsStore(
         {"history_enabled": True, "kept_session_notice_shown": True}
     )

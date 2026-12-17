@@ -2,12 +2,11 @@
 
 - **Status:** accepted (reversible)
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 322 (brief: "the first native window ... anything else the profile shows", "nothing new before the first paint" that isn't the start's own). Claude reviews it with the pull request.
 
 ## Situation
 
 With real windows the main window's first show took about 125 ms, where a
-second show takes about 15 (322's measurements, this PC):
+second show takes about 15 (this PC):
 
 - **It is Windows' first-time work for a window that takes drops.** Qt registers every top-level window for drag and drop (`RegisterDragDrop`); the first time in a process, Windows loads its data-exchange and certificate libraries (dataexchange, twinapi.appcore, cryptnet and others). A tool-tip kind of window, which Qt doesn't register, costs 12 ms.
 - **It is paid once a process, by any top-level widget,** shown or not, kept or not: after a hidden widget was given its window and deleted, the main window's show took 25 ms.

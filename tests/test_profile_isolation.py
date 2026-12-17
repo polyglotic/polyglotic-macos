@@ -1,5 +1,5 @@
-"""No test reaches the learner's real Polyglotic folders (polyglotic-hq
-1784, from 1722's unit 3; RULES #30): `tests/conftest.py` points every
+"""No test reaches the learner's real Polyglotic folders: `tests/conftest.py` points
+every
 profile variable into a folder of the run's own before anything is
 imported, and fails a run that changed a real Polyglotic folder anyway.
 These drive the product's own path functions, not the conftest's."""

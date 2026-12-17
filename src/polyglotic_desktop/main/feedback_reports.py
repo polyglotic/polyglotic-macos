@@ -78,7 +78,7 @@ class QtFeedback(QObject):
         self._outcome.emit(report.id, outcome.value)
 
     def outcome_of(self, report_id: str, outcome: Outcome) -> None:
-        """A problem report's outcome (polyglotic-hq 275), from its sender's thread."""
+        """A problem report's outcome from the sender thread."""
         self._outcome.emit(report_id, outcome.value)
 
     @Slot(str, str)
@@ -113,9 +113,7 @@ def new_report(
 
 
 def feedback_versions(app: AppInfo) -> str:
-    """This copy's versions, as the feedback form says they're sent - in
-    the interface language's punctuation (polyglotic-hq 235: 223 saw an
-    ASCII comma among the Chinese form's own)."""
+    """Format version details with the interface language's punctuation."""
     #: The feedback form's "Also sent: ...": the app's version, Windows' name
     #: (windows-11) and its version number (10.0.26200) - keep them as they are
     return _tr_app("Polyglotic {version}, {os} ({os_version})").format(
@@ -124,9 +122,8 @@ def feedback_versions(app: AppInfo) -> str:
 
 
 TESTER_COHORTS = frozenset({"alpha"})
-"""Cohorts whose testers get "Report a problem" with everything attached,
-and diagnostics always on (polyglotic-hq 275; decision 0067). The server
-refuses captions and audio from anyone else (its decision 0055)."""
+"""Cohorts with full problem reports and diagnostics enabled (decision 0067).
+The server refuses captions and audio from other cohorts (its decision 0055)."""
 
 
 def is_tester(settings: AppSettings) -> bool:
@@ -135,10 +132,8 @@ def is_tester(settings: AppSettings) -> bool:
 
 
 def diagnostics_on_for_testers(exchange: DataExchange) -> bool:
-    """An alpha tester's crash reports and usage statistics, on (the user,
-    2026-11-11: content-free diagnostics always on for alpha testers; the
-    consent screen says so). Word counts stay as chosen. Nothing before the
-    first run's choice. True if it changed anything."""
+    """Enable content-free diagnostics for alpha testers after first-run consent.
+    Preserve the word counts choice and return whether anything changed."""
     current = exchange.consent
     if current is None or (current.usage and current.crashes):
         return False
@@ -153,11 +148,7 @@ def cohort_known(
     exchange: DataExchange,
     reporting: Callable[[bool], None],
 ) -> None:
-    """The account's test group, from a code's redeem answer or a session's
-    `welcome`: kept for the next start (the menu's "Report a problem" works
-    before a session opens), the caption windows' "Report a problem" shown
-    to a tester (`reporting`), and an alpha tester's diagnostics on
-    (polyglotic-hq 275, 279)."""
+    """Persist the cohort from sign-in or welcome and apply tester settings."""
     if settings.value.cohort != cohort:
         settings.update(cohort=cohort)
     tester = is_tester(settings.value)
@@ -178,9 +169,8 @@ def report_facts(
     `apps_one_by_one`: the log's line on capturing apps one by one - the
     build, whether it was tried, how it went (decision 0076); `devices`:
     the OS's own list of speakers and mics (`OsAdapters.sound_devices`).
-    The OS's part keeps its "windows" key on a Mac too (the reports read
-    so far). A call app's category goes as `other` (DECISIONS.md #279)."""
-    # imported only now, as `listening` is at start (pydantic: project 136)
+    Keep the `windows` key on macOS for report compatibility. Report call
+    apps as `other`."""
     from polyglotic_desktop.connection.listening import sent_category
 
     screens = [
@@ -216,12 +206,8 @@ def report_facts(
 
 
 def device_facts(devices: Callable[[], SoundDevices] | None) -> dict[str, object]:
-    """The speakers and mics, and the OS's defaults, by name - from the OS's
-    own adapter, so a Mac's come from Core Audio. Main imported Windows'
-    own devices here, which on a Mac fails while the module loads
-    (AttributeError: ctypes has no WinDLL): a tester's Report a problem
-    never opened (GitHub's Mac, polyglotic-hq 515). Nothing listed stops
-    no report."""
+    """Ask the OS adapter for audio devices and defaults. Missing device
+    information must never prevent a report."""
     if devices is None:
         return {"unavailable": "not asked"}
     try:
@@ -244,12 +230,9 @@ def device_facts(devices: Callable[[], SoundDevices] | None) -> dict[str, object
 def log_with_timelines(
     folder: Path, records: Sequence[dict[str, object]]
 ) -> str | None:
-    """The app's log for "Report a problem", with the last 5 minutes of the
-    caption timelines after it (perf.trace; polyglotic-hq 543: a tester's
-    "it hung" comes with its cause): times and counts only, in the log's
-    own part. The timelines take at most half of it. Each record's source
-    goes as it leaves the app (`sent_category`: a call app as `other`,
-    polyglotic-hq DECISIONS.md #279); the local trace keeps its own."""
+    """Append up to five minutes of timing and count data to the report log.
+    Limit timelines to half the space and map calls to `other` only in the
+    outgoing copy."""
     from polyglotic_desktop.connection.listening import sent_category
     from polyglotic_desktop.core.report_text import LOG_TEXT_LIMIT, limited_clean_text
     from polyglotic_desktop.perf.trace_summary import report_text
@@ -451,7 +434,7 @@ def submit_report_dialog(
             ReportedSpeech(
                 str(clip.caption_id),
                 str(clip.source_id),
-                sent_category(clip.category),  # a call app as other (#279)
+                sent_category(clip.category),
                 clip.start,
                 clip.end,
                 clip.audio,

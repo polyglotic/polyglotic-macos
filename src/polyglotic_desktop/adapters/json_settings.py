@@ -13,11 +13,11 @@ others', so each reads it again just before saving. The store keeps what
 it last read or saved, and answers with that when the file can't be read
 for a moment (gone, locked, half-written by something else): every writer
 then builds on the newest state, not on a copy of its own from before
-another's save (polyglotic-hq project 128, 2026-11-07). Before anything
+another's save. Before anything
 was read or saved, an unreadable file still gives no settings.
 
-Nothing waits on the disk from the interface thread (polyglotic-hq project
-136, 2026-11-07: every click on a setting read and wrote the file there,
+Nothing waits on the disk from the interface thread (every click on a setting read
+and wrote the file there,
 90-126 ms a time under load): `save` keeps the values and hands the write
 to a thread of its own, one write for however many saves arrive while it
 runs; `load` answers from what's kept while the file is unchanged since it
@@ -28,7 +28,7 @@ saved is lost.
 A file that isn't JSON at the start (corrupt, or edited by hand) is set
 aside, renamed beside the settings with the time, and the app starts from
 the defaults - `set_aside` says so, for the interface to tell the user once
-(133's item 10: it was reset without a word and then overwritten).
+(it was reset without a word and then overwritten).
 
 Settings hold no caption text and nothing personal beyond the user's
 choices (languages, which app to listen to, overlay positions).
@@ -86,7 +86,7 @@ class JsonSettingsStore:
             known = self._known
             if known is not None and (self._pending or self._unsaved):
                 # newer than the file: every writer builds on it, and the next
-                # write that works writes it all (polyglotic-hq 133)
+                # write that works writes it all
                 return dict(known)
             seen = self._seen
         try:
@@ -137,7 +137,7 @@ class JsonSettingsStore:
         """The file isn't settings: renamed beside the settings, with the
         time, and never written over. Nothing read yet - the start. The time
         is this PC's, with its offset: Home's banner names the file, and a
-        UTC time read as yesterday in Australia (polyglotic-hq 184, 203)."""
+        UTC time read as yesterday in Australia."""
         stamp = datetime.now().astimezone().strftime("%Y%m%dT%H%M%S%z")
         aside = self.path.with_name(
             f"{self.path.stem}.unreadable-{stamp}{self.path.suffix}"
@@ -163,8 +163,8 @@ class JsonSettingsStore:
         """Kept at once, and written whole on the store's own thread - or,
         if the file can't be written (read-only, or held by another
         program), kept here and written with the next save that works: the
-        app goes on with them either way, never an error (polyglotic-hq
-        133: a read-only file made every change an uncaught error and a
+        app goes on with them either way, never an error (a read-only file made
+        every change an uncaught error and a
         crash report). After `close`, written here and now."""
         with self._lock:
             self._known = dict(values)
@@ -219,7 +219,7 @@ class JsonSettingsStore:
                 os.fsync(f.fileno())
             os.replace(temporary, self.path)
             stamp = _stamp(self.path)
-        except Exception as error:  # noqa: BLE001 - a value JSON can't hold too (142)
+        except Exception as error:  # noqa: BLE001 - a value JSON can't hold too
             with self._lock:
                 first = not self._unsaved
                 self._unsaved = True
@@ -241,7 +241,7 @@ class JsonSettingsStore:
 class ReadOnlySettings:
     """The settings file read as it is, never written or set aside: for a
     start that found another copy running, which owns the file
-    (polyglotic-hq 310) - its interface language, to say so in."""
+    - its interface language, to say so in."""
 
     def __init__(self, path: Path) -> None:
         self.path = path

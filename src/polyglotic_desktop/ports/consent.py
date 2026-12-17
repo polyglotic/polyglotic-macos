@@ -1,6 +1,6 @@
 """The user's consent choices, kept on this PC.
 
-The first-run consent screen asks once (project 012, agreed 2026-11-04):
+The first-run consent screen asks once:
 usage statistics, crash reports, and sharing how often they hear words
 (exposure counts) - each off until the user says yes, and changeable in
 settings. What the service needs (the account, minutes, connection data)
@@ -11,8 +11,8 @@ server as protocol.md's `consent` message (the record of the choice) and
 sends usage events and exposure counts only while it says yes.
 
 With each choice goes the tester agreement this PC accepted - its version
-and when - asked on the same screen before anything else (polyglotic-hq
-project 185): a later choice carries the same acceptance, so the server's
+and when - asked on the same screen before anything else: a later choice carries
+the same acceptance, so the server's
 latest record always says which agreement the tester is under.
 """
 

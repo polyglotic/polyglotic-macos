@@ -1,0 +1,8 @@
+{
+  "by": 3,
+  "date": "2026-12-17",
+  "dimension": "files",
+  "new_ceiling": 523,
+  "prior_ceiling": 520,
+  "reason": "Split the caption strip, popovers and notices into three focused modules."
+}

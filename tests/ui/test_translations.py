@@ -1,24 +1,29 @@
-"""The interface's translations (decision 0034, polyglotic-hq 156): every
-string the code shows reaches the translation files, English's counts read
-as English, each language's text keeps its placeholders, and the app picks
-its language from the setting or Windows'."""
+"""Check extraction, translation catalogs and the strings rendered by Qt (decision
+0034)."""
 
+import os
 import re
 import subprocess
 from collections.abc import Iterator
+from functools import partial
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from types import SimpleNamespace
+from unittest import mock
 
 import pytest
 from PySide6.QtCore import QCoreApplication, QLocale, Qt, QTranslator
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import QApplication
+from tests.sqlite_files import disposable_directory
 from tests.ui.fakes import Built, MemorySettingsStore
 from tools.i18n import __main__ as i18n
 from tools.i18n import extract, keep, snapshot, ts
 
 from polyglotic_desktop.connection.app import AppInfo
 from polyglotic_desktop.core.lexicon.entries import SCHEMES
-from polyglotic_desktop.main import feedback_versions, start_interface_language
+from polyglotic_desktop.main import feedback_versions
+from polyglotic_desktop.main.boot import start_interface_language
 from polyglotic_desktop.ui import interface_language
 from polyglotic_desktop.ui.interface_language import (
     ENGLISH,
@@ -52,7 +57,7 @@ def source_messages() -> list[extract.Message]:
 def test_public_copy_avoids_call_and_old_usage_examples(
     source_messages: list[extract.Message],
 ) -> None:
-    """Project 1040's changed copy stays broad in English and every draft."""
+    """Keep the wording broad in English and every draft translation."""
     changed = (
         "everyone in a conversation",
         "Captioning other people",
@@ -66,12 +71,7 @@ def test_public_copy_avoids_call_and_old_usage_examples(
         "Only speech leaves this Mac.",
     )
     messages = [m for m in source_messages if any(x in m.source for x in changed)]
-    # 9: Help's "Captioning other people" entry is gone (RULES #34, #60),
-    # the 0.1.16 stack removed one more (the combined release, 2026-11-30),
-    # the usage choice names no app (DECISIONS #304, 1869), the
-    # Conversation preset's "Conversations: your speech too" went with the
-    # presets (DECISIONS #325), and Paper's two descriptions with the
-    # recommended looks (decision 0306)
+    # Some candidate strings belong to retired settings (decision 0306).
     assert len(messages) == 4
     call_words = {
         "cs": r"hovor",
@@ -113,12 +113,8 @@ def test_public_copy_avoids_call_and_old_usage_examples(
 def test_r1_refactors_keep_the_translation_lookup_contract(
     source_messages: list[extract.Message],
 ) -> None:
-    """Moving a call is harmless, but changing its Qt context, English source,
-    disambiguation comment or plural, or moving it to a module that imports
-    `_tr` instead of defining it, silently loses its translation (859 S4).
-    A product PR that means to change text accepts it with
-    ``python -m tools.i18n snapshot``; a refactor PR keeps it unchanged.
-    """
+    """A translation key includes the Qt context, source, disambiguation and plural
+    flag. Regenerate intentional changes with python -m tools.i18n snapshot."""
     recorded = i18n.SNAPSHOT.read_text(encoding="utf-8")
     changed = snapshot.changes(recorded, source_messages)
     assert not changed, (
@@ -128,9 +124,6 @@ def test_r1_refactors_keep_the_translation_lookup_contract(
 
 
 def test_saved_help_is_finished_in_every_non_english_catalog() -> None:
-    """The active Saved-help lookup has reviewed localized text. (1673 deleted
-    the side panel, the other lookup this checked; its strings left the
-    catalogs with it.)"""
     source = "Save a caption to keep it here"
     for language in i18n.LANGUAGES:
         if language == "en":
@@ -144,9 +137,8 @@ def test_saved_help_is_finished_in_every_non_english_catalog() -> None:
 
 
 def test_every_offered_language_has_its_files() -> None:
-    """A language in the picker has its translation file - and every file
-    is a language in the picker (polyglotic-hq 294). The `.qm` files are
-    built before the tests (`tests/conftest.py`), where the app loads them."""
+    """Match the language picker to the available translation files in both
+    directions."""
     files = {p.stem.removeprefix("polyglotic_") for p in i18n.TS_DIR.glob("*.ts")}
     assert files == set(OFFERED) == set(i18n.LANGUAGES)
     for language in OFFERED:
@@ -155,9 +147,8 @@ def test_every_offered_language_has_its_files() -> None:
 
 
 def test_the_compiled_files_are_built_not_committed() -> None:
-    """Two pull requests that change text conflicted in the `.qm` binaries
-    every time (polyglotic-hq 179; decision 0034, amended 2026-11-08): git
-    ignores them, and nothing has them committed."""
+    """Build compiled catalogs from source instead of tracking binary files (decision
+    0034)."""
     repo = Path(__file__).resolve().parents[2]
     if not (repo / ".git").exists():
         pytest.skip("not a git checkout (a source archive): nothing to ask git")
@@ -180,29 +171,51 @@ def test_the_compiled_files_are_built_not_committed() -> None:
     assert committed.stdout == ""
 
 
-def test_build_compiles_each_language_from_its_ts(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+@pytest.fixture
+def catalog_dir() -> Iterator[Path]:
+    # lrelease keeps a full set of scratch files alongside the installed set.
+    # Bind only the build module's temporary directories to this private root.
+    with (
+        disposable_directory(expected_bytes=24 * 1024**2) as folder,
+        pytest.MonkeyPatch.context() as patch,
+    ):
+        patch.setattr(
+            i18n,
+            "tempfile",
+            SimpleNamespace(TemporaryDirectory=partial(TemporaryDirectory, dir=folder)),
+        )
+        # Only a build into QM_DIR writes the stamp used by ensure_built().
+        patch.setattr(i18n, "QM_DIR", folder / "catalogs")
+        patch.setattr(i18n, "STAMP", folder / "translations.sha256")
+        yield i18n.QM_DIR
+
+
+def test_build_compiles_each_language_from_its_ts(catalog_dir: Path) -> None:
     """What CI, the UI lab and the package build run: each `.qm` from its
     `.ts`, and Qt reads the translations in it."""
-    built = i18n.build(tmp_path)
-    assert sorted(path.name for path in built) == sorted(
-        i18n.qm_path(language).name for language in OFFERED
+    built = i18n.build(catalog_dir)
+    assert sorted(built) == sorted(
+        catalog_dir / i18n.qm_path(language).name for language in OFFERED
     )
+    # A single language cannot expose different digest orders on build and reuse.
+    with mock.patch.object(i18n, "compile_qm", wraps=i18n.compile_qm) as compile_qm:
+        i18n.ensure_built()
+        compile_qm.assert_not_called()
+
+    translator = QTranslator()
+    for path in built:
+        assert translator.load(str(path))
+        assert path.name == i18n.qm_path(translator.language()).name
     chinese = ts.read(i18n.ts_path("zh_CN"))
     (context, source, comment), translation = next(
         (key, t)
         for key, t in chinese.translations.items()
         if len(t.forms) == 1 and t.forms[0]
     )
-    translator = QTranslator()
-    assert translator.load(str(tmp_path / i18n.qm_path("zh_CN").name))
+    assert translator.load(str(catalog_dir / i18n.qm_path("zh_CN").name))
     assert (
         translator.translate(context, source, comment or None) == translation.forms[0]
     )
-    before = {path: path.stat().st_mtime_ns for path in built}
-    i18n.build(tmp_path)  # the same again: an open file isn't rewritten
-    assert {path: path.stat().st_mtime_ns for path in built} == before
 
 
 def test_only_verified_app_catalogs_skip_compilation(
@@ -236,10 +249,19 @@ def test_only_verified_app_catalogs_skip_compilation(
     original = target.read_bytes()
     ensure(rebuild=False)
 
-    # Explicit builds always run, and a separate output cannot certify the app.
+    # An explicit rebuild must leave an identical, open catalog untouched.
+    # Backdate it so a rewrite is visible even on coarse filesystem clocks.
+    os.utime(target, (1_000_000_000, 1_000_000_000))
+    before = target.stat().st_mtime_ns
+    translator = QTranslator()
+    assert translator.load(str(target))
     i18n.build(i18n.QM_DIR)
     assert compiled == [source]
+    assert target.stat().st_mtime_ns == before
+    del translator  # Release the file before replacing it on Windows.
     ensure(rebuild=False)
+
+    # A separate output cannot certify the app.
     source.write_bytes(source.read_bytes().replace(b"First", b"Other"))
     i18n.build(tmp_path / "other")
     assert compiled == [source]
@@ -271,24 +293,20 @@ def test_only_verified_app_catalogs_skip_compilation(
 ABOUT_WINDOWS = {
     # Windows' own setting: the probe asks it (decision 0122)
     ("Learning", "Paused: Windows says this connection is metered"),
-    # 285 (decision 0076): what Windows here can capture, and why apps are off
+    # Windows capture support depends on the OS build (decision 0076).
     ("Home", "instead of apps (the only choice on this version of Windows)"),
     ("Home", "instead of apps: Windows on this PC couldn't caption one app alone"),
     ("DesktopApp", "Windows on this PC couldn't caption one app alone, so"),
     ("Home", "With one app only - Windows can leave just one app out"),
-    # 176's day 2 (#269): starting with Windows is Windows' own feature, asked
-    # only on the installed Windows app
+    # Only installed copies can offer to start with Windows.
     ("Home", "Start Polyglotic with Windows?"),
     ("Home", "Start with Windows"),
     ("Home", "It waits in the tray, so captions are a click away when you play"),
-    # 251, 313: where the PC's clock is set is Windows' own Settings page
     ("Home", "this PC says it's {date}, which can't be right. Turn on Set time"),
     ("Home", "This PC's date or time looks wrong: it says {date}, {time}."),
     ("SignInDialog", "This PC says it's {date}, which can't be right, and a secure"),
-    # 286: a voice for a word is added in Windows' own Settings (Windows' voices)
     ("LookupCard", "No {language} voice on this PC yet. Windows adds one for free"),
     ("LookupCard", "Opens Windows' Settings, where voices are added"),
-    # 289: a dictation key Windows keeps for itself (Win+L, Ctrl+Alt+Del...)
     ("DictationKey", "Windows keeps that one for itself: choose another."),
 }
 """The interface's words that are about Windows itself: what its versions
@@ -298,9 +316,7 @@ can capture, and its own start-up (each string's start)."""
 def test_the_interface_says_this_pc_unless_it_means_windows(
     source_messages: list[extract.Message],
 ) -> None:
-    """The PC's sound settings, its default device, everything it plays,
-    the language and theme "Like this PC" - not Windows', which is wrong on
-    a Mac (polyglotic-hq 179). Windows only where it's Windows' own limit."""
+    """Use platform-neutral terms for settings shared by multiple operating systems."""
     said = {(m.context, m.source) for m in source_messages if "Windows" in m.source}
     assert {
         (context, start)
@@ -313,10 +329,7 @@ def test_the_interface_says_this_pc_unless_it_means_windows(
 def test_an_ellipsis_is_one_character_not_three_dots(
     source_messages: list[extract.Message],
 ) -> None:
-    """Every string the interface shows writes an ellipsis as the one
-    character - "Signing in…", "Reading your words…" - as its menu items do
-    ("Report a problem…"), never three full stops (polyglotic-hq 228's
-    #347, 235)."""
+    """Use a single ellipsis character in interface text."""
     dots = sorted(m.source for m in source_messages if "..." in m.source)
     assert dots == []
 
@@ -335,8 +348,8 @@ def test_english_counts_read_as_english(qapp: QApplication) -> None:
 
 
 def test_a_count_without_its_file_says_s(qapp: QApplication) -> None:
-    """Why the English file matters: without it Qt shows the source's
-    "(s)" - the fault 133 found, now caught by the test above."""
+    """The English catalog supplies plural forms that Qt cannot infer from the
+    source."""
     text = QCoreApplication.translate("LookupCard", "Heard in %Ln caption(s)", None, 1)
     assert text == "Heard in 1 caption"
     bare = QCoreApplication.translate("Nowhere", "Heard in %n caption(s)", None, 1)
@@ -345,10 +358,7 @@ def test_a_count_without_its_file_says_s(qapp: QApplication) -> None:
 
 @pytest.mark.parametrize("language", [code for code in OFFERED if code != ENGLISH])
 def test_translations_keep_what_their_english_has(language: str) -> None:
-    """A translation that loses or renames `{app}` would fail `.format()`
-    when it's shown; a count's forms keep `%n`, and there are as many as
-    the language has (`keep.PLURAL_FORMS`); an HTML tag stays as it was
-    (polyglotic-hq 294: `keep.broken`)."""
+    """Preserve format placeholders and the count in translated plural forms."""
     file = ts.read(i18n.ts_path(language))
     wrong = [
         (context, source, keep.broken(source, translation.forms, language))
@@ -375,9 +385,7 @@ brackets or ";;": a file filter's "文本 (*.txt);;字幕 (*.srt)" is Qt's synta
 
 @pytest.mark.parametrize("language", ["zh_CN", "zh_TW"])
 def test_chinese_writes_its_own_punctuation(language: str) -> None:
-    """The glossaries: full-width punctuation, and English's " - " between
-    two parts becomes "：", "，" or "——" (polyglotic-hq 235; 223's QA saw
-    "Plus 已结束 - 字幕已停止")."""
+    """Use full-width punctuation and localized separators in Chinese."""
     file = ts.read(i18n.ts_path(language))
     ascii_marks = [
         form
@@ -389,13 +397,12 @@ def test_chinese_writes_its_own_punctuation(language: str) -> None:
 
 
 def test_traditional_chinese_says_help_and_kind_in_taiwans_words() -> None:
-    """說明 is the Help page's name, not the verb "help" (幫助); a kind of
-    thing is 類型, not 型別, a programming word (polyglotic-hq 235; 184's and
-    223's QA)."""
+    """Distinguish the Help page name from the verb and use the everyday term for
+    type."""
     file = ts.read(i18n.ts_path("zh_TW"))
     said = {source: t.forms for (_c, source, _d), t in file.translations.items()}
     assert not [forms for forms in said.values() if any("型別" in f for f in forms)]
-    helps = [  # "what would help", "They help us" (this PC's and this Mac's: 409)
+    helps = [
         forms[0]
         for source, forms in said.items()
         if source.startswith(("Tell us what went wrong or what", "Daily counts of how"))
@@ -408,10 +415,7 @@ def test_traditional_chinese_says_help_and_kind_in_taiwans_words() -> None:
 def test_help_names_the_sharing_choices_as_the_account_page_does(
     language: str,
 ) -> None:
-    """Help's "What we keep", on a PC and on a Mac, sends the learner to
-    Account > Choose shared data in the words the main window and the
-    Account page show in this language (polyglotic-hq 2030: it named 910's
-    old label, and said sharing was off unless turned on)."""
+    """Match the wording of the Account control on each platform."""
     file = ts.read(i18n.ts_path(language))
     said = {key: t.forms[0] for key, t in file.translations.items()}
     for source in ("Help and support", "Full Help"):
@@ -426,9 +430,7 @@ def test_help_names_the_sharing_choices_as_the_account_page_does(
 def test_a_transcript_is_the_glossarys_word_everywhere(
     language: str, transcript: str, not_it: str
 ) -> None:
-    """GLOSSARY-zh_CN.md: a transcript is 字幕记录 (字幕記錄 in Taiwan's).
-    235 changed Home's and Help's Plus lines; Help's "What we keep" still
-    said 文字记录 (polyglotic-hq 237)."""
+    """Keep the Simplified and Traditional Chinese terms for transcript consistent."""
     file = ts.read(i18n.ts_path(language))
     forms = [form for t in file.translations.values() for form in t.forms]
     assert not [form for form in forms if not_it in form]
@@ -531,15 +533,14 @@ def test_a_language_not_offered_yet_is_english() -> None:
 def test_like_this_pc_finds_every_main_language(
     windows: list[str], language: str
 ) -> None:
-    """polyglotic-hq 294: "Like this PC" picks a language when Windows is
-    in it, drafts included."""
+    """Include drafts when matching the system language."""
     offered = ("en", "de", "es", "ja", "pt_BR", "fil", "zh_CN")
     assert pick(None, windows, offered) == language
 
 
 def test_the_picker_lists_each_language_by_its_own_name_none_first() -> None:
-    """polyglotic-hq 294: by own name, accents set aside, so each script's
-    names are together and no pair is pinned first."""
+    """Sort by native names without accents so names in the same script stay
+    together."""
     names = {
         "en": "English",
         "zh_CN": "简体中文",
@@ -592,9 +593,8 @@ def test_tell_us_what_reads_wrong_opens_the_feedback_form(qapp: QApplication) ->
 
 @pytest.mark.parametrize("language", [code for code in OFFERED if code != ENGLISH])
 def test_a_language_says_its_a_draft_while_its_file_has_drafts(language: str) -> None:
-    """Said honestly (polyglotic-hq 294, decision 0087): Settings marks a
-    language as a machine draft (`DRAFTS`) exactly while its file still has
-    a string no native reader has reviewed ("?")."""
+    """Match draft labels in Settings to the languages marked as drafts (decision
+    0087)."""
     file = ts.read(i18n.ts_path(language))
     drafted = any(not t.done for t in file.translations.values())
     assert interface_language.is_draft(language) == drafted
@@ -632,8 +632,7 @@ def test_the_interface_reads_in_chinese(chinese: list[QTranslator]) -> None:
 def test_the_feedback_forms_versions_read_in_the_interfaces_punctuation(
     chinese: list[QTranslator],
 ) -> None:
-    """polyglotic-hq 235 (223's QA): the form's "Also sent: Polyglotic 0.0.0,
-    windows-11" had an ASCII comma among the Chinese sentence's own."""
+    """Use localized punctuation in the details sent with feedback."""
     app = AppInfo("0.1.0", "windows-11", os_version="10.0.26200")
     assert feedback_versions(app) == "Polyglotic 0.1.0，windows-11（10.0.26200）"
 
@@ -680,8 +679,7 @@ def test_the_setting_is_kept_and_a_bad_one_dropped() -> None:
 
 
 def test_every_level_schemes_name_is_marked_for_translation() -> None:
-    """Words says the scheme's name ("HSK 3.0 (2025 exam syllabus)") from
-    core, translated through its marked copy - a renamed scheme fails here."""
+    """Translate the scheme name supplied by core through its marked equivalent."""
     assert {scheme.name for scheme in SCHEMES.values()} == set(SCHEME_NAMES)
 
 
@@ -699,9 +697,7 @@ def test_traditional_chinese_reads_in_taiwans_words(qapp: QApplication) -> None:
 
 
 def test_a_japanese_interface_puts_japans_font_before_chinas() -> None:
-    """polyglotic-hq 294: a Japanese interface's kanji in a Japanese face
-    (Yu Gothic UI), never YaHei's Chinese shapes - in its font list and
-    behind every font (menus, tooltips)."""
+    """Use Japanese glyph forms for kanji in the Japanese interface."""
     try:
         style.use_interface_language("ja")
         families = style.UI_FAMILIES

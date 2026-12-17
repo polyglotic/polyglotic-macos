@@ -102,9 +102,7 @@ def finish_session(
     captured_ms: int,
     explicit_discard: bool,
 ) -> Disposition:
-    """Resolve and apply the recording policy at the session-end boundary.
-    Nothing in the app calls it yet: the session-end wiring in `main` and the
-    setting that supplies `mode` are U19's (Claude's ruling, 2026-12-04)."""
+    """Resolve and apply the recording policy at session end."""
     disposition = _decide(
         RecordingMode(mode),  # refuses a value outside the three
         AskAnswer(answer) if answer is not None else None,

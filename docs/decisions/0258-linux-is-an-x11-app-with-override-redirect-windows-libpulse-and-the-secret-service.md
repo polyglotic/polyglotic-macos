@@ -1,25 +1,21 @@
 # 0258 Linux: an X11 app whose floating windows are override-redirect, its sound through libpulse, its token in the Secret Service
 
-- **Status:** accepted
+- **Status:** Accepted. [0268](0268-linux-captures-one-app-from-its-streams-own-monitors.md)
+  extends system and microphone capture to individual applications.
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 550), from the user's "Can you do
-  the linux port now?" (2026-11-20 ~16:54, DECISIONS #243), 546's plan and
-  547's spike on GitHub's runners; reversible adapter choices. The
-  desktops supported and anything a learner sees differently on Linux are
-  the user's (546's section 6).
 
 ## Situation
 
 `main.os_adapters` raised `NoOsAdapters` on Linux. The first Linux build
-(546's slice 1) needs every port of `OsAdapters` answered: capture of
+needs every port of `OsAdapters` answered: capture of
 everything the PC plays and the mic, the device token kept safely, the
-caption windows over whatever the learner watches, the folders, one copy
-- and everything Linux doesn't have yet saying so through its port, as the
-first Mac build did.
+caption windows over whatever the learner watches, the folders and one running copy,
+with unsupported features reported through their ports, as in the
+first Mac build.
 
-Linux has four desktops worth supporting (546 section 2) and two display
+Linux has four desktops worth supporting and two display
 systems. Native Wayland gives a normal app no always-on-top, no placing of
-its own windows and no click-through on GNOME. 547's runs on GNOME 46 and
+its own windows and no click-through on GNOME. Tests on GNOME 46 and
 51 and KDE 6.8 (headless, GitHub's runners, 2026-11-20): Qt's always-on-top
 flag alone was hidden by KWin under every focused full-screen window
 (0/52), and lost by GNOME after a lock or unlock over one (21 times in 55),
@@ -52,8 +48,7 @@ nobody).
   (`pulse.py`): everything the PC plays is the default output's monitor
   found by name, the mic the chosen or default input but never an
   output's monitor (no microphone then), streams never moved by the server
-  (`PA_STREAM_DONT_MOVE`), the server's changes followed. One app at a
-  time says no (`app_capture_support`) until slice 2.
+  (`PA_STREAM_DONT_MOVE`), the server's changes followed.
 - **The token in the Secret Service through jeepney** (a new Linux-only
   dependency, MIT, pure Python), on the plain session; where there's no
   keyring at all, a file only the user can read in `$XDG_STATE_HOME`; a
@@ -64,14 +59,15 @@ nobody).
 - **The distribution's own roots** are loaded for secure connections
   (`connection.tls.linux_roots`), as the Mac's are (decision 0236).
 
-Proven on GitHub's Ubuntu runners through the public Linux copy
-(`.github/workflows/linux.yml`, never run in this private repo).
+The original trials ran on a public copy. After [its retirement](0311-run-extra-checks-on-demand.md),
+the `desktop` scenario of [Linux desktop integration](../../.github/workflows/linux.yml)
+checks capture, the keyring and window behaviour from source in this repository.
 
 ## Why
 
 - The ports already say what's needed; only the adapters and the windows'
   flags change, so the interface's logic is the same on every OS.
-- Override-redirect was the only arrangement that never failed in 547; its
+- Override-redirect was the only arrangement that never failed in testing; its
   price (no window manager focus or order for these windows) fits windows
   that never take focus and are dragged by the app's own handles.
 - libpulse is a plain C library ctypes can call; PipeWire's own API is
@@ -79,9 +75,9 @@ Proven on GitHub's Ubuntu runners through the public Linux copy
   aren't either.
 - jeepney rather than `secretstorage` (which brings `cryptography`) or
   QtDBus (which wants Qt's event loop on the calling thread).
-- Not taken: native Wayland (a lesser product on each desktop: 546 1.2);
+- Not taken: native Wayland (a lesser product on each desktop);
   keep-above with override-redirect only over full-screen windows (two
-  states, and GNOME loses keep-above after a lock anyway: 547).
+  states, and GNOME loses keep-above after a lock anyway).
 
 ## What would make us reverse it
 
@@ -93,7 +89,7 @@ Proven on GitHub's Ubuntu runners through the public Linux copy
 
 ## How we'd reverse it
 
-`ABOVE_ALL` is one constant; `LinuxOnTop` one class; `linux_adapters` in
-`main.py` picks every piece. A native Wayland build would be new
+`ABOVE_ALL` is one constant; `LinuxOnTop` one class; [`linux_adapters`](../../src/polyglotic_desktop/main/host.py)
+picks every piece. A native Wayland build would be new
 adapters (layer-shell where there is one) behind the same ports. Another
 D-Bus client would replace `SecretService`'s calls only.

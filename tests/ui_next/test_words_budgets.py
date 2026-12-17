@@ -1,18 +1,4 @@
-"""Words at 1,000, 10,000 and 30,000 words met, held to its budgets
-(polyglotic-hq 1044, 933 learning-3; M1 criterion 1.6): its first show
-within `PAGE_SWITCH_COLD` (50 ms) - after the read ahead, and after a
-finished caption was counted, as for a learner listening and then opening
-Words; each other tab's cold open within 50 ms, every kept tab's warm open
-within 16 ms; and a first search within `CLICK` (30 ms).
-
-Each is the UI lab's `words_met` measure (`tools/words_timing.py`'s
-`Learner`): the median of five fresh pages over one made-up learner is
-one run (decision 0047), judged by `budget_judge.within`. Before 1044, on
-gpubox at 30,000 words met: the first show 83.9 ms, a first search 60.7
-(933's job 12, 2026-11-26); the UI lab previously held the first show to
-its budget up to 10,000 words met only and now gates the full 30,000.
-
-The tab timings include construction and Qt's queued layout work."""
+"""Check Words budgets at 1,000, 10,000 and 30,000 words met (decision 0047)."""
 
 import inspect
 import statistics
@@ -34,7 +20,7 @@ from polyglotic_desktop.perf import budgets
 from tools import busy_pc
 
 SIZES = (1_000, 10_000, 30_000)
-"""Words met: 933's three sizes. 30,000 is the M1 criterion's."""
+"""Use three vocabulary sizes up to 30,000 words."""
 PLANTED_SECONDS = 0.06
 """Seconds: deliberately beyond a cold page or tab's 50 ms budget."""
 
@@ -185,8 +171,8 @@ def test_two_language_30000_show_all_refresh_search_sort_within_click_budget(
     qapp: QApplication,
     retained_module_windows: list[Callable[[], Iterable[QWidget]]],
 ) -> None:
-    """F1: 30,000 met words across two languages (15k zh + 15k en) stay within
-    CLICK (30 ms) and SLOT (50 ms) for Show All, Refresh, Search, and Sort."""
+    """30,000 met words across two languages (15k zh + 15k en) stay within CLICK (30
+    ms) and SLOT (50 ms) for Show All, Refresh, Search, and Sort."""
     import gc
 
     from tools.ui_lab import heard as lab_heard

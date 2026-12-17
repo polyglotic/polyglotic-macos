@@ -1,6 +1,4 @@
-"""The app's hotkeys: every key valid with a scope, defaults, clashes, and
-conflict-free alternatives (core.listening.hotkeys; polyglotic-hq 567, 966;
-decision 0273)."""
+"""Hotkey handling and persistence."""
 
 import json
 from datetime import datetime
@@ -84,14 +82,14 @@ def test_lock_pause_hide_and_back_to_live_have_keys_and_the_rest_none() -> None:
 
 
 def test_on_a_mac_they_re_control_command() -> None:
-    """⌃⌘ and the letter (polyglotic-hq 428), kept in Qt's names."""
+    """⌃⌘ and the letter, kept in Qt's names."""
     assert str(defaults(Platform.MAC)[Hotkey.LIVE]) == "space"
     assert str(keys({}, Platform.MAC)[Hotkey.LOCK]) == "ctrl+win+l"
 
 
 def test_on_linux_they_re_ctrl_alt_shift() -> None:
     """Ctrl+Alt+L locks the screen on Cinnamon, MATE and Xfce: Linux's own
-    are Ctrl+Alt+Shift and the letter (polyglotic-hq 570, decision 0293) -
+    are Ctrl+Alt+Shift and the letter -
     none of them a key the app refuses."""
     found = {k.value: str(v) for k, v in defaults(Platform.LINUX).items() if v}
     assert found == {
@@ -115,7 +113,7 @@ def test_the_learner_s_keys_cleared_ones_and_ones_read_wrong() -> None:
 
 
 def test_window_actions_are_editable_and_never_register_globally() -> None:
-    """1621: editable commands remain an in-window, text-safe contract."""
+    """Editable commands remain an in-window, text-safe contract."""
     rebound = window_action_assignments(
         {"find": "ctrl+g", "back": "ctrl+left", "rename": "r"}
     )
@@ -177,8 +175,6 @@ def test_window_actions_are_editable_and_never_register_globally() -> None:
 def test_a_saved_editing_chord_never_takes_the_key_from_a_text_field(
     chord: str,
 ) -> None:
-    """1801-1 (1850 M9): Find saved as a text field's own edit gives way to
-    the field while it has the focus, and still finds outside it."""
     saved = window_action_assignments({"find": chord})
 
     assert (
@@ -192,8 +188,6 @@ def test_a_saved_editing_chord_never_takes_the_key_from_a_text_field(
 
 
 def test_default_window_keys_still_work_while_editing() -> None:
-    """1801-1: the defaults (Ctrl+F, Alt+Left, F2) aren't editing chords, so
-    they act with a text field focused."""
     assigned = window_action_assignments({})
 
     for pressed, action in (
@@ -269,7 +263,7 @@ def test_macos_back_uses_command_left_bracket_and_option_left_edits() -> None:
     ],
 )
 def test_every_non_modifier_key_is_valid(kept: str) -> None:
-    """966: every key alone or with modifiers is accepted as a hotkey."""
+    """Every key alone or with modifiers is accepted as a hotkey."""
     parsed = key(kept)
     assert refusal(parsed) is None
     assert str(parsed) == kept
@@ -404,7 +398,7 @@ def test_the_settings_keep_hotkeys_and_scopes_and_refuse_a_file_edited_wrong() -
         )
     assert AppSettings().hotkeys == {}
     assert AppSettings().hotkey_scopes == {}
-    # 977: `to_stored` keeps only 0.1.12-valid entries in `hotkeys` and puts
+    # `to_stored` keeps only 0.1.12-valid entries in `hotkeys` and puts
     # newer bindings in `hotkeys_v2`; malformed `hotkeys_v2` leaves valid
     # `hotkeys` intact.
     stored = kept.to_stored()
@@ -436,7 +430,7 @@ def caption(n: int, original: str, live: bool = False, **translations: str) -> C
 
 
 def test_the_newest_finished_caption_is_copied_with_its_translation() -> None:
-    """Copy the newest caption (567): a live one still being spoken isn't
+    """Copy the newest caption: a live one still being spoken isn't
     it; what was said, then the translation, a line each."""
     older = caption(1, "你好", en="Hello")
     newest = caption(2, "明天见", en="See you tomorrow")
@@ -448,10 +442,6 @@ def test_the_newest_finished_caption_is_copied_with_its_translation() -> None:
 
 
 def test_p_and_o_are_window_actions_and_never_global_hotkeys() -> None:
-    """1801 DEEP-3, decision 1: Side panel (P) and Open in Polyglotic (O) act
-    only inside Polyglotic's windows. They're never `Hotkey`s, so 0.1.x's
-    `hotkeys` map, which refuses every key when one name is unknown, never
-    meets them, and no global-hotkey adapter is offered them."""
     assert {"side_panel", "open"}.isdisjoint(hotkey.value for hotkey in Hotkey)
     assert {"side_panel", "open"}.isdisjoint(hotkey.value for hotkey in ORDER)
     for platform in Platform:
@@ -466,10 +456,6 @@ def test_p_and_o_are_window_actions_and_never_global_hotkeys() -> None:
 def test_a_saved_p_key_and_a_cleared_o_key_reopen_from_a_fresh_load(
     tmp_path: Path,
 ) -> None:
-    """1801 DEEP-3, decision 3: P set to F9 and O cleared are saved in the
-    settings file's own `window_keys`, never in `hotkeys` (which 0.1.x
-    refuses whole for a name it doesn't know), and a fresh start reads them
-    back. Plant: `to_stored` drops `window_keys`."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
     try:
@@ -495,9 +481,6 @@ def test_a_saved_p_key_and_a_cleared_o_key_reopen_from_a_fresh_load(
 
 
 def test_one_bad_window_key_loses_only_itself() -> None:
-    """1801 DEEP-3: a file edited by hand with one window or line key read
-    wrong keeps every other one; `hotkeys` still loses the whole map.
-    Plant: refuse the whole map."""
     read = AppSettings.from_stored(
         {
             "window_keys": {

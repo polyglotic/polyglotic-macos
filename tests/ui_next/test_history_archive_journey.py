@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
-from tests.ui_next.history_seed import save_history
+from tests.ui_next.history_seed import history_archive, save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory, history_path
 from polyglotic_desktop.core.history import KeepFor, Retention
@@ -78,8 +78,27 @@ def _ids(page: HistoryPage) -> list[str]:
     ]
 
 
-def _memory_seed() -> SqliteHistory:
-    return SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+def _lesson(
+    session_id: str,
+    start: datetime,
+    title: str,
+    *,
+    notes: str = "",
+    key_words: str = "",
+) -> SessionHeader:
+    stamp = start.isoformat()
+    return SessionHeader(
+        session_id,
+        stamp,
+        stamp,
+        "video",
+        "player",
+        "es,en",
+        title,
+        notes,
+        True,
+        key_words,
+    )
 
 
 def _seed(
@@ -90,17 +109,8 @@ def _seed(
     for number in range(count):
         started = NOW - timedelta(minutes=max(0, number - 1))
         title, notes, key_words = metadata(number)
-        header = SessionHeader(
-            f"session-{number:04d}",
-            started.isoformat(),
-            started.isoformat(),
-            "video",
-            "player",
-            "es,en",
-            title,
-            notes,
-            True,
-            key_words,
+        header = _lesson(
+            f"session-{number:04d}", started, title, notes=notes, key_words=key_words
         )
         archive.add_lines(
             header,
@@ -134,7 +144,7 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
             return ("Keyword lesson", "practice", "Übung MiXeD")
         return (f"Lesson {number}", "near miss strasz", "ubung")
 
-    with closing(_memory_seed()) as seed:
+    with closing(history_archive()) as seed:
         _seed(seed, 1003, metadata)
         save_history(seed, history_path())
     built = history_app()
@@ -168,7 +178,7 @@ def test_history_search_finds_old_unicode_metadata_before_scrolling(
 def test_history_metadata_scroll_reaches_the_next_result_batch(
     history_app: Callable[[], Interface], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    with closing(_memory_seed()) as seed:
+    with closing(history_archive()) as seed:
         _seed(
             seed,
             1002,
@@ -231,18 +241,10 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
 ) -> None:
     """The composed History list pages transcript hits, not only metadata."""
     total = HistoryPage.BATCH_SIZE + 1
-    with closing(_memory_seed()) as seed:
+    with closing(history_archive()) as seed:
         for number, started in enumerate((NOW, NOW - timedelta(minutes=1))):
-            header = SessionHeader(
-                f"concentrated-{number}",
-                started.isoformat(),
-                started.isoformat(),
-                "video",
-                "player",
-                "es,en",
-                f"Ordinary lesson {number}",
-                "",
-                True,
+            header = _lesson(
+                f"concentrated-{number}", started, f"Ordinary lesson {number}"
             )
             seed.add_session(header)
             lines = [
@@ -264,17 +266,7 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
         )
         for offset, (session_id, original, edited) in enumerate(accented, start=2):
             started = NOW - timedelta(minutes=offset)
-            header = SessionHeader(
-                session_id,
-                started.isoformat(),
-                started.isoformat(),
-                "video",
-                "player",
-                "es,en",
-                "Unrelated lesson",
-                "",
-                True,
-            )
+            header = _lesson(session_id, started, "Unrelated lesson")
             seed.add_session(header)
             seed.add_lines(
                 header,
@@ -284,16 +276,8 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
                 seed.edit_line(session_id, 1, "KORREKTUR CAFÉ", "", header.started_at)
         while seed.index_search_chunk():
             pass
-        pending = SessionHeader(
-            "pending-accent",
-            (NOW - timedelta(minutes=5)).isoformat(),
-            (NOW - timedelta(minutes=5)).isoformat(),
-            "video",
-            "player",
-            "es,en",
-            "Unrelated lesson",
-            "",
-            True,
+        pending = _lesson(
+            "pending-accent", NOW - timedelta(minutes=5), "Unrelated lesson"
         )
         seed.add_session(pending)
         seed.add_lines(
@@ -303,29 +287,11 @@ def test_history_transcript_scroll_finds_a_match_beyond_the_first_batch(
 
         for number in range(total):
             started = NOW - timedelta(hours=1, minutes=max(0, number - 1))
-            header = SessionHeader(
-                f"metadata-{number:04d}",
-                started.isoformat(),
-                started.isoformat(),
-                "video",
-                "player",
-                "es,en",
-                f"PAGÉ archive {number}",
-                "",
-                True,
+            header = _lesson(
+                f"metadata-{number:04d}", started, f"PAGÉ archive {number}"
             )
             seed.add_session(header)
-        older = SessionHeader(
-            "transcript-only",
-            (NOW - timedelta(days=2)).isoformat(),
-            (NOW - timedelta(days=2)).isoformat(),
-            "video",
-            "player",
-            "es,en",
-            "Unrelated lesson",
-            "",
-            True,
-        )
+        older = _lesson("transcript-only", NOW - timedelta(days=2), "Unrelated lesson")
         seed.add_session(older)
         seed.add_lines(
             older,
@@ -387,21 +353,11 @@ def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
     now = datetime(2026, 12, 5, 12, tzinfo=UTC)
     rules = Retention(KeepFor.FOREVER)
     total = 1003
-    with closing(_memory_seed()) as seed:
+    with closing(history_archive()) as seed:
         for number in range(total):
             # Two equal timestamps prove the durable ID tie-breaker has no gap.
             started = now - timedelta(minutes=max(0, number - 1))
-            header = SessionHeader(
-                f"session-{number:04d}",
-                started.isoformat(),
-                started.isoformat(),
-                "video",
-                "player",
-                "es,en",
-                f"Lesson {number}",
-                "",
-                True,
-            )
+            header = _lesson(f"session-{number:04d}", started, f"Lesson {number}")
             seed.add_session(header)
             if number == total - 1:
                 seed.add_lines(
@@ -414,7 +370,7 @@ def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
                 )
         save_history(seed, path)
 
-    archive = SqliteHistory(path, rules=rules, now=now)
+    archive = SqliteHistory(path, rules=rules)
     page = HistoryPage(archive, now=now)
     page.resize(800, 500)
     page.show()
@@ -440,9 +396,9 @@ def test_learner_reaches_oldest_of_more_than_one_thousand_sessions(
 
     # A settings save and a fresh adapter do not rewrite the archive.
     page.close()
-    archive.set_retention(Retention(KeepFor.DAYS_30), now, delete_existing=False)
+    archive.set_retention(Retention(KeepFor.DAYS_30))
     archive.close()
-    reopened = SqliteHistory(path, rules=Retention(KeepFor.DAYS_30), now=now)
+    reopened = SqliteHistory(path, rules=Retention(KeepFor.DAYS_30))
     try:
         assert reopened.get_session("session-0000") is not None
         assert reopened.get_session("session-1002") is not None

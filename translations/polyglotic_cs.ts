@@ -335,7 +335,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>Propojení slov</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>Zmenšit titulky (Ctrl+kolečko)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>Zvětšit titulky (Ctrl+kolečko)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>Menší překlad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>Větší překlad</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>Srovnat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>Nastavit velikost překladu stejně jako velikost titulků</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>Zamknout všechna okna titulků</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Nastavení</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>Minimalizovat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>Nahlásit problém</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>Používat tyto jazyky v nových oknech</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>Nová okna titulků převezmou jazyky tohoto okna – i mluvený jazyk, ne Rozpoznat</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>Ptát se při otevření okna</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>Každé nové okno titulků se zeptá na mluvený jazyk a jazyk překladu, dokud nezvolíte Použít jako výchozí.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>Texty písní</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>V hudebních přehrávačích s mluveným jazykem Auto se zobrazují i titulky ke zpěvu. Zvuk se odesílá po několika sekundách, i když nikdo nemluví. Při vypnutí se odesílá jen řeč.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>Zobrazit zde moji řeč</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>Zvuk z mikrofonu se odesílá kvůli vašim titulkům jen při zapnuté volbě.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>Všechna nastavení titulků…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">Barvy, písmo, propojení slov a další – pro všechna okna, v Nastavení</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>Kopírovat všechny titulky</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>Všechny titulky, které toto okno drží, s časem a překladem</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">Postranní panel</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Otevřít v Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>Spojit okna</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>Všechna okna titulků vedle sebe v jednom okně</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Zastavit titulkování: {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>Jazyky: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Jen originál</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>Pro více řádků táhněte za horní okraj</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">Relace a jejich zvuk se uchovávají v tomto počítači, dokud je nesmažete.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">Relace a jejich zvuk se uchovávají v tomto Macu, dokud je nesmažete.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Změnit</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">Dobře</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>Tady se zobrazují titulky ke všemu, co přehrává počítač</translation>
     </message>
@@ -358,6 +538,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>Čekám na zvuk…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>Propojení slov potřebuje to, co zaznělo: zapněte v Nastavení „Zobrazit originál nad překladem“</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -469,11 +654,6 @@
         <location/>
         <source>Detect</source>
         <translation>Rozpoznat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Jen originál</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -647,164 +827,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">Relace a jejich zvuk se uchovávají v tomto počítači, dokud je nesmažete.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">Relace a jejich zvuk se uchovávají v tomto Macu, dokud je nesmažete.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Změnit</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">Dobře</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>přeříkáno</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>Propojení slov</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>Zmenšit titulky (Ctrl+kolečko)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>Zvětšit titulky (Ctrl+kolečko)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>Menší překlad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>Větší překlad</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>Srovnat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Nastavit velikost překladu stejně jako velikost titulků</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>Zamknout všechna okna titulků</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Nastavení</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>Minimalizovat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>Nahlásit problém</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>Používat tyto jazyky v nových oknech</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>Nová okna titulků převezmou jazyky tohoto okna – i mluvený jazyk, ne Rozpoznat</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>Ptát se při otevření okna</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>Každé nové okno titulků se zeptá na mluvený jazyk a jazyk překladu, dokud nezvolíte Použít jako výchozí.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>Texty písní</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>V hudebních přehrávačích s mluveným jazykem Auto se zobrazují i titulky ke zpěvu. Zvuk se odesílá po několika sekundách, i když nikdo nemluví. Při vypnutí se odesílá jen řeč.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>Zobrazit zde moji řeč</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>Zvuk z mikrofonu se odesílá kvůli vašim titulkům jen při zapnuté volbě.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>Všechna nastavení titulků…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">Barvy, písmo, propojení slov a další – pro všechna okna, v Nastavení</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>Kopírovat všechny titulky</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>Všechny titulky, které toto okno drží, s časem a překladem</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">Postranní panel</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Otevřít v Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>Spojit okna</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>Všechna okna titulků vedle sebe v jednom okně</translation>
     </message>
     <message>
         <location/>
@@ -815,31 +840,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">Skrýt postranní panel</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Zastavit titulkování: {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>Propojení slov potřebuje to, co zaznělo: zapněte v Nastavení „Zobrazit originál nad překladem“</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>Jazyky: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>Pro více řádků táhněte za horní okraj</translation>
     </message>
     <message>
         <location/>
@@ -868,11 +868,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Titulek odebrán — Zpět</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>Zatím není co kopírovat</translation>
     </message>
@@ -891,6 +886,11 @@
         <translation type="unfinished">Najeďte na titulek a kliknutím na záložku jej uložte.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Titulek odebrán — Zpět</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>Zpět na nejnovější titulky</translation>
@@ -899,7 +899,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>Nejnovější titulek zkopírován</translation>
     </message>
@@ -1246,11 +1246,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Váš Mac nepovolil Polyglotic používat mikrofon, takže vaše vlastní řeč nemá titulky. Chcete-li ji titulkovat, povolte Polyglotic v Nastavení systému &gt; Soukromí a zabezpečení &gt; Mikrofon a pak zapněte Zobrazit zde moji řeč.</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Zvuk z PC</translation>
     </message>
@@ -1281,7 +1276,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Část vašich dat z učení (jazyk {language}) se z tohoto počítače nepodařilo smazat. Restartujte Polyglotic a pak je smažte znovu v sekci Účet.</translation>
     </message>
@@ -1291,7 +1286,7 @@
         <translation>Část vašich dat z učení (jazyk {language}) se z tohoto Macu nepodařilo smazat. Restartujte Polyglotic a pak je smažte znovu v sekci Účet.</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac nemohl vypsat zdroje zvuku. V Nastavení systému zkontrolujte oprávnění k nahrávání obrazovky a systémového zvuku.</translation>
     </message>
@@ -1304,6 +1299,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Vše, co počítač přehrává</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Váš Mac nepovolil Polyglotic používat mikrofon, takže vaše vlastní řeč nemá titulky. Chcete-li ji titulkovat, povolte Polyglotic v Nastavení systému &gt; Soukromí a zabezpečení &gt; Mikrofon a pak zapněte Zobrazit zde moji řeč.</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2160,7 +2160,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic nemá povolení slyšet, co Mac přehrává</translation>
     </message>
@@ -4647,7 +4647,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>Obnovit</translation>
     </message>
@@ -5935,7 +5935,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Chcete-li obnovit nákup z jiného e-mailu, odhlaste se a ověřte tuto adresu.</translation>
     </message>
@@ -8736,7 +8736,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Otevřít v Polyglotic</translation>
     </message>
@@ -9631,7 +9631,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Místní ceny nejsou dostupné.</translation>
     </message>

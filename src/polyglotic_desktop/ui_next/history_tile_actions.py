@@ -1,6 +1,6 @@
 """A History tile's own actions - inline title rename plus trailing open, keep
-and delete icon buttons on the hovered or focused session tile (polyglotic-hq
-2882, DECISIONS #386). The inline rename pencil sits directly beside the title
+and delete icon buttons on the hovered or focused session tile. The inline rename
+pencil sits directly beside the title
 text on the tile's viewport; open, keep and delete sit in the trailing cluster."""
 
 from __future__ import annotations

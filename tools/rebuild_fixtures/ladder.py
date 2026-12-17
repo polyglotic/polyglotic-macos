@@ -1,12 +1,11 @@
 """The learning store's ladder: a store at each schema version, 1 to the
-app's, and what today's app makes of each (933's learning-1, from the
-learning review's R1: nothing protects against a migration that succeeds
+app's, and what today's app makes of each (nothing protects against a migration that succeeds
 and is wrong).
 
 Each rung is made by running the app's first N migrations (`_MIGRATIONS`)
 on an empty file and seeding every table that version has, with a row or
 two in most tables that the app can't read (a value not of its column's
-type, a time or a status it can't parse: polyglotic-hq 207), and kept as
+type, a time or a status it can't parse), and kept as
 SQL (`ladder/vNN.sql`). Then the rung is opened by today's store - every
 migration it lacks runs - and what it reads and what the file then holds
 are recorded (`ladder/vNN.json`): `reads` through the app's own readers,
@@ -18,7 +17,7 @@ A rung's SQL changes only when an old migration does; what its upgrade
 gives changes when a migration, a reader or the level's copy does. Either
 shows in review, and `record --check` fails until it's re-recorded.
 
-All the data is made up: common words and invented lines (RULES #26, #30).
+All the data is made up: common words and invented lines.
 """
 
 from __future__ import annotations
@@ -50,7 +49,7 @@ FORGOTTEN = "fixture:zh:ni"
 KEPT_WHEN_FORGOTTEN = frozenset({"daily_exposures", "status_history"})
 """The tables `forget_entry` leaves an entry in, by design: the daily
 counts (for sharing, decision 0041) and the status history (appended,
-never changed: polyglotic-hq 474)."""
+never changed)."""
 
 _AT = "2026-10-01T09:00:00+00:00"
 _LATER = "2026-10-20T18:45:30.250000+00:00"

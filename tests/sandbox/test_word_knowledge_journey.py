@@ -1,20 +1,12 @@
-"""One word-knowledge model, as a learner meets it (2402, polyglotic-hq 1721
-section 2.6, with 1663's U5): the real app, offscreen, over a made-up
-profile on disk - a learner of 1,000 words with a saved word, a word they
-said they know, and the keys and rows an older version kept for the cut
-learning load, window and quiet view. A caption comes in; a word it dots
-as new is clicked in the caption window and marked known on its lookup
-card; Words, Learning and the caption window then all say what the one
-model says. Then the binding migration rule (1663 section 1): another
-setting saved and the app closed, every retired key is on disk as it was,
-and the saved words, statuses and the old load's rows load again.
+"""Check that captions, Words and Learning agree after marking a word known.
 
-Synthetic data only (RULES #26, #30): the sample dictionary with made-up
-ranks, made-up settings and learning files in the test's own folder."""
+The synthetic profile includes a saved word, a known word and legacy
+learning settings. Saving and reopening must preserve retired keys,
+word statuses and the old learning load's rows.
+"""
 
 import json
 import sqlite3
-from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
@@ -79,7 +71,7 @@ def opened(
         return entry.facts(scheme) if entry else None
 
     store = SqliteLearningStore(path)
-    return Vocabulary(store, facts, "hsk-2025", Clock(), placed=words.words_past), store
+    return Vocabulary(store, facts, "hsk-2025", Clock()), store
 
 
 def entry_of(words: ChineseDictionary, word: str) -> EntryId:
@@ -95,14 +87,10 @@ def load_rows(path: Path) -> list[tuple[str, int]]:
 
 
 @pytest.fixture
-def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
-    """The made-up profile: settings and learning files, as an older
-    version left them; History's database in the test's folder too."""
+def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """Seed the legacy learning rows and isolate the default History path."""
     for name in ("LOCALAPPDATA", "XDG_DATA_HOME", "HOME", "USERPROFILE"):
         monkeypatch.setenv(name, str(tmp_path))
-    (tmp_path / "settings.json").write_text(
-        json.dumps(SETTINGS, indent=2), encoding="utf-8"
-    )
     words = dictionary()
     before, learning = opened(tmp_path / "learning.sqlite", words)
     before.set_known_words(1000)
@@ -125,7 +113,7 @@ def profile(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     )
     db.commit()
     db.close()
-    yield tmp_path
+    return tmp_path
 
 
 @pytest.mark.parametrize(

@@ -1,4 +1,4 @@
-"""Thai's word split (polyglotic-hq 389, decision 0173): a caption written
+"""Thai's word split: a caption written
 without spaces cut into the pack's words - never inside a letter's
 cluster, a word it hasn't got left whole, the commoner words first."""
 
@@ -135,8 +135,7 @@ def test_lookups_and_the_words_a_learner_meets() -> None:
 def test_a_word_spelt_as_the_speech_model_may_spell_it_is_found() -> None:
     """The speech model now and then writes ำ as ํ + า ("ประจํา"), and marks
     may come in another order: the split finds the word all the same, and
-    the lookup finds it as the pack writes it (polyglotic-hq 389's
-    captions)."""
+    the lookup finds it as the pack writes it."""
     file = thai_file({**WORDS, "ประจำ": 700, "ปุ่ม": 3000})
     dictionary = BasicDictionary(file, ThaiSplit(file), "th")
     apart = "ประจําวัน"

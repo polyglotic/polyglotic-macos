@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import json
-from collections.abc import Iterator, Sequence
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from functools import lru_cache
 
@@ -11,7 +10,7 @@ from PySide6.QtCore import QDateTime, QLocale, Qt, QTimeZone
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
 
-from polyglotic_desktop.app.transcript_player import TimedLine, WordSpan, current_word
+from polyglotic_desktop.app.transcript_player import TimedLine, current_word
 from polyglotic_desktop.core.learning.levels import LinkChoice
 from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.captions import Language
@@ -35,6 +34,7 @@ from polyglotic_desktop.ui_next.transcript_canvas import TranscriptColors, _styl
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.history_tiles import archive_source_name
+from polyglotic_desktop.ui_next.views.karaoke import playback_word_spans
 from polyglotic_desktop.ui_next.views.lookup import Learner
 from polyglotic_desktop.ui_next.views.sentence_links import json_link_spans
 
@@ -139,25 +139,6 @@ def archive_line_text(row: SessionLine, prefix: str, *, as_heard: bool = False) 
     return f"{prefix}{shown}{mark}\n        {translation}"
 
 
-def _span(value: object, limit: int) -> tuple[int, int] | None:
-    if isinstance(value, list) and len(value) == 2:
-        start, end = value
-        if type(start) is int and type(end) is int and 0 <= start < end <= limit:
-            return start, end
-    return None
-
-
-def _entries(raw: str) -> Iterator[tuple[int, dict[str, object]]]:
-    try:
-        entries = json.loads(raw)
-    except (TypeError, ValueError, RecursionError):
-        return
-    if isinstance(entries, list):
-        for index, entry in enumerate(entries):
-            if isinstance(entry, dict):
-                yield index, entry
-
-
 def _timed_line(row: SessionLine) -> TimedLine | None:
     if (
         row.has_edit
@@ -166,15 +147,9 @@ def _timed_line(row: SessionLine) -> TimedLine | None:
         or row.start_ms >= row.end_ms
     ):
         return None
-    words: list[WordSpan] = []
-    for _, entry in _entries(row.words_json):
-        span = _span(entry.get("original"), len(row.original))
-        start, end = entry.get("start_ms"), entry.get("end_ms")
-        if span and type(start) is int and type(end) is int and start < end:
-            words.append(WordSpan(span, start, end))
+    words = playback_word_spans(row.words_json, len(row.original))
     if not words:
         return None
-    words.sort(key=lambda word: word.start_ms)
     return TimedLine((0, len(row.original)), row.start_ms, row.end_ms, tuple(words))
 
 

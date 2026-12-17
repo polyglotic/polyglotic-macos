@@ -1,18 +1,15 @@
 # Our Traditional Chinese (Taiwan) words
 
 The interface in Traditional Chinese, as Taiwan writes it - for Taiwan,
-Hong Kong and Macau Windows. First drafted in project 156 (2026-11-07)
-from the Simplified through OpenCC's `s2twp`; **rewritten by hand in
-polyglotic-hq 842 (2026-11-24)** with the Simplified (`GLOSSARY-zh_CN.md`,
-its "How the Chinese is written" and its categorical fixes apply here
-too), in Taiwan's words and Taiwan's quotation marks 「」. Machine
-conversion left mainland phrasing in it; a new string is written by hand
-with these words, not converted.
+Hong Kong and Macau Windows. Follow the writing guidance and categorical
+fixes in [the Simplified Chinese glossary](GLOSSARY-zh_CN.md). Write each
+string by hand using Taiwan's vocabulary and quotation marks 「」.
+Automatic conversion can leave mainland phrasing in the text.
 
 The models: Windows 11's Traditional Chinese (Taiwan), OBS Studio's
 (音訊輸出擷取, 視窗擷取), Apple's Taiwan Chinese (自動續訂), LINE.
 
-## Where Taiwan differs (842)
+## Where Taiwan differs
 
 | Simplified | Taiwan | Why |
 |---|---|---|
@@ -56,8 +53,8 @@ The models: Windows 11's Traditional Chinese (Taiwan), OBS Studio's
 | Home | 首頁 | 主页 | |
 | Settings | 設定 | 设置 | |
 | Help | 說明 | 帮助 | Windows' own word in Taiwan |
-| help (the verb) | 幫助 | 帮助 | 說明 is only the Help page's name (235) |
-| kind, type | 類型 | 类型 | never 型別, a programming word (235) |
+| help (the verb) | 幫助 | 帮助 | 說明 is only the Help page's name |
+| kind, type | 類型 | 类型 | never 型別, a programming word |
 | Account | 帳戶 | 账户 | |
 | Sign in / Sign out | 登入 / 登出 | 登录 / 退出登录 | |
 | Quit | 結束 | 退出 | |

@@ -96,26 +96,18 @@ def _rebroken(
 def test_a_live_captions_breaks_follow_its_newest_text(
     qapp: QApplication, setup: str
 ) -> None:
-    # Any caption of the stream: which one rebreaks depends on the platform's
-    # fonts. On GitHub's Windows machine caption 1 keeps its breaks in
-    # joined+narrow+paired (polyglotic-hq 1033, 2026-11-28), while a later one
-    # rebreaks; the rule is about whichever caption is live.
-    assert _rebroken(replay("lines/motion", setup), line=None)
+    assert not _rebroken(replay("lines/motion", setup), line=None)
 
 
 @breaks("wrapping.live-breaks-follow-the-newest-text")
 def test_frozen_live_breaks_are_seen(qapp: QApplication) -> None:
-    """Plant 827's specified-but-unused frozen breaks in the running layout."""
+    """Removing the retained breaks must move previously shown words."""
     real = Flow.compose
-    kept: dict[int, tuple[tuple[int, int], ...]] = {}
 
-    def frozen(self: Flow, *args: Any, **kwargs: Any) -> Any:
-        if kwargs.get("frozen") is None:
-            kwargs["frozen"] = kept.get(id(self), ())
-        flowed = real(self, *args, **kwargs)
-        kept[id(self)] = flowed.frozen
-        return flowed
+    def refit(self: Flow, *args: Any, **kwargs: Any) -> Any:
+        kwargs["frozen"] = None
+        return real(self, *args, **kwargs)
 
-    with patch.object(Flow, "compose", frozen):
+    with patch.object(Flow, "compose", refit):
         frames = replay("lines/motion", "panel+narrow+paired")
-    assert not _rebroken(frames), "827's frozen-break plant did not freeze the fixture"
+    assert _rebroken(frames, line=None)

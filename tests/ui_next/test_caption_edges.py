@@ -1,9 +1,4 @@
-"""Visibility: what's drawn around captions' letters (polyglotic-hq 481; the
-user, 2026-11-18: "there should be different font thickness, visibility,
-contrast, brightness customisations") - nothing (today's), a soft shadow or
-an outline, black around light text and white around dark, in Settings >
-Look's caption text. No Brightness slider: on a panel it's Contrast.
-Offscreen, a made-up caption."""
+"""Caption outlines and contrast."""
 
 from dataclasses import replace
 

@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-06
-- **Decided by:** polyglotic-hq project 099 (DECISIONS.md #41, A1 from
-  project 085); Claude reviews
 
 ## Situation
 
@@ -39,10 +37,10 @@ everything up; stable IDs let a second export update notes in place.
   also what lets genanki's required-field table see the card). Today the
   export never sets a flag: `build(listen=, recall=)` does, ready for the
   card choices in the first-deck-by-goal work (A2). Source and Notes, the
-  clip fields (decision #44 waits) and the audio fields stay empty.
+  clip fields and the audio fields stay empty.
 - **Audio:** Anki's `{{tts zh_CN:...}}` / `{{tts en_US:...}}` where the
   audio field is empty.
-- **Style:** Margin (project 091, direction A): its day and night colours
+- **Style:** Margin: its day and night colours
   (Anki's `.nightMode`), a pink marker under the word, no JavaScript.
 - **Decks:** "Polyglotic" with a sub-deck per language (Chinese, English).
 
@@ -52,10 +50,9 @@ everything up; stable IDs let a second export update notes in place.
   the same words matches them by GUID. A learner who edits a note keeps
   Anki's own rule: "update if newer".
 - The note-type IDs and template names are now a published interface.
-- Not checked here: opening the file in Anki itself (not installed, by
-  the brief). The tests read the file back as Anki's importer does.
+- Tests read the file back as Anki's importer does. Opening it in Anki is untested.
 
-## 2026-11-07 amendment (polyglotic-hq project 152)
+## 2026-11-07 amendment
 
 - **Now checked in Anki's own engine:** `tests/test_anki_import.py` imports
   the deck file and the CSV, as the Words page writes them, into a
@@ -71,9 +68,9 @@ everything up; stable IDs let a second export update notes in place.
   tags on words we haven't changed. Marked `xfail` in the test until
   decided.
 
-## 2026-11-07 amendment (polyglotic-hq project 162)
+## 2026-11-07 amendment
 
-- **Times, decided (152's option 1a):** each note in the file carries when
+- **Times:** each note in the file carries when
   its word last changed in the app (its text, its line, the line's
   translation), not the time of the export; each note type carries
   `NOTE_TYPES_CHANGED`, when its cards or style last changed. Anki
@@ -92,7 +89,7 @@ everything up; stable IDs let a second export update notes in place.
   type by their names and number; on any change it makes a second note
   type and leaves every word already imported on the first
   ("conflicting"), so nothing would update again. Tested.
-- **What 152 saw as "flaky":** Anki's Python side caches note types and an
+- **Intermittent failures:** Anki's Python side caches note types and an
   import doesn't clear that cache; the collection itself had the new
   style each time. The test reads note types afresh.
 - **Notes exported before this change** carry their export's time, newer

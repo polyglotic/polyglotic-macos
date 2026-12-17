@@ -2,5 +2,5 @@
   "date": "2026-12-07",
   "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
   "new_ceiling": 2264,
-  "reason": "2706 moves translation reservation and expiry from CaptionWindow into Canvas and retires the host path"
+  "reason": "moves translation reservation and expiry from CaptionWindow into Canvas and retires the host path"
 }

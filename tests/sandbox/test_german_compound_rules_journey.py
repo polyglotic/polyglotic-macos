@@ -8,13 +8,14 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile
 from tests.lexicon.test_compounds import GERMAN, record
 from tests.sandbox.test_language_rules_journey import Journey, opened
+from tests.ui.fakes import MemorySettingsStore
 from tests.ui.test_main_wiring import ChangingAppList
 from tests.ui_next.test_lookup_card import find
 from tools.recorded_captions import APP, clause, finished
 
 from polyglotic_desktop import main
-from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
 from polyglotic_desktop.core.listening.captions import Language
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui_next.views.lookup import PartsTitle, Shows
 
@@ -34,16 +35,19 @@ def german_pack() -> FakeDictionaryFile:
 
 
 def test_german_compound_lookup_keeps_ordered_pack_parts(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
+    tmp_path: Path,
+    language_dictionaries: Path,
+    in_memory_learning: None,
 ) -> None:
     journey = Journey(
         "de", "Arbeitsplatz schreienden", {}, (0, 12), (), "latin", pack=german_pack()
     )
-    with opened(journey, tmp_path) as tools:
-        store = JsonSettingsStore(tmp_path / "settings.json")
+    with opened(journey, language_dictionaries, tmp_path) as tools:
+        store = MemorySettingsStore()
         desktop = DesktopApp(store, tools, ChangingAppList())
         built = main.new_interface(desktop, store, tools, per_app=True)
-        listener = main.QtListener(desktop, None)
+        listener = QtListener(desktop, None)
         try:
             main.wire_caption_windows(built.windows, desktop, lambda: None)
             built.windows.set_captioned([("Made-up player", APP)])
@@ -94,4 +98,3 @@ def test_german_compound_lookup_keeps_ordered_pack_parts(
         finally:
             built.close()
             desktop.close()
-            store.close()

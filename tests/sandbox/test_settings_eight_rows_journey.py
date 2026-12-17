@@ -1,10 +1,8 @@
-"""2406's journey (1663 U1, U2 and U6; the sandbox's floor, item 2): the
-interface as `main` builds it (`new_interface` on a `DesktopApp` over a
-`JsonSettingsStore`), offscreen, on an old settings file with every field
-the Settings page and the caption window stopped reading set away from its
-default. Settings shows search and the groups in `ROW_ORDER`. Changing
-current settings updates the interface while the caption window uses its
-fixed defaults for retired controls. Saving preserves the legacy keys.
+"""Open Settings with a non-default value for each retired field.
+
+Settings shows search and the groups in `ROW_ORDER`. Changing current
+settings updates the interface while the caption window uses fixed
+defaults for retired controls. Saving preserves the legacy keys.
 
 The page's picture comes back in the JUnit report: run with
 `-o junit_logging=system-out` and the PNG is base64 between the
@@ -92,8 +90,7 @@ RETIRED: dict[str, object] = {
     "transcript_length": "session",
     "transcript_ask_at_quit": False,
 }
-"""Every retired field 2406's rows and window stopped reading, each away
-from its default and within its (unchanged) check."""
+"""Valid non-default values for retired fields."""
 
 FROM_A_LATER_BUILD = {"a_later_builds_setting": {"kept": [1, 2]}}
 """A key this build doesn't know: `Settings` keeps it through a save."""
@@ -312,7 +309,7 @@ def test_settings_changes_preserve_retired_keys_in_an_old_file(
         page.keep_for.setCurrentIndex(dont_keep)
         page.keep_for.activated.emit(dont_keep)
         assert desktop.settings.value.history_keep_for == 0
-        # Clipping: as `_start_and_run` wires it after `new_interface` (2875)
+        # Match the clipping connection made by `_start_and_run` after `new_interface`.
         clips = page.audio_clips
         clips.clipping_chosen.connect(
             lambda on: desktop.settings.update(audio_clipping=on)

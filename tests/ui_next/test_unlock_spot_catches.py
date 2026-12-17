@@ -1,12 +1,10 @@
-"""A locked window's corner that keeps taking the mouse (polyglotic-hq 570,
-DECISIONS #243 item 6): on a Wayland desktop the app, an X11 program,
-can't read the mouse over another app's window, so the lock's corner is a
-small window of its own. The mouse is heard arriving there, never leaving
-(GNOME's XWayland says nothing when it goes), so Unlock shows as it
-arrives and goes a few seconds after it was last heard; where the mouse
-was last read doesn't count. The rest of the window still lets every
-click through. The real compositor's side is
-`tools/app_tour.py`'s unlocking checks on GitHub's runners (570)."""
+"""A locked window's corner that keeps taking the mouse: on a Wayland desktop the app,
+an X11 program, can't read the mouse over another app's window, so the lock's corner
+is a small window of its own. The mouse is heard arriving there, never leaving
+(GNOME's XWayland says nothing when it goes), so Unlock shows as it arrives and goes a
+few seconds after it was last heard; where the mouse was last read doesn't count. The
+rest of the window still lets every click through. The real compositor's side is
+`tools/app_tour.py`'s unlocking checks on GitHub's runners."""
 
 from collections.abc import Iterator
 

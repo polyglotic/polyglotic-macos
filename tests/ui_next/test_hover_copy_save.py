@@ -1,8 +1,6 @@
-"""Hovering a caption block, side Save/Copy buttons, Ctrl+C and the themed
-"Copied to clipboard" / "Saved" toast (polyglotic-hq 950).
-
-Real windows, offscreen; made-up captions and the sample Chinese dictionary.
-"""
+"""Hovering a caption block, side Save/Copy buttons, Ctrl+C and the themed "Copied to
+clipboard" / "Saved" toast. Real windows, offscreen; made-up captions and the sample
+Chinese dictionary."""
 
 import logging
 import time
@@ -326,7 +324,7 @@ def test_hover_save_stores_the_whole_caption_in_saved(
     assert toast_text() == "Saved — Open in Polyglotic"
     assert shown._line_save_glyph() is Glyph.SAVE_FILLED
 
-    # 1744: the toast opens this very sentence, in its language
+    # the toast opens this very sentence, in its language
     opened: list[tuple[str, str]] = []
     shown.saved_sentence_wanted.connect(lambda *at: opened.append(at))
     toast = current_toast()
@@ -354,9 +352,9 @@ def heard_twice(apply: Callable[[CaptionUpdate], object], start: int) -> None:
 def test_the_same_words_heard_twice_are_two_bookmarks(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """A saved sentence is the line heard, not its words (polyglotic-hq
-    1010): saving the second of two equal lines saves it too - it doesn't
-    unsave the first - and each unsaves alone."""
+    """A saved sentence is the line heard, not its words: saving the second of two
+    equal lines saves it too - it doesn't unsave the first - and each unsaves
+    alone."""
     shown = window(windows)
     heard_twice(windows.apply, 40)
     qapp.processEvents()
@@ -403,17 +401,16 @@ def test_a_caption_unsaved_on_the_words_page_empties_its_bookmark(
 
 
 SAVED_BEFORE = 1000
-"""Saved sentences kept already when a save click is timed: years of a
-heavy learner's saving (a tester kept 69 in their first days)."""
+"""Seed a large collection before measuring the cost of saving another sentence."""
 
 
 @pytest.mark.timing
 def test_a_save_click_is_within_a_clicks_budget_beside_many_saved_sentences(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """polyglotic-hq 1010: a click on the bookmark - saved, then unsaved -
-    answers within a click (30 ms, `budgets.CLICK`) however many sentences
-    are saved: it asks its lines' map, never every saved sentence."""
+    """A click on the bookmark - saved, then unsaved - answers within a click (30 ms,
+    `budgets.CLICK`) however many sentences are saved: it asks its lines' map, never
+    every saved sentence."""
     shown = window(windows)
     vocabulary = cards.tools(windows).vocabulary
     for n in range(SAVED_BEFORE):
@@ -601,8 +598,8 @@ def test_transcript_undo_restores_the_edit_category_and_recorded_clip(
 def test_live_transcript_save_asks_for_the_lines_clip(
     both: tuple[CaptionWindows, Transcripts], qapp: QApplication
 ) -> None:
-    """The live Transcript's Save asks Clipping for its line's clip, as the
-    caption window's does (2875); Clipping keeps it when it holds the audio."""
+    """The live Transcript's Save asks Clipping for its line's clip, as the caption
+    window's does; Clipping keeps it when it holds the audio."""
 
     class Clips:
         def __init__(self) -> None:
@@ -637,10 +634,10 @@ def test_live_transcript_save_asks_for_the_lines_clip(
 
 
 def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
-    both: tuple[CaptionWindows, Transcripts], qapp: QApplication, tmp_path: Path
+    both: tuple[CaptionWindows, Transcripts], qapp: QApplication, clip_store: ClipStore
 ) -> None:
-    """Production Save path (2875): with Clipping on and Record off, both
-    CaptionWindow Save and live Transcript Save keep their sentence's clip."""
+    """Production Save path: with Clipping on and Record off, both CaptionWindow Save
+    and live Transcript Save keep their sentence's clip."""
     windows, transcripts = both
     vocabulary = cards.tools(windows).vocabulary
     cap_win = window(windows)
@@ -652,9 +649,8 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
         0.25
         * np.sin(2 * np.pi * 440 * np.arange(VAD_SAMPLE_RATE * 6) / VAD_SAMPLE_RATE)
     ).astype(np.float32)
-    store = ClipStore(tmp_path / "clips-on.sqlite")
     recorder = ClipRecorder(
-        store, clock=lambda: 0.0, label_of=lambda _: "Public fixture"
+        clip_store, clock=lambda: 0.0, label_of=lambda _: "Public fixture"
     )
     vocabulary.sentence_clips = recorder
     try:
@@ -679,7 +675,7 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
         cap_saved_id = vocabulary.sentences[-1].id
         assert recorder.mode(source) is None
         assert recorder.has(cap_saved_id)
-        assert store.has(cap_saved_id)
+        assert clip_store.has(cap_saved_id)
         assert list(recorder.playback(cap_saved_id))
 
         QTest.mouseMove(shown, QPoint(24, round(tr_rect.center().y())))
@@ -692,9 +688,12 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
         assert len(vocabulary.sentences) == 2
         tr_saved_id = next(s.id for s in vocabulary.sentences if s.id != cap_saved_id)
         assert recorder.has(tr_saved_id)
-        assert store.has(tr_saved_id)
+        assert clip_store.has(tr_saved_id)
         assert list(recorder.playback(tr_saved_id))
-        assert {clip.key for clip in store.recordings()} == {cap_saved_id, tr_saved_id}
+        assert {clip.key for clip in clip_store.recordings()} == {
+            cap_saved_id,
+            tr_saved_id,
+        }
     finally:
         hide_toast()
         recorder.close()
@@ -703,8 +702,8 @@ def test_clipping_on_keeps_clips_from_both_caption_and_live_transcript_saves(
 def test_clipping_off_keeps_no_clip_from_either_caption_or_live_transcript_save(
     both: tuple[CaptionWindows, Transcripts], qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Production Save path (2875): with Clipping off, neither CaptionWindow
-    Save nor live Transcript Save keeps an audio clip."""
+    """Production Save path: with Clipping off, neither CaptionWindow Save nor live
+    Transcript Save keeps an audio clip."""
     windows, transcripts = both
     vocabulary = cards.tools(windows).vocabulary
     cap_win = window(windows)
@@ -760,9 +759,9 @@ def test_clipping_off_keeps_no_clip_from_either_caption_or_live_transcript_save(
 def test_a_transcript_bookmark_empties_once_its_sentence_is_unsaved_elsewhere(
     both: tuple[CaptionWindows, Transcripts],
 ) -> None:
-    """polyglotic-hq 1010: saved in the transcript, then removed on the
-    Words page (or from its caption window): its bookmark is empty again
-    and a click saves it anew. It stayed filled, and a click did nothing."""
+    """Saved in the transcript, then removed on the Words page (or from its caption
+    window): its bookmark is empty again and a click saves it anew. It stayed filled,
+    and a click did nothing."""
     windows, transcripts = both
     tools = cards.tools(windows)
     tools.changed.connect(transcripts.learning_changed)  # as `main` wires it
@@ -811,7 +810,7 @@ def test_saved_bar_button_requests_saved_sentences_on_the_words_page(
     saved: list[bool] = []
     shown.saved_sentences_wanted.connect(lambda: saved.append(True))
 
-    shown.controls["saved_sentences"].trigger()  # 1673: on the menu now
+    shown.controls["saved_sentences"].trigger()  # on the menu now
 
     assert saved == [True]
     assert not hasattr(shown, "side_panel")
@@ -989,9 +988,9 @@ def test_hover_and_toast_tunables_are_declared() -> None:
 def test_your_own_speech_has_its_save_and_copy_on_the_left(
     windows: CaptionWindows, qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Your speech sits on the right with its header there (own_right, the
-    default): the pill goes on the left of the caption so it never covers
-    the text (the user, 2026-11-25); another caption keeps it on the right."""
+    """Your speech sits on the right with its header there (own_right, the default):
+    the pill goes on the left of the caption so it never covers the text; another
+    caption keeps it on the right."""
     shown = window(windows)
     shown.canvas.repaint()
     line, _, rect = shown.canvas.placed[-2]
@@ -1017,9 +1016,9 @@ def test_your_own_speech_has_its_save_and_copy_on_the_left(
 def test_the_save_and_copy_buttons_corners_follow_the_pills_on_the_scale(
     windows: CaptionWindows,
 ) -> None:
-    """polyglotic-hq 999: the buttons' corners were 4 px - the pill's 6 less
-    2 - off the interface's radii (the UI lab's design check) and not the
-    pill's curve inside its 1 px border and 2 px margin. They're 3 now."""
+    """The buttons' corners were 4 px - the pill's 6 less 2 - off the interface's
+    radii (the UI lab's design check) and not the pill's curve inside its 1 px border
+    and 2 px margin. They're 3 now."""
     from tools.ui_lab.design import RADII
 
     from polyglotic_desktop.ui_next import caption_window as cw

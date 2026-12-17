@@ -1,4 +1,4 @@
-"""Per app vs whole system, what the learner did, and the install's milestones (polyglotic-hq project 134).
+"""Per app vs whole system, what the learner did, and the install's milestones.
 
 The session's summary says how long it captioned apps on their own or
 everything the PC plays, at each number of apps, and what the learner did
@@ -50,9 +50,6 @@ def test_time_in_each_mode_and_at_each_number_of_apps() -> None:
 
 
 def test_an_app_and_everything_else_is_a_mode_of_its_own() -> None:
-    """polyglotic-hq DECISIONS.md #59 (project 139): one app beside
-    everything else the PC plays is `apps_plus_rest` - its time apart from
-    apps on their own and everything the PC plays, at 1 app."""
     rest = capture_of(True, False, 1, False, everything_else=True)
     assert rest == Capture(CaptureMode.APPS_PLUS_REST, 1, my_speech=False)
     assert capture_of(False, False, 0, False, everything_else=True).mode is (
@@ -118,7 +115,7 @@ def test_source_selected_names_a_category_never_an_app() -> None:
         "capture_mode": "apps",
         "apps": 3,
         "my_speech": True,
-        "source_category": "other",  # a call app goes as other (DECISIONS.md #279)
+        "source_category": "other",  # a call app goes as other
     }
     assert "source_category" not in listening.source_selected(
         EVERYTHING, SourceCategory.SYSTEM

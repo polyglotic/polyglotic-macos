@@ -1,12 +1,13 @@
 """The tools' tests. The UI lab's fonts are set up before any test draws
-text (polyglotic-hq 198): Qt doesn't take Windows' fonts registered late in
+text: Qt doesn't take Windows' fonts registered late in
 a long run, after many other tests have drawn (`pytest tests/ui_next
 tests/tools`), and the lab sets them up first, as it starts.
 
-Main's timing records are each test's own (polyglotic-hq 367)."""
+Main's timing records are each test's own."""
 
 from collections.abc import Iterator
 from pathlib import Path
+from uuid import uuid4
 
 import pytest
 
@@ -56,13 +57,13 @@ def lab_load(monkeypatch: pytest.MonkeyPatch) -> list[float]:
 
 
 @pytest.fixture(autouse=True)
-def _records_of_the_tests_own(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Main's timing records (decision 0136) in the test's own folder, never
-    this PC's: the lab's gate, run in a test on CI's run of main, kept its
-    made-up timings as main's record, and every pull request after it was
-    judged against an empty one (polyglotic-hq 367, 2026-11-15). A test
-    that keeps or reads a record points it at its own folder too."""
-    monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(tmp_path / "timing-records"))
+def _records_of_the_tests_own(
+    test_profile: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A gate run must never read another case's timings or overwrite main's
+    persistent record. Only timing_record.save needs to create this directory."""
+    records = test_profile / "timing-records" / uuid4().hex
+    monkeypatch.setenv("POLYGLOTIC_TIMING_RECORD", str(records))
 
 
 def pytest_collection_modifyitems(

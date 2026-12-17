@@ -1,9 +1,9 @@
-r"""What a person sees on a Linux desktop, from GitHub's runner (polyglotic-hq
-550): the window manager's own picture of its headless screen - GNOME's
+r"""What a person sees on a Linux desktop, from GitHub's runner: the window
+manager's own picture of its headless screen - GNOME's
 (mutter's ScreenCast, one frame through PipeWire) or KDE's (KWin's
 ScreenShot2) - with the app's windows over a full-screen window, as the
 compositor drew them. Never a person's screen: only the virtual screen of
-a session the job itself made (547's harness, `tools/linux_session.sh`).
+a session the job itself made.
 
     python -m tools.linux_desktop_pictures fullscreen          # the window beneath
     python -m tools.linux_desktop_pictures serve DIR gnome|kde # pictures on request
@@ -36,7 +36,7 @@ def runner_only() -> None:
     if os.environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith(
         "linux"
     ):
-        sys.exit("550: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
 
 
 class Session:

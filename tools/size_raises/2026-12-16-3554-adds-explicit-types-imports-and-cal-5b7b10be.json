@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 180649,
   "prior_ceiling": 180432,
-  "reason": "3554 adds explicit types, imports and callback wiring to preserve deferred startup and ordered shutdown across the three modules."
+  "reason": "adds explicit types, imports and callback wiring to preserve deferred startup and ordered shutdown across the three modules."
 }

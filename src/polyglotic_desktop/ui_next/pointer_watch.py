@@ -1,5 +1,5 @@
 """The mouse over a caption window while the app is in the background, on a
-Mac (polyglotic-hq 515).
+Mac.
 
 macOS tells the windows of an app that isn't active nothing of the mouse
 passing over them: Qt's tracking area hears it, but its view drops the
@@ -9,8 +9,7 @@ activates when a caption window is clicked (`platform/macos/on_top.py`), so
 while the learner watches a video in another app - nearly always - the
 mouse over a caption window showed nothing: no strip, no word marked under
 it, no settings button to press, no card from resting on a word. Presses
-and drags still came (GitHub's Mac, polyglotic-hq 515's run 1: the strip
-never showed with TextEdit in front; every corner still resized). On
+and drags still came. On
 Windows a background app's window hears the mouse as any other.
 
 `PointerWatch` stands in for macOS while the app isn't active: every

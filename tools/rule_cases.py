@@ -1,9 +1,7 @@
 """Writes the desktop's rules as shared test cases (`docs/rule-cases/`), for any later port to pass.
 
-polyglotic-hq project 051 (from project 050: mobile kept open). The
-timing rules, the known line, the Chinese word split and the
-caption display rules are written in Python here; a phone app (project
-050 recommends Kotlin Multiplatform) would write them again. These JSON
+The timing rules, the known line, the Chinese word split and the
+caption display rules are written in Python here; a phone app would write them again. These JSON
 files say what they must answer, as polyglotic-server's protocol examples
 say what each message looks like: every input below comes from this
 repo's tests of the rule (`tests/test_timing.py`,
@@ -86,7 +84,7 @@ def _placed(level: int | None, level_words: int | None, rank: int | None) -> Ent
 
 
 def levels() -> dict[str, Any]:
-    # the window's size is the factory one since 0.2.0 (1663 U5)
+    # the window's size is the factory one since 0.2.0
     lines: list[KnownLine] = [
         KnownLine.picked(Level("hsk-2025", 0)),
         KnownLine.picked(Level("hsk-2025", 2)),
@@ -185,7 +183,7 @@ def word_split() -> dict[str, Any]:
         ),
         (chinese_sample(ties, frequency_ranks=tie_ranks), ["是非常简单的", "不公平"]),
         (chinese_sample(ties), ["不公平"]),
-        (  # a phrase of two common words (polyglotic-hq 359, decision 0151)
+        (  # a phrase of two common words (decision 0151)
             phrases_sample(),
             ["生活中的人", "有了人", "有的人", "去马里", "自由自在", "沧龙"],
         ),
@@ -690,7 +688,7 @@ def timing() -> dict[str, Any]:
         _timing_case("joins turned off", {mic: ("mic", [(0.5, False), (2.0, True), (1.2, False), (2.0, True), (1.5, False)])}, None, rules(join_gap=0.0)),
         _timing_case("joins only to repair a fragment", {app: ("video", [(0.5, False), (3.0, True), (1.0, False), (2.0, True), (1.5, False)])}, None, rules(join_only_under=2.0)),
         _timing_case("the default rules: a lead-in before the first speech", {app: ("video", [(1.0, False), (3.0, True), (1.5, False)])}, 1.5, TimingRules()),
-        # Keep the inputs for the former modes (project 064), including the
+        # Keep the inputs for the former modes, including the
         # Quick preview breath cap, under the current regular schedule.
         _timing_case("Steady: once, finished, at a 0.6s pause or a breath; joins only onto fragments", {app: ("video", [(0.5, False), (4.5, True), (0.4, False), (3.0, True), (0.7, False), (1.2, True), (1.0, False), (1.5, True), (1.5, False)])}, None, _OLD_STEADY),
         _timing_case("Quick preview: live updates 1.5 and 3s in, cut at 6s, then the finished caption", {app: ("video", [(0.5, False), (7.0, True), (1.0, False), (1.0, True), (1.5, False)])}, 1.5, _OLD_STEADY),

@@ -1,8 +1,4 @@
-"""An option the app doesn't know ends it at once, with code 2 and a line
-in its log - never a box, and nothing opened (polyglotic-hq 569). On
-2026-11-20 a packed 0.1.9 was given 0.1.10's `--check-release`: argparse's
-own refusal went to a console the installed app hasn't got, so nothing
-said why it stopped."""
+"""Reject unexpected command-line arguments in packaged builds."""
 
 import os
 import subprocess
@@ -29,7 +25,7 @@ def test_an_option_it_doesnt_know_ends_it_with_a_log_line(tmp_path: Path) -> Non
             "--updates",
             str(tmp_path / "no-feed"),
             # one a later version might add (0.1.10 knows `--check-release`,
-            # 563, the one 0.1.9 was given)
+            # the one supplied to the packaged app)
             "--check-from-the-future",
             str(tmp_path / "secret-569" / "report.json"),
         ],
@@ -57,7 +53,7 @@ def test_known_options_and_the_installers_hooks_go_on(tmp_path: Path) -> None:
     for given in (
         [],
         ["--in-tray", "--data", str(tmp_path), "--basic-dictionaries"],
-        ["--check-release", str(tmp_path / "report.json")],  # 563's, known here
+        ["--check-release", str(tmp_path / "report.json")],  # known here
         ["--veloapp-install", "0.1.10"],  # Velopack's, for run_installer_hooks
     ):
         main.refuse_unknown_arguments(given)  # returns: no SystemExit

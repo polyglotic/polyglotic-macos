@@ -1,10 +1,4 @@
-"""The caption look's fixed values, once the Lab's (polyglotic-hq 284;
-retired in 0.2.0, project 2405): how long a caption stays new, how it
-fades back, how older captions step back, how text still being spoken
-looks, the spacing and the underline - each the default it shipped with -
-and your own speech's four keys, the one part a learner still sets. An old
-file's Lab keys stay on disk and change nothing (1663's migration rule).
-Then the loading sign, which the Lab once offered a choice of."""
+"""Legacy appearance settings stay on disk and have no effect on rendering."""
 
 import json
 from dataclasses import replace
@@ -182,7 +176,7 @@ def test_a_step_back_fades_and_the_window_draws_each_frame(
     clock = Clock()
     window = arrived(qapp, clock)
     clock.now += NEW_FOR_SEC + FADE_BACK_SEC / 2
-    fading, _ = window._newness(clock.now)
+    fading, _ = window.frames._newness(clock.now)
     assert fading
 
 
@@ -191,10 +185,10 @@ def test_the_window_wakes_when_a_caption_steps_back(qapp: QApplication) -> None:
     first one's time is up."""
     clock = Clock()
     window = arrived(qapp, clock)
-    fading, due = window._newness(clock.now)
+    fading, due = window.frames._newness(clock.now)
     assert not fading and due == pytest.approx(NEW_FOR_SEC)
     clock.now += 1.0
-    assert window._newness(clock.now)[1] == pytest.approx(NEW_FOR_SEC - 1.0)
+    assert window.frames._newness(clock.now)[1] == pytest.approx(NEW_FOR_SEC - 1.0)
 
 
 # -- text still being spoken, the underline and the spacing ---------------------------

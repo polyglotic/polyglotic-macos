@@ -2,5 +2,5 @@
   "date": "2026-12-08",
   "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
   "new_ceiling": 2558,
-  "reason": "2706 moves scrolling and Back to live handling out of CaptionWindow, preserves automatic hover return and reduces total shipping Python by three lines"
+  "reason": "moves scrolling and Back to live handling out of CaptionWindow, preserves automatic hover return and reduces total shipping Python by three lines"
 }

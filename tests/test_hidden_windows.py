@@ -1,5 +1,5 @@
-"""A hidden caption window's timer (core.listening.hidden; polyglotic-hq
-335): on a made-up clock, in seconds."""
+"""A hidden caption window's timer (core.listening.hidden): on a made-up clock, in
+seconds."""
 
 from polyglotic_desktop.core.listening.hidden import (
     PAUSE_AFTER_MIN,

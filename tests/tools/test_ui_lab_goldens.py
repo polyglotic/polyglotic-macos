@@ -1,7 +1,7 @@
-"""The UI lab's golden images (project 119): a picture against its golden,
+"""The UI lab's golden images: a picture against its golden,
 the gate on an unapproved difference, the failing state's pictures kept,
 one command to approve (all, or `--only` some), and another to remove
-what's stale (258)."""
+what's stale."""
 
 import json
 from collections.abc import Iterator
@@ -77,8 +77,6 @@ def test_a_state_that_animates_may_differ_by_its_allowance(
 def test_approving_writes_only_what_changed_and_never_removes_a_golden(
     store: Path,
 ) -> None:
-    """258: approving a few states once removed every other golden (250
-    restored 90 by hand). Approving now never removes one."""
     goldens.approve({"ui_next.a": picture(), "ui_next.b": picture()}, store)
     kept = (store / "ui_next.a.png").read_bytes()
     changes = goldens.approve(
@@ -142,7 +140,7 @@ def one_state(
     # Only this one state: the lab's list of the new interface's states is
     # replaced as a whole, so a state module added later (the panels, Home,
     # the transcript...) can't run here and fail this test on its own budgets
-    # under load (it did, three times on 2026-11-07).
+    # under load.
     monkeypatch.setattr(cli, "new_states", lambda: list(new_parts.STATES))
     # This fixture exercises only the golden lifecycle. Design findings have
     # their own tests and baseline; coupling them here makes a new detector
@@ -204,7 +202,7 @@ def test_approve_only_runs_the_states_named_and_prune_is_its_own_step(
     monkeypatch: pytest.MonkeyPatch,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    """258: `approve --only` draws and approves only the states it names
+    """`approve --only` draws and approves only the states it names
     (names or patterns) and leaves every other golden as it was; a name
     that matches no state runs nothing; only `prune` removes a golden, and
     only one whose state is gone."""
@@ -279,7 +277,7 @@ def test_approve_only_runs_the_states_named_and_prune_is_its_own_step(
 
 
 def test_every_new_state_has_a_golden_and_none_is_left_over() -> None:
-    """Every visual state has a golden on the CI reference machine (DECISIONS #355, #356)."""
+    """Every visual state has a golden on the CI reference machine."""
     ci_store = machines.ci_machine().goldens_path
     stored = {p.stem for p in ci_store.glob("*.png")}
     assert stored == {state.name for state in cli.visual_states()}
@@ -288,7 +286,7 @@ def test_every_new_state_has_a_golden_and_none_is_left_over() -> None:
 def test_approving_needs_a_reason_and_logs_it_with_what_changed(
     one_state: lab.State, store: Path, tmp_path: Path
 ) -> None:
-    """polyglotic-hq 999: a golden is approved only for a named, intended
+    """A golden is approved only for a named, intended
     change. `approve` refuses without `--reason`, approving nothing, and
     writes each approval's day, reason and changed states to the log beside
     the goldens; an approval that changes nothing writes nothing."""

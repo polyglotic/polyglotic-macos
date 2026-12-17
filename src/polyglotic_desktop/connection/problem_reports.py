@@ -1,4 +1,4 @@
-"""Sending problem reports: `POST /v1/problem-reports` (protocol.md, Problem reports; polyglotic-hq 275).
+"""Sending problem reports: `POST /v1/problem-reports` (protocol.md, Problem reports).
 
 "Report a problem" for alpha testers. Like feedback (`connection.feedback`),
 plain HTTP from the standard library on a thread of its own, so it works

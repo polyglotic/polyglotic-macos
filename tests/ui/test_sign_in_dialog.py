@@ -71,8 +71,7 @@ def test_a_failure_is_explained_then_success_closes(qapp: QApplication) -> None:
 def test_the_screen_asks_for_an_invite_or_a_plus_emails_code(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 185: the code from a Plus email goes in the same field as
-    an invite code (193), so the screen names both."""
+    """Use one field for invite codes and codes from Plus emails."""
     dialog = SignInDialog(Redeem())
     texts = " ".join(label.text() for label in dialog.findChildren(QLabel))
     assert "Enter your code" in texts
@@ -82,10 +81,8 @@ def test_the_screen_asks_for_an_invite_or_a_plus_emails_code(
 def test_signed_in_here_before_the_screen_says_the_same_code_works_again(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 288: the screen said "Each code works once", and
-    signing out "needs a new invite code from us". The same invite code
-    signs this PC in again now (server decision 0057): after signing out,
-    the screen says so; a PC that never signed in isn't told."""
+    """Explain invite reuse on this device only after sign-out (server decision
+    0057)."""
     before = SignInDialog(Redeem(), again=True)
     never = SignInDialog(Redeem())
     try:
@@ -157,26 +154,22 @@ def test_every_problem_has_a_plain_explanation(qapp: QApplication) -> None:
     assert texts[SignInProblem.SIGN_OUT_FIRST] == (
         "This code starts a new account - sign out first, then use it."
     )
-    # protocol.md's words for a code whose subscription ended (258)
     assert texts[SignInProblem.SUBSCRIPTION_ENDED] == (
         "This code's subscription was cancelled before the code was used, so it "
         "gives no Plus. To get Plus, subscribe again on our site - or write to us "
         "if you didn't cancel it."
     )
     assert len(set(texts.values())) == len(SignInProblem)
-    # an invite code and a Plus email's code alike (polyglotic-hq 185, 193):
-    # nothing says "invite" alone, nor that a code expires - a Plus code doesn't
     for text in texts.values():
         assert "invite code" not in text and "expired" not in text
     soon = dialog.explain(SignInFailed(SignInProblem.TOO_MANY_ATTEMPTS, 45))
-    assert soon.endswith("Try again in a minute.")  # not "1 minutes" (137)
+    assert soon.endswith("Try again in a minute.")
 
 
 def test_the_server_unreachable_says_whose_side(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A first sign-in while our server was down said "Check your internet
-    connection" (polyglotic-hq 251): now whose side it's on, as Home says."""
+    """Distinguish a server outage from a local connectivity problem."""
     dialog = SignInDialog(Redeem())
 
     def said(why: Unreachable | None) -> str:
@@ -188,8 +181,7 @@ def test_the_server_unreachable_says_whose_side(
     assert "internet connection" in said(Unreachable.OFFLINE)
     assert said(None) == said(Unreachable.OFFLINE)  # not known: as before
     assert "another network" in said(Unreachable.BLOCKED)
-    # 313: wrong for certain - the date it says, and where to set it; the
-    # app's date and the test's read once (polyglotic-hq 344: midnight)
+    # Read the date once to avoid crossing midnight between checks.
     stopped_date, _ = qt_stopped_at(AFTER_MIDNIGHT_IN_MELBOURNE)
     monkeypatch.setattr(sign_in, "QDate", stopped_date)
     today = QLocale().toString(
@@ -200,7 +192,7 @@ def test_the_server_unreachable_says_whose_side(
     assert pc_mac_or_linux(
         "Set time automatically",
         "Set time and date automatically",
-        "automatic date and time",  # 571
+        "automatic date and time",
     ) in said(Unreachable.CLOCK)
     # a certificate out of date, the clock right: an antivirus or a VPN first
     assert "antivirus's HTTPS scanning, or a VPN" in said(Unreachable.OUT_OF_DATE)
@@ -226,9 +218,7 @@ def test_a_screenshot_when_asked(qapp: QApplication) -> None:
 def test_signing_out_says_unsent_changes_are_dropped_only_when_there_are_some(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Project 042, Low 12: what hasn't reached the server is dropped at
-    sign-out, and the question says so - when there's something to drop.
-    Answered without showing it."""
+    """Warn about unsent data only when sign-out would discard it."""
     asked: list[str] = []
 
     def answer(box: QMessageBox) -> int:
@@ -248,9 +238,7 @@ def test_signing_out_says_unsent_changes_are_dropped_only_when_there_are_some(
 def test_the_sign_out_question_is_in_the_interfaces_language(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 184: in a Chinese interface the question, its button
-    and its explanation stayed English - `box.tr` looks the words up under
-    "QMessageBox", where our translations aren't. Answered without showing it."""
+    """Localize the sign-out question, action and explanation together."""
     shown: list[str] = []
 
     def answer(box: QMessageBox) -> int:
@@ -267,8 +255,7 @@ def test_the_sign_out_question_is_in_the_interfaces_language(
             qapp.removeTranslator(translator)
         QLocale.setDefault(formats(ENGLISH, QLocale.system()))
     title, question, why, button = shown
-    # Qt drops a message box's title on a Mac, as macOS' own alerts have none
-    # (polyglotic-hq 420: the first Mac run of the suite)
+    # macOS alerts omit the window title.
     assert title == ("" if sys.platform == "darwin" else "退出登录")
     assert button == "退出登录"
     assert question == (
@@ -284,10 +271,7 @@ def test_the_sign_out_question_is_in_the_interfaces_language(
 
 
 def test_a_long_answer_is_shown_whole(qapp: QApplication) -> None:
-    """An answer longer than two lines - the ended Plus code's three -
-    grows the screen to show it whole: shown after the screen was sized,
-    its third line was cut off (269: "...subscribe again on our site -
-    or", then nothing)."""
+    """Resize the dialog when a longer reply arrives."""
     dialog = SignInDialog(Redeem(SignInFailed(SignInProblem.SUBSCRIPTION_ENDED)))
     dialog.setStyleSheet(style.stylesheet(window_theme()))  # as shown
     dialog.show()

@@ -1,44 +1,4 @@
-"""Timing an action against its budget (`perf.budgets`, polyglotic-hq
-DECISIONS.md #53) the way the UI lab does: a budget means a typical
-action, not the worst moment of a busy PC (polyglotic-hq project 140).
-
-- `sampled` runs the actions once as a warm-up - the first paint, polish
-  or font load the app pays once; timed for the record, not judged - then
-  times each again with everything it queues. The garbage collector is
-  held off throughout: late in the suite this process holds thousands of
-  Qt objects, and a full collection landing in one run took 91-99 ms in CI
-  (2026-11-07, project 115; the action: 5-20 ms). Single runs of 68-215 ms
-  failed three more tests that day whose runs take 1-2 ms.
-- `within` holds the median to the budget and every run to the slot budget
-  (50 ms; or the budget, where that's longer). If either is over, it takes
-  the samples once more, and up to twice more again while the PC measures
-  saturated (`tools.busy_pc`, decision 0040); it fails only if the last try
-  is over too, naming every try and how busy the PC was. A real slowdown -
-  every run slower, or a run over 50 ms in each try - fails every try.
-  A test may say the PC counts as busy for it from a lower share (the
-  start: `busy_pc.CALM`, decision 0103) and read the load during its own
-  runs (`Sampled.busy`). A failure where every reading was busy is its own
-  outcome, "over on a busy PC", told apart from "over" (a calm PC: the code)
-  at a glance. The shared Linux pull request runner reports a timing notice
-  if the last try misses only the frame median (Polyglotic HQ 711). All
-  frame samples are subject to the slot limit.
-- **Beside main's record** (decision 0136, polyglotic-hq 344): on Windows
-  and Linux (`BESIDE_MAIN_ON`), CI's runs on main keep every judgement's
-  median and longest run (`keep_mains_record`, `tools/timing_record.py`),
-  each system its own record; on a pull request a test
-  still over after its tries, but not `timing_record.SLOWER` than main's
-  record, is "over its budget as main is" - named, a warning on the run's
-  page, not failed. Frame budgets and the starts use their own judging.
-  Main's own runs are held to the budget alone.
-- **Known debts** (933's ADR-015, polyglotic-hq 994): a test listed in
-  `tests/budget_debts.py`, over its budget in its last try but within the
-  debt's ceiling, is "known debt: over by X ms" - named, a warning on the
-  run's page, not failed and never skipped; over the ceiling, it fails.
-  Only listed tests; the budget itself is unchanged.
-- Each judgement is recorded in `JUDGED`: pytest's summary lists every
-  one's median and longest run, the warm-up's too (`tests/conftest.py`),
-  and in CI the run's page shows the table.
-"""
+"""Judge typical action times against the UI lab budgets in `perf.budgets`."""
 
 from __future__ import annotations
 
@@ -163,7 +123,7 @@ JUDGED: list[Judged] = []
 NOTES: list[str] = []
 """What a budget test found beside its judgement, for the summary after
 the judgements, pass or fail: the start's parts beside main's (`tools/
-start_record.py`, polyglotic-hq 314). Names and numbers only."""
+start_record.py`). Names and numbers only."""
 
 
 FIRST_TIME_CACHES = (
@@ -173,8 +133,7 @@ FIRST_TIME_CACHES = (
     ("polyglotic_desktop.ui_next.main_window", "_SIDEBAR_PIXMAPS"),
 )
 """The drawing caches that outlive a test (module, name): a first time
-starts with them empty, or it measures whatever the test before it drew
-(polyglotic-hq 1722 F2.3)."""
+starts with them empty, or it measures whatever the test before it drew."""
 
 
 def _empty_first_time_caches() -> None:
@@ -239,12 +198,8 @@ def longest_allowed(budget: Budget) -> float:
 
 
 GITHUB_MAC_TIMES = 2.0
-"""On GitHub's own Mac runner a median is held to twice its budget
-(decision 0195): that VM's noise is the size of a budget of a few ms (its
-50 ms sleeps took 125-151 ms: polyglotic-hq 420), so it can't tell a slow
-app from a slow VM. Twice still catches a doubling; every run is still held
-to the slot budget, and a person's Mac and every other runner to the
-budget itself."""
+"""The hosted Mac runner gets twice the median budget because of VM jitter. The slot
+budget still applies to every run."""
 
 
 def on_githubs_mac() -> bool:
@@ -272,7 +227,7 @@ def _load(sample: Sampled) -> float | None:
 
 
 def _frame_budget_is_advisory(budget: Budget) -> bool:
-    """The shared Linux PR runner has a slower frame median (HQ 711)."""
+    """The shared Linux PR runner has a slower frame median."""
     return (
         budget == budgets.FRAME
         and sys.platform == "linux"
@@ -290,7 +245,7 @@ def within(
     """`take`'s samples within `budget`: the median within it and no run
     over `longest_allowed`. If over, they're taken once more, and again
     while the PC measures busy - `busy_from` and up; saturated unless the
-    test says - up to `busy_pc.MOST_TRIES` (decisions 0040, 0103); the test
+    test says - up to `busy_pc.MOST_TRIES`; the test
     fails only if the last try is over too, and says what every try found
     and how busy the PC was: "over on a busy PC" if every reading said
     busy, else "over". On the shared Linux PR runner, a frame median miss
@@ -396,11 +351,7 @@ def known_debt(test: str, budget: Budget, last: Sampled, passed: bool) -> str:
 
 
 BESIDE_MAIN_ON = ("win32", "linux")
-"""Where CI keeps main's record of the budget tests: the PC's Windows
-runners, and its Linux runner - a container on the same PC, 2 CPUs, where
-a look drag's step measured 7.4-10 ms against its 8 (polyglotic-hq 563:
-it failed four pull requests on 2026-11-20 that hadn't touched it, and
-main's own run passed it on a second try at 7.4)."""
+"""CI keeps separate timing records for its Windows and Linux runners."""
 
 RECORD_KIND = f"pytest-{sys.platform}"
 """Main's record of the budget tests on this system: Windows' and Linux's
@@ -409,18 +360,18 @@ same day)."""
 
 
 NOT_BESIDE_MAIN = (budgets.START_FROM_SOURCE, budgets.START_PACKED)
-"""The starts keep their own judging (decision 0103): at `SLOWER` than
-main's, a start 200 ms slower (304's first wheel guard) would barely fail."""
+"""Startup has its own budget because a relative threshold could hide a 200 ms
+regression."""
 
 
 def _main_budget_run() -> bool:
-    # Linux now measures main nightly and on manual qualification. Main must
-    # face the absolute budgets instead of excusing misses against itself.
+    # Manual Linux measurements on main must face the absolute budgets
+    # instead of excusing misses against main itself.
     return start_record.on_main() or (
         sys.platform == "linux"
         and os.environ.get("RUNNER_ENVIRONMENT") == "self-hosted"
         and os.environ.get("GITHUB_REF") == "refs/heads/main"
-        and os.environ.get("GITHUB_EVENT_NAME") in {"schedule", "workflow_dispatch"}
+        and os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
     )
 
 

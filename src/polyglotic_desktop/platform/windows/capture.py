@@ -14,13 +14,12 @@ Windows recorded them (their QPC position, the same clock as
   loopback device with the app's process tree (Windows 11, and Microsoft's
   documented build 20348; tried on Windows 10 from build 19041, with a
   `Trial` that gives up on this PC if it fails - decision 0076). It works
-  from any thread with an agile completion handler, checked on build 26200
-  (project 016).
+  from any thread with an agile completion handler, checked on build 26200.
 - **Everything else:** the same activation, leaving the app's process
   tree out (`EXCLUDE_TARGET_PROCESS_TREE`): beside the app's own capture,
-  everything the PC plays is heard once (polyglotic-hq DECISIONS.md #59).
+  everything the PC plays is heard once.
   Windows leaves out one process tree per capture, so only one app can be
-  beside it. Checked on build 26200 (polyglotic-hq project 139).
+  beside it. Checked on build 26200.
 - **Whole system and mic** follow the device the user chose, or Windows'
   default as it changes, as the proof of concept did (`_sync_devices`,
   `_wanted`): checked every `DEVICE_POLL_SEC`; a chosen device that's
@@ -29,7 +28,7 @@ Windows recorded them (their QPC position, the same clock as
   hits an error nobody foresaw (in the callback, say) starts again, after
   `platform.capture_restarts.Backoff`'s wait; each open, failure and stop
   is logged by the capture's `KIND` and the error's type and code
-  (polyglotic-hq 557, decision 0266: such a thread ended for good, and
+  (such a thread ended for good, and
   quietly, and an app's failed open was never tried again).
 - **Silence:** loopback delivers nothing while nothing plays, so gaps are
   filled with zeros (`platform.timeline.Timeline`, shared with macOS and Linux), and
@@ -513,7 +512,7 @@ APP_CAPTURE_TRY_BUILD = 19041
 """Windows 10 version 2004, where OBS turns its per-app capture on ("MS says
 20348, but process filtering seems to work earlier") and win-capture-audio
 asks for "an updated version of Windows 10 2004": tried, not promised
-(polyglotic-hq 285, decision 0076)."""
+(decision 0076)."""
 SILENT_AFTER_SEC = 10.0
 """How long Windows' meter must hear an app playing, while its capture
 gets only silence, before capturing one app is judged not to work here."""

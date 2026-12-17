@@ -1,4 +1,4 @@
-"""Local FLAC recordings. One SQLite transaction per sentence, snapshot or session block.
+"""Local FLAC for saved sentences and playback of old snapshots and sessions.
 
 The file lives beside the learning files. The recorder serializes writes. A speaker
 reads one block per short transaction, so deletion can interrupt long playback.
@@ -51,9 +51,8 @@ def _flac_frames(header: bytes) -> int | None:
 class ClipStore:
     def __init__(self, path: Path) -> None:
         self.path = path
-        # If the start's schema step failed (a locked file), the first read
-        # retries it. A marked recording stays hidden until the next start
-        # purges it, even when migration from an earlier schema was delayed.
+        # A locked startup defers migration to the first read. Marked clips
+        # stay hidden until the next successful startup purge.
         self._ready = False
         if self.path.exists():
             with suppress(sqlite3.Error):
@@ -62,7 +61,9 @@ class ClipStore:
     def _open(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path)
         try:
-            db.execute("PRAGMA auto_vacuum=FULL")
+            # Reapplying FULL (1) dirties the header even for a no-op delete.
+            if db.execute("PRAGMA auto_vacuum").fetchone() != (1,):
+                db.execute("PRAGMA auto_vacuum=FULL")
             page = db.execute("PRAGMA page_size").fetchone()[0]
             db.execute(f"PRAGMA max_page_count={STORE_MIB.value * 1024**2 // page}")
             db.execute("PRAGMA foreign_keys=ON")
@@ -94,8 +95,7 @@ class ClipStore:
         return db
 
     def _read(self) -> sqlite3.Connection:
-        """A plain connection for a read, without `_open`'s writes once the
-        schema step has run; until then the step is retried first."""
+        """Retry a failed schema step before opening a plain read connection."""
         if not self._ready:
             with closing(self._open()) as db, db:
                 pass
@@ -105,23 +105,20 @@ class ClipStore:
         self,
         recording: Recording,
         blocks: Sequence[tuple[int, bytes]],
-        *,
-        history_origin_frame: int | None = None,
     ) -> None:
         if not blocks:
             return
         with closing(self._open()) as db, db:
             db.execute(
                 "INSERT OR IGNORE INTO recordings "
-                "(id, session, created, mode, source, history_origin_frame) "
-                "VALUES (?,?,?,?,?,?)",
+                "(id, session, created, mode, source) "
+                "VALUES (?,?,?,?,?)",
                 (
                     recording.key,
                     recording.session,
                     recording.created,
                     recording.mode,
                     recording.source,
-                    history_origin_frame,
                 ),
             )
             db.executemany(
@@ -133,8 +130,6 @@ class ClipStore:
         self,
         recording: Recording,
         blocks: Sequence[tuple[int, bytes]],
-        *,
-        history_origin_frame: int | None = None,
     ) -> None:
         """Atomically replace an owned clip's blocks without dropping it on error."""
         if not blocks:
@@ -143,18 +138,17 @@ class ClipStore:
             db.execute("DELETE FROM blocks WHERE recording=?", (recording.key,))
             db.execute(
                 "INSERT INTO recordings "
-                "(id, session, created, mode, source, history_origin_frame, removed_at) "
-                "VALUES (?,?,?,?,?,?,NULL) "
+                "(id, session, created, mode, source) "
+                "VALUES (?,?,?,?,?) "
                 "ON CONFLICT(id) DO UPDATE SET session=excluded.session, "
                 "created=excluded.created, mode=excluded.mode, source=excluded.source, "
-                "history_origin_frame=excluded.history_origin_frame, removed_at=NULL",
+                "history_origin_frame=NULL, removed_at=NULL",
                 (
                     recording.key,
                     recording.session,
                     recording.created,
                     recording.mode,
                     recording.source,
-                    history_origin_frame,
                 ),
             )
             db.executemany(
@@ -461,7 +455,7 @@ class ClipStore:
         return combined if combined and len(combined) <= limit else None
 
     def mark_removed(self, key: str, *, at: float | None = None) -> None:
-        """Hide a recording while Undo can still restore it (polyglotic-hq 1424)."""
+        """Hide a recording while Undo can still restore it."""
         if not self.path.exists():
             return
         stamp = time.time() if at is None else at

@@ -1,7 +1,7 @@
-"""Bounded 585 learner reading queue for late or revised translations (3104 / 3199).
+"""Bounded learner reading queue for late or revised translations.
 
 Plain Python without Qt (ADR-009): tracks both the translation-only reader and
-the single reader of originals and translations using 585's script paces,
+the single reader of originals and translations using script paces,
 notice/switch delays, and common-prefix rewind on revision.
 """
 
@@ -70,7 +70,7 @@ def _script_index(ch: str) -> int:
 
 
 def read_seconds(text: str, is_original: bool) -> float:
-    """585 learner reading seconds for `text`."""
+    """Estimated reading seconds for `text`."""
     paces = (
         (
             SAID_PACE.value,
@@ -127,7 +127,7 @@ class _Reader:
 
 
 class ReadingQueue:
-    """Bounded 585 reading hold for captions with late or revised translations."""
+    """Bounded reading hold for captions with late or revised translations."""
 
     def __init__(self) -> None:
         self._readers: tuple[_Reader, _Reader] = (
@@ -190,7 +190,7 @@ class ReadingQueue:
         show_original: bool,
         visible: dict[ReadKey, str] | None = None,
     ) -> None:
-        """Advance 585 readers through visible text and apply any text rewinds."""
+        """Advance readers through visible text and apply any text rewinds."""
         dt = 0.0 if self.clock is None else max(0.0, now - self.clock)
         self.clock = now
         readers = self._readers if show_original else self._readers[:1]

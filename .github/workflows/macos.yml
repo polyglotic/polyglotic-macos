@@ -1,8 +1,5 @@
-# The Mac build, proved on GitHub's macOS machine (polyglotic-hq 408, 410;
-# decision 0186): by hand only - never on a push or a pull request. GitHub's
-# macOS minutes cost money on this private repo (US$0.062 a minute,
-# 2026-11-16: about US$2-3 a whole run). Run only with the user's explicit
-# approval (polyglotic-hq DECISIONS #190) and select only the checks needed.
+# Dispatch manually with explicit approval (decision 0186). GitHub charges
+# for macOS minutes in this private repository. Select only the checks needed.
 #
 # One job on `macos-26` (Apple M1, 3 cores, 7 GB, signed in to a desktop
 # session, passwordless sudo, no sound device). Independent checks continue
@@ -18,8 +15,8 @@
 #   Checks alone use ad hoc signing. Kept previews and releases require
 #   Developer ID and notarisation on the trusted Mac mirror's main branch.
 # - release: pack, for a release - `version` stamped, the certificate
-#   required - then Velopack's packages (tools/package/pack.sh, polyglotic-hq
-#   430, decision 0202): the full package, the portable zip testers
+#   required - then Velopack's packages (tools/package/pack.sh, decision
+#   0202): the full package, the portable zip testers
 #   download first (the app with Velopack's UpdateMac in it, signed again
 #   with the certificate) and the channel's feed, checked
 #   (tools/package/macos_release.py) and kept 1 day with their SHA256SUMS
@@ -34,8 +31,8 @@
 # - measure: BlackHole installed, the sound devices listed, and whether a
 #   system-audio permission can be written for a tap (tools/macos_measure.py)
 #   - reported, never failing the job;
-# - capture: 411's checks on BlackHole (tools/macos_capture_checks.py,
-#   polyglotic-hq 412) - afplay heard through one app's tap, everything
+# - capture: BlackHole checks (tools/macos_capture_checks.py) -
+#   afplay heard through one app's tap, everything
 #   else, a global and a device tap, the mic, the clock's drift, the packed
 #   app's own capture (`--check-capture`), and the permission taken away
 #   (NOT_ALLOWED); about 3 minutes plus `drift_minutes`. Fails only on a
@@ -43,14 +40,14 @@
 # - parity: the Mac's own pieces, in two steps. The caption windows over a
 #   full-screen TextEdit, read from the window list (levels and order, never
 #   pictures), dictation's typing and key, Esc and clicks elsewhere
-#   (tools/macos_full_screen_checks.py, polyglotic-hq 429, 438); then the
+#   (tools/macos_full_screen_checks.py); then the
 #   hotkeys, voice, menu-bar icon and login item
-#   (tools/macos_parity_checks.py, polyglotic-hq 428) - ⌃⌘L, P and H
+#   (tools/macos_parity_checks.py) - ⌃⌘L, P and H
 #   pressed by AppleScript, a word said on BlackHole and heard, the packed
-#   app's `--check-parity`. Enabled by default. Sound out (523):
+#   app's `--check-parity`. Enabled by default. Sound out:
 #   a recorded word and macOS's "Say it" heard back on BlackHole - not
 #   silent, not clipped, loud enough, as long (and as high) as made.
-# - learner (polyglotic-hq 523, decision 0243, off by default): the
+# - learner (decision 0243, off by default): the
 #   Mac as a learner's Mac meets the app, every check failing the job on a
 #   fail. Every setting changed and put back, from source on the Mac's
 #   windows (tools/macos_sweep_evidence.py); then on the packed app, with
@@ -105,7 +102,7 @@ on:
         type: string
         default: "3"
       parity:
-        description: The Mac's own pieces - over full-screen apps, dictation, Esc and clicks (429, 438); hotkeys, voice, menu-bar icon, login item (428)
+        description: Check overlays on full-screen apps, dictation, Esc and clicks, hotkeys, voice, the menu-bar icon and the login item
         type: boolean
         default: true
       keep_app:
@@ -125,7 +122,7 @@ on:
         type: boolean
         default: true
       learner:
-        description: A learner's Mac (523) - every setting changed and put back; with pack, the download path, a fresh user and the update from the published release
+        description: Change and restore every setting on a learner's Mac. With pack enabled, also test the download path, a new user and the update from the published release
         type: boolean
         default: false
 
@@ -147,11 +144,8 @@ jobs:
       TAG: v0.0.1
       CHANNEL: macos-arm64-alpha
       OUT: build/macos
-      # polyglotic-hq 523 (512's finding): the app is built with uv's own
-      # Python at this exact version - never whichever python.org or
-      # Homebrew Python the runner image has (0.1.7 was built with the
-      # image's python.org 3.12.10, whose root list hid 512's bug). Moved on
-      # purpose, with the lockfile's next refresh.
+      # Pin uv's own Python. The runner image's system Python can mask
+      # missing root certificates on a learner's Mac (decision 0236).
       UV_PYTHON: "3.12.15"
       UV_PYTHON_PREFERENCE: only-managed
     steps:
@@ -168,8 +162,6 @@ jobs:
       - name: Install for macOS (fails if uv.lock is out of date)
         run: uv sync --locked
 
-      # 523: the pin above holds - uv's own build, at its exact version - so
-      # the app packed here carries a Python a learner's Mac never had to have
       - name: The pinned Python (uv's own build, not the runner image's)
         run: uv run --no-sync python -m tools.package.macos_python
 
@@ -220,7 +212,7 @@ jobs:
         if: ${{ !cancelled() && inputs.tests }}
         run: uv run --no-sync lint-imports
 
-      # 429: TextEdit full-screen, the caption window's level and place read
+      # TextEdit full-screen, the caption window's level and place read
       # from the window list; typed words read back through Accessibility
       - name: The caption windows over full-screen apps, and dictation's typing
         if: ${{ !cancelled() && inputs.parity }}
@@ -242,7 +234,7 @@ jobs:
         if: ${{ !cancelled() && inputs.tour }}
         run: uv run --no-sync python -m tools.app_tour "$OUT/tour" --limit 300
 
-      # 523: from source with the dev tools (the stand-in server), so before
+      # From source with the dev tools (the stand-in server), so before
       # pack's own sync; the Mac's own windows, keys and voices
       - name: Every setting changed and put back, on the Mac's windows (learner)
         if: ${{ !cancelled() && inputs.learner }}
@@ -327,7 +319,7 @@ jobs:
           bash tools/package/macos_notary.sh verify "$stage/unpacked/Polyglotic Preview.app"
           shasum -a 256 "$zip"
 
-      # polyglotic-hq 512: the packed app's own secure connections to the
+      # The packed app's own secure connections to the
       # live server - its /health, and sign-in's path with a code that's no
       # one's (the server's "not valid" expected, never a network failure).
       # On a failure, once more with macOS's root list named by hand (the
@@ -340,7 +332,7 @@ jobs:
           app=dist/Polyglotic.app/Contents/MacOS/Polyglotic
           pythons=/Library/Frameworks/Python.framework/Versions/3.12/etc/openssl
           if [ -e "$pythons" ]; then sudo mv "$pythons" "$pythons.512"; fi
-          # 523: Homebrew and the developer tools away too, as on a learner's
+          # Homebrew and the developer tools away too, as on a learner's
           # Mac (python.org's whole Python stays when these tools run on it);
           # all of it put back however the step ends, the folder last
           back() {
@@ -395,7 +387,7 @@ jobs:
         timeout-minutes: 20
         run: bash tools/package/macos_update_rehearsal.sh dist/Polyglotic.app "$OUT/updates"
 
-      # 523: the packed app as a learner's Mac meets it; the release's own
+      # The packed app as a learner's Mac meets it; the release's own
       # portable zip when this run made one
       - name: A learner's Mac - linkage, the download path, a fresh user (learner)
         if: ${{ success() && inputs.learner && !inputs.keep_app && (inputs.pack || inputs.release) }}
@@ -413,7 +405,7 @@ jobs:
           uv run --no-sync python -m tools.macos_learner_checks "$OUT/learner" --show
           uv run --no-sync python -m tools.macos_learner_checks "$OUT/pack" --show
 
-      # 523: from the release learners have now (polyglotic.io's zip) to this
+      # From the release learners have now (polyglotic.io's zip) to this
       # build, as the next version - or, in a release, as that version
       - name: The update from the published release (learner)
         if: ${{ success() && inputs.learner && !inputs.keep_app && (inputs.pack || inputs.release) }}
@@ -430,8 +422,8 @@ jobs:
           if [ -d dist/Polyglotic.app ]; then app=(--app dist/Polyglotic.app); fi
           uv run --no-sync python -m tools.macos_measure "$OUT/measure.json" "${app[@]}"
 
-      # 411's checks (polyglotic-hq 412): fails only on a fail; unknown is what
-      # the machine didn't let us see. Installs BlackHole itself if measure
+      # Fail only on a definite failure. Unknown means the runner could
+      # not measure the result. Installs BlackHole itself if measure
       # didn't run. After pack's `uv sync --no-default-groups`, the dev tools
       # are gone, but the app's own packages (catap, sounddevice) are there.
       - name: Mac capture, checked on BlackHole

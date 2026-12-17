@@ -1,4 +1,4 @@
-"""The offer after an improper exit (polyglotic-hq 1009): its question
+"""The offer after an improper exit: its question
 and three choices; with See what's sent pressed, the exact text a report
 would carry; and the same mirrored, right to left, as an Arabic interface
 would lay it out (none is offered yet: the strings stay English's).

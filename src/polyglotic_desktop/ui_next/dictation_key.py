@@ -1,9 +1,9 @@
-"""Dictation's key in words, and the box that listens for the one the learner wants (polyglotic-hq 289, decision 0081).
+"""Dictation's key in words, and the box that listens for the one the learner wants
+(decision 0081).
 
 - `key_words`: a key as its keys are labelled, joined - "Right Ctrl",
   "Ctrl + Alt + D", "F9" - for Settings, the tray, the sign and Help; on a
-  Mac as its menus write it, "Right ⌘", "⌃⌘D" (polyglotic-hq 429: Qt's Ctrl
-  is Command there and its Meta, kept as "win", Control).
+  Mac as its menus write it, "Right ⌘", "⌃⌘D".
 - `refusal_words`: why a key can't be dictation's, plainly.
 - `KeyCapture`: what was pressed, from the keys going down and up - a
   key with the modifiers held at that moment ("ctrl+alt+d"), or, if only
@@ -38,7 +38,7 @@ MAC_SYMBOLS = {
 }
 """A Mac's modifiers as its keyboards and menus print them, in Apple's
 order (Control, Option, Shift, Command). Qt's names: on a Mac Qt's Ctrl
-is Command and its Meta ("win") is Control (polyglotic-hq 429)."""
+is Command and its Meta ("win") is Control."""
 
 
 def _mac_name(part: str) -> str | None:
@@ -449,7 +449,7 @@ class KeyBox(QPushButton):
         name: str = "settings.dictation_key",
         accessible: str | None = None,
     ) -> None:
-        """`key` as kept ("" none: a hotkey cleared, polyglotic-hq 567);
+        """`key` as kept ("" none: a hotkey cleared);
         `name`: its object name; `accessible`: what a screen reader calls
         it (dictation's key by default)."""
         super().__init__()

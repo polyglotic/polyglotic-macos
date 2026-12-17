@@ -1,4 +1,4 @@
-"""A problem report's facts on any OS (polyglotic-hq 515): main took the
+"""A problem report's facts on any OS: main took the
 audio devices from Windows' own module, which on a Mac fails while it
 loads (AttributeError: ctypes has no WinDLL) - uncaught, so a tester's
 Report a problem from a caption window's strip never opened on GitHub's
@@ -7,7 +7,6 @@ Mac. The devices now come from the OS's own adapter."""
 import importlib.abc
 import json
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -83,7 +82,7 @@ def test_crostini_kind_is_available_in_app_and_report_facts() -> None:
 
 def test_a_reports_sources_name_a_call_app_as_other() -> None:
     """A problem report's facts send a call app's category as `other`, as
-    every message does (polyglotic-hq DECISIONS.md #279): the app doesn't
+    every message does: the app doesn't
     know about calls."""
     app = AppInfo.this_app("linux-6", "13")
     speech = [
@@ -133,7 +132,7 @@ def sent_report_body(speech: list[SpeechPart]) -> dict[str, Any]:
 
 def test_a_reports_speech_names_a_call_app_as_other() -> None:
     """A report with a call app's speech ticked sends each clip's category
-    as `other`, as the report's facts do (polyglotic-hq DECISIONS.md #279):
+    as `other`, as the report's facts do:
     `call` is nowhere in the request body."""
     body = sent_report_body(
         [held("app-1", SourceCategory.CALL), held("app-2", SourceCategory.VIDEO)]
@@ -145,7 +144,7 @@ def test_a_reports_speech_names_a_call_app_as_other() -> None:
     assert '"call"' not in json.dumps(body)
 
 
-def reported_timelines_with_a_call(folder: Path) -> list[list[Any]]:
+def reported_timelines_with_a_call() -> list[list[Any]]:
     """A tester's report's log part, as `main` builds it (`log_with_timelines`
     over `trace.tracer().recent()`), after a call app's sent speech that
     went unanswered and a stretch of its sound without speech, recorded on
@@ -159,16 +158,16 @@ def reported_timelines_with_a_call(folder: Path) -> list[list[Any]]:
     )
     tracer.dropped(seq, "error")
     tracer.unheard(1, Unheard(call, 4.0, 8.0, (-40, -30, -20), 0, None, "quiet"))
-    log = log_with_timelines(folder, tracer.recent()) or ""
+    # The isolated test profile has no log to append to.
+    log = log_with_timelines(Path.home() / "no-report-log", tracer.recent()) or ""
     return [json.loads(line) for line in log.splitlines() if line.startswith("[")]
 
 
 def test_a_reports_timelines_name_a_call_app_as_other() -> None:
     """The caption timelines in a tester's report's log part carry each
     record's source as it leaves the app: a call app's as `other`, `call`
-    nowhere (polyglotic-hq DECISIONS.md #279). The local trace keeps `call`."""
-    with tempfile.TemporaryDirectory() as folder:
-        rows = reported_timelines_with_a_call(Path(folder))
+    nowhere. The local trace keeps `call`."""
+    rows = reported_timelines_with_a_call()
     assert len(rows) == 2  # the dropped speech and the sound without speech
     assert all("other" in row for row in rows)
     assert not any("call" in row for row in rows)

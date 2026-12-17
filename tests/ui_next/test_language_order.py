@@ -1,7 +1,6 @@
-"""The language pickers' order (polyglotic-hq 293, the user: "It makes it
-feel like the app is only for chinese / english"): the learner's own
-languages first - Windows' display languages that captions are translated
-into - then the rest by name. Nothing is pinned on top for everyone."""
+"""The language pickers' order: the learner's own languages first - Windows' display
+languages that captions are translated into - then the rest by name. Nothing is pinned
+on top for everyone."""
 
 import pytest
 from PySide6.QtWidgets import QApplication

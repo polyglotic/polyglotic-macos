@@ -1,9 +1,5 @@
-"""A mouse move over a caption window with thick arrows repaints only the
-lines a hover touched, and stays within the hover budget (the user's
-live testing, polyglotic-hq 272: 13 stalls painting the whole window from
-`mouseMoveEvent`, up to 487 ms; and dictionary reads from hover, up to
-297 ms - a hover card following the mouse now looks up after FOLLOW_MS,
-not in the move itself: tests/ui_next/test_lookup_card.py)."""
+"""With thick arrows, hovering must repaint only affected lines within the hover
+budget."""
 
 import time
 from collections.abc import Iterator
@@ -37,8 +33,7 @@ THICK_ARROWS = replace(
     link_line=LinkLine.THICK,
     link_gap=LinkGap.CLOSE,
 )
-"""The user's look while it happened (246's live profile): Paper's colours,
-thick arrows, close."""
+"""Paper colours with thick arrows and tight spacing."""
 
 
 @pytest.fixture
@@ -60,10 +55,10 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 
 
 def _at_rest(window: CaptionWindow, qapp: QApplication, limit: float = 5.0) -> None:
-    """Until the window's frames stop: the captions just added slide in, a
-    frame each tick, painting all of it (they move every line). A hover is
-    measured against a window at rest - on a slow machine the slide was
-    still running when the hover's paint was noted (polyglotic-hq 821)."""
+    """Until the window's frames stop: the captions just added slide in, a frame each
+    tick, painting all of it (they move every line). A hover is measured against a
+    window at rest - on a slow machine the slide was still running when the hover's
+    paint was noted."""
     end = time.monotonic() + limit
     while window._tick_timer.isActive() and time.monotonic() < end:
         qapp.processEvents()

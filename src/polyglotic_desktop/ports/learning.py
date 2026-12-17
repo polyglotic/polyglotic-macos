@@ -78,7 +78,7 @@ class StoredSentencePart:
 
 @dataclass(frozen=True)
 class StoredSentence:
-    """A saved sentence (polyglotic-hq 459, version 9): each side's text,
+    """A saved sentence (version 9): each side's text,
     its parts, the language of its translation ("" for none), its
     time it was saved (the user's own data, kept on this
     PC)."""
@@ -122,7 +122,7 @@ class StoredDeckWord:
 @dataclass(frozen=True)
 class StoredAnkiExport:
     """When a word was last written to an Anki file of a kind (`kind`:
-    "deck" or "csv" - each remembers its own, polyglotic-hq 368)."""
+    "deck" or "csv" - each remembers its own)."""
 
     entry_id: str
     exported_at: datetime
@@ -132,7 +132,7 @@ class StoredAnkiExport:
 @dataclass(frozen=True)
 class StoredLookups:
     """How often a word was looked up on this PC and when last
-    (polyglotic-hq 373, version 8): pinned (a click) and on hover;
+    (version 8): pinned (a click) and on hover;
     `pinned_since_known`: pinned lookups since the learner last said they
     know it."""
 
@@ -150,8 +150,7 @@ class StoredExposures(NamedTuple):
 
     A named tuple, not a dataclass like the rest: there's one for every
     word met, all read at start - 30,000 for a long-time learner - and a
-    frozen dataclass takes about three times as long to make
-    (polyglotic-hq 314)."""
+    frozen dataclass takes about three times as long to make."""
 
     entry_id: str
     heard: int
@@ -162,7 +161,7 @@ class StoredExposures(NamedTuple):
     or before the app kept it."""
     days_heard: int = 0
     """The separate days it was heard on from what the PC played - the
-    learner's own days (polyglotic-hq 489, version 11)."""
+    learner's own days (version 11)."""
     last_heard: date | None = None
     """The last of them, the learner's day; None if not heard."""
 
@@ -192,8 +191,7 @@ class StoredListening:
 
 
 class StoredCurriculumWord(NamedTuple):
-    """A word our curriculum's active set keeps (polyglotic-hq 477;
-    `core.learning.curriculum`): whether it is in the set or retired
+    """A word our curriculum's active set keeps: whether it is in the set or retired
     (`standing`: `in`, `retired`), why it came in (`came`: `heard`,
     `order`), when it entered (UTC), the separate days it has been met on
     since and the last of them (the learner's day), the sittings begun
@@ -211,8 +209,8 @@ class StoredCurriculumWord(NamedTuple):
 
 @dataclass(frozen=True)
 class StoredStatusChange:
-    """One change of a word's status, as it happened (polyglotic-hq 474's
-    store hooks): what it was before (estimated or set) and after, who set
+    """One change of a word's status, as it happened: what it was before (estimated
+    or set) and after, who set
     it (`source`: `learner`, `estimated`, `imported`, `server`) and when
     (UTC). Kept in order, never changed; never sent anywhere."""
 
@@ -225,7 +223,7 @@ class StoredStatusChange:
 
 @dataclass(frozen=True)
 class StoredLineChange:
-    """One move of the known line (474): where it went (`scheme` and
+    """One move of the known line: where it went (`scheme` and
     `midpoint`, as `StoredLevel`; both None: no line set any more), how
     (`source`: `picked`, `words`, `first_known`, `restored`) and when
     (UTC). Kept in order, never changed; never sent anywhere."""
@@ -238,7 +236,7 @@ class StoredLineChange:
 
 @dataclass(frozen=True)
 class StoredSetWord:
-    """A word of a named word set (474: the quiet view's chosen words,
+    """A word of a named word set (the quiet view's chosen words,
     `quiet`, so a later learning mode reads the same set), with where it
     came from (`sources`: `curriculum`, `load`, `saved`) and when it was
     added (UTC). Never sent anywhere."""
@@ -268,7 +266,7 @@ class LearningSnapshot:
 
 
 class LearningDataProblem(StrEnum):
-    """Why the learning data file couldn't be read (polyglotic-hq 206).
+    """Why the learning data file couldn't be read.
     Content-free: the log and `--check-install`'s report carry it as it
     is."""
 
@@ -284,8 +282,7 @@ class LearningDataProblem(StrEnum):
 @dataclass(frozen=True)
 class SetAsideLearningData:
     """A learning data file that couldn't be read, renamed aside - never
-    deleted or written over - with a new one started in its place
-    (polyglotic-hq 206)."""
+    deleted or written over - with a new one started in its place."""
 
     path: Path
     """Where it's kept now, beside the new one:
@@ -299,8 +296,8 @@ class LearningStore(Protocol):
     def load(self) -> LearningSnapshot:
         """Everything stored that can be read. A new store holds no level
         and nothing else. A row that can't be read - garbled, or with a
-        value this app doesn't know - is left out and kept as it is
-        (polyglotic-hq 207); a store with more of them than a few garbled
+        value this app doesn't know - is left out and kept as it is; a store with
+        more of them than a few garbled
         rows explain is refused, by raising."""
         ...
 
@@ -308,7 +305,7 @@ class LearningStore(Protocol):
 
     def clear_level(self) -> None:
         """No level kept any more - the learner took back a quick mark
-        made before they set one (polyglotic-hq 342): `load` reads None,
+        made before they set one: `load` reads None,
         and so does a store started again."""
         ...
 
@@ -325,7 +322,7 @@ class LearningStore(Protocol):
     def saved_sentences(self) -> Sequence[StoredSentence]:
         """The saved sentences that can be read - read when they're first
         wanted, not at the start (`load`): a learner's thousands of them
-        would slow every start (polyglotic-hq 459). One that can't be read
+        would slow every start. One that can't be read
         is left out and kept, as `load` leaves a row out."""
         ...
 
@@ -374,12 +371,12 @@ class LearningStore(Protocol):
         ...
 
     def status_changes(self) -> Sequence[StoredStatusChange]:
-        """The history of statuses, in the order it was kept (polyglotic-hq
-        489: the map a week ago); rows that can't be read left out."""
+        """The history of statuses, in the order it was kept (the map a week ago);
+        rows that can't be read left out."""
         ...
 
     def line_changes(self) -> Sequence[StoredLineChange]:
-        """The history of the known line, in order (489); rows that can't
+        """The history of the known line, in order; rows that can't
         be read left out."""
         ...
 
@@ -392,7 +389,7 @@ class LearningStore(Protocol):
         ...
 
     def save_lookups(self, lookups: StoredLookups) -> None:
-        """Adds or replaces a word's lookups (polyglotic-hq 373)."""
+        """Adds or replaces a word's lookups."""
         ...
 
     def forget_entry(self, entry_id: str) -> None:
@@ -452,5 +449,5 @@ class LearningStore(Protocol):
         word sets - the learner deleted their learning data. The level stays.
         None of what's deleted stays readable in the store's files, and any
         copy of the store set aside after damage (`SetAsideLearningData`) is
-        deleted whole: it holds the same data (polyglotic-hq 207)."""
+        deleted whole: it holds the same data."""
         ...

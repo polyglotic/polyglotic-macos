@@ -1,13 +1,4 @@
-"""A certificate outside its dates, against a real TLS handshake (connection.tls, decision 0104).
-
-polyglotic-hq 313 (2026-11-14): a tester's PC couldn't sign in - "Check
-this PC's date and time" - with its date right. Each case here is a TLS
-server on 127.0.0.1 with certificates made for the test
-(tests/tls_certificates.py), a trust store of the test's own roots in
-place of Windows', and this PC's time and the app's build time chosen by
-the test. OpenSSL still checks the real clock on the first try, so the
-certificates' dates are far from any day the tests run.
-"""
+"""Check TLS certificate validity against the device clock."""
 
 from __future__ import annotations
 
@@ -194,7 +185,7 @@ def test_the_try_again_turns_off_only_openssls_date_check(pki: Pki) -> None:
 def test_an_out_of_date_certificate_in_the_store_doesnt_stop_a_good_leaf(
     pki: Pki, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The tester's case: the leaf is good, but OpenSSL builds the path
+    """The leaf is good, but OpenSSL builds the path
     through an intermediate in the store that ended in 2020 (code 10)."""
     leaf = Authority("leaf")
     chain = [
@@ -252,7 +243,7 @@ def test_a_clock_ahead_of_the_leaf_is_let_through_when_it_ended_after_the_build(
     ("now", "said"),
     [
         # the clock is after the build: the leaf really is out of date - the
-        # learner hears "something in the way", not to check the clock (313)
+        # learner hears "something in the way", not to check the clock
         (BUILT + timedelta(days=3), Unreachable.OUT_OF_DATE),
         # the clock is before the build: wrong for certain - set it
         (datetime(2025, 3, 1, tzinfo=UTC), Unreachable.CLOCK),
@@ -294,7 +285,7 @@ def test_a_leaf_that_ended_before_the_build_is_refused_before_anything_is_sent(
 def test_what_let_the_leaf_through_says_whether_the_clock_looks_wrong(
     pki: Pki, tmp_path: Path, start: datetime, end: datetime, doubted: bool
 ) -> None:
-    """313: Home's quiet line only when this PC's time was outside the
+    """Home's quiet line only when this PC's time was outside the
     leaf's dates - not when another certificate was the stale one."""
     leaf = Authority("leaf")
     issuer = pki.old if not doubted else pki.current
@@ -427,7 +418,7 @@ def test_each_failure_is_logged_once_with_this_pcs_time_and_offset(
     caplog.set_level(logging.WARNING, logger=tls.__name__)
     # the clock stopped where the log reads it: a "today" read after the
     # lines were written was the next day when the PC's midnight fell
-    # between (polyglotic-hq 344)
+    # between
     now = datetime.now(UTC)
     monkeypatch.setattr(tls, "utc_now", lambda: now)
     with https_server(serve(tmp_path, chain, leaf)) as server:
@@ -553,7 +544,7 @@ def test_the_session_refuses_a_leaf_that_ended_before_the_build(
 def test_a_listening_session_let_through_on_the_clock_says_so(
     pki: Pki, secure_server: Callable[[list[str], Authority], FakeServer]
 ) -> None:
-    """313: the session opens, and its `welcome`'s status says the clock
+    """The session opens, and its `welcome`'s status says the clock
     looks wrong - Home's quiet line (main's `clock_doubted`)."""
     leaf = Authority("leaf")
     server = secure_server(

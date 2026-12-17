@@ -1,5 +1,4 @@
-"""A word's language by its script, where its row's says otherwise
-(polyglotic-hq 337, decision 0129). Made-up words."""
+"""A word's language by its script, where its row's says otherwise. Made-up words."""
 
 import pytest
 

@@ -1,8 +1,3 @@
-"""The open beta's round 2 (polyglotic-hq 684): the usage meter's rules, and
-the prices, code, and plan-change requests against the server's contract
-(683's CONTRACT-ROUND-2.md), with a fake HTTPS response. The code used here
-is made up: real codes live only on the server."""
-
 import json
 import urllib.error
 import urllib.request

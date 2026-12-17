@@ -8,8 +8,8 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Callable
 from contextlib import closing
-from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
@@ -17,13 +17,9 @@ from tests.shell import recorder
 from tests.shell import test_delete_unkept_recordings as bulk
 from tests.shell import test_opus_recovery_startup as archived
 from tests.shell import test_recording_retention_quit as live
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
-    PROVISION_COMMAND,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
 )
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -32,25 +28,21 @@ from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 
-REPO = Path(__file__).resolve().parents[2]
 INTERRUPTED_DELETE = 86
-SESSION_FILE = "interrupted-session.txt"
 
 
 def _start(work: Path, stage: str, action: str) -> None:
     real_delete = SessionAudio.delete
     real_open = SqliteHistory.__init__
-    identity = work / SESSION_FILE
+    identity = sys.stdin.read() if stage != "interrupt" else None
 
     def delete(audio: SessionAudio, session: str) -> None:
         if stage == "interrupt":
             # Exit at the deletion boundary without running shutdown handlers.
             # Only this exit code proves we reached it, even on a slow startup.
-            identity.write_text(session, encoding="utf-8")
+            send_result({"session": session})
             os._exit(INTERRUPTED_DELETE)
-        if stage == "blocked-recording" and session == identity.read_text(
-            encoding="utf-8"
-        ):
+        if stage == "blocked-recording" and session == identity:
             raise PermissionError("synthetic temporarily unavailable recording")
         real_delete(audio, session)
 
@@ -75,25 +67,38 @@ def _start(work: Path, stage: str, action: str) -> None:
             assert result["exit_code"] == 0 and not result["running_note_left"]
 
 
-def _launch(work: Path, stage: str, action: str) -> None:
-    result = run_probe(__file__, work, stage, action)
-    expected = INTERRUPTED_DELETE if stage == "interrupt" else 0
-    assert result.returncode == expected, result.stdout + result.stderr
-
-
 @pytest.mark.parametrize("action", ["audio", "discard", "bulk"])
 @pytest.mark.row(118)
 def test_confirmed_deletion_retries_after_process_exit(
-    action: str, tmp_path: Path
+    action: str,
+    tmp_path: Path,
+    recording_seed: Path,
+    saved_dictionaries: Callable[[Path], None],
 ) -> None:
-    _launch(tmp_path, "interrupt", action)
-    identity = (tmp_path / SESSION_FILE).read_text(encoding="utf-8")
+    saved_dictionaries(tmp_path)
     data = tmp_path / "data"
     path = data / "history.db"
+    # Bulk writes its own populated archive. The other probes start with
+    # a private closed schema and commit the deletion in the real shell.
+    if action != "bulk":
+        data.mkdir()
+        shutil.copyfile(recording_seed / path.name, path)
+    if action == "audio":
+        archived.seed_legacy_clips(data / "audio-clips.sqlite")
+    interrupted_run = run_probe(__file__, tmp_path, "interrupt", action)
+    assert interrupted_run.returncode == INTERRUPTED_DELETE, (
+        interrupted_run.stdout + interrupted_run.stderr
+    )
+    identity = read_result(interrupted_run.stdout)["session"]
+    assert isinstance(identity, str) and identity
     folder = data / "session-recordings" / identity
 
+    def recover(work: Path, stage: str) -> None:
+        result = run_probe(__file__, work, stage, action, stdin=identity)
+        assert result.returncode == 0, result.stdout + result.stderr
+
     def verify_archive(*, pending: bool) -> None:
-        archive = SqliteHistory(path, rules=Retention(), now=datetime.now(UTC))
+        archive = SqliteHistory(path, rules=Retention())
         try:
             assert archive.pending_audio_deletions() == ((identity,) if pending else ())
             assert (archive.get_session(identity) is not None) == (action == "audio")
@@ -116,28 +121,40 @@ def test_confirmed_deletion_retries_after_process_exit(
         # A replacement profile lacks the owning archive and its deletion intent.
         clone = tmp_path / "missing-archive"
         clone_data = clone / "data"
-        shutil.copytree(data, clone_data, ignore=shutil.ignore_patterns("history.db*"))
-        settings_path = clone_data / "settings.json"
-        settings = json.loads(settings_path.read_bytes())
-        settings["history_keep_for"] = KeepFor.NEVER.value
-        settings_path.write_text(json.dumps(settings), encoding="utf-8")
         clone_folder = clone_data / "session-recordings" / identity
-        (sidecar,) = clone_folder.glob("*.json")
-        interrupted = json.loads(sidecar.read_bytes())
+        clone_folder.mkdir(parents=True)
+        saved_dictionaries(clone)
+        # Keep the interrupted run and its saved sentence without copying logs
+        # or writing the original settings and sidecar just to overwrite them.
+        for name in ("running.json", "audio-clips.sqlite"):
+            shutil.copyfile(data / name, clone_data / name)
+        settings = json.loads((data / "settings.json").read_bytes())
+        settings["history_keep_for"] = KeepFor.NEVER.value
+        (clone_data / "settings.json").write_text(
+            json.dumps(settings), encoding="utf-8"
+        )
+        before = audio_files.copy()
+        (sidecar,) = (name for name in before if name.endswith(".json"))
+        interrupted = json.loads(before[sidecar])
         interrupted["end_ms"] = None
-        sidecar.write_text(json.dumps(interrupted), encoding="utf-8")
-        before = {p.name: p.read_bytes() for p in clone_folder.iterdir()}
-        _launch(clone, "retry", action)
+        before[sidecar] = json.dumps(interrupted).encode()
+        for name, contents in before.items():
+            (clone_folder / name).write_bytes(contents)
+        recover(clone, "retry")
         assert {p.name: p.read_bytes() for p in clone_folder.iterdir()} == before
+        clone_store = ClipStore(clone_data / "audio-clips.sqlite")
+        assert list(clone_store.playback(saved)) == [
+            (samples.tobytes(), VAD_SAMPLE_RATE)
+        ]
     verify_archive(pending=True)
-    _launch(tmp_path, "blocked-archive", action)
+    recover(tmp_path, "blocked-archive")
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == audio_files
     verify_archive(pending=True)
-    _launch(tmp_path, "blocked-recording", action)
+    recover(tmp_path, "blocked-recording")
     assert {p.name: p.read_bytes() for p in folder.iterdir()} == audio_files
     verify_archive(pending=True)
-    _launch(tmp_path, "retry", action)
-    _launch(tmp_path, "retry", action)
+    recover(tmp_path, "retry")
+    recover(tmp_path, "retry")
     verify_archive(pending=False)
     assert not folder.exists()
     store = ClipStore(data / "audio-clips.sqlite")
@@ -150,16 +167,9 @@ def test_confirmed_deletion_retries_after_process_exit(
 
 
 def test_pending_deletion_table_upgrades_the_actual_old_writer_database(
-    tmp_path: Path,
+    tmp_path: Path, release_source: Callable[[str], Path]
 ) -> None:
-    try:
-        source = load_release_src(
-            LAST_RELEASE_REF, tmp_path / "previous", repo_root=REPO
-        )
-    except ReleaseSourceUnavailable as error:
-        if release_writer_required():
-            pytest.fail(f"{error} (provision with {PROVISION_COMMAND})")
-        pytest.skip(str(error))
+    source = release_source(LAST_RELEASE_REF)
     database = tmp_path / "old.db"
     original = "The older writer kept this transcript."
     setup = """
@@ -191,7 +201,7 @@ archive.close()
         assert db.execute("PRAGMA user_version").fetchone() in {(4,), (5,)}
 
     rules = Retention(KeepFor.DAYS_7)
-    archive = SqliteHistory(database, rules=rules, now=datetime.now(UTC))
+    archive = SqliteHistory(database, rules=rules)
     try:
         assert archive.rules == rules
         assert not archive.request_audio_deletion("unowned")
@@ -199,7 +209,7 @@ archive.close()
         assert archive.request_audio_deletion("legacy")
     finally:
         archive.close()
-    archive = SqliteHistory(database, rules=rules, now=datetime.now(UTC))
+    archive = SqliteHistory(database, rules=rules)
     try:
         assert archive.pending_audio_deletions() == ("legacy",)
         (line,) = archive.lines_after("legacy", None, limit=2)

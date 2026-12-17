@@ -63,7 +63,7 @@ class BackgroundUpdates:
     A failure - no network, no feed yet - is logged, never raised. What
     each look found goes to `tell`'s listener on the worker. The worker
     replays the last result when a listener attaches: the first look runs
-    before the interface is built (polyglotic-hq 299)."""
+    before the interface is built."""
 
     def __init__(
         self,
@@ -92,7 +92,7 @@ class BackgroundUpdates:
         self._worker.submit(self._run, "check", self._look)
 
     def download_anyway(self) -> None:
-        """The learner's Download anyway, on a metered connection (345):
+        """The learner's Download anyway, on a metered connection:
         what was held is downloaded, and the listener told."""
         with self._state_lock:
             if self._closing:
@@ -137,7 +137,7 @@ class BackgroundUpdates:
         def follow_then_check() -> None:
             if self._closing:
                 return
-            if self.updates.another_platforms(channel):  # never followed (579)
+            if self.updates.another_platforms(channel):  # never followed
                 log.warning(
                     "updates: the server named another platform's channel: ignored"
                 )
@@ -153,7 +153,7 @@ class BackgroundUpdates:
     def restart_when_quitting(self) -> None:
         """The learner's Restart now: what's downloaded applies as the app
         quits, then the new version starts - directly when already downloaded
-        so it never queues behind an in-flight check (polyglotic-hq 299, 2965)."""
+        so it never queues behind an in-flight check."""
         with self._state_lock:
             self._restart_wanted = True
             if self.updates.downloaded is not None:
@@ -189,7 +189,7 @@ class BackgroundUpdates:
 
         When an update is already downloaded, queued checks are cancelled and
         the apply runs on its own thread so an in-flight check cannot block it
-        past `QUIT_DEADLINE_SECONDS` (polyglotic-hq 2965)."""
+        past `QUIT_DEADLINE_SECONDS`."""
         with self._state_lock:
             if self._exited:
                 return

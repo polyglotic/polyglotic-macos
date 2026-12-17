@@ -1,4 +1,4 @@
-"""Linux's voice heard for real (polyglotic-hq 591): on GitHub's Ubuntu
+"""Linux's voice heard for real: on GitHub's Ubuntu
 runner, in `linux.yml`'s desktop session (PipeWire's pulse server, an
 output "Speakers"), with Ubuntu's own speech-dispatcher and espeak-ng -
 what plays is recorded at the default output's monitor, 20 ms at a time,

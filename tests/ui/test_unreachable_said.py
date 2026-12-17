@@ -1,12 +1,5 @@
-"""Home, the caption windows and the tray say why the server can't be reached (polyglotic-hq 251).
-
-The user, 2026-11-08: "if you cannot connect to server for whatever reason
-... it should notify the user". Every cause read "Reconnecting - trying
-again in 8 s". Now each says what's wrong, whose side it's on and what to
-do - from the session's status through `main`'s wiring to Home's state
-line, the caption windows' notice line and the tray's tooltip - and keeps
-saying it through each try. Made-up apps only, offscreen.
-"""
+"""Explain connection failures consistently on Home, in caption windows and in the
+tray."""
 
 import asyncio
 import logging
@@ -44,11 +37,11 @@ from polyglotic_desktop.core.listening.unreachable import Unreachable
 from polyglotic_desktop.main import (
     Hub,
     Panels,
-    QtListener,
     unreachable_shown,
     window_notice,
     wire_caption_windows,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
 from polyglotic_desktop.ports.capture import AudioCallback
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
@@ -289,7 +282,6 @@ def test_the_server_down_said_on_home_the_windows_and_the_tray(
     listener = QtListener(desktop, None)
     listener._show_status(waiting(Unreachable.DOWN))
     home = built.home.state
-    # what it knows (368): can't reach it, not the learner's internet
     assert home.title_label.text() == "Can't connect to Polyglotic"
     assert home.detail.text() == (
         "the problem is with Polyglotic. Captions resume "
@@ -299,12 +291,10 @@ def test_the_server_down_said_on_home_the_windows_and_the_tray(
     window._tick()
     assert window.notice.text() == ("Can't connect to Polyglotic - trying again in 6 s")
     assert desktop.state_title == "Can't connect to Polyglotic"  # the tray's
-    assert home.notice.isHidden()  # the banner's order is untouched (208)
-    # the site's status page, from outside the app (540, 563)
+    assert home.notice.isHidden()
     assert home.status_page.isVisibleTo(built.home)
     assert home.status_page.text() == "Server status"
     assert home.status_page.property("url") == "https://polyglotic.io/status/"
-    # each try keeps the reason, as "Reconnecting" was kept (133)
     listener._show_status(Status(SessionState.CONNECTING))
     assert home.title_label.text() == "Can't connect to Polyglotic"
     assert desktop.unreachable is Unreachable.DOWN
@@ -320,7 +310,6 @@ def test_the_server_down_said_on_home_the_windows_and_the_tray(
 def test_no_internet_says_to_check_it_and_that_it_may_be_us(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """The brief's words: whose side, and what to do."""
     desktop, _, built = hub
     QtListener(desktop, None)._show_status(waiting(Unreachable.NO_ANSWER, 20.0))
     home = built.home.state
@@ -353,8 +342,8 @@ def test_what_the_learner_can_fix_says_see_home_on_the_windows(
 def test_a_certificate_out_of_date_on_a_right_clock_names_an_antivirus_or_a_vpn(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """313: refused after the try without the dates, and this PC's clock
-    isn't before the build - something in the way, not the clock."""
+    """A failed retry without date checks and a plausible clock suggest an intervening
+    connection problem."""
     desktop, windows, built = hub
     QtListener(desktop, None)._show_status(waiting(Unreachable.OUT_OF_DATE))
     assert built.home.state.title_label.text() == "Can't connect securely"
@@ -370,12 +359,10 @@ def test_a_certificate_out_of_date_on_a_right_clock_names_an_antivirus_or_a_vpn(
 def test_the_date_a_wrong_clock_says_is_on_home(
     hub: tuple[DesktopApp, CaptionWindows, Hub], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """313: refused with the clock wrong for certain - Home says the date
-    it says, and where to set it."""
+    """When the clock predates the build, show its date and where to correct it."""
     desktop, _, built = hub
     stopped_date, _ = qt_stopped_at(AFTER_MIDNIGHT_IN_MELBOURNE)
-    # the app's date and the test's one: read twice, they named two days when
-    # the PC's midnight fell between (polyglotic-hq 344)
+    # Read the date once so both checks agree across midnight.
     monkeypatch.setattr(home_page, "QDate", stopped_date)
     QtListener(desktop, None)._show_status(waiting(Unreachable.CLOCK))
     today = QLocale().toString(
@@ -388,7 +375,7 @@ def test_the_date_a_wrong_clock_says_is_on_home(
             f"this Mac says it's {today}, which can't be right. Turn on Set time"
             " and date automatically",
             f"this PC says it's {today}, which can't be right. Turn on automatic"
-            " date and time",  # 571
+            " date and time",
         )
     )
 
@@ -396,9 +383,7 @@ def test_the_date_a_wrong_clock_says_is_on_home(
 def test_a_clock_that_looks_wrong_is_on_homes_banner_while_captions_work(
     hub: tuple[DesktopApp, CaptionWindows, Hub], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """313: let through on this PC's clock - listening, and one quiet line
-    on Home's banner with what the clock says; gone once a session opens
-    without it."""
+    """Clear the clock warning after a connection succeeds without it."""
     desktop, _, built = hub
     listener = QtListener(desktop, None)
     doubted: list[bool] = []
@@ -409,7 +394,7 @@ def test_a_clock_that_looks_wrong_is_on_homes_banner_while_captions_work(
     assert doubted == [True, False]  # said by each session's `welcome`
     home = built.home.state
     stopped_date, stopped_time = qt_stopped_at(AFTER_MIDNIGHT_IN_MELBOURNE)
-    monkeypatch.setattr(home_page, "QDateTime", stopped_time)  # read once (344)
+    monkeypatch.setattr(home_page, "QDateTime", stopped_time)
     home.set_clock_looks_wrong(True)
     today = QLocale().toString(
         stopped_date.currentDate(), QLocale.FormatType.LongFormat
@@ -601,10 +586,7 @@ def test_an_unstable_connection_isnt_said_beside_why_the_server_cant_be_reached(
 def test_the_status_page_is_offered_where_the_problem_may_be_ours(
     qapp: QApplication, why: Unreachable
 ) -> None:
-    """Polyglotic-hq 563 (540's status page): while the server may be
-    down - ours, or no telling - Home offers the site's status page; not
-    while this PC is offline (it won't open), its network or clock is in
-    the way, or the account is refused."""
+    """Offer the status page when a server outage is possible."""
     state = HomeState(
         ListeningState.WAITING, retry_at=108.0, chosen=True, unreachable=why
     )

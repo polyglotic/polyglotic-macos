@@ -3,10 +3,9 @@
     uv run python -m tools.dictionaries.packs            # every pack
     uv run python -m tools.dictionaries.packs es ja      # some
 
-polyglotic-hq project 157 proposed "basic" dictionaries for the caption
+Basic dictionaries for the caption
 languages beyond Chinese and English, from open data and one pipeline
-(DECISIONS #65 asks the user whether they are a launch goal; until then
-nothing here reaches learners: the installer ships `cedict` and `ecdict`
+(the installer ships `cedict` and `ecdict`
 only, and `build` doesn't make these).
 
 Each language's config names its sources and a reader that turns them
@@ -183,14 +182,14 @@ class Draft:
     proportion to the lemma's own (`shares`): Italian's "sono" is essere's
     far more than suonare's, and Portuguese's "no" - wrongly the
     comparative in two adjectives' tables - had made austro-húngaro the
-    12th word (polyglotic-hq 380). The older readers (Spanish, Russian)
+    12th word. The older readers (Spanish, Russian)
     keep giving each lemma the whole until their ranks are measured again;
-    Spanish's were, by polyglotic-hq 461's audit."""
+    Spanish's were."""
     keep_unranked: bool = False
     """Every entry is kept, ranked or not: a language whose word split is
     by the pack's own words (Thai) needs them all, or a word the pack
     lacks is cut into shorter ones it has - กาแล็กซี (galaxy), never said
-    in Common Voice, read as กา (crow) + แล็ก + ซี (polyglotic-hq 389)."""
+    in Common Voice, read as กา (crow) + แล็ก + ซี."""
     capitalised: dict[str, frozenset[str]] = field(default_factory=dict)
     """Entry keys of nouns whose capital is their spelling (German's), with
     their own declension's forms: such a noun takes its lower-case
@@ -224,7 +223,7 @@ class Draft:
     """...and of each word as written alone (`treebanks.uses`' `forms_only`):
     which of a form's lemmas it opens on (`used_as_lemma`). Turkish's
     treebanks give a verb's stem as its lemma, so by lemma "geliş" (arrival,
-    gelmek's) was gelişmek's (to develop) 18 times (polyglotic-hq 416)."""
+    gelmek's) was gelişmek's (to develop) 18 times."""
 
 
 @dataclass(frozen=True)
@@ -299,7 +298,7 @@ def read_spanish(paths: Mapping[str, Path]) -> Draft:
     written = treebanks.uses_for("es", paths, forms_only=True)
     draft = with_treebanks(draft_of(words, zh_by_word), words, uses, written)
     # "mercedes" (Mercedes; merced's plural) had made mercedar, whose form
-    # it also is, the 4,283rd word (polyglotic-hq 448, 461)
+    # it also is, the 4,283rd word
     draft.split_shared_forms = True
     return draft
 
@@ -315,8 +314,8 @@ def with_treebanks(
     their own entries before a verb's (`own_first`), which open on their
     lemma (`lemma_used`), and the counts for capitalised words
     (`capitals_first`). Spanish's "nueva" had opened on "news", not nuevo's
-    "new"; Russian's "хотя" ("although") on хотеть, "to want"
-    (polyglotic-hq 413). `written`: each form's own uses (`lemma_used`)."""
+    "new"; Russian's "хотя" ("although") on хотеть, "to want". `written`: each
+    form's own uses (`lemma_used`)."""
     draft.own_first, draft.own_verbs = own_first(words, uses)
     draft.lemma_used = lemma_used(words, written)
     draft.uses = uses
@@ -373,7 +372,7 @@ def draft_of(
 class Spelling:
     """How a language's Wiktionary is read where it differs from French's:
     the default reads every spaced language whose captions write words as
-    Wiktionary writes its headwords (polyglotic-hq 380)."""
+    Wiktionary writes its headwords."""
 
     written: Callable[[str], str] | None = None
     """A form as captions write it ("كُتُب" -> "كتب": Arabic's inflection
@@ -430,7 +429,7 @@ def hindi_spellings(word: str) -> set[str]:
     """Other ways Hindi text writes `word`: ए for ये and ई for यी after a
     letter, not in a cluster (बनायेगी as बनाएगी, गये as गए; not प्यार). Wiktionary's inflection tables
     write the य forms and captions the vowels, so every verb's future
-    ("बनाएगी", will make) found nothing (polyglotic-hq 448, 461)."""
+    ("बनाएगी", will make) found nothing."""
     out = {word}
     for found in _HINDI_Y.finditer(word):
         out |= {
@@ -477,7 +476,7 @@ THREE_GENDER_PLURAL = Spelling(noun_genders=GERMAN_GENDERS, keep_plural_gender=T
 
 
 def arabic_spellings(word: str) -> set[str]:
-    """Other ways Arabic text writes `word` (polyglotic-hq 390): alif
+    """Other ways Arabic text writes `word`: alif
     without its hamza (أنت as انت, إلى as الى), and a final ya and alif
     maqsura for each other (في as فى) - five of Arabic's 200 commonest
     words in wordfreq's list were written so, and found nothing."""
@@ -521,8 +520,8 @@ ARABIC = Spelling(
 (`core.lexicon.arabic`); read by romanization ("kitāb")."""
 
 ARABIC_DIALECTS = ("arz", "ajp", "apc", "afb", "acw", "ary", "aeb")
-"""Kaikki Wiktionary Arabic dialect sections merged into `wiktar`
-(polyglotic-hq 1029), in display order after MSA: Egyptian, South & North
+"""Kaikki Wiktionary Arabic dialect sections merged into `wiktar`, in display order
+after MSA: Egyptian, South & North
 Levantine, Gulf, Hijazi, Moroccan, Tunisian."""
 
 _ARABIC_DIALECT_GROUP = {"ajp": "lev", "apc": "lev"}
@@ -672,7 +671,7 @@ def _covered_by_msa(known: set[str], gloss: str) -> bool:
 def read_arabic(paths: Mapping[str, Path]) -> Draft:
     """MSA Arabic (`kaikki-ar`) plus Kaikki's seven Arabic dialect sections
     (`ARABIC_DIALECTS`), MSA entries first and each dialect sense tagged with
-    its ISO 639-3 dialect code (polyglotic-hq 1029). Dialect senses for the
+    its ISO 639-3 dialect code. Dialect senses for the
     same `(headword, pos)` merge into one entry after MSA to keep the pack
     compact and the word card scannable."""
     draft = read_wiktionary("ar", paths, ARABIC)
@@ -793,7 +792,7 @@ STRESSED = Spelling(
 )
 """Ukrainian: its inflection tables mark the stress ("яки́й"), captions
 don't - without it, 54.8 % of the probe's words were found in the
-installed app (polyglotic-hq 387); read by the headword with its stress
+installed app; read by the headword with its stress
 marked ("хоро́ший"), as Russian's pack is."""
 
 
@@ -801,7 +800,7 @@ def iranian_romanization(obj: Mapping[str, object]) -> str:
     """A Persian word's romanization as Iran says it ("ketâb"), where
     Wiktionary gives the classical one first ("kitāb"): the first written
     with â, else the first (`kaikki.romanization`). Captions are Iran's
-    Persian (FLEURS's is fa_ir; polyglotic-hq 387)."""
+    Persian (FLEURS's is fa_ir)."""
     forms = obj.get("forms")
     said = [
         str(f["form"])
@@ -825,7 +824,7 @@ def cyrillic_j(form: str) -> str:
     """A Cyrillic form with the Latin j its table was typed with put back
     as Cyrillic ј: Wiktionary's tables for Macedonian's свој (own), мој
     and твој write "своjот", "своjата", so the pack had no својот or
-    својата, words in Macedonian's top 200 (polyglotic-hq 394, 396). A
+    својата, words in Macedonian's top 200. A
     Latin word is left as it is."""
     letters = [ch for ch in form if ch.isalpha()]
     if not any("CYRILLIC" in unicodedata.name(ch, "") for ch in letters):
@@ -857,7 +856,7 @@ spus: îi am; ți-am, l-am, m-am, s-a, v-am, n-am; într-o). wordfreq cuts
 words at hyphens, so its "i", "ți", "s", "l" are these, in Romanian's top
 200, and had no entry or a letter's; in the app a hyphenated word the
 pack hasn't got whole is looked up by its pieces (`core.lexicon.
-compounds`), so "dă-i" (give him) is dă + îi (polyglotic-hq 396, 399).
+compounds`), so "dă-i" (give him) is dă + îi.
 Not "și" (and), a word far commoner than își written short (și-a)."""
 
 
@@ -874,8 +873,7 @@ def read_wiktionary(
     elided words, clitics); not a module of its own. A letter of the
     alphabet is no word of a caption (`russian.is_letter`): it had shared
     its word's rank and come first on its card - Persian's و, "and", the
-    commonest word, showed "the thirtieth letter of the Persian alphabet"
-    (polyglotic-hq 387)."""
+    commonest word, showed "the thirtieth letter of the Persian alphabet"."""
     objects: Iterable[dict[str, object]] = (
         obj
         for obj in spelling.prepared(
@@ -932,7 +930,7 @@ def phrase_words(
     phrase's meanings: Hindi's के लिए ("for") gives लिए "के लिए: ... for".
     A caption's words are looked up one by one, and लिए, the 12th
     commonest word in Hindi's test sentences, had opened on लेना, "to
-    take", whose form it also is (polyglotic-hq 448, 461)."""
+    take", whose form it also is."""
     out: list[dict[str, object]] = []
     for obj in objects:
         words = str(obj.get("word") or "").split()
@@ -955,8 +953,8 @@ def linked_forms(words: kaikki.Language) -> dict[str, set[str]]:
     """Each word with Filipino's linker on it, as a form of the word: isang
     (a, one) is isa's, noong (when) noon's. Its frequency is then isa's,
     and a name spelled the same gives way (Isang, a diminutive of Isabel,
-    had been the pack's 8th word; Kong and Pang the 74th and 55th:
-    polyglotic-hq 387). A spelling that is a word or form of its own is
+    had been the pack's 8th word; Kong and Pang the 74th and 55th). A spelling that
+    is a word or form of its own is
     left as it is."""
     taken = {e.word for e in words.entries} | set(words.forms)
     out: dict[str, set[str]] = {}
@@ -1037,9 +1035,9 @@ def own_first(
     lists), which come first where they are the commoner verb; and a
     verb's participle that is an adjective of its own (German's "fehlend",
     "missing", had opened on fehlen, "to be absent"; Czech's "zděděný",
-    "inherited", on zdědit: polyglotic-hq 448, 461). A shared
+    "inherited", on zdědit). A shared
     pronoun table had hidden both: its pronoun had been their commonest
-    lemma, so the verb never came first (polyglotic-hq 399)."""
+    lemma, so the verb never came first."""
     own: dict[str, set[str]] = defaultdict(set)
     for e in words.entries:
         if e.standing == 0:
@@ -1079,7 +1077,7 @@ def lemma_used(
     "est" (être's "is") on "east", "la" and "les" on the pronoun "her";
     Portuguese's "é" (ser's "is") on an interjection, "boa" (bom's "good")
     on "an interesting story", "toda" (todo's "all") on the Toda people of
-    India (polyglotic-hq 402, 413). The lemma's side counts only the parts
+    India. The lemma's side counts only the parts
     of speech the form has no entry in; the form's, all of its own:
     Portuguese's "a" is o's article and pronoun and its own pronoun and
     preposition - the article 3,646 times, its own 1,090. Italian's "il" is
@@ -1090,7 +1088,7 @@ def lemma_used(
     noun table by a slip, is a name 79 times and a noun twice; Italian's
     treebank calls "tutti" an adjective 8 times, and tutto has no adjective.
 
-    Where the counts can't tell the form from the lemma (polyglotic-hq 416):
+    Where the counts can't tell the form from the lemma:
     - the lemma's side must be at least `kaikki.MIN_SHARE` of the form's
       uses: Hindi's पहले ("before") is पहला's (first) as an adjective 10
       times in 45, and mostly a postposition, which neither has an entry
@@ -1166,10 +1164,10 @@ def wiktionary_pack(
     sentences: Source | None = None,
 ) -> Pack:
     """A spaced language's pack from its Wiktionary (`read_wiktionary`),
-    English meanings only (DECISIONS #175: every language paired with
-    English first), ranked by wordfreq (polyglotic-hq 374: it wins or ties
+    English meanings only (every language paired with
+    English first), ranked by wordfreq (it wins or ties
     in 23 caption languages) - and, where `sentences` is given, by the mean
-    of wordfreq's and those sentences' words counted (374: Persian's ranks
+    of wordfreq's and those sentences' words counted (Persian's ranks
     are better so, with Common Voice's)."""
     said = "IPA" if spelling.reading is kaikki.first_ipa else "readings"
     counted = (sentences.name,) if sentences else ()
@@ -1206,7 +1204,7 @@ def read_korean(paths: Mapping[str, Path]) -> Draft:
     reading) as Korean's rules read it (`tools.dictionaries.korean`):
     - a predicate ranked by its stem and fused past, as wordfreq counts
       Korean (`korean.predicate_counts`), and its stem one of its forms
-      where the stem is no word (있 for 있다: polyglotic-hq 510);
+      where the stem is no word (있 for 있다);
     - a particle alone opening on the dictionary's particle, and the
       commonest homographs on their predicate (`korean.PARTICLE_FIRST`,
       `korean.OPENS_ON`): 마다, "every"; 대한, 대하다's "about";
@@ -1215,7 +1213,7 @@ def read_korean(paths: Mapping[str, Path]) -> Draft:
       (들리다, "to be heard", not 듣다's passive);
     - the commonest words' first meanings (`korean.FIRST_SENSES`), and
       words English Wiktionary has only under their hanja
-      (`korean.hanja_words`: 해상, "maritime") (polyglotic-hq 516).
+      (`korean.hanja_words`: 해상, "maritime").
     Every entry is kept, ranked or not: wordfreq's Korean list stops at
     30,000 parts, and a word past it (재건, reconstruction) is kept, as
     Thai's are."""
@@ -1327,8 +1325,8 @@ SHARED = " (as in Indonesian)"
 
 
 def read_malay(paths: Mapping[str, Path]) -> Draft:
-    """Malay's Wiktionary words, then Indonesian's that Malay's hasn't got
-    (polyglotic-hq 388): the two are one language's standard forms, and
+    """Malay's Wiktionary words, then Indonesian's that Malay's hasn't got: the two
+    are one language's standard forms, and
     Wiktionary has 6,634 Malay entries to Indonesian's 14,740, so
     "penting" (important), "dokumen" and "sikap" had no entry. A word
     counts as shared where it is written alike and Malay text uses it - it
@@ -1339,7 +1337,7 @@ def read_malay(paths: Mapping[str, Path]) -> Draft:
     taken, nor a word written with a capital (Indonesian's initialisms:
     "TV" is tanda vital there, "AL" its navy). Inflected
     forms come from Malay's tables first. Indonesian's entries are ordered
-    by Indonesian's treebanks, as in its own pack (polyglotic-hq 394, 396);
+    by Indonesian's treebanks, as in its own pack;
     Malay has none."""
     malay = read_wiktionary("ms", paths)
     indonesian = read_wiktionary("id", paths)
@@ -1464,7 +1462,7 @@ def read_vietnamese(paths: Mapping[str, Path]) -> Draft:
     meanings and IPA, and other spellings (hoà for hòa) as forms of the
     word; their frequencies counted in subtitles by the word split
     (decision 0121). English meanings only: meanings in other languages
-    are to come as files of their own (polyglotic-hq 326)."""
+    are to come as files of their own."""
     objects = (
         obj
         for obj in kaikki.lines(paths["kaikki-vi"], "vi")
@@ -1518,11 +1516,11 @@ def read_thai(paths: Mapping[str, Path]) -> Draft:
     and Paiboon romanization, and other spellings as forms of their own
     (as Vietnamese's); their frequencies counted in Common Voice's Thai
     sentences by the app's word split (`thai.counted_words`; decision
-    0173). English meanings only (DECISIONS #175). A word's commonest part
+    0173). English meanings only. A word's commonest part
     of speech first, by Thai's treebanks (`treebanks.uses_for`; decision
     0176): กับ is "with" before "trap"; the commonest words' first
     meanings as read by hand (`thai.first_senses`): โลก is "world", not
-    "land; country" (polyglotic-hq 461)."""
+    "land; country"."""
     words = kaikki.read_language(
         thai.words(kaikki.lines(paths["kaikki-th"], "th")),
         kaikki.romanization,
@@ -1590,7 +1588,7 @@ def cantonese_draft(
     senses: Mapping[str, tuple[str, ...]] = cantonese.FIRST_SENSES,
     own: Mapping[str, tuple[str, ...]] = cantonese.OWN_SENSES,
 ) -> Draft:
-    """Cantonese words (decision 0160; polyglotic-hq 371 and 450): CC-Canto's
+    """Cantonese words (decision 0160): CC-Canto's
     entries (Cantonese words, Jyutping, English meanings), then CC-CEDICT's
     entries with their Cantonese reading - of the readings file's
     (`readings`), the everyday one (`everyday`: rime-cantonese's) where it
@@ -1598,8 +1596,7 @@ def cantonese_draft(
     entry CC-Canto has with the same reading is left to CC-Canto's if they
     have a meaning in common (CC-Canto adapted it) or it only points
     elsewhere (`POINTER`: "variant of", "used in", a surname); else it is
-    kept, after CC-Canto's (四 "four" beside CC-Canto's "(slang) labourer";
-    polyglotic-hq 467).
+    kept, after CC-Canto's (四 "four" beside CC-Canto's "(slang) labourer").
 
     Headwords in Traditional characters, as Cantonese captions come; the
     Simplified form finds the same entries, unless it is a Traditional
@@ -1607,7 +1604,7 @@ def cantonese_draft(
     those read its everyday way first (嘅 is ge3 before koi3); then
     one that only says "variant of" last, and before it one that is only
     slang or a surname (四 "four" before "(slang) labourer", 年 "year" before
-    "surname Nian"; polyglotic-hq 467); then CC-Canto's before CC-CEDICT's.
+    "surname Nian"); then CC-Canto's before CC-CEDICT's.
     Then the commonest words open on the meanings a learner hears
     (`cantonese.FIRST_SENSES`).
     Jyutping with its tones raised (`cantonese.raised`). Every entry is
@@ -1618,7 +1615,7 @@ def cantonese_draft(
     Cantonese's own words (佢哋, 嘅) are ranked by HKCanCor alone, written
     ones by both. A word written far more often than speech says it
     (`said`: HKCanCor's and real captions' words, `cantonese.Said.written`)
-    counts in writing only as often as it is said (polyglotic-hq 467): 的,
+    counts in writing only as often as it is said: 的,
     是 and 他 are Mandarin's, where Cantonese says 嘅, 係 and 佢."""
     entries: list[DraftEntry] = []
     simplified: dict[str, str] = {}
@@ -1705,7 +1702,7 @@ def cantonese_draft(
     def place(e: DraftEntry) -> tuple[int, int, int, int]:
         """Where an entry goes among its form's: by its reading (the
         everyday one of those the word's entries have), then by its meanings
-        once every line of it is in (polyglotic-hq 467: CC-Canto's 曾 has a
+        once every line of it is in (CC-Canto's 曾 has a
         line of only "Chinese surname" before its line of "once")."""
         jyutping, origin = order[e.key]
         variant = all(m.startswith(VARIANT_OF) for m in e.meanings)
@@ -1970,7 +1967,7 @@ PACKS = {
         ),
     ),
     "fr": wiktionary_pack("fr", "French", KAIKKI_FR, ROMANCE),
-    # the first batch paired with English, by popularity (DECISIONS #175)
+    # the first batch paired with English, by popularity
     "de": wiktionary_pack("de", "German", KAIKKI_DE, GERMAN),
     "pt": wiktionary_pack("pt", "Portuguese", KAIKKI_PT, ROMANCE),
     "it": wiktionary_pack("it", "Italian", KAIKKI_IT, ROMANCE),
@@ -2015,7 +2012,7 @@ PACKS = {
         ),
         meanings=("en",),
     ),
-    # the second batch (polyglotic-hq 387)
+    # the second batch
     "nl": wiktionary_pack("nl", "Dutch", KAIKKI_NL, COMMON_NEUTER),
     "uk": wiktionary_pack("uk", "Ukrainian", KAIKKI_UK, STRESSED),
     "fa": wiktionary_pack(
@@ -2027,7 +2024,7 @@ PACKS = {
     "el": wiktionary_pack("el", "Greek", KAIKKI_EL, THREE_GENDER_PLURAL),
     "tl": wiktionary_pack("tl", "Filipino", KAIKKI_TL, FILIPINO),
     "mk": wiktionary_pack("mk", "Macedonian", KAIKKI_MK, MACEDONIAN),
-    # wave 0's last (polyglotic-hq 448, 510)
+    # wave 0's last
     "ko": Pack(
         language="ko",
         name="wiktko",
@@ -2081,7 +2078,7 @@ PACKS = {
             "frequencies averaged"
         ),
         # captions are speech: subtitles' counts beside wordfreq's mostly
-        # written blend (polyglotic-hq 325 measured each on held-out text)
+        # written blend
         frequency=("wordfreq", "frequencywords-ru"),
     ),
     "vi": Pack(
@@ -2152,7 +2149,7 @@ JOINED = 10.0
 list without hyphenated words (wordfreq's): wordfreq's own factor for a
 word it joins from parts (its INFERRED_SPACE_FACTOR, used for Chinese).
 Without it Portuguese's tem-tem was its 69th word, Indonesian's ada-ada its
-28th and German's Über-Ich its 63rd (polyglotic-hq 380): every part
+28th and German's Über-Ich its 63rd: every part
 common, so the phrase of them looked as common as a word."""
 
 
@@ -2162,7 +2159,7 @@ REPEATED = 1e-8
 listed words' (its large lists stop at 10^-8). Its parts say nothing of
 how often it is used - the phrase "ang ang" is no real use - and as the
 phrase of its parts over `JOINED` Filipino's stutters "ang-ang" and
-"at-at" had been its 30th and 62nd words (polyglotic-hq 387, 390). So it
+"at-at" had been its 30th and 62nd words. So it
 is kept, as rare as can be: looked up, never counted as common."""
 
 
@@ -2171,7 +2168,7 @@ def no_word(word: str) -> bool:
     word a learner learns, so it takes no rank (`frequency_of`), not even
     from its forms (`frequencies`). wordfreq's "s" or "d" is the letter,
     or an elided word: German's letter-nouns S and D had come into its top
-    300 once 387 dropped the letters' own entries (polyglotic-hq 390)."""
+    300 after dropping the letters' own entries."""
     return (
         word.startswith("-")
         or word.endswith("-")
@@ -2183,14 +2180,13 @@ def no_word(word: str) -> bool:
 DOTTED_I = "i̇"
 """Python's lower case of İ (Turkish's capital i): i with a combining dot,
 which no frequency list writes - İngiltere, İstanbul and İngilizce had no
-frequency and were cut from the Turkish pack (polyglotic-hq 388)."""
+frequency and were cut from the Turkish pack."""
 
 
 def listed(word: str, freq: Mapping[str, float]) -> float:
     """`word`'s share in a list, in lower case or as the list folds it:
     wordfreq folds German's ß to ss (Unicode case folding), so "straße"
-    and "gleichermaßen" had no frequency and were cut from the pack
-    (polyglotic-hq 380)."""
+    and "gleichermaßen" had no frequency and were cut from the pack."""
     return (
         freq.get(word, 0.0)
         or freq.get(word.casefold(), 0.0)
@@ -2207,8 +2203,8 @@ def elided_frequency(
 ) -> float:
     """An elided word's frequency ("dell'", "n'"): wordfreq's tokens drop the
     apostrophe, so it is listed as "dell". Italian's dell', nell' and sull'
-    had no frequency and were cut from the pack: "dell'anno" opened nothing
-    (polyglotic-hq 402, 413). Only the words the app's split cuts off as
+    had no frequency and were cut from the pack: "dell'anno" opened nothing. Only
+    the words the app's split cuts off as
     elided (`Draft.elisions`): German's genitive "Paris'" is no elision, and
     "champ'" (champagne) isn't "champ". 0 for any other word."""
     short = word[:-1]
@@ -2222,21 +2218,19 @@ def frequency_of(word: str, freq: Mapping[str, float]) -> float:
 
     - An affix ("в-", "-ить") is never a word in a caption: 0. wordfreq
       has no hyphens, so it had been given its stem's frequency - "в-" was
-      Russian's commonest entry, and 79 of its top 1,000 were affixes
-      (polyglotic-hq 325).
+      Russian's commonest entry, and 79 of its top 1,000 were affixes.
     - A hyphenated word the list hasn't got whole gets what wordfreq gives
       a phrase of its parts - one over the sum of one over each part's -
       over `JOINED`, or 0 if a part is missing: wordfreq's tokens split at hyphens
       (премьер-министр). A list counting hyphenated words whole puts it
       no higher than its rarest word (`frequency.Frequencies.hyphenated`):
       "у-т" and "так-с", made of common parts, had been in Russian's top
-      100 (polyglotic-hq 325). One word repeated (ang-ang) gets
+      100. One word repeated (ang-ang) gets
       `REPEATED`.
     - A word with a digit ("311", "9-3", "4x4") is no word a learner
-      learns (numerals aren't pointed out as new, polyglotic-hq 360):
+      learns (numerals aren't pointed out as new):
       0. wordfreq writes digits as 0s, and a hyphenated one took its
-      parts' frequencies: seven were in French's top 1,000 (polyglotic-hq
-      374)."""
+      parts' frequencies: seven were in French's top 1,000."""
     if no_word(word):
         return 0.0
     word = word.lower()
@@ -2265,15 +2259,15 @@ def frequencies(draft: Draft, freq: Mapping[str, float]) -> dict[str, float]:
     river Ili: или, "or"; "Земля", Earth: земля, earth) doesn't take that
     word's frequency, nor its own forms' that are lower-case words too
     ("Земли" is земли) - but a name takes the share the treebanks use the
-    word as a name (`name_frequency`: Paris, also pari's plural "paris",
-    polyglotic-hq 416). A name's other forms count: Polska (Poland), whose
+    word as a name (`name_frequency`: Paris, also pari's plural "paris"). A name's
+    other forms count: Polska (Poland), whose
     "polska" is polski's, is found by "Polsce" ("in Poland"), Polish's
-    167th word - it had been cut from the pack (polyglotic-hq 390).
+    167th word - it had been cut from the pack.
     Nor does a form in capitals give its word that frequency: "NO", an
     abbreviation of noroeste, had made "northwest" Spanish's tenth word,
-    with "no" (polyglotic-hq 325).
+    with "no".
 
-    Two exceptions (polyglotic-hq 380):
+    Two exceptions:
     - where capitals are spelling (`Draft.capitalised`: German's nouns),
       the capitalised word and its forms take the frequency too: Mensch,
       Menschen and Abend had none, for a rare pronoun and an old spelling;
@@ -2369,7 +2363,7 @@ def frequencies(draft: Draft, freq: Mapping[str, float]) -> dict[str, float]:
     }:
         total[key] = 0.0  # only a name keeps its own forms' (Polska's Polsce)
     for e in draft.entries:
-        if no_word(e.headword):  # "4x4" had taken quatre-quatre's (380)
+        if no_word(e.headword):  # "4x4" had taken quatre-quatre's
             total[e.key] = 0.0
     return total
 
@@ -2390,8 +2384,8 @@ def shared_spellings(
     rest), and the nouns' keys. A lower-case list can't tell "wasser"
     (wassern's imperative) from Wasser, so Wasser had no frequency and was
     cut from the pack, and "Wasser" opened on wassern, "to land on water";
-    so did Ende (enden), Glück (glücken) and Titel (titeln) (polyglotic-hq
-    461). A noun with no such forms (Habe, "belongings": "habe" is haben's)
+    so did Ende (enden), Glück (glücken) and Titel (titeln). A noun with no such
+    forms (Habe, "belongings": "habe" is haben's)
     or whose lower case is a word (Essen, essen) keeps none, as before."""
     words = {e.headword for e in draft.entries if e.headword == e.headword.lower()}
     taken: dict[str, float] = {}
@@ -2455,8 +2449,8 @@ def looked_like(
     as often as its spelling: a lower-case list counts the noun's uses as
     its own. It keeps at most 1 / `DECLINED` times its forms' frequency.
     German's "herzen" (to hug) took Herzen's (hearts) and was 502nd;
-    "ketten" (to chain) took Ketten's, "titeln" Titeln's (polyglotic-hq
-    448, 461). Not where the capitalised spelling is a name or a noun's
+    "ketten" (to chain) took Ketten's, "titeln" Titeln's. Not where the capitalised
+    spelling is a name or a noun's
     own headword: Soleil, Jean and Bisschen had cut soleil, jean and
     bisschen out of their packs' top 1,000; nor where it is no verb (danke,
     whose capital is Dank's dative, had dropped to 44,972nd; gewesen, out
@@ -2493,7 +2487,7 @@ def name_frequency(
     `kaikki.MIN_SHARE` of them; else 0, as before. French's Paris is also
     "paris", pari's plural "bets": wordfreq can't tell them apart, so the
     city had no frequency, was cut from the pack, and opened on "bet"; the
-    treebanks use "paris" as a name 34 times in 35 (polyglotic-hq 416).
+    treebanks use "paris" as a name 34 times in 35.
     Only a name used alone counts, not a word of a name of several
     (`treebanks.IN_NAME`): Italian's "stati" is a name only in "Stati
     Uniti", not the surname Stati, whose card had opened for "Stati"."""
@@ -2510,7 +2504,7 @@ DECLINED = 0.1
 this often for every time its lower-case spelling is, for that spelling's
 frequency to be the noun's: wordfreq is in lower case, so "mensch" can't
 say whether it is Mensch or the rare pronoun mensch, but "menschen" can.
-On German's real list (polyglotic-hq 380): Mensch 4.8, Haus 0.92, Abend
+On German's real list: Mensch 4.8, Haus 0.92, Abend
 0.26, Morgen 0.15, Leben 0.11 take it; the nouns Essen 0.009, Ich (the
 ego) 0.001, Habe (belongings), Ja and Des (D-flat) don't."""
 
@@ -2560,7 +2554,7 @@ def ranks(draft: Draft, total: Mapping[str, float]) -> dict[str, int]:
     """Entry key -> frequency rank (1 = commonest), by `frequencies`. A rank
     is one word: a headword's entries share it (в "in" and в the letter's
     name), as CC-CEDICT's do (还 hái and huán), so "the top 1,000" is a
-    thousand words - Russian's had been about 700 (polyglotic-hq 325).
+    thousand words - Russian's had been about 700.
     Ties keep the source's order. Unranked entries are left out."""
     order = {e.key: n for n, e in enumerate(draft.entries)}  # ties: the source's
     headword = {e.key: e.headword for e in draft.entries}
@@ -2576,7 +2570,7 @@ def ranks(draft: Draft, total: Mapping[str, float]) -> dict[str, int]:
 IMPERATIVE_WEIGHT = 0.01
 """How much an imperative-only link counts when a form has several lemmas:
 "sé" is saber's "I know" far more often than ser's "be!", though ser is
-the commoner verb (polyglotic-hq 174's hard forms)."""
+the commoner verb."""
 
 
 def lemma_table(
@@ -2597,7 +2591,7 @@ def lemma_table(
     - a form whose page starts with it as that lemma's form, and that is no
       word of its own (`Draft.lemma_first`), gets its lemma first: Spanish's "su" showed
       "about, approximately" before suyo's "his, her", "una" "one (a
-      pronoun)" before un's "a" (polyglotic-hq 393).
+      pronoun)" before un's "a".
     The lookup shows the lemma's entries, then the form's own. Returns
     that table, and form -> the lemma to show *after* the form's own
     entries, for the forms that keep theirs first ("casa": house, then
@@ -2632,7 +2626,7 @@ def lemma_table(
             )
         elif named:  # "una" starts as uno's: uno, not the commoner un
             out[form] = max(named, key=weight)
-        elif used:  # "est" is être's far more than "east" (413)
+        elif used:  # "est" is être's far more than "east"
             out[form] = max(used, key=weight)
             moved.add(form)
         else:
@@ -2653,7 +2647,7 @@ def used_as_lemma(
     (better, as an adverb): written as an adjective 25 times and an
     adverb 8, it had opened on the commoner bem, "well"; Italian's "c'" is
     ci's (us, there) and che's (that), used as a pronoun 10 times, and had
-    opened on che (polyglotic-hq 416)."""
+    opened on che."""
     counts = uses.get(form.lower(), {}) if uses else {}
     used = sorted(
         (
@@ -2678,8 +2672,8 @@ def chained_lemmas(
     speech it is its lemma's in, counting for that word: the lookup shows
     only the lemma's own entries, not its lemma's. French's "l'" and "les"
     are la's and le's, as article and pronoun; la counts for le (the
-    article), and they had opened on la's pronoun, "her" (polyglotic-hq 402,
-    413). Not a form of the lemma alone (Portuguese's "la" is a's, the
+    article), and they had opened on la's pronoun, "her". Not a form of the lemma
+    alone (Portuguese's "la" is a's, the
     pronoun "her", not o's, which a counts for), nor one that is the other
     word's in another part of speech: French's "traces" is trace's plural
     (a noun) and tracer's "you draw" - trace counts for tracer, and traces
@@ -2711,7 +2705,7 @@ def opened_through(
     IDs, in that order: form -> its lemma's IDs, those first. Only a form
     with no entry of its own, whose lemma's first entry is in another part
     of speech: Romanian's vă is in the pronoun voi's table, and its card
-    opened on the verb voi, "to want" (polyglotic-hq 396, 399). The form
+    opened on the verb voi, "to want". The form
     gets a row of its own with them, in place of its lemma's (`lemma_table`,
     whose entries the lookup would show first); `pos_of`: entry ID -> its
     word and part of speech. `forms`: each word's own row, without another
@@ -2724,14 +2718,14 @@ def opened_through(
     repeated, so it keeps its lemma's commonest entry first. In a sample
     of 30 changed cards per pack, 11 of the 26 such read worse by their
     table, 7 better (indah-indah, "really beautiful", had opened on
-    "infant feces"; polyglotic-hq 407)."""
+    "infant feces")."""
     out = {}
     for form, lemma in lemmas.items():
         through = draft.came_through.get((form, lemma))
         shown = forms.get(lemma, [])
         if not through or form in forms or not shown or pos_of[shown[0]][1] in through:
             continue
-        if form == f"{lemma}-{lemma}":  # said twice: not by its table (407)
+        if form == f"{lemma}-{lemma}":  # said twice: not by its table
             continue
         first = [i for i in shown if pos_of[i][0] == lemma and pos_of[i][1] in through]
         if first:
@@ -2789,8 +2783,8 @@ def own_entries_only(
     casar), and the rows that show only the lemma's: form -> its lemma's
     own entry IDs, then the form's own (`own`: each word's row before
     `after`'s). The lookup showed the lemma's whole row, so Ukrainian's нам
-    (ми's) showed мі, the note mi, after "we", and тобі (ти's) той, "that"
-    (polyglotic-hq 399, 407). The form gets a row of its own in place of
+    (ми's) showed мі, the note mi, after "we", and тобі (ти's) той, "that". The
+    form gets a row of its own in place of
     its lemma's, as in `opened_through`.
 
     Only where the word shown after has no entry in a part of speech the
@@ -2832,7 +2826,7 @@ COMMON = 1000
 a capitalised spelling's own entries (`capitals_first`): a sentence's first
 word is seldom a rare one, and a name often looks like one - Portuguese's
 Khartoum had opened on cartune, "cartoon", and Russian's Максиме (Maxim's
-dative) on максима, "maxim", the 3,725th word (polyglotic-hq 413)."""
+dative) on максима, "maxim", the 3,725th word."""
 
 
 COMMONEST = 100
@@ -2844,7 +2838,7 @@ that") had opened on Togo; Tournai (tourner's "I turned") stays the
 city. The word itself, not its lemma: Ukrainian's "Кім" stays the
 surname Kim, though кім is a form of хто ("who"). Not where the name's
 lower case is the same word (Україна; Filipino's "Isa", Jesus, though
-isa is "one") (polyglotic-hq 416)."""
+isa is "one")."""
 
 
 def capitals_first(
@@ -2863,7 +2857,7 @@ def capitals_first(
     Wiktionary gives a name or a letter opened on that: Filipino's "May"
     (there is, has) on Mayo, the month; Portuguese's "A" on á, "wing", an
     old name of the letter; Ukrainian's "Мене" (me) on Maine; French's
-    "Cette" (this) on the town Sète (polyglotic-hq 402, 413).
+    "Cette" (this) on the town Sète.
 
     Which comes first: where the treebanks use the word (in lower case) at
     least `kaikki.MIN_USES` times and the two first entries are in different
@@ -2931,8 +2925,8 @@ def through_capitals(
     """The words in lower case looked up through a capitalised word whose
     row `capitals_first` changes, each with a row of its own: what it
     showed before (that word's row, then its own). Ukrainian's "Того" opens
-    on той ("that"), but "тоголезький" (Togolese) is still Togo's
-    (polyglotic-hq 416). Not a capitalised form, which goes as its word
+    on той ("that"), but "тоголезький" (Togolese) is still Togo's. Not a
+    capitalised form, which goes as its word
     goes: Czech's "Hlavou" opens on hlava (head), as "Hlava" does, not the
     surname."""
     return {
@@ -3015,7 +3009,7 @@ def assemble(
             # the commonest entry first; the source's order breaks ties
             forms[form] = sorted(found, key=lambda i: record_rank[i])
     # each word's own row: the word shown after a word shows only its own
-    # entries, not those of the word shown after it in turn (407)
+    # entries, not those of the word shown after it in turn
     own = {form: list(shown) for form, shown in forms.items()}
     lemmas, after = lemma_table(draft, kept, total, freq)
     for form, lemma in after.items():

@@ -1,33 +1,15 @@
-"""Reading lines over caption text: pinyin above Chinese (polyglotic-hq
-364 and 369, decision 0155), Jyutping above Cantonese (polyglotic-hq
-450, decision 0160), furigana above Japanese, a respelling above
-English (KAY-oss: polyglotic-hq 511, DECISIONS #200), stress marks
-over Russian (молоко́), Korean in Revised Romanization and Hindi in Latin
-letters (511).
+"""Measure and draw pronunciation guides (decision 0155 and decision 0160).
 
-A reading (`core.lexicon.readings.Reading`) is drawn small above the
-characters it reads, centred on them. Where it is wider than they are,
-they get the room: the layout is told how much each character takes
-(`Ruby.before`, `.after`; the one layout measures its units with it,
-`views.flow.Above`), and Qt spaces the characters by the same amounts
-(`rooms`), so a word is still found, marked, selected and looked up by
-its row and character - a reading line changes where text is, never what
-it is. A reading may reach over its neighbour's character where that
-one's reading is narrower than it, so characters keep their own spacing
-where they can (369). A word's last reading is followed by a little more
-room (`WORD_GAP`), so the words show in a script written without spaces.
+The composer (`views.flow.Above`) and Qt (`rooms`) use the same spacing
+from `Ruby` so a word remains at its measured position for hit testing.
 
-Which languages have their line on is the caption style's
-(`CaptionStyle.reading_lines`); where readings come from is the caption
-layout's `readings` - the Chinese dictionary's word split and everyday
-readings, the Cantonese pack's (`core.lexicon.jyutping`), the Japanese
-pack's word split (`core.lexicon.furigana`), the English dictionary's
-respellings (`EnglishDictionary.readings`), or the Russian pack's
-stressed forms (`core.lexicon.stress`) - or, for Korean and Hindi, rules
-with no dictionary (`core.lexicon.korean`, `.hindi`) - on this PC:
-nothing is sent anywhere for it.
+Reading positions depend on the type of guide.
 
-Holds caption text's sound in what it lays out: never log it.
+- Primary readings sit above their characters, secondary readings below.
+- Stress marks use the letter's own baseline and need no extra band.
+
+See docs/reading-lines.md for the on-device sources. Never log readings,
+which can reveal caption text.
 """
 
 from collections.abc import Callable, Sequence
@@ -67,9 +49,8 @@ from polyglotic_desktop.ui_next.views.lookup import Learner
 SHARE = 0.5
 """A reading's text size, as a share of the text it is over (Small)."""
 SHARES = {ReadingSize.SMALL: SHARE, ReadingSize.MEDIUM: 0.62}
-"""Each size a learner can choose, as that share: Medium for a small
-window or a small text size, where Small's tone marks are hard to tell
-apart (both never under `SMALLEST_PX`)."""
+"""Reading scales before applying the legibility floor. Captions use Small
+by default so a line of readings takes about half the text's height."""
 SMALLEST_PX = 12
 """Never smaller than this: 12 px readability floor so tone marks stay legible at default caption sizes."""
 PAD = 0.3
@@ -85,13 +66,13 @@ ALPHA = 0.92
 KANA_REACH = 0.5
 """How far a reading may reach over the kana written after its kanji, as
 a share of that kana's width - as Japanese typesetting lets furigana
-overhang (必ずしも, not 必 ずしも; polyglotic-hq 511)."""
+overhang (必ずしも, not 必 ずしも)."""
 
 
 ONE_CLICK = (ReadingLine.PINYIN, ReadingLine.JYUTPING)
 """The reading lines word links' one click turns on with the links, for a
-window in their language (446): pinyin and Jyutping. The others come on
-only by their own switch in Settings > Readings (polyglotic-hq 511)."""
+window in their language: pinyin and Jyutping. The others come on
+only by their own switch in Settings > Readings."""
 
 
 MARKED = (ReadingLine.STRESS,)
@@ -135,7 +116,7 @@ def source_of(
     `past`: only over the words past what the learner knows - the words
     word links "past what I know" link (decision 0130; `past_only`);
     `respelling_past`: the same, for English's respelling, which has its
-    own choice (polyglotic-hq 511: past what you know at first)."""
+    own choice."""
 
     def read(text: str, language: str | None) -> Sequence[Reading] | None:
         if language_of(language) is None:
@@ -143,8 +124,7 @@ def source_of(
         dictionary = reader(learner, language)
         if dictionary is None:
             # no dictionary of its language here (or Chinese not learned): no
-            # reading line, and no room kept for one (395: an empty band over
-            # a translation into Chinese) - asked again on the next layout
+            # reading line, and no room kept for one - asked again on the next layout
             return None
         if not dictionary.ready:
             return None
@@ -211,8 +191,8 @@ def knows(
     """Whether the learner knows a word of `language`: one they set known
     or ignored, or one up to their known line - as word links judge it (`Vocabulary.needs_no_link`). None
     where no dictionary on this PC knows the language's words. It asks
-    the one model (`WordKnowledge.needs_no_link`, 1721 §2.6)."""
-    ours = learner.of(language)  # its own language's tools, as links (306)
+    the one model (`WordKnowledge.needs_no_link`)."""
+    ours = learner.of(language)  # its own language's tools, as links
     if not ours.learns(language):
         return None
     return ours.vocabulary.needs_no_link
@@ -240,7 +220,7 @@ def reader(learner: Learner, language: str | None) -> Reader | None:
     """What reads a row in `language` on this PC, if anything does: the
     learner's Chinese dictionary, for Chinese; for Cantonese, the Cantonese
     pack once it's here, Cantonese learned or not (`pack_here`) - a line
-    detected in it mid-stream gets its line too (polyglotic-hq 1010); for
+    detected in it mid-stream gets its line too; for
     Japanese, the Japanese pack's word split, the same way, and for
     Russian its pack's stressed forms; for English, the English dictionary
     once English is learned. Korean's and Hindi's need no dictionary: their
@@ -277,8 +257,7 @@ def pack_here(
     """`code`'s pack for a row in `language`: its learned language's own
     (`Learner.of`; decision 0175), else the pack on this PC its lookups
     use (`Learner.pack_of`): a reading needs the pack, not the language
-    learned (a tester's ask the founder agreed, 2026-11-28: kana and
-    romaji for people who don't read Japanese). None: no pack of it here."""
+    learned. None: no pack of it here."""
     own = learner.of(language).dictionary
     if isinstance(own, BasicDictionary) and own.language == code:
         return own
@@ -372,15 +351,14 @@ def reading_font(
 ) -> QFont:
     """The font a reading over text in `font` is drawn in: `share` of its
     size, upright, a little bold - `weight`, a step above the text's
-    (polyglotic-hq 481) - in its face's own weight or heavier, never one Qt
-    makes up (479: a made-up bold drew some letters of the same pinyin
-    lighter than others); in the text's weight if the face has none; and
+     - in its face's own weight or heavier, never one Qt
+    makes up; in the text's weight if the face has none; and
     not in a face holding the text's weight alone (`fonts.WEIGHT_FACES`):
     asked for another, it would be made up - nor in one that doesn't draw
     readings (`fonts.reading_families`: Ma Shan Zheng has no tone marks)."""
     small = QFont(font)
     small.setFamilies(fonts.reading_families(small.families()))
-    small.setStyleName("")  # by weight: the text's style may be Medium (532)
+    small.setStyleName("")  # by weight: the text's style may be Medium
     small.setItalic(False)
     small.setPixelSize(max(SMALLEST_PX, round(font.pixelSize() * share)))
     single = {face for faces in fonts.WEIGHT_FACES.values() for face in faces}
@@ -702,9 +680,9 @@ def draw(
 ) -> None:
     """Draws `readings` over a row drawn at `at`, in `colour` a little
     fainter - or each in its own of `colours` (one per reading; None: in
-    `colour`), as fainter (395: pinyin in its word link's colour). A row
+    `colour`), as fainter. A row
     whose readings all come to one colour - Grey with no word link joining
-    one (532), or Custom - is drawn in one call (1720's finding 1)."""
+    one, or Custom - is drawn in one call."""
     painter.save()
     # Light panels already set the minimum ink for readable text.
     faint = colour if full_ink else _faint(colour)
@@ -726,7 +704,7 @@ def draw(
         else:
             painter.setPen(pen)
             layout.draw(painter, at)
-    else:  # a line a reading, each drawn once in its own colour (437): not
+    else:  # a line a reading, each drawn once in its own colour: not
         # Qt's format range a reading, which draws each one's line again
         large = is_large_layout(painter, layout)
         for i in range(layout.lineCount()):
@@ -777,7 +755,7 @@ def _marks(
 
 def glyphs(readings: Sequence[Placed], font: QFont) -> list[QGlyphRun]:
     """`readings`' glyphs as `draw` places them: a caption's edge drawn
-    under them (Visibility; polyglotic-hq 481) - none for marks on their
+    under them (Visibility) - none for marks on their
     letters (`MARKED`), drawn in the text's own font."""
     if any(reading.font is not None for reading in readings):
         return []

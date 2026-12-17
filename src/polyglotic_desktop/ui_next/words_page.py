@@ -1,8 +1,7 @@
-"""Words, reorganised (2880 / 2909): three tabs — Sentences, Words and Progress.
+"""Words, reorganised: three tabs — Sentences, Words and Progress.
 
 - **Header:** a language filter (shown only when learning two or more languages)
-  and one quiet temporary **Export to Anki…** menu button calling today's export
-  unchanged (2912 replaces it with the export section).
+  and an **Export to Anki…** menu button.
 - **Sentences:** every saved sentence across open languages, newest first, with
   clickable source links to the transcript.
 - **Words:** one unified list of every word met across open languages, with
@@ -241,7 +240,7 @@ def heard_times(count: int) -> str:
 
 
 def heard_line(heard: ExposureCount) -> str:
-    """How often a word was heard, without deck counts (2909)."""
+    """How often a word was heard, without deck counts."""
     parts = [heard_times(heard.heard) if heard.heard else _tr("not heard yet")]
     if heard.heard_by_you:
         parts.append(_trn("you said it %Ln time(s)", heard.heard_by_you))
@@ -310,7 +309,7 @@ def export_scope_text(
 
 
 def words_level_text(words: int) -> str:
-    """A level said in words (polyglotic-hq 323), for Words and Learning."""
+    """A level said in words, for Words and Learning."""
     if words <= 0:
         return _tr("No known words yet")
     return _tr("About {count} of the most common words").format(
@@ -547,7 +546,7 @@ class WordsPage(Page):
         self.language_filter.currentIndexChanged.connect(self._language_changed)
         header.addWidget(self.language_filter)
 
-        # Temporary header Export to Anki… button (2912 replaces with export section)
+        # Temporary header Export to Anki… button
         self.export_anki = _button(_tr("Export to Anki…"), "words.export_anki")
         self.export_anki.setProperty("kind", "quiet")
         self.export_anki.clicked.connect(self._open_export_menu)
@@ -793,6 +792,7 @@ class WordsPage(Page):
         content.setSpacing(16)
 
         card = Card(_tr("Words"))
+        card.setProperty("wordsPanel", True)
         self.words_card = card
 
         controls = Flow(spacing=8, line_spacing=6)
@@ -825,6 +825,7 @@ class WordsPage(Page):
         clear = self.search.findChild(QToolButton)
         if clear is not None:
             clear.setAccessibleName(_tr("Clear search"))
+            clear.setToolTip(clear.accessibleName())
             clear.setFocusPolicy(Qt.FocusPolicy.TabFocus)
         self._searching = QTimer(self, singleShot=True, interval=150)
         self._searching.timeout.connect(self._refresh_words)
@@ -847,6 +848,7 @@ class WordsPage(Page):
         self.words = WordTable(self.rows, local_keys=self._local_keys)
         self.words.setAccessibleName(_tr("Words"))
         self.words.remove_wanted.connect(self._remove_picked_saved)
+        self.words.edit_note_wanted.connect(self._edit_row_note)
         self.words.acted.connect(self._word_acted)
         self.words.picked_changed.connect(self.words_bar.show_count)
         self.words_bar.chosen.connect(self._for_picked)
@@ -957,8 +959,6 @@ class WordsPage(Page):
             section.reveal_detail()
 
     def learning_changed(self, what: str = "") -> None:
-        if what == "curriculum":
-            return
         self._tabs_dirty = True
         if what == "sentences":
             self._dirty_tabs.add(TAB_SENTENCES)
@@ -1138,6 +1138,10 @@ class WordsPage(Page):
 
     # -- word row actions & opened word detail -----------------------------------------
 
+    def _edit_row_note(self, item: Item) -> None:
+        if (learner := self._learner_for(item.language)) is not None:
+            self._edit_note(learner, item.entry_id)
+
     def _word_acted(self, column: str, entry: str, cell: QRect) -> None:
         entry_id = EntryId(entry)
         item = self.words.item(entry_id)
@@ -1229,7 +1233,7 @@ class WordsPage(Page):
             self._history_finder(query.strip())
 
     def open_word(self, entry_id: EntryId, language: str | None = None) -> None:
-        """Open a word in its dedicated detail view under Words (2909)."""
+        """Open a word in its dedicated detail view under Words."""
         lang = language or next(
             (
                 l.language
@@ -1470,7 +1474,7 @@ class WordsPage(Page):
         box.deleteLater()
         return answer
 
-    # -- temporary header Export to Anki… (2912 replaces with export section) ----------
+    # -- temporary header Export to Anki… ----------
 
     def _export_learner(self) -> WordsLearner:
         active = self._active_learners()

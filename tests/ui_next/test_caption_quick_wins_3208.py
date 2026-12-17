@@ -1,11 +1,4 @@
-"""3208: 3199 Horizon 1 Quick Wins on Caption Window & LookupCard.
-
-Covers the three real production paths offscreen:
-1. 1-step Save sentence inside LookupCard (caption & transcript, non-activating,
-   already-saved & unavailable states).
-2. Explicit Edit button on hovered caption lines reusing inline transcript editing.
-3. Light-themed SettingsPopover matching Light / Match-the-app Light caption panels.
-"""
+"""Caption window and lookup card actions."""
 
 from __future__ import annotations
 
@@ -13,7 +6,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QPoint, Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
@@ -164,6 +157,9 @@ def test_lookup_card_handles_already_saved_and_unavailable_sentence_states(
 
     # Pre-save the line via the caption hover bookmark, then pin a word on that line.
     word, at = find(shown, "电脑")
+    # Synthetic moves leave the system cursor parked outside the window.
+    pointer = shown.mapToGlobal(at).toPoint()
+    shown.pointer = lambda: pointer
     mouse(shown, "move", at, held=False)
     qapp.processEvents()
     shown.line_save_button.click()
@@ -182,8 +178,10 @@ def test_lookup_card_handles_already_saved_and_unavailable_sentence_states(
     # Hover card (unpinned) never exposes Save sentence or any clickable hits.
     shared.close_card()
     mouse(shown, "move", at, held=False)
+    assert shown._still_over.isActive()
+    shown._still_over.timeout.emit()
     qapp.processEvents()
-    shared._show_pending()
+    shared._hover.timeout.emit()
     assert shared.isVisible() and not shared.pinned
     assert not shared._hits
 
@@ -212,6 +210,38 @@ def test_lookup_card_handles_already_saved_and_unavailable_sentence_states(
     finally:
         standalone.close_card()
         standalone.deleteLater()
+
+
+def test_hover_recovers_after_closing_a_pin_and_missing_a_leave(
+    windows: CaptionWindows, qapp: QApplication
+) -> None:
+    shown, shared = window(windows), card(windows)
+    _, at = find(shown, "电脑")
+    on_word = shown.mapToGlobal(at).toPoint()
+    pointer = on_word
+    shown.pointer = lambda: pointer
+    mouse(shown, "press", at)
+    mouse(shown, "release", at)
+    assert shared.pinned and shared.isVisible()
+    shared.close_card()
+
+    mouse(shown, "move", at, held=False)
+    assert shared._hover.isActive()
+    pointer = shown.mapToGlobal(QPoint(-1, -1))
+    shown._still_over.timeout.emit()
+    assert not shared._hover.isActive()
+    assert not shared.isVisible()
+    assert shown._band_out.isActive()
+    shown._band_out.timeout.emit()
+
+    pointer = on_word
+    mouse(shown, "move", at, held=False)
+    assert shown._still_over.isActive()
+    shown._still_over.timeout.emit()
+    shared._hover.timeout.emit()
+    qapp.processEvents()
+    assert shared.isVisible() and not shared.pinned
+    assert not shared._hits
 
 
 def test_lookup_card_saves_sentence_from_transcript_canvas(
@@ -246,13 +276,13 @@ def test_lookup_card_saves_sentence_from_transcript_canvas(
 
 
 def test_hovered_caption_line_edit_button_opens_inline_editor_and_persists(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     tools = chinese_tools()
     now = datetime(2026, 12, 15, tzinfo=UTC)
     retention = Retention(KeepFor.FOREVER)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "history.sqlite", rules=retention, now=now),
+        lambda: SqliteHistory(history_file, rules=retention),
         rules=retention,
         now=lambda: now,
         enabled=True,
@@ -306,7 +336,7 @@ def test_hovered_caption_line_edit_button_opens_inline_editor_and_persists(
         assert shown.line_edit_button.toolTip() == "Edit (E)"
         assert shown.line_edit_button.accessibleName() == "Edit"
         assert shown.line_edit_button.focusPolicy() == Qt.FocusPolicy.NoFocus
-        # Canonical order (3410): Save | Listen | Copy | Edit.
+        # Canonical order: Save | Listen | Copy | Edit.
         assert shown.line_copy_button.x() < shown.line_edit_button.x()
         # Zero layout shift.
         assert shown.canvas._width() == before_width
@@ -343,7 +373,7 @@ def test_hovered_caption_line_edit_button_opens_inline_editor_and_persists(
         assert ref is not None
         history.finish_session()
         assert history.recorder.flush()
-        archive = SqliteHistory(tmp_path / "history.sqlite", rules=retention, now=now)
+        archive = SqliteHistory(history_file, rules=retention)
         try:
             (stored,) = archive.lines_for_refs([ref])
             assert stored.edited_original == "我喝咖啡。"
@@ -412,9 +442,9 @@ def test_hovered_caption_line_edit_shortcut_and_disabled_without_learner(
 
 
 def test_settings_popover_matches_light_panel_and_preserves_dark(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    with _app(tmp_path / "settings.json") as app:
+    with _app() as app:
         win = app.windows.windows[PANEL_APP]
         win.show_band(True)
         win.buttons["settings"].click()
@@ -468,10 +498,8 @@ def test_settings_popover_matches_light_panel_and_preserves_dark(
         _assert_colour_close(_sample_surface(pop), DARK_POPOVER)
 
 
-def test_joined_window_settings_popover_matches_light_panel(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    with _app(tmp_path / "settings.json", joined=True) as app:
+def test_joined_window_settings_popover_matches_light_panel(qapp: QApplication) -> None:
+    with _app(joined=True) as app:
         joined = app.windows.joined_window
         assert joined is not None
         joined.show_bands(True)

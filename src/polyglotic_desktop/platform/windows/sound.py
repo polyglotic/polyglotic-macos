@@ -1,5 +1,5 @@
 """Sound played aloud through Windows' own PlaySound (winmm): the sample
-Home offers when nothing is playing (polyglotic-hq 176). From memory, on
+Home offers when nothing is playing. From memory, on
 the default device, without waiting; one sound at a time in the app."""
 
 import ctypes

@@ -1,6 +1,4 @@
-"""Marking the commonest words known at once, and taking it back
-(polyglotic-hq 342; the user, 2026-11-15: "a quick select option to mark
-first x thousand words as known, make this resettable too").
+"""Marking the commonest words known at once, and taking it back.
 
 **One place to say it.** "Mark the first 3,000 words known" moves the
 learner's known line (`levels.KnownLine`) to 3,000: the line already is
@@ -28,8 +26,7 @@ from dataclasses import dataclass
 from polyglotic_desktop.core.learning.levels import WORDS, KnownLine
 
 FIRST_KNOWN = (1000, 2000, 3000, 5000, 10000)
-"""The quick choices, in words (the user, 2026-11-15: "first x thousand
-words"); any other number can be typed."""
+"""The quick choices, in words; any other number can be typed."""
 
 MOST_KNOWN = 50_000
 """The most a typed number can be: a guard against a slip of the keyboard,

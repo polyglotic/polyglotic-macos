@@ -1,6 +1,5 @@
-"""A caption window names the language spoken when it changes, not over
-every caption (polyglotic-hq 526, DECISIONS #230 item 3: "Mandarin" was
-above each caption)."""
+"""A caption window names the language spoken when it changes, not over every
+caption."""
 
 import re
 from collections.abc import Sequence
@@ -96,9 +95,8 @@ def heard_in(shown: CaptionWindow, languages: Sequence[str]) -> list[str]:
 def test_a_caption_window_names_it_only_on_a_change_with_the_time_shown(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 1010 & 1017: a caption window hides line time at rest
-    (shown on hover only) and names the language only on the first caption
-    and at each language change."""
+    """A caption window hides line time at rest (shown on hover only) and names the
+    language only on the first caption and at each language change."""
     shown = window_of(qapp, captions=0)
     try:
         labels = heard_in(shown, ("zh", "zh", "en", "en"))
@@ -112,8 +110,8 @@ def test_a_caption_window_names_it_only_on_a_change_with_the_time_shown(
 def test_a_stored_choice_to_hide_the_language_is_kept_and_the_label_shows(
     qapp: QApplication,
 ) -> None:
-    """Show language is an F row fixed on (REMOVALS.md; decision 0306): a
-    learner's old Off stays on disk, and the window names the language."""
+    """Show language is an F row fixed on (decision 0306): a learner's old Off stays
+    on disk, and the window names the language."""
     value = AppSettings(show_language=False, changed=("show_language",))
     assert caption_look(value).show_language is True
     shown = window_of(qapp, captions=0, look=caption_look(value))

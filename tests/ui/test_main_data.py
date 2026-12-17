@@ -1,8 +1,4 @@
-"""`main`'s wiring of the connection's data (project 028), offscreen, with
-the sample dictionary and an outbox in memory: the sign-in dialog's
-problems from the connection's answers; statuses and saved words from the
-server applied on the Qt thread and not sent back; deleting here only
-when asked; finished days handed over with consent; the Account page."""
+"""Exercise the connection's data flow with a sample dictionary and temporary outbox."""
 
 import threading
 import time
@@ -39,12 +35,12 @@ from polyglotic_desktop.core.shared import (
 from polyglotic_desktop.core.shared.open_beta import Account
 from polyglotic_desktop.main import (
     SERVER,
-    QtExchange,
-    QtListener,
     learner_dictionary,
-    share_finished_days,
     sign_in_problem,
 )
+from polyglotic_desktop.main.feedback_reports import share_finished_days
+from polyglotic_desktop.main.qt_exchange import QtExchange
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.sign_in import SignInFailed, SignInProblem
 from polyglotic_desktop.ui_next.account_page import AccountPage
@@ -65,22 +61,21 @@ def test_the_connections_answers_as_the_dialog_shows_them() -> None:
     assert sign_in_problem(InviteNotValid()) == SignInFailed(SignInProblem.NOT_VALID)
     assert sign_in_problem(SubscriptionEnded()) == SignInFailed(
         SignInProblem.SUBSCRIPTION_ENDED
-    )  # its words, not "doesn't work" (polyglotic-hq 258)
+    )
     assert sign_in_problem(TooManyAttempts(420)) == SignInFailed(
         SignInProblem.TOO_MANY_ATTEMPTS, 420
     )
     assert sign_in_problem(RedeemFailed("no server")) == SignInFailed(
         SignInProblem.UNREACHABLE
     )
-    # why it couldn't be reached goes to the dialog (polyglotic-hq 251)
     down = RedeemFailed("the server answered 530", Unreachable.DOWN)
     assert sign_in_problem(down) == SignInFailed(
         SignInProblem.UNREACHABLE, unreachable=Unreachable.DOWN
     )
-    # signed in, the code from a Plus email (polyglotic-hq 185, server #192)
+    # A Plus code can be redeemed while signed in.
     assert sign_in_problem(PlusAlready()) == SignInFailed(SignInProblem.PLUS_ALREADY)
     assert sign_in_problem(SignInAgain()) == SignInFailed(SignInProblem.SIGN_IN_AGAIN)
-    # signed in, an invite code: refused, not a new account (208, server #205)
+    # An invite must not create a second account.
     assert sign_in_problem(SignOutFirst()) == SignInFailed(SignInProblem.SIGN_OUT_FIRST)
 
 
@@ -157,8 +152,7 @@ def test_finished_days_are_handed_over_with_consent_only() -> None:
 
 
 def test_the_account_page_shows_the_start_of_the_account_id(qapp: QApplication) -> None:
-    # A tester quotes it to see, export or delete their data (project 041);
-    # it comes in `welcome`, through main's listener.
+    # The welcome message supplies the ID used for data requests.
     desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
     page = AccountPage()
     assert page.account_id.isHidden()
@@ -203,7 +197,6 @@ def test_account_says_whether_invite_code_or_email_signed_in() -> None:
 
 
 def test_the_built_in_server_is_the_live_one_over_https() -> None:
-    """Every installed copy connects here (decision 0015): TLS only, at the
-    live server's name (the tunnel to it, since 2026-11-11)."""
+    """Installed copies use TLS and the production server name (decision 0015)."""
     assert server_address(SERVER) == SERVER
     assert SERVER == "https://api.polyglotic.io"

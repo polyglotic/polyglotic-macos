@@ -1,10 +1,7 @@
-"""Several words picked at once in Words' lists (polyglotic-hq 342; the
-user, 2026-11-15: "Should be a faster way to multiselect known words ...
-yes shift clicking range"): Shift-click picks every row between, Ctrl-click
-adds or takes one away, the keyboard does both, and the bar above the list
+"""Several words picked at once in Words' lists: Shift-click picks every row between,
+Ctrl-click adds or takes one away, the keyboard does both, and the bar above the list
 does an action to them all. Made-up learning, offscreen."""
 
-from collections.abc import Iterator
 from dataclasses import replace
 
 import pytest
@@ -28,16 +25,6 @@ from polyglotic_desktop.ui_next.word_table import Column, WordTable
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
 WORDS = ("电脑", "足球", "研究", "生命", "起源", "游戏")
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def settle() -> None:
@@ -225,7 +212,8 @@ def test_keyboard_lookup_shows_and_reads_the_sense_classes(qapp: QApplication) -
 def test_words_you_keep_hearing_go_into_the_deck_together(
     words: WordsPage, tools: LearningTools
 ) -> None:
-    """2909: Unknown sorted by Most heard replaces Repeated; bulk Save replaces Add to deck."""
+    """Unknown sorted by Most heard replaces Repeated; bulk Save replaces Add to
+    deck."""
     words.select_tab(1)
     words.show_filter.buttons[1].click()  # Unknown
     words.sort_filter.setCurrentIndex(words.sort_filter.findData(WordSort.MOST_HEARD))

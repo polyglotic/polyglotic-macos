@@ -1,10 +1,6 @@
-"""Settings > Hotkeys, the app's hotkeys taken again as they change, and
-Back to live from anywhere (polyglotic-hq 567, decision 0273; the user,
-2026-11-20: "Hotkey to jump to line ... customiseable ... global hotkeys
-customisation section").
-
-Nothing here presses a key on the PC: the key boxes get Qt's events, and
-the OS's hotkeys are a fake made with what the app would register."""
+"""Settings > Hotkeys, the app's hotkeys taken again as they change, and Back to live
+from anywhere (decision 0273). Nothing here presses a key on the PC: the key boxes get
+Qt's events, and the OS's hotkeys are a fake made with what the app would register."""
 
 import json
 import re
@@ -51,11 +47,10 @@ from polyglotic_desktop.core.listening.hotkeys import scopes as hotkey_scopes
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import (
     AppHotkeys,
-    LocalDictationKey,
     LocalHotkeys,
     shortcut_text,
-    type_in_app,
 )
+from polyglotic_desktop.main.hotkeys import LocalDictationKey, type_in_app
 from polyglotic_desktop.ui.app import DesktopApp, key_sequence
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.caption_window import LivePill, live_tip, pill_style
@@ -74,7 +69,7 @@ from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
 LINUX = sys.platform.startswith("linux")
 OWN = pc_mac_or_linux("ctrl+alt", "ctrl+win", "ctrl+alt+shift")
-"""The app's own hotkeys' modifiers as kept: Shift too on Linux (570)."""
+"""The app's own hotkeys' modifiers as kept: Shift too on Linux."""
 SHOWN = pc_mac_or_linux("Ctrl + Alt + ", "⌃⌘", "Ctrl + Alt + Shift + ")
 """And as Settings writes them."""
 TIP = pc_mac_or_linux("Ctrl+Alt+", "⌃⌘", "Ctrl+Alt+Shift+")
@@ -86,7 +81,7 @@ HELD_ALONE = (
     if sys.platform == "darwin"
     else "Hold Ctrl, Alt, Shift or Win with a key, or choose an F key."
 )
-"""Refusal for a modifier pressed alone: Super on Linux (642), symbols on Mac."""
+"""Refusal for a modifier pressed alone: Super on Linux, symbols on Mac."""
 
 
 def press(box: object, key: Qt.Key, vk: int, modifiers: Qt.KeyboardModifier) -> None:
@@ -109,7 +104,7 @@ def card(qapp: QApplication) -> Iterator[HotkeysCard]:
 def test_scope_controls_are_deferred_until_hotkeys_are_shown(
     qapp: QApplication,
 ) -> None:
-    """1120: hidden scope button groups do not tax Settings' first show."""
+    """Hidden scope button groups do not tax Settings' first show."""
     made = HotkeysCard()
     assert all(line._scope is None for line in made.lines.values())
 
@@ -167,7 +162,7 @@ def test_a_key_pressed_is_asked_for_and_clear_and_reset_too(card: HotkeysCard) -
     box.click()
     assert box.listening
     press(box, Qt.Key.Key_C, 0x43, Qt.KeyboardModifier.NoModifier)
-    assert wanted == [("copy", "c")]  # 966: bare letter is valid
+    assert wanted == [("copy", "c")]  # bare letter is valid
     card._pressed("copy", "ctrl+shift+c")
     card.lines["live"].clear.click()
     card.show_keys({"copy": "ctrl+shift+c"}, ())
@@ -190,7 +185,7 @@ def test_a_key_that_can_t_be_one_says_why_on_its_own_line(card: HotkeysCard) -> 
     card._pressed("bigger", "insert")  # dictation's
     assert note.text() == "Dictate has that key: clear it there, or choose another."
     assert wanted == []
-    # 966: letters, digits, punctuation, Space, arrows, media keys and combos are accepted
+    # letters, digits, punctuation, Space, arrows, media keys and combos are accepted
     for accepted in (
         "a",
         "7",
@@ -245,9 +240,9 @@ def test_a_key_another_program_has_and_one_two_share_are_said(
 def test_everywhere_typing_key_warns_and_shared_hook_says_shared_with_alternatives(
     card: HotkeysCard,
 ) -> None:
-    """966: Everywhere on a typing key shows a plain warning; a Windows
-    low-level hook fallback says it shares the keys with another program and
-    offers two free alternatives."""
+    """Everywhere on a typing key shows a plain warning; a Windows low-level hook
+    fallback says it shares the keys with another program and offers two free
+    alternatives."""
     scope_changes: list[tuple[str, str]] = []
     card.hotkey_scope_wanted.connect(lambda n, s: scope_changes.append((n, s)))
     card.show_keys({"copy": "a"}, ())
@@ -272,10 +267,8 @@ def test_everywhere_typing_key_warns_and_shared_hook_says_shared_with_alternativ
 def test_unavailable_hotkeys_never_say_another_program_and_explain_cli(
     qapp: QApplication, card: HotkeysCard
 ) -> None:
-    """644 bug 3 / 647 / 966: on GNOME Wayland (`NoHotkeys`), Settings > Hotkeys
-    never labels shortcuts 'Another program uses ...' - it explains global
-    hotkeys aren't available and shows `polyglotic --lock`, while allowing
-    In Polyglotic's windows hotkeys."""
+    """GNOME Wayland lacks global hotkeys. A missing shortcut there implies no
+    conflict with another app."""
     from polyglotic_desktop.platform.linux.hotkeys import NoHotkeys
 
     held = AppHotkeys(NoHotkeys, lambda _name: None)
@@ -453,9 +446,9 @@ def test_the_app_takes_its_hotkeys_again_when_one_changes() -> None:
 
 
 def test_app_scoped_typing_key_stays_local_and_everywhere_uses_passthrough() -> None:
-    """966: a typing key defaults to APP scope (never handed to global OS
-    hotkeys, so it does nothing in other apps); switching its scope to
-    Everywhere passes `passthrough` to the OS adapter."""
+    """A typing key defaults to APP scope (never handed to global OS hotkeys, so it
+    does nothing in other apps); switching its scope to Everywhere passes
+    `passthrough` to the OS adapter."""
     FakeHotkeys.made.clear()
     held = AppHotkeys(
         lambda b, passthrough=frozenset(): FakeHotkeys(b, passthrough=passthrough),
@@ -473,8 +466,8 @@ def test_app_scoped_typing_key_stays_local_and_everywhere_uses_passthrough() -> 
 
 
 def test_shared_hook_keeps_hotkey_working_and_still_offers_two_alternatives() -> None:
-    """966: when the Windows low-level hook takes over a refused chord, it
-    is in `shared` (not `taken`), stays working, and still probes 2 free alts."""
+    """When the Windows low-level hook takes over a refused chord, it is in `shared`
+    (not `taken`), stays working, and still probes 2 free alts."""
     FakeHotkeys.made.clear()
     held = AppHotkeys(
         lambda b, passthrough=frozenset(): FakeHotkeys(
@@ -492,8 +485,8 @@ def test_shared_hook_keeps_hotkey_working_and_still_offers_two_alternatives() ->
 def test_tray_reports_hotkey_conflicts_without_silent_failure(
     qapp: QApplication,
 ) -> None:
-    """966: OS hotkey conflicts show in the tray menu, tooltip, and tray
-    notification, and clicking the tray item opens Settings > Hotkeys."""
+    """OS hotkey conflicts show in the tray menu, tooltip, and tray notification, and
+    clicking the tray item opens Settings > Hotkeys."""
 
     class FakeTray:
         def __init__(self) -> None:
@@ -743,10 +736,10 @@ def test_back_to_live_keycap_fits_or_drops_at_the_least_width(
         assert window.pill.keycap.isVisible()
         assert window.pill.words.text() == "Back to live"
         assert window.pill.words.width() >= window.pill.words.sizeHint().width()
-        # 1010's Saved sentences button deliberately makes the
-        # caption window's least width wider. Use a binding which still cannot
-        # fit there, so this proves that the optional keycap yields to the
-        # useful action words rather than pinning the old least width.
+        # Saved sentences button deliberately makes the caption window's least width
+        # wider. Use a binding which still cannot fit there, so this proves that the
+        # optional keycap yields to the useful action words rather than pinning the
+        # old least width.
         window.set_live_keys(
             "Control+Option+Command+Shift+Page Down, "
             "Control+Option+Command+Shift+Page Down"
@@ -918,8 +911,7 @@ LONGEST_LIVE_WORDS = [
     pytest.param("Revenir au direct · 10 nouveaux", "Revenir au direct", id="fr"),
     pytest.param("К новым субтитрам · 10", "К новым субтитрам", id="ru"),
 ]
-"""The longest Back to live words the UI lab's languages found clipped
-(the 0.1.14 train, 2026-11-29), with their count and without it."""
+"""Long translated Back to live labels with and without a count."""
 
 
 def pill_findings(window: QWidget) -> list[str]:
@@ -1029,10 +1021,7 @@ def pill_design_findings(window: QWidget) -> list[str]:
 def test_back_to_live_s_keycap_is_on_the_type_and_corner_scales(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 1097: the 0.1.14 train's UI lab found the keycap's
-    text 14 px at Normal, off the type scale, and its 4 px corners off the
-    radius scale, in both windows. Its size and corners are the scales'
-    (`LivePill.KEY_TEXT_PX`, `KEY_RADIUS_PX`)."""
+    """Both windows use the type and radius scales for the keycap."""
     from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
     from polyglotic_desktop.ui_next.views.transcript import TranscriptChoices
 
@@ -1075,11 +1064,9 @@ def pill_facts(window: QWidget, pill: LivePill) -> str:
 def test_back_to_live_stands_whole_in_the_caption_window(
     qapp: QApplication, size: str, least: bool
 ) -> None:
-    """Scrolled back, Back to live is whole: as tall as its words and key
-    need, tall enough for its rounded corners, inside the window and clear
-    of its bottom edge - at the default and least sizes, at the app's
-    Normal and Largest text (polyglotic-hq 1100: #1352's fit left it a
-    16 px strip, its words cut and its corners square)."""
+    """Scrolled back, Back to live is whole: as tall as its words and key need, tall
+    enough for its rounded corners, inside the window and clear of its bottom edge -
+    at the default and least sizes, at the app's Normal and Largest text."""
     style.use_app_text_size(size)
     window = window_of(qapp, captions=25)
     try:

@@ -76,7 +76,7 @@ def unplanted_renders() -> Renders:
     """The unplanted renders, by plugin and fixtures, shared by the module's
     real-render cases: `nudge` and `fall` both plant into the same replay,
     whose unplanted base (and its noise control, the same one fixture)
-    took a real render each, twice per case (polyglotic-hq 1930). Each
+    took a real render each, twice per case. Each
     planted head is still rendered for real."""
     return {}
 
@@ -241,8 +241,7 @@ def test_the_unplanted_base_is_rendered_once_for_both_planted_heads(
 ) -> None:
     """`nudge` and `fall` share one real render of the unplanted replay -
     their base and its noise control - and each planted head is rendered
-    for real (polyglotic-hq 1930: each case took 24-25 s, two thirds of it
-    the same unplanted render). The last test in the file, so the
+    for real. The last test in the file, so the
     real-render cases have run; one not run (`-k`) is run now."""
     only = ("lines/motion@panel+narrow",)
     for fault in ("nudge", "fall"):

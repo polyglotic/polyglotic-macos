@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
-# The update a learner's Mac gets, rehearsed from the release they have
-# (polyglotic-hq 523; 430's rehearsal, made standard): the macOS job's
-# `learner` part, after `pack`. Where 430's rehearsal packs one build twice
+# The update a learner's Mac gets, rehearsed from the release they have: the macOS job's
+# `learner` part, after `pack`. Where the rehearsal packs one build twice
 # (0.0.1 to 0.0.2), this starts from what learners really have:
 #
 # 1. the published release - the zip polyglotic.io/get/macos-arm64-alpha

@@ -1,8 +1,7 @@
-"""Which language a looked-up word is said in, and which voice says it
-(`ui_next.views.speech`, polyglotic-hq 286): the word's language, never the
-interface's; Taiwan's voice for a traditional form, the mainland's for a
-simplified one, never Hong Kong's (Cantonese) for Mandarin; the usual
-region first; any region of a language otherwise. Plain Python."""
+"""Which language a looked-up word is said in, and which voice says it: the word's
+language, never the interface's; Taiwan's voice for a traditional form, the mainland's
+for a simplified one, never Hong Kong's (Cantonese) for Mandarin; the usual region
+first; any region of a language otherwise. Plain Python."""
 
 from polyglotic_desktop.ports.speaker import RECORDED, Quality, Voice
 from polyglotic_desktop.ui.settings import AppSettings
@@ -20,7 +19,7 @@ HANHAN = Voice("4", "Microsoft Hanhan", "zh-TW")
 TRACY = Voice("5", "Microsoft Tracy", "zh-HK")
 AN = Voice("6", "Microsoft An", "vi-VN")
 SABINA = Voice("7", "Microsoft Sabina", "es-MX")
-THIS_PC = (DAVID, HUIHUI, HANHAN, AN)  # the user's PC, 2026-11-11 (one of each)
+THIS_PC = (DAVID, HUIHUI, HANHAN, AN)
 
 
 def test_a_words_language_is_its_own() -> None:
@@ -60,8 +59,8 @@ def test_the_usual_region_first_then_any_of_the_language() -> None:
 
 
 def test_a_better_voice_is_due_for_a_basic_voice_until_silenced() -> None:
-    """518: each time a basic (a Mac's compact) voice plays - never a good
-    one, never a recording - until "Don't show again" for its language."""
+    """Each time a basic (a Mac's compact) voice plays - never a good one, never a
+    recording - until "Don't show again" for its language."""
     quiet: list[str] = []
     better = BetterVoice(lambda: quiet, quiet.append)
     tingting = Voice(
@@ -82,8 +81,8 @@ def test_a_better_voice_is_due_for_a_basic_voice_until_silenced() -> None:
 
 
 def test_the_languages_silenced_are_kept_in_the_settings() -> None:
-    """518: "Don't show again" lasts - kept as a list of languages, and a
-    value not valid is dropped, not the file."""
+    """ "Don't show again" lasts - kept as a list of languages, and a value not valid
+    is dropped, not the file."""
     kept = AppSettings(better_voice_quiet=("zh", "ja")).to_stored()
     assert kept["better_voice_quiet"] == ["zh", "ja"]
     assert AppSettings.from_stored(kept).better_voice_quiet == ("zh", "ja")

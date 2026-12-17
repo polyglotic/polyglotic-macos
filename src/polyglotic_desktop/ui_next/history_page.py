@@ -72,6 +72,7 @@ from polyglotic_desktop.ports.history import (
     DeletedSession,
     HistoryDeleteError,
     HistoryRestoreError,
+    LineRef,
     SessionHeader,
     SessionIndex,
 )
@@ -188,12 +189,8 @@ class _RowMetrics:
 
 
 def _tile_background(theme: style.Theme, *, active: bool) -> str:
-    """A tile is the page until it's hovered, focused or chosen (1017's mock:
-    `.sess:hover, .sess:focus-within`), so a long History isn't a stack of
-    boxes."""
-    if active:
-        return theme["SURFACE_2"]
-    return style.page_colour(theme)
+    """Only active sessions rise above the continuous list surface."""
+    return theme["SURFACE_2" if active else "SURFACE"]
 
 
 class _HistoryItemDelegate(QStyledItemDelegate):
@@ -298,7 +295,7 @@ class _HistoryItemDelegate(QStyledItemDelegate):
         day_font = QFont(base)
         day_font.setPixelSize(style.px(12))
         day_font.setWeight(QFont.Weight.DemiBold)
-        # 1017's mock (`.day`): a day heading in capitals, spaced 0.05 em.
+        # Space the capital letters in the day heading by 0.05 em.
         day_font.setCapitalization(QFont.Capitalization.AllUppercase)
         day_font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, 105)
         title_font = QFont(base)
@@ -369,9 +366,7 @@ class _HistoryItemDelegate(QStyledItemDelegate):
             left = rect.left() + pad_x
             avail = max(0, rect.right() - left - pad_x)
             painter.setFont(m.day_font)
-            painter.setPen(
-                QColor(readable_on(theme["TEXT_FAINT"], style.page_colour(theme)))
-            )
+            painter.setPen(QColor(readable_on(theme["TEXT_FAINT"], theme["SURFACE"])))
             text = QFontMetrics(m.day_font).elidedText(
                 data.text, Qt.TextElideMode.ElideRight, avail
             )
@@ -593,6 +588,7 @@ class HistoryPage(QWidget):
 
     BATCH_SIZE = 1000
     session_wanted = Signal(str)
+    line_edited = Signal(object, object)
     links_wanted = Signal(bool)
     recent_sessions_changed = Signal()
     _keep_finished = Signal(object)
@@ -992,7 +988,6 @@ class HistoryPage(QWidget):
             x = max(
                 card.left() + inset, card.right() - inset - self.tile_actions.width()
             )
-            # Centred on the title's line, as the mock's `.ops` sit by the name.
             title_h = self._delegate.title_height(self.list.font())
             centred = TILE_PAD_Y_PX.value + (title_h - self.tile_actions.height()) // 2
             y = card.top() + max(gap_y, centred)
@@ -1418,12 +1413,7 @@ class HistoryPage(QWidget):
         def restore_origin() -> None:
             if self.session is not session:
                 return
-            session.removeEventFilter(self)
-            self.session = None
-            self._open_session_ids = frozenset()
-            if self._pages.indexOf(session) >= 0:
-                self._pages.removeWidget(session)
-                self._pages.setCurrentWidget(self._index_page)
+            self._detach_session(session)
             session.deleteLater()
             self.refresh_audio()
             if return_to is not None:
@@ -1444,6 +1434,7 @@ class HistoryPage(QWidget):
         self._open_session_ids = frozenset(member.id for member in members)
         session.installEventFilter(self)
         session.links_wanted.connect(self.links_wanted)
+        session.line_edited.connect(self.line_edited)
         session.pop_out_wanted.connect(lambda s=session: self._pop_out_session(s))
         session.closed.connect(restore_origin)
         if replay_in is not None:
@@ -1465,6 +1456,9 @@ class HistoryPage(QWidget):
             self._pages.setCurrentWidget(self._index_page)
         session.pop_out()
 
+    def reload_line(self, ref: LineRef) -> bool:
+        return self.session is not None and self.session.reload_line(ref)
+
     def mark_session_ended(self, session_id: str) -> bool:
         """Keep an open live SessionPage visible and mark it Ended."""
         if self.session is None or session_id not in self._open_session_ids:
@@ -1477,14 +1471,18 @@ class HistoryPage(QWidget):
         if self.session is not None:
             self.session.transcript.use_say_it(reading)
 
-    def _close_session(self) -> None:
-        session, self.session = self.session, None
+    def _detach_session(self, session: SessionPage) -> None:
+        self.session = None
         self._open_session_ids = frozenset()
-        if session is not None:
-            session.removeEventFilter(self)
-            if self._pages.indexOf(session) >= 0:
-                self._pages.removeWidget(session)
-                self._pages.setCurrentWidget(self._index_page)
+        session.line_edited.disconnect(self.line_edited)
+        session.removeEventFilter(self)
+        if self._pages.indexOf(session) >= 0:
+            self._pages.removeWidget(session)
+            self._pages.setCurrentWidget(self._index_page)
+
+    def _close_session(self) -> None:
+        if (session := self.session) is not None:
+            self._detach_session(session)
             session.close()
             session.deleteLater()
 
@@ -1497,7 +1495,7 @@ class HistoryPage(QWidget):
             self.session.follow_look(look)
 
     def search_for(self, query: str) -> None:
-        """Show kept sessions matching `query` without storing anything (2909)."""
+        """Show kept sessions matching `query` without storing anything."""
         self._close_session()
         self.search.setText(query)
         self.search.setFocus(Qt.FocusReason.OtherFocusReason)
@@ -1975,7 +1973,7 @@ class HistoryPage(QWidget):
             return
         setter = getattr(self.archive, "set_retention", None)
         if setter is not None:
-            setter(self._retention, datetime.now(UTC), delete_existing=False)
+            setter(self._retention)
 
     def _delete_existing(self) -> None:
         if self._pending_delete is not None:

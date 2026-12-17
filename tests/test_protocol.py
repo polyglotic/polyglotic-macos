@@ -141,7 +141,7 @@ CHECKED = {
     "plan.free",
     "plan.grace",
     "limit_reached",
-    # planned maintenance (server decision 0066; polyglotic-hq 319)
+    # planned maintenance (server decision 0066)
     "welcome.maintenance",
     "maintenance",
     "maintenance.cleared",
@@ -150,13 +150,15 @@ CHECKED = {
 }
 
 NOT_USED_YET: set[str] = {
-    # Free's day by the learner's clock: Free's minutes come later (169's S1b)
+    # Free's day by the learner's clock
     "hello.utc_offset",
-    # the download link's tag (server 0042, polyglotic-hq 195): the app
-    # doesn't know its download's tag yet (195's proposal)
+    # The app doesn't know its download tag yet.
     "hello.ref",
-    # 193's codes from a Plus email, redeemed while signed in: 185's proposal
+    # Plus codes redeemed while signed in
     "http/redeem.error.subscription_running",
+    # Selected-text translation
+    "translate_text",
+    "translate_text_result",
 }
 
 
@@ -213,7 +215,7 @@ def test_hello() -> None:
 
 
 def test_hello_resuming_a_lost_session() -> None:
-    # server decision 0040 (polyglotic-hq 165): `resume`, optional
+    # Optional resume request
     hello = protocol.Hello(
         app_version="0.1.0",
         install_id="3c5e7a9b-1d2f-4e6a-8b0c-2d4f6a8c0e1f",
@@ -281,7 +283,7 @@ def test_settings() -> None:
             ),
         ),
         (
-            "speech.finished.cut",  # cut while the speech went on, both ends (291)
+            "speech.finished.cut",  # cut while the speech went on, both ends
             TranscriptionRequest(
                 CAPTION,
                 SpeechKind.FINISHED,
@@ -341,7 +343,7 @@ def test_a_source_without_its_own_languages_names_them_when_others_differ() -> N
 
 
 def test_settings_carry_every_sources_languages_up_to_the_limit() -> None:
-    """For a server from before 2026-11-07, which translates into these only."""
+    """Target languages accepted by older servers."""
     chosen = replace(
         TODAY,
         second_languages={
@@ -391,7 +393,7 @@ def test_redeem_request() -> None:
     "name", ["http/feedback.request", "http/feedback.request.work_with_us"]
 )
 def test_feedback_request(name: str) -> None:
-    # project 053; the app leaves out fields that are null
+    # The app leaves out null fields.
     sent = example(name)
     request = protocol.FeedbackRequest.model_validate(sent)
     assert protocol.dump(request) == {k: v for k, v in sent.items() if v is not None}
@@ -714,7 +716,6 @@ def test_a_sources_own_spoken_language_goes_on_its_speech() -> None:
     assert isinstance(frame, bytes)
     header, _ = protocol.read_speech_frame(frame)
     # the server's example is an older app's call; this app sends `other`
-    # (polyglotic-hq DECISIONS.md #279)
     expected = example("speech.finished.own_spoken_language")
     assert expected["source"]["category"] == "call"
     expected["source"]["category"] = "other"
@@ -741,7 +742,7 @@ def test_a_recheck_asks_for_the_spoken_language_its_source_had() -> None:
 
 
 def test_welcome_names_the_source_fields_the_server_uses() -> None:
-    # `source_fields`: added 2026-11-09 (server decision 0051), optional
+    # Optional source fields
     newer = decoded("welcome")
     assert isinstance(newer, protocol.Welcome)
     assert "spoken_language" in newer.source_fields
@@ -764,14 +765,11 @@ def test_welcome() -> None:
     assert welcome.limits.ping_seconds == 25
     assert welcome.limits.speech_frame_bytes == 262_144
     assert welcome.live_interval_min is None
-    # No flag is on (server #127, 2026-11-06). The server may list a flag that
-    # is off: `{"word_times": false}` since server #336 (531, decision 0100).
-    assert not any(welcome.features.values())
+    assert welcome.features == {"word_times": False, "translate_text": True}
 
 
 def test_welcome_reads_a_flag_that_is_off() -> None:
-    # server #336 (polyglotic-hq 531, server decision 0100): the welcome says
-    # the word timer's flag, off; the next copy of the examples carries it
+    # Older servers sent only the word timer flag.
     message = example("welcome")
     message["features"] = {"word_times": False}
     welcome = protocol.decode(json.dumps(message))
@@ -780,7 +778,7 @@ def test_welcome_reads_a_flag_that_is_off() -> None:
 
 
 def test_welcome_says_whether_the_session_was_resumed() -> None:
-    # `resumed`: added 2026-11-08 (server decision 0040), optional
+    # Optional resume status
     resumed = decoded("welcome.resumed")
     assert isinstance(resumed, protocol.Welcome) and resumed.resumed is True
     older = decoded("welcome")  # servers before it leave it out
@@ -788,7 +786,7 @@ def test_welcome_says_whether_the_session_was_resumed() -> None:
 
 
 def test_welcome_names_the_account_from_servers_that_send_it() -> None:
-    # `account_id`: added 2026-11-05 (project 041, server #67), optional -
+    # Optional account ID -
     # older servers leave it out
     newer = decoded("welcome")  # the server's example has it
     assert isinstance(newer, protocol.Welcome)
@@ -926,7 +924,7 @@ def test_a_finished_caption_and_a_joined_one() -> None:
 
 
 def test_a_mixed_caption_says_what_each_line_is_written_in() -> None:
-    """Server decision 0097 (polyglotic-hq 497): a caption labelled
+    """Server decision 0097: a caption labelled
     Mandarin, its English clause's line under English in Chinese."""
     message = decoded("caption_update.finished.mixed")
     assert isinstance(message, protocol.CaptionUpdate)
@@ -946,7 +944,7 @@ def test_a_mixed_caption_says_what_each_line_is_written_in() -> None:
 
 
 def test_a_caption_says_when_each_word_was_said() -> None:
-    """Server decision 0099, this app's 0247 (polyglotic-hq 528): each word's
+    """Server decision 0099, this app's 0247: each word's
     span in its clause and its times on this app's own clock; an older
     server's clauses have none, and an update with them still shows as
     before (nothing reads them yet)."""
@@ -991,7 +989,7 @@ def test_redeem_responses() -> None:
     )
     assert limited.retry_after == 600
     assert error.reason is None
-    # the code's subscription ended before it was used (server #252, 258)
+    # the code's subscription ended before it was used
     ended = protocol.validate(
         protocol.HttpError, example("http/redeem.error.subscription_ended")
     )
@@ -1011,10 +1009,6 @@ def test_received() -> None:
 
 
 def test_learning_state_names_the_latest_deletion() -> None:
-    """polyglotic-server protocol.md (051): the server's example carries the
-    account's latest deletion, and `deletion` is optional - missing for an
-    account never deleted (the copy of the examples refreshed with it,
-    polyglotic-hq project 059)."""
     data = example("learning_state")
     state = protocol.decode(json.dumps(data))
     assert isinstance(state, protocol.LearningState)
@@ -1111,9 +1105,6 @@ def test_errors_name_fields_not_values() -> None:
     assert raised.value.__cause__ is None
 
 
-# --- "Looks wrong?" (project 101) ------------------------------------------------
-
-
 def test_a_recheck_frame_is_its_example_then_the_held_audio() -> None:
     request = RecheckRequest(
         CAPTION, VIDEO, 12.48, 15.31, b"OggS held", None, (Language("en"),)
@@ -1163,7 +1154,7 @@ def test_a_checked_line_and_the_other_outcomes() -> None:
 
 
 def test_an_outcome_this_app_doesnt_know_is_a_failure() -> None:
-    for unknown in ("from_the_future", "not_held"):  # not_held is the app's own
+    for unknown in ("from_the_future", "not_held"):  # not_held belongs to line_flagged
         message = protocol.decode(
             json.dumps({**example("recheck_result"), "outcome": unknown})
         )
@@ -1178,7 +1169,7 @@ def test_line_flagged_is_the_tracking_plans_properties() -> None:
     )
     assert listening.line_flagged(flagged) == {
         "language": "vi",
-        "source_category": "other",  # a call app goes as other (DECISIONS.md #279)
+        "source_category": "other",  # a call app goes as other
         "outcome": "differs",
         "answer": "best_right",
     }
@@ -1190,7 +1181,7 @@ def test_line_flagged_is_the_tracking_plans_properties() -> None:
     }
 
 
-# --- The plan (polyglotic-hq 178; read since 185) ------------------------------------
+# --- The plan ------------------------------------
 
 
 def test_the_plan_in_welcome_and_as_its_own_message() -> None:
@@ -1229,7 +1220,6 @@ def test_a_plan_with_codes_this_app_doesnt_know_is_still_read() -> None:
 
 
 def test_limit_reached_with_the_plan_as_it_is_now() -> None:
-    """polyglotic-hq 193's `limit_reached` (read since 185)."""
     message = protocol.decode(json.dumps(example("limit_reached")))
     assert isinstance(message, protocol.LimitReached)
     assert (message.kind, message.source, message.action) == (
@@ -1239,12 +1229,12 @@ def test_limit_reached_with_the_plan_as_it_is_now() -> None:
     )
     assert message.plan is not None and message.plan.status == "ended"
     dumped = message.model_dump(mode="json")
-    assert dumped["plan"].pop("alpha") is None  # the optional `alpha` (2064)
+    assert dumped["plan"].pop("alpha") is None  # the optional `alpha`
     assert dumped == example("limit_reached")
 
 
 def test_a_planned_maintenance_window_in_welcome_and_as_its_own_message() -> None:
-    """Server decision 0066 (polyglotic-hq 319): the window and the server's
+    """Server decision 0066: the window and the server's
     time in `welcome`; set, moved or cleared as a `maintenance` message;
     a refusal for it says so and until when."""
     welcome = decoded("welcome.maintenance")

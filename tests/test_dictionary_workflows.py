@@ -1,20 +1,20 @@
 """Keep the pack probe, real CC-CEDICT checks and Windows starts independent."""
 
 import shlex
+from types import SimpleNamespace
 
-from tests.test_workflows import runs, workflow
+from tests.test_workflows import expression_value, runs, workflow
 
 
-def test_packs_run_on_matching_ready_local_prs_and_scheduled_or_manual_runs() -> None:
+def test_packs_run_on_matching_ready_local_prs_and_manual_runs() -> None:
     name = "dictionary-packs.yml"
     triggers = workflow(name)[True]
-    assert set(triggers) == {"pull_request", "schedule", "workflow_dispatch"}
+    assert set(triggers) == {"pull_request", "workflow_dispatch"}
     pr = triggers["pull_request"]
     assert "ready_for_review" in pr["types"]
     assert pr["branches-ignore"] == ["sandbox/**"]
     assert "uv.lock" in pr["paths"]
-    for event in ("schedule", "workflow_dispatch"):
-        assert runs(name, "packs", event)
+    assert runs(name, "packs", "workflow_dispatch")
     assert runs(name, "packs", "pull_request")
     assert not runs(name, "packs", "pull_request", draft=True)
     assert not runs(name, "packs", "pull_request", "stacked")
@@ -48,6 +48,48 @@ def test_packs_queue_across_refs_without_cancelling_waiting_builds() -> None:
     assert probe["env"]["POLYGLOTIC_PACKS"] == "build/dictionaries/packs"
     assert "tests/tools/test_coverage.py" in probe["run"]
     assert "tests/tools/test_spanish_forms.py" in probe["run"]
+
+
+def test_pack_reuse_is_optional_and_only_fresh_probes_publish_evidence() -> None:
+    packs = workflow("dictionary-packs.yml")
+    assert packs["permissions"] == {"contents": "read", "actions": "read"}
+    steps = packs["jobs"]["packs"]["steps"]
+    proof, restore, build, save, probe, upload = steps[-6:]
+    assert [proof["id"], build["id"], probe["id"]] == ["proof", "build", "probe"]
+    assert proof["continue-on-error"] and not probe.get("continue-on-error")
+    assert upload["with"]["name"] == "${{ steps.proof.outputs.name }}"
+    assert restore["if"] == build["if"]
+
+    def enabled(step: dict, **context: object) -> bool:
+        condition = step["if"].strip().removeprefix("${{").removesuffix("}}")
+        condition = condition.replace("github.run_attempt", "attempt")
+        return bool(expression_value(condition, always=lambda: True, **context))
+
+    assert enabled(proof, event="pull_request", attempt="1")
+    assert not enabled(proof, event="pull_request", attempt="2")
+    assert not enabled(proof, event="workflow_dispatch", attempt="1")
+
+    outputs = SimpleNamespace(source="321", name="")
+    state = SimpleNamespace(
+        proof=SimpleNamespace(outcome="success", outputs=outputs),
+        build=SimpleNamespace(outcome="skipped"),
+        probe=SimpleNamespace(outcome="skipped"),
+    )
+    assert not any(enabled(s, steps=state) for s in [build, save, probe, upload])
+    state.proof.outcome = "failure"
+    assert enabled(build, steps=state)
+    state.proof.outcome = "success"
+    outputs.source = ""
+    outputs.name = "pack-check-pr-12-digest"
+    assert enabled(build, steps=state)
+    state.build.outcome = "failure"
+    assert enabled(save, steps=state) and not enabled(probe, steps=state)
+    state.build.outcome = "success"
+    assert enabled(probe, steps=state)
+    state.probe.outcome = "failure"
+    assert not enabled(upload, steps=state)
+    state.probe.outcome = "success"
+    assert enabled(upload, steps=state)
 
 
 def test_linux_checks_real_links_and_readings_after_timing() -> None:

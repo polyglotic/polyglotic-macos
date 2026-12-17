@@ -1,5 +1,5 @@
 """Qt keyboard, selection, clipboard and Undo helpers for Words lists and tile
-grids (polyglotic-hq 1424).
+grids.
 
 Pure selection and undo state live in `ui_next/views/list_selection.py`; this
 module connects them to Qt widgets, scroll areas and toasts so `saved_sentences`,
@@ -16,7 +16,6 @@ from PySide6.QtCore import (
     QEvent,
     QItemSelection,
     QItemSelectionModel,
-    QModelIndex,
     QObject,
     QRect,
     Qt,
@@ -435,7 +434,7 @@ def handle_word_table_key(
     *,
     on_copy: Callable[[], bool],
     on_remove: Callable[[], None],
-    on_edit: Callable[[], None] | None,
+    on_edit: Callable[[], None],
     rename_key: bool,
     on_activate: Callable[[], None],
     on_clear: Callable[[], None],
@@ -453,7 +452,7 @@ def handle_word_table_key(
     if is_delete_key(event):
         on_remove()
         return True, anchor_row
-    if on_edit is not None and rename_key:
+    if rename_key:
         on_edit()
         return True, anchor_row
     handled, anchor_row = jump_table_row(table, event, anchor_row)
@@ -470,48 +469,6 @@ def handle_word_table_key(
         on_clear()
         return True, anchor_row
     return False, anchor_row
-
-
-def table_click_acts(
-    *,
-    show_single_selection: bool,
-    is_action: bool,
-) -> bool:
-    """Whether a plain click on a WordTable cell runs its action (1424)."""
-    held = QApplication.keyboardModifiers()
-    if held & (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier):
-        return False
-    return not (show_single_selection and not is_action)
-
-
-def handle_word_table_double_click(
-    table: QTableView,
-    event: QMouseEvent,
-    *,
-    show_single_selection: bool,
-    is_action: Callable[[QModelIndex], bool],
-    on_activate: Callable[[QModelIndex], None],
-) -> bool:
-    """Open a saved word's Word or Meaning cell on left double-click (1424).
-
-    Reads the cell under the pointer rather than Qt's `doubleClicked`, which
-    ignores double-clicks when the prior press landed on another cell.
-    """
-    index = table.indexAt(event.position().toPoint())
-    if (
-        show_single_selection
-        and event.button() == Qt.MouseButton.LeftButton
-        and not (
-            event.modifiers()
-            & (Qt.KeyboardModifier.ShiftModifier | Qt.KeyboardModifier.ControlModifier)
-        )
-        and index.isValid()
-        and not is_action(index)
-    ):
-        on_activate(index)
-        event.accept()
-        return True
-    return False
 
 
 def capture_table_cursor(

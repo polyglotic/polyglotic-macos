@@ -40,7 +40,7 @@ def _open_readings(hub: Hub, language: str) -> ReadingLinesPanel:
 
 
 def test_language_shortcuts_focus_and_apply_each_reading_to_its_live_caption(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, cantonese_pack: Path, memory_learning_data: Path
 ) -> None:
     store = MemorySettingsStore(
         {
@@ -52,7 +52,9 @@ def test_language_shortcuts_focus_and_apply_each_reading_to_its_live_caption(
             "targets": ["en"],
         }
     )
-    with contextmanager(tools_with)(tmp_path, ("zh", "yue")) as learner:
+    with contextmanager(tools_with)(
+        cantonese_pack, memory_learning_data, ("zh", "yue")
+    ) as learner:
         with _build_hub(learner, store) as (desktop, built):
             learner.prepare()
             until(lambda: learner.ready, seconds=5)

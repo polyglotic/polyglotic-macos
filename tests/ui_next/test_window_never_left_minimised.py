@@ -1,14 +1,9 @@
-"""Caption windows support native minimise on Windows. When a window
-is hidden, shown, minimised or faded out with fading off the log says so
-and why - content-free (the user's live testing, polyglotic-hq 272: "the
-caption window will minimize when the fade off feature is off. Perhaps
-when it is on for a long time").
-
-A caption window has no taskbar button and no system menu, so a window
-Windows minimised ("show desktop", another app's ShowWindow) had no way
-back but Ctrl+Alt+H twice - and the app still thought it showed. On a
-private desktop, `ShowWindow(SW_MINIMIZE)` minimised one and it stayed so
-(272's report)."""
+"""Caption windows support native minimise on Windows. When a window is hidden, shown,
+minimised or faded out with fading off the log says so and why - content-free. A
+caption window has no taskbar button and no system menu, so a window Windows minimised
+("show desktop", another app's ShowWindow) had no way back but Ctrl+Alt+H twice - and
+the app still thought it showed. On a private desktop, `ShowWindow(SW_MINIMIZE)`
+minimised one and it stayed so."""
 
 import logging
 import sys
@@ -53,7 +48,7 @@ def test_a_window_windows_minimised_is_back_at_once(
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
     found = CaptionWindows(None, MIC, areas)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     found.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
     found.set_captioned(THREE)
     yield found
@@ -94,9 +89,7 @@ def test_fading_out_with_fading_off_is_logged(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """A window with captions never fades with fading off; if one ever
-    does, the log says so - as "unexpected" - once (the rule made to fail
-    here, as whatever made the user's go would)."""
+    """Log an unexpected fade only once when fading is disabled."""
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     shown = window_of(qapp, captions=3, look=CaptionLook(fade_after=None))

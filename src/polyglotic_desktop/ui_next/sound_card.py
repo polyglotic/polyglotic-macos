@@ -1,5 +1,5 @@
 """The Sound card: which speakers, which mic, and whether what I say is
-captioned (polyglotic-hq 372; `views.sound` says what each does). Home has
+captioned (`views.sound`). Home has
 it under Caption; Settings > Speech has it too - two cards, one view, so
 a choice in either shows in both.
 
@@ -174,11 +174,10 @@ class SoundCard(Card):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
-        # the devices, the first time (Windows takes 4-10 ms to list them:
-        # measured 2026-11-16); after that, as a list is opened. Once the
+        # the devices, the first time (Windows can take 4-10 ms to list them); after that, as a list is opened. Once the
         # window's shown, not while it's being shown: Home is the first page,
         # and listing them and filling both lists in its show held the
-        # start's first paint back (polyglotic-hq 400)
+        # start's first paint back
         if not self._listed():
             QTimer.singleShot(0, self, self._first_look)
         self._read_levels()

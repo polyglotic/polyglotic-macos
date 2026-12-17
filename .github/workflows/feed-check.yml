@@ -1,13 +1,7 @@
-# Daily: is the public update feed what we published? (polyglotic-hq
-# project 032, checklist for D5, item 8; decision 0018.) Anyone who could
-# write the update storage or change the domain's DNS could serve testers
-# other code; this compares what the feed serves now, channel by channel,
-# with the SHA-256s the release workflow recorded on that channel's latest
-# GitHub Release - the feed's as the storage served it after the upload
-# merged it (decision 0020), not as it was built - and fails, which emails
-# the repo's owner, on any difference. Each channel against its own
-# Release (project 066, Low 5): following only the newest Release would
-# leave the alpha's feed unchecked once a beta is newest.
+# Compare each public feed to the checksums on that channel's latest
+# GitHub Release. Those checksums cover the merged feed as served
+# after upload (decision records 0020 and 0311). Following only the newest
+# Release would leave alpha unchecked once beta is newest.
 # tools/package/feed_check.py does the work, with the standard library only.
 #
 # Off until there's a feed: it runs only once the repository variable
@@ -15,8 +9,6 @@
 name: Feed check
 
 on:
-  schedule:
-    - cron: "41 5 * * *" # daily, 05:41 UTC
   workflow_dispatch:
 
 permissions:

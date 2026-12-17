@@ -1,7 +1,6 @@
-"""Settings > Speech's "Show Mandarin in", beside Spoken language
-(polyglotic-hq 375): it starts as this PC reads Chinese, a choice is kept
-as the setting, and it shows only where Mandarin can be heard - Detect,
-or Mandarin named."""
+"""Settings > Speech's "Show Mandarin in", beside Spoken language: it starts as this
+PC reads Chinese, a choice is kept as the setting, and it shows only where Mandarin
+can be heard - Detect, or Mandarin named."""
 
 from PySide6.QtWidgets import QApplication
 

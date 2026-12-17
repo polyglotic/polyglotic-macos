@@ -1,5 +1,5 @@
 """The `Speaker` port on a thread of its own, over an OS's voices and sound
-output (polyglotic-hq 286, decision 0077) - Windows': `windows.voices`; a
+output (decision 0077) - Windows': `windows.voices`; a
 Mac's: `macos.voices`; Linux's: `linux.voices` and `linux.sound`.
 
 `SpeakerThread` lists the voices in the background - first when asked
@@ -13,7 +13,7 @@ starts (`sounding`) and when it's over (`ended`). One word at a time: a new
 `say` stops the one before, and a `say` made while another word was still
 being made replaces it before it's heard - ten fast clicks say the last.
 
-A reading (`read`, the `Reader` port - polyglotic-hq 495, decision 0229) is
+A reading (`read`, the `Reader` port) is
 the same, a chunk at a time: each chunk (a sentence) made, played and
 hushed on its own (`sounding` per chunk: a reading stopped half-way leaves
 the captions hushed no longer than the chunk it was in), the next made
@@ -22,8 +22,8 @@ while one plays, a short pause between; and each word told as it sounds
 one speaker: either stops the other.
 
 A voice may instead say a chunk itself (`SaysItself`: Linux's system voice,
-speech-dispatcher, makes the sound and plays it, so the app never has it -
-polyglotic-hq 591): started, watched and stopped as a clip on an `Output`
+speech-dispatcher, makes the sound and plays it, so the app never has it): started,
+watched and stopped as a clip on an `Output`
 is, the captions hushed from when it was asked, a little ahead at a time,
 for as long as it plays (its length isn't known until it ends), nothing
 trimmed or kept.
@@ -71,16 +71,16 @@ OVERRUN_SEC = 2.0
 length: a device that stops answering doesn't hold the speaker."""
 CHUNK_PAUSE_SEC = 0.15
 """Silence between a reading's chunks, beside the `TAIL_SEC` and `LEAD_SEC`
-kept: about a sentence's pause (polyglotic-hq 488 used 0.25 s in all)."""
+kept: about a sentence's pause."""
 HUSH_AHEAD_SEC = 0.6
 """A chunk a voice says itself (`SaysItself`) hushes the captions this far
 ahead, from when it was asked, and again before that runs out, while it
-plays: its sound's length is known only when it ends (polyglotic-hq 591:
-speech-dispatcher's sound began within 20 ms of being asked, and was over
+plays: its sound's length is known only when it ends (speech-dispatcher's sound
+began within 20 ms of being asked, and was over
 about 0.3 s before it said so)."""
 KEPT_BYTES = 10_000_000
 """The readings' sound kept in memory to play again without making it again
-- about the last 20 readings (488: 7 s each at 16 kHz is about 0.22 MB a
+- about the last 20 readings (7 s each at 16 kHz is about 0.22 MB a
 voice that keeps 16-bit mono; more for a voice at 24 kHz or 48 kHz).
 Memory only: never written anywhere, gone when the app closes."""
 

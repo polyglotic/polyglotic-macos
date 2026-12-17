@@ -1,4 +1,4 @@
-"""The app's name on the taskbar (polyglotic-hq 245, decision 0051): Windows
+"""The app's name on the taskbar: Windows
 groups, pins and draws a process's windows by its AppUserModelID. The
 installer's start-up names the installed app first (Velopack); from source
 the app names itself. Each case in a fresh Python: a process keeps its ID

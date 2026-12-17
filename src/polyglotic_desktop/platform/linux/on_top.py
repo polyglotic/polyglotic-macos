@@ -1,10 +1,10 @@
-"""The caption windows above everything on Linux (polyglotic-hq 546, 547,
-550) - `platform/windows/on_top.py`'s and the Mac's counterpart.
+"""The caption windows above everything on Linux - `platform/windows/on_top.py`'s
+and the Mac's counterpart.
 
 The app runs as an X11 program everywhere (XWayland on GNOME's and KDE's
 Wayland sessions), and every caption window, popover and card is an
 **override-redirect** window (`Qt.X11BypassWindowManagerHint`, set by the
-interface's own window flags on Linux: `ui_next/above_all.py`). 547's
+interface's own window flags on Linux: `ui_next/above_all.py`). The
 runs found it the only arrangement that never failed - first shown, after
 a lock or an unlock, translucent, clicks passing through - on GNOME 46
 and 51 and KDE 6.8, above a focused full-screen window, where Qt's

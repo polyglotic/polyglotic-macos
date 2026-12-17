@@ -1,4 +1,4 @@
-"""Closing the main window where the desktop has no tray (polyglotic-hq 571):
+"""Closing the main window where the desktop has no tray:
 GNOME without its AppIndicator extension - Fedora's, by default - or any
 desktop whose tray isn't running.
 

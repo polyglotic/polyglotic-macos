@@ -1,10 +1,7 @@
-"""Missing system CJK font family logging (polyglotic-hq 647; 644 bug 5).
-
-Minimal Linux installs (or WSL) without `fonts-noto-cjk` show boxes for
-Japanese and Traditional Chinese glyphs. Ubuntu and Fedora desktops already
-ship CJK fonts, so the app doesn't bundle them - it logs the missing CJK font
-families once instead.
-"""
+"""Missing system CJK font family logging. Minimal Linux installs (or WSL) without
+`fonts-noto-cjk` show boxes for Japanese and Traditional Chinese glyphs. Ubuntu and
+Fedora desktops already ship CJK fonts, so the app doesn't bundle them - it logs the
+missing CJK font families once instead."""
 
 import logging
 

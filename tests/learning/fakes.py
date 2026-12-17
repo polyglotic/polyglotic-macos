@@ -34,7 +34,7 @@ class MemoryLearningStore:
         self.exposures: dict[str, StoredExposures] = {}
         self.daily: dict[date, dict[str, int]] = {}
         self.deck_words: dict[str, StoredDeckWord] = {}
-        # by entry and kind of file: each kind its own (368)
+        # by entry and kind of file: each kind its own
         self.anki_exports: dict[tuple[str, str], StoredAnkiExport] = {}
         self.coverage: dict[date, StoredCoverage] = {}
         self.listening: dict[tuple[date, str], float] = {}

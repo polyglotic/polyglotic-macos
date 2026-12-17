@@ -1,6 +1,5 @@
-"""The shared panels' views, without Qt (polyglotic-hq project 109's
-structure, section 4): one value each, the learner's changes handed on,
-changes made elsewhere only shown."""
+"""The shared panels' views, without Qt: one value each, the learner's changes handed
+on, changes made elsewhere only shown."""
 
 import itertools
 import statistics
@@ -72,7 +71,7 @@ def test_a_second_language_per_language_in_use() -> None:
 
 
 def test_names_and_slang_are_retired() -> None:
-    # 1663 U4: spelling hints went; the settings field stays on disk, unread
+    # spelling hints went; the settings field stays on disk, unread
     view = LanguagesView(SessionLanguages())
     assert not hasattr(view, "set_hints")
     assert not hasattr(view.value, "spelling_hints")
@@ -101,7 +100,7 @@ def test_look_changes() -> None:
         assert not hasattr(view, gone), gone
 
 
-# -- Instant's text comes as often as its interval or longest wait (295) -------------
+# -- Instant's text comes as often as its interval or longest wait -------------
 
 APP = Source(SourceId("app"), SourceCategory.VIDEO)
 INTERVALS = (0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 4.0, 6.0)
@@ -130,12 +129,7 @@ def _live_updates(
 
 
 def test_live_updates_come_at_the_interval_or_the_longest_wait() -> None:
-    """Live updates' text updates at its interval, or at the longest wait
-    for text when that's shorter (core.listening.timing). Since 296
-    unbroken speech is finished in pieces of 6s, each starting its live
-    updates afresh: text comes at least that often - a live update or a
-    finished piece - and the first update of a piece waits for a second
-    of speech."""
+    """Live updates use the shorter of the update interval and the maximum wait."""
     for interval in INTERVALS:
         for wait in WAITS:
             every = min(interval, wait)

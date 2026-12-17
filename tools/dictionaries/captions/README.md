@@ -2,18 +2,16 @@
 
 One caption clause per line, per caption language (`<code>.txt`): what
 the live server's speech model wrote, in Polyglotic's own validation runs
-(polyglotic-hq 346's loop), while public recordings played. Each distinct
+while public recordings played. Each distinct
 clause is here once.
 
 `tools.dictionaries.cantonese.said` counts the words of `yue.txt` with
-HKCanCor's, as what Cantonese speech says (polyglotic-hq 467): a word
+HKCanCor's, as what Cantonese speech says: a word
 the captions write isn't ranked as written only, however rarely HKCanCor's
 conversations of 1997-98 say it (被, 從, 時 and 以及 are news Cantonese).
 Only counts made from it reach a pack.
 
-`yue.txt`: 152 clauses, from runs of 2026-11-15 to 2026-11-17 (projects
-371 and 450) on two recordings (the sources as project 371 recorded them,
-`projects/371-a-better-cantonese-experience/audio/SOURCES.md`):
+`yue.txt`: 152 clauses, from runs of 2026-11-15 to 2026-11-17 on two recordings:
 
 - "美國陪審團的否決權 VOA.mp3": a Voice of America Cantonese report on
   jury nullification. Public domain (a US government work, as Wikimedia

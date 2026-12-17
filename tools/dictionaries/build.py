@@ -13,7 +13,7 @@ alone, from its own sources - CI's start gate builds only CC-CEDICT):
   `--english-frequency ecdict` from ECDICT's own columns), the commonest
   words' Chinese meanings everyday first (`ecdict_order`), and the
   10,000 commonest words respelled (KAY-oss: `respell`, CMUdict) as their
-  form readings, for the reading line over English (polyglotic-hq 511);
+  form readings, for the reading line over English;
 - `ecdict-en.sqlite` - the same entries with their meanings in English
   (`english_meanings`: Open English WordNet and our own), for an English
   learner whose app isn't in Chinese (decision 0211);
@@ -226,15 +226,15 @@ def build_english(
     registry: Registry,
     frequency: str = "wordfreq",
 ) -> dict[str, object]:
-    """`frequency`: where English frequency ranks come from - "wordfreq"
-    (preferred by project 019) or "ecdict" (ECDICT's own corpus columns).
+    """`frequency`: where English frequency ranks come from - "wordfreq" or
+    "ecdict" (ECDICT's own corpus columns).
     wordfreq's data is CC BY-SA, so the file is too when it's used."""
     rows = list(ecdict.read(paths["ecdict"]))
     kept = ecdict.cut(rows)
     given = given_names(kept)
     ids = assign_ids(registry, [*(row.word for row in kept), *given])
     lemmas = ecdict.lemmas(rows, {row.word for row in kept})
-    written = ecdict.names(kept, lemmas)  # "mary": Mary (polyglotic-hq 464)
+    written = ecdict.names(kept, lemmas)  # "mary": Mary
     lemmas, second = ecdict.own_first(lemmas)  # "bit": bit, then bite
     if frequency == "wordfreq":
         words = [row.word for row in kept]
@@ -286,7 +286,7 @@ def build_english(
     }
     forms = {r.headword: [r.entry_id] for r in records}
     for lower, word in ecdict.lower_case_forms({row.word for row in kept}).items():
-        forms[lower] = [ids[word]]  # "tv": TV (polyglotic-hq 463)
+        forms[lower] = [ids[word]]  # "tv": TV
     for form, lemma in second.items():
         forms[form].append(ids[lemma])
     for name in given.values():
@@ -354,9 +354,9 @@ def build_english(
 
 def respellings(paths: Mapping[str, Path], lemmas: Mapping[str, str]) -> dict[str, str]:
     """How the commonest English words sound, respelled for learners - word
-    to respelling, KAY-oss (`respell`, polyglotic-hq 471; DECISIONS #200):
+    to respelling, KAY-oss (`respell`):
     the English dictionary's form readings, read by the reading line over
-    English (511). A heteronym's commoner sense only (record: REK-erd).
+    English. A heteronym's commoner sense only (record: REK-erd).
 
     And their inflected forms the 10,000 lack (`lemmas`: form to lemma,
     ECDICT's): passions, coordinating - a word past what the learner knows
@@ -403,7 +403,7 @@ def english_records(
     English-EWT's counts, and our own for the words WordNet lacks. An
     entry none of them has keeps no meanings: the card says so. A name's
     (`names`: entry ID -> "a man's name") comes first: WordNet's first
-    "david" was the patron saint of Wales (polyglotic-hq 464)."""
+    "david" was the patron saint of Wales."""
     senses = oewn.read(paths["oewn"])
     core = english_meanings.read_core()
     forms = english_meanings.inflections(rows)

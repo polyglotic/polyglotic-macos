@@ -3,7 +3,7 @@ facts (level in the learner's scheme, rank, name), and meanings as a
 lookup shows them."""
 
 import pytest
-from tests.lexicon.sample import chinese_sample, english_sample
+from tests.lexicon.sample import CEDICT_SAMPLE, chinese_sample, english_sample
 
 from polyglotic_desktop.core.lexicon import chinese
 from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
@@ -60,13 +60,16 @@ SCHEMES_TRIED = ("hsk-2025", "hsk-2021", "en-frequency", "no-such-scheme")
 
 def test_an_entrys_facts_read_alone_are_its_entrys_in_every_scheme() -> None:
     """`facts` - what Learning asks for every word met - is the entry's
-    facts, names and merged entries included (polyglotic-hq 212)."""
-    sample = chinese_sample(frequency_ranks={"电脑": 2400, "北京": 300})
+    facts, names and merged entries included."""
+    sample = chinese_sample(
+        CEDICT_SAMPLE + "\n謝謝 谢谢 [xie4 xie5] /thanks/",
+        frequency_ranks={"电脑": 2400, "北京": 300, "谢谢": 6361},
+    )
     sample.merged["cedict:old"] = sample.forms["电脑"][0]
     zh = ChineseDictionary(sample)
     en = EnglishDictionary(english_sample())
     for dictionary, ids in (
-        (zh, [*chinese_sample().by_id, "cedict:old"]),
+        (zh, [*sample.by_id, "cedict:old"]),
         (en, list(english_sample().by_id)),
     ):
         for entry_id in ids:
@@ -84,8 +87,7 @@ def test_a_chinese_entrys_facts_are_read_without_marking_its_pinyin(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Marking the pinyin was most of the cost: Words' first show read
-    every word met's facts that way - 80 ms at 10,000 words met
-    (polyglotic-hq 212)."""
+    every word met's facts that way - 80 ms at 10,000 words met."""
     zh = ChineseDictionary(chinese_sample())
     computer = zh.lookup("电脑")[0]
 
@@ -142,8 +144,8 @@ NUMBERS_SAMPLE = """二十 二十 [er4 shi2] /twenty; 20/
 
 
 def test_a_number_in_numerals_is_flagged_but_a_numeral_alone_is_a_word() -> None:
-    """二十 and 十五 are numbers, not words to point out (polyglotic-hq
-    351); 二 alone is a word, and 十分 (very) has a character that isn't a
+    """二十 and 十五 are numbers, not words to point out; 二 alone is a word, and 十分 (very)
+    has a character that isn't a
     numeral."""
     zh = ChineseDictionary(chinese_sample(NUMBERS_SAMPLE))
     line = "二十，十五，两千，二，十分"

@@ -1,4 +1,4 @@
-"""Row 40: the saved-sentence action tips stay beside their buttons."""
+"""The saved-sentence action tips stay beside their buttons."""
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QRect, Qt
@@ -128,9 +128,8 @@ def test_row40_the_tip_goes_when_focus_or_the_pointer_leaves(
 def test_row40_edge_tip_clears_the_sentence(
     page: WordsPage, tools: LearningTools, name: str, trigger: str
 ) -> None:
-    """At the screen's right edge the tip flips left of its button (Delete
-    or More actions), by hover or Tab, and never covers the sentence (desk
-    codex-d2221, 2026-12-05; 2934)."""
+    """At the screen's right edge the tip flips left of its button (Delete or More
+    actions), by hover or Tab, and never covers the sentence."""
     save(tools, "A paper boat floats past the garden and under the bridge. " * 4, "")
     settle()
     button = page.findChild(QToolButton, f"words.sentence.{name}")

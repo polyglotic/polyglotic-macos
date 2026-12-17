@@ -1,4 +1,4 @@
-"""The display rulebook: read from `rules.toml`, written for the founder, checked.
+"""The display rulebook: read from `rules.toml`, checked.
 
 A rule has eleven parts (ADR-009, item 2). Ten are in
 `tests/ui_next/rules/rules.toml`; the eleventh, the test that pins it and
@@ -12,7 +12,7 @@ cannot name a test that is not there.
 `--check` fails on: a rule with no test or no planted break; a test in a
 family's module that names no rule; a `RULEBOOK.md` or `DECIDING.md` that is
 not what `--write` gives; a marked rule whose statement has changed since
-the founder marked it; a rule that names a deciding function that is not on
+it was marked; a rule that names a deciding function that is not on
 the list; an unused picture or recipe; and a picture that is missing, made
 from another recipe or, on the machine that made it, no longer comes out
 the same.
@@ -44,7 +44,7 @@ FAMILIES = {
     "transcript": "The transcript and the joined window",
 }
 """The families (ADR-009, item 1: nine, less the card stack and zones,
-which went with Steady in 0.2.0, polyglotic-hq DECISIONS #325). A
+which went with Steady in 0.2.0). A
 family's tests are in `tests/ui_next/rules/test_<family>.py`."""
 
 SURFACES = {
@@ -237,7 +237,7 @@ def load(rules_dir: Path = RULES) -> list[Rule]:
 
 
 def _order(rule: Rule) -> tuple[int, str]:
-    """The founder's edition: conflicts first, then rules that differ
+    """Review order: conflicts first, then rules that differ
     between surfaces, then the rest (ADR-009, item 4)."""
     if rule.conflicts:
         return (0, rule.id)

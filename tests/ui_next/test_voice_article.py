@@ -1,6 +1,4 @@
-"""English's "a" or "an" before a language's name goes by its first sound
-(polyglotic-hq 551: preview 0.1.10-preview.1's sentence card said "Add a
-English voice")."""
+"""English's "a" or "an" before a language's name goes by its first sound."""
 
 import sys
 import xml.etree.ElementTree as ET

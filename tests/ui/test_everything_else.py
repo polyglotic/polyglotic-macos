@@ -1,10 +1,4 @@
-"""One app in its own window, plus everything else the PC plays
-(polyglotic-hq DECISIONS.md #59, project 139): the setting and its rule
-(one app only), the caption windows, Home's switch and rows, the labels,
-Help's check, the transcript, the joined window and Show my speech, and
-what the usage statistics are told. Made-up apps; the capture is a fake
-(`test_main_wiring` has the sources; Windows' own behaviour was checked on
-the user's PC by project 139, without keeping any audio)."""
+"""Caption one app separately from everything else the PC plays."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -129,9 +123,7 @@ def test_stopping_it_or_its_app() -> None:
 
 
 def test_no_app_is_added_beside_it() -> None:
-    """The limit, shown before it's hit (109's principle 8): while it's on,
-    Home's + isn't asked for; and adding an app where it was kept on but
-    didn't apply turns it off, so it can't come back with two apps."""
+    """Adding a second app must clear the incompatible capture setting."""
     assert adding_app(ONE_AND_ELSE, "Video Player") is None
     kept = replace(ONE_AND_ELSE, whole_system=True)
     changes = adding_app(kept, "Video Player")
@@ -327,9 +319,8 @@ def test_helps_check_looks_at_it(
 def test_every_place_captions_are_kept_settles_after_the_time_chosen(
     switched: tuple[DesktopApp, CaptionWindows, Transcripts],
 ) -> None:
-    """polyglotic-hq 309: how long shown text may still change is one
-    setting - each caption window, each transcript and the app's own feed
-    follow it (decision 0088: each keeps a caption history)."""
+    """Apply the same revision limit to the feed, caption windows and transcripts
+    (decision 0088)."""
     desktop, windows, transcripts = switched
     assert {w.view.settle_after for w in windows.windows.values()} == {1.0}
     desktop.settings.update(text_settles_after=2.0)

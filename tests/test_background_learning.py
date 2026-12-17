@@ -30,7 +30,7 @@ from polyglotic_desktop.ports.learning import (
 AT = datetime(2026, 11, 7, tzinfo=UTC)
 
 
-def background(path: Path) -> BackgroundLearningStore:
+def background(path: Path | str) -> BackgroundLearningStore:
     return BackgroundLearningStore(lambda: SqliteLearningStore(path))
 
 
@@ -47,8 +47,8 @@ def test_reads_see_the_writes_queued_before_them(tmp_path: Path) -> None:
     again.close()
 
 
-def test_what_a_write_was_given_is_copied_before_it_returns(tmp_path: Path) -> None:
-    store = background(tmp_path / "learning.sqlite")
+def test_what_a_write_was_given_is_copied_before_it_returns() -> None:
+    store = background(":memory:")
     daily = {date(2026, 11, 6): {"cedict:1": 2}}
     store.save_exposures([StoredExposures("cedict:1", 2, 0, 0)], daily)
     daily[date(2026, 11, 6)]["cedict:1"] = 99  # the caller's own, changed after
@@ -61,16 +61,17 @@ def test_what_a_write_was_given_is_copied_before_it_returns(tmp_path: Path) -> N
     store.close()
 
 
-def _queue_levels(tmp_path: Path) -> float:
+def _queue_levels() -> float:
     seen: list[str] = []
 
+    # The sleep sets the write latency. Only the time to enqueue is measured.
     class Slow(SqliteLearningStore):
         def save_level(self, level: StoredLevel) -> None:
             time.sleep(0.05)
             seen.append(threading.current_thread().name)
             super().save_level(level)
 
-    store = BackgroundLearningStore(lambda: Slow(tmp_path / "learning.sqlite"))
+    store = BackgroundLearningStore(lambda: Slow(":memory:"))
     start = time.perf_counter()
     for n in range(4):
         store.save_level(StoredLevel("hsk-2025", n))
@@ -81,25 +82,25 @@ def _queue_levels(tmp_path: Path) -> float:
     return elapsed
 
 
-def test_writes_run_in_order_on_one_other_thread(tmp_path: Path) -> None:
-    _queue_levels(tmp_path)
+def test_writes_run_in_order_on_one_other_thread() -> None:
+    _queue_levels()
 
 
 @pytest.mark.timing
-def test_queuing_levels_returns_before_one_disk_write(tmp_path: Path) -> None:
-    elapsed = _queue_levels(tmp_path)
+def test_queuing_levels_returns_before_one_disk_write() -> None:
+    elapsed = _queue_levels()
     if not budgets_not_judged():
         assert elapsed < 0.05
 
 
 def test_a_failed_write_is_logged_and_the_next_goes_on(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     class Failing(SqliteLearningStore):
         def delete_word(self, entry_id: str) -> None:
             raise OSError("disk full")
 
-    store = BackgroundLearningStore(lambda: Failing(tmp_path / "learning.sqlite"))
+    store = BackgroundLearningStore(lambda: Failing(":memory:"))
     with caplog.at_level(logging.ERROR):
         store.delete_word("cedict:1")
         store.save_level(StoredLevel("hsk-2025", 1))
@@ -114,14 +115,13 @@ def test_a_write_after_closing_is_logged_not_raised(
 ) -> None:
     """A learning save that came after `close` - at quit, with a lookup or
     the server's learning still arriving - raised an uncaught RuntimeError,
-    which the next start offered as a crash to report (polyglotic-hq 203;
-    the outbox already logs it)."""
+    which the next start offered as a crash to report."""
     store = background(tmp_path / "learning.sqlite")
     store.save_level(StoredLevel("hsk-2025", 2.0))
     store.close()
     with caplog.at_level(logging.WARNING):
         store.save_status(StoredStatus("cedict:1", "known", "learner", AT))
-        store.delete_learning_data()  # 207: the deletion goes the same way
+        store.delete_learning_data()  # Deletion follows the same path.
         store.close()  # twice: nothing more to do
     assert caplog.text.count("came after the store closed") == 2
     again = SqliteLearningStore(tmp_path / "learning.sqlite")
@@ -140,7 +140,7 @@ def damage() -> sqlite3.DatabaseError:
 def test_a_store_found_damaged_is_set_aside_and_nothing_more_is_saved(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Polyglotic-hq 206: no crash, no error per save - out for the
+    """No crash, no error per save - out for the
     session, the file set aside as it was, and `on_damaged` told once."""
     path = tmp_path / "learning.sqlite"
     calls: list[str] = []
@@ -211,10 +211,6 @@ def test_a_read_that_finds_real_damage_answers_nothing(tmp_path: Path) -> None:
 
 
 def test_the_days_to_hand_over_answer_nothing_on_damage(tmp_path: Path) -> None:
-    """163's read of the days not handed over yet (at the start, and as a
-    day turns) goes through the same guard: a damaged store answers no
-    days and is set aside, rather than raising into Learning (polyglotic-hq
-    206, 209)."""
     path = tmp_path / "learning.sqlite"
 
     class DamagedLater(SqliteLearningStore):
@@ -263,7 +259,7 @@ def test_one_that_cant_be_set_aside_is_still_out(
 
 
 def test_deleting_once_out_still_deletes_the_copy_set_aside(tmp_path: Path) -> None:
-    """Polyglotic-hq 207: found damaged mid-session, the store is out and
+    """Found damaged mid-session, the store is out and
     its file set aside, with the learner's data in it; "Delete learning
     data... also from this PC" then deletes that copy all the same."""
     path = tmp_path / "learning.sqlite"

@@ -25,8 +25,8 @@ language was open still arrive when the learner switches to the other.
 Nothing is sent back about the entries passed over, so the other
 language's statuses and saved words stay as they are on the server.
 
-**A deletion reaches every device** (polyglotic-server protocol.md, project
-051): each `learning_state` names the account's latest deletion of its
+**A deletion reaches every device** (polyglotic-server protocol.md): each
+`learning_state` names the account's latest deletion of its
 learning data, from whichever device. One this PC hasn't applied yet
 drops what waits from before it - learning events dated at or before it,
 exposure days up to its UTC date - and syncs again from the start (a
@@ -36,7 +36,7 @@ stays: deleting it is their choice, here as on the PC the deletion came
 from.
 
 **What this PC does after a deletion is after it, whatever its clock**
-(project 061, from 059's Low 3; decision 0023). The deletion's time is
+(decision 0023). The deletion's time is
 the server's clock, a learning event's this PC's: on a PC whose clock is
 behind, an event made just after the deletion is stamped before it, and
 the server drops it. So "after" is judged by this PC's own clock, from
@@ -52,7 +52,7 @@ deletion but before it heard of it, stamped before it by a slow clock,
 are still dropped.
 
 **After the server's store is restored, this PC sends its learning state
-again** (polyglotic-hq project 166; protocol.md, `welcome.learning_epoch`).
+again**.
 A restore from a backup loses what was sent since the backup, and only new
 events are sent - so a `welcome` naming an epoch other than the one kept
 for the open dictionary makes this PC send its whole learning state once
@@ -68,8 +68,8 @@ this PC did since it became this install: learning data on the PC from
 before a new invite code may be another account's. Lookups and exposure
 days aren't sent again: this PC doesn't keep them once they're sent.
 
-**New learning data on this PC syncs from the start** (polyglotic-hq
-206). The cursors are kept in the outbox, apart from the learning data, so
+**New learning data on this PC syncs from the start**. The cursors are kept in the
+outbox, apart from the learning data, so
 a learning data file started afresh - its old one set aside because it
 couldn't be read, or deleted by hand - would otherwise get only what
 changed since. `learning_data_new` forgets the open dictionary's cursor at
@@ -80,7 +80,7 @@ category, the line a word went into the deck with, exposure counts, the
 level, what was exported to Anki - stays in the file set aside.
 
 **What arrives while this PC's dictionary is out arrives again once it's
-whole** (polyglotic-hq 199). A word saved on another PC is described from
+whole**. A word saved on another PC is described from
 this PC's dictionary; while it's out (missing or damaged), the word is
 left out, yet the cursor moves past it. So the dictionary being out is
 noted (`dictionary_out`), and the first start with it whole again
@@ -95,11 +95,11 @@ what's waiting of that kind. Learning events and consent are service data,
 sent whatever was chosen (protocol.md). A new install id (a new invite
 code) gets the consent again and syncs from the start - and so does a
 session after signing out: the install id outlives signing out now
-(polyglotic-hq 288, decision 0080), yet whoever signs in next may be
+(decision 0080), yet whoever signs in next may be
 another account.
 
 **A new consent choice is dated after the one it replaces, and goes again
-at most once a day** (polyglotic-hq 311, decision 0102). The server takes
+at most once a day** (decision 0102). The server takes
 the choice with the latest `at` as the latest; two choices one clock tick
 apart (an alpha tester's first run, then "diagnostics on") had the same
 millisecond, and the server kept the first. So a new choice is dated at
@@ -108,27 +108,26 @@ And `consent_missing` sends the choice again only if it allows what was
 refused, once a day for the install: sent every session, it grew one
 install's history on the server by two choices a sync session.
 
-**Another account, however it came, gets nothing of the last one's**
-(polyglotic-hq 208). Signing out drops what waits (`drop_waiting`), but an
+**Another account, however it came, gets nothing of the last one's**. Signing out
+drops what waits (`drop_waiting`), but an
 account can change without it: the server refusing this PC's token
 (`auth_failed`), then a new invite code; or a code that opened a new
-account while signed in (203's item 1, before server #205). So the
+account while signed in. So the
 account each `welcome` names is noted, and a session opening on a
 different one runs signing out's safeguard first - what waited is dropped
 - and starts as a new install, before anything is sent.
 
-**A row this version can't read is dropped and counted** (polyglotic-hq
-557, 529's B2; decision 0266). Learning events, exposure days and usage
+**A row this version can't read is dropped and counted** (decision 0266). Learning
+events, exposure days and usage
 events are read back from the outbox to send; one written by another
 version that this one can't read (a field it doesn't know, a value it
 won't take) raised at every session's open, and the listening session
 stopped for good. Such a row is dropped from the outbox, logged by kind
 and count, and counted in the outbox's notes (`unreadable_dropped`) - and
-in the next listening session's summary (`take_unreadable`, polyglotic-hq
-566), so it's seen without a tester's log.
+in the next listening session's summary (`take_unreadable`), so it's seen without a tester's log.
 
-**A note it can't read starts again, said once** (polyglotic-hq 566, from
-557). The cursors and the dictionaries out are JSON in the outbox's notes;
+**A note it can't read starts again, said once**. The cursors and the dictionaries
+out are JSON in the outbox's notes;
 one damaged on disk raised wherever it was read - as the app started
 (`dictionary_whole`) and at every session's open, which after decision
 0266 tries again every minute, for good. Now such a note is cleared and
@@ -206,7 +205,7 @@ least this far past the one it replaces, too."""
 
 AGAIN_EVERY = timedelta(days=1)
 """The consent goes again after `consent_missing` at most once in this long
-for an install (polyglotic-hq 311): 24 hours by this PC's clock, not a
+for an install: 24 hours by this PC's clock, not a
 calendar day, so no time zone enters."""
 
 
@@ -298,7 +297,7 @@ class DataExchange:
         kept across restarts; None before the first session, or since
         signing out. Account shows it before a session opens - a start
         whose `hello` is refused because Plus has ended opens none, and
-        the learner was left with no ID to quote (polyglotic-hq 223)."""
+        the learner was left with no ID to quote."""
         noted = self._outbox.note(_ACCOUNT)
         return noted if isinstance(noted, str) else None
 
@@ -314,7 +313,7 @@ class DataExchange:
         server, and followed at once - a "no" drops what's waiting.
         `agreement`: the tester agreement just accepted; None keeps the one
         accepted before, so every choice says which agreement this PC is
-        under (polyglotic-hq 185). Dated after the choice it replaces,
+        under. Dated after the choice it replaces,
         whatever the clock says (`_dated_after`)."""
         with self._lock:
             word_gaps_were_on = self._consent is not None and self._consent.word_gaps
@@ -375,7 +374,7 @@ class DataExchange:
     def learning(self, event: LearningEvent) -> None:
         """One of Learning's events, to send as learning data. Not a usage
         event: lookups and saves are counted in the listening session's
-        summary (polyglotic-hq DECISIONS.md #20)."""
+        summary."""
         with self._lock:
             at = self._stamp(event.at)
             if at is None:
@@ -432,8 +431,8 @@ class DataExchange:
         self.wake()
 
     def dictionary_out(self) -> None:
-        """The open dictionary is out (missing or damaged, polyglotic-hq
-        199): words saved elsewhere that arrive now can't be taken in, so
+        """The open dictionary is out (missing or damaged): words saved elsewhere
+        that arrive now can't be taken in, so
         the next start with it whole syncs it from the start. Any thread."""
         with self._lock:
             out = self._dictionaries_out()
@@ -457,7 +456,7 @@ class DataExchange:
     def learning_data_new(self) -> None:
         """At the start, when the open dictionary's learning data on this
         PC is new - created now, or its file set aside because it couldn't
-        be read (polyglotic-hq 206): its cursor is forgotten, so this
+        be read: its cursor is forgotten, so this
         session's `learning_sync` asks for the whole learning state, once,
         and what the server keeps comes back. Call it before a session
         opens."""
@@ -486,7 +485,7 @@ class DataExchange:
 
     def has_connected(self) -> bool:
         """This PC has had a session with the server, as some install -
-        not a new install (the install milestone, project 134)."""
+        not a new install (the install milestone)."""
         return self._outbox.note(_INSTALL) is not None
 
     def has_waiting(self) -> bool:
@@ -495,8 +494,7 @@ class DataExchange:
     def drop_waiting(self) -> None:
         """Signing out: everything waiting is dropped - learning events,
         exposures, usage, a deletion, the consent message - so none of it
-        goes to whichever account signs in next on this PC (polyglotic-hq
-        project 042, Low 12). The consent *choice* stays: it's this PC's,
+        goes to whichever account signs in next on this PC. The consent *choice* stays: it's this PC's,
         and goes to the next account as a new install's. Call it with no
         session open."""
         with self._lock:
@@ -641,8 +639,7 @@ class DataExchange:
         """The server has no consent for this install that allows what was
         sent (its record lost, say): the latest choice goes again, if it
         allows what was refused - at most once a day for the install
-        (`AGAIN_EVERY`; polyglotic-hq 311: an app sending it every session
-        grew one install's history by two choices a sync session). The
+        (`AGAIN_EVERY`). The
         refused batch, named since S2b, stops awaiting an answer - it would
         hold one of AWAITING_MAX places until the session ended - and its
         items are held back until the server has a consent, then sent once
@@ -701,7 +698,7 @@ class DataExchange:
     def _another_account(self, account_id: str | None) -> bool:
         """The session's account isn't the one what waits belongs to. None
         either way - a server that doesn't say, or nothing noted yet (an
-        app before 208, or signed out since) - isn't another account."""
+        older app, or signed out since) - isn't another account."""
         noted = self._outbox.note(_ACCOUNT)
         return None not in (account_id, noted) and account_id != noted
 
@@ -828,7 +825,7 @@ class DataExchange:
             return at if at > self._asked else None
         if self._deleted is None:
             return at
-        if self._after is None:  # applied by an app from before 061
+        if self._after is None:  # applied by an older app
             return at if at > self._deleted[1] else None
         if at <= self._deleted[1] and at <= self._after.since:
             return None
@@ -963,7 +960,7 @@ class DataExchange:
         """A note of the exchange's own that can't be read - damaged on disk,
         say - is cleared, and logged once by its name, never what it held:
         read at every session's open, it failed each one, and after decision
-        0266 every minute for good (polyglotic-hq 566)."""
+        0266 every minute for good."""
         self._outbox.save_note(note, None)
         log.warning("the outbox's %s note couldn't be read; started again", note)
 
@@ -1058,8 +1055,8 @@ class DataExchange:
 
     def take_unreadable(self) -> int:
         """Rows this version couldn't read and dropped since this was last
-        called: counted in the listening session's summary (polyglotic-hq
-        566). From the outbox's notes, so rows dropped as the app started,
+        called: counted in the listening session's summary. From the outbox's
+        notes, so rows dropped as the app started,
         in a sync session before any listening, go in the next summary.
         Any thread."""
         with self._lock:
@@ -1130,7 +1127,7 @@ def _after(kept: str | None) -> _After | None:
 def _dated_after(replaced: datetime, now: datetime) -> datetime:
     """A new consent choice's time: `now`, unless that is at or before the
     millisecond of the choice it replaces - then a millisecond after that
-    (polyglotic-hq 311, decision 0102). The server takes the latest `at`
+    (decision 0102). The server takes the latest `at`
     as the latest choice, and the protocol's times are to the millisecond:
     on Windows, Python 3.12's clock moves in ticks of about 15.6 ms, so the
     first run's choice and an alpha tester's "diagnostics on" straight

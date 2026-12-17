@@ -1,4 +1,4 @@
-"""Each language's rules as data (polyglotic-hq 1721 section 2.7; 2403).
+"""Each language's rules as data.
 
 Code asks the table, never the code: adding a language is a row, plus at
 most one engine of a new kind. Engines stay code and are picked by kind.
@@ -24,18 +24,18 @@ class Split(StrEnum):
     SPACES = "spaces"  # between spaces, lemmas by simplemma (`SpacedSplit`)
     HAN = "han"  # Chinese characters, by the dictionary's words (`HanSplit`)
     JAPANESE = "japanese"  # Sudachi's, with its readings and word classes
-    KOREAN = "korean"  # spaces; its own forms and compounds, no simplemma (510)
+    KOREAN = "korean"  # spaces; its own forms and compounds, no simplemma
     THAI = "thai"  # the Thai pack's cost split
     VIETNAMESE = "vietnamese"  # syllables joined into the pack's words
 
 
 class ReadingLine(StrEnum):
-    """The reading line a language can have (decision 0155; polyglotic-hq 511)."""
+    """The reading line a language can have (decision 0155)."""
 
     PINYIN = "pinyin"  # Mandarin's, or zhuyin by the learner's choice
     JYUTPING = "jyutping"  # Cantonese's (decision 0160)
     FURIGANA = "furigana"  # Japanese's: kana, romaji or both
-    RESPELLING = "respelling"  # English's, as it sounds (KAY-oss; DECISIONS #200)
+    RESPELLING = "respelling"  # English's, as it sounds (KAY-oss)
     STRESS = "stress"  # Russian's, marked on its letters (молоко́)
     ROMANIZATION = "romanization"  # Korean's Revised Romanization (hangugeo)
     LATIN = "latin"  # Hindi's, in Latin letters (kitāb)
@@ -45,7 +45,7 @@ class Han(StrEnum):
     """Whose Chinese characters a language's are."""
 
     MANDARIN = "mandarin"  # in either script: the Chinese dictionary's
-    CANTONESE = "cantonese"  # its own (polyglotic-hq 371)
+    CANTONESE = "cantonese"  # its own
     KANJI = "kanji"  # Japanese's: a Japanese face, read in kana
 
 
@@ -86,10 +86,10 @@ class LanguageRules:
     """Its nouns are written with a capital (German's), wherever they are."""
     traditional: str | None = None
     """The code its lines take shown in Traditional characters, when the
-    learner shows Mandarin so: its faces' (polyglotic-hq 482)."""
+    learner shows Mandarin so: its faces'."""
     vowel_marks: bool = False
     """Its captions are written without its vowel marks, which its pack
-    keeps in each entry's marked form (Arabic's; polyglotic-hq 380)."""
+    keeps in each entry's marked form (Arabic's)."""
     years: Years | None = None
     """How a year in digits is read aloud, if it's read as a year."""
     compounds: CompoundRules | None = None
@@ -97,7 +97,7 @@ class LanguageRules:
     close_to: str | None = None
     """A close language whose dictionary and knowledge its lines borrow
     where it has none of its own here: speech recognition labels some
-    Indonesian lines Malay for a caption or two (polyglotic-hq 2878)."""
+    Indonesian lines Malay for a caption or two."""
 
     @property
     def chinese(self) -> bool:
@@ -155,7 +155,7 @@ _ROWS = (
     LanguageRules("yi", ("hebrew",)),
     LanguageRules("el", ("greek",)),
     # Chinese's other languages: Chinese faces; their words are told apart
-    # as a row in Latin letters' are (`lexicon.scripts`), as before 2403
+    # as a row in Latin letters' are (`lexicon.scripts`)
     LanguageRules("wuu", face="zh"),
     LanguageRules("hak", face="zh"),
     LanguageRules("nan", face="zh"),

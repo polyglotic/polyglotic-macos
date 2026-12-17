@@ -16,11 +16,11 @@ dependencies = [
     "soundfile>=0.14.0",
     "velopack>=1.2.161",
     "websockets>=17.4",
-    # macOS only (polyglotic-hq 411): Core Audio taps for one app, everything
+    # macOS only: Core Audio taps for one app, everything
     # else and the whole system; PortAudio for the mic
     "catap>=0.6.1; sys_platform == 'darwin'",
     "sounddevice>=0.5.6; sys_platform == 'darwin'",
-    # Linux only (polyglotic-hq 550): the Secret Service (the desktop's
+    # Linux only: the Secret Service (the desktop's
     # keyring) over D-Bus, for the device token - pure Python, MIT
     "jeepney>=0.9.0; sys_platform == 'linux'",
     "segno>=1.6.6",
@@ -59,13 +59,13 @@ build-backend = "uv_build"
 required-version = ">=0.13.5"
 # `languages`: the word splits for the basic dictionary packs (decision
 # 0035) - in development and CI, not in the installer (`package` builds
-# with --no-default-groups) until the user decides on them (DECISIONS #65)
+# with --no-default-groups).
 default-groups = ["dev", "languages"]
 
 # Anki's import tests can use its stdlib JSON fallback (anki/utils.py).
 # Remove this when a fixed orjson is locked (PYSEC-2026-4403 through 4406).
 exclude-dependencies = [
-    { package = { name = "anki", version = "26.9.5" }, dependencies = ["orjson"] },
+    { package = { name = "anki", version = "26.11" }, dependencies = ["orjson"] },
 ]
 
 # ---------------------------------------------------------------------------
@@ -118,8 +118,8 @@ extra_checks = true
 # Libraries that ship no type information (checked 2026-11-04; PyInstaller
 # 2026-11-05 - only the release build uses it, and only its archive reader).
 # sudachipy ships a .pyi but no py.typed marker (0.7.0, 2026-11-07).
-# catap and sounddevice are installed only on a Mac (polyglotic-hq 411), and
-# jeepney only on Linux (550), so mypy elsewhere - and `--platform darwin` or
+# catap and sounddevice are installed only on a Mac, and
+# jeepney only on Linux, so mypy elsewhere - and `--platform darwin` or
 # `linux` on another OS - can't see them.
 [[tool.mypy.overrides]]
 module = [
@@ -137,7 +137,7 @@ testpaths = ["tests"]
 # The repo root, so tests can import `tools` (the dictionary build).
 pythonpath = ["."]
 # each test file imported by its path, not its bare name: two test files of
-# the same name in two folders both run (polyglotic-hq 209, 213)
+# the same name in two folders both run.
 addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
 markers = [
     "row(id): identifies a 0.2.0 parity row covered by this test",
@@ -145,15 +145,14 @@ markers = [
     "internet: needs public DNS or a real Internet host; skipped in offline Codex Cloud",
     "timing: measures wall-clock performance; skipped on shared Codex Cloud and run on the performance lanes",
     "windows_only: needs Windows itself - its APIs, paths or file rules, or the app's OS adapters (decision 0038); skipped on macOS and Linux",
-    "windows_real_input: needs an interactive Windows desktop that accepts real OS mouse input (POLYGLOTIC_WINDOWS_REAL_INPUT=1, polyglotic-hq 2863); skipped everywhere else",
-    "macos_only: needs macOS itself - its frameworks (the Keychain, Core Foundation) or file rules (polyglotic-hq 409); skipped on Windows and Linux",
-    "linux_desktop: needs a Linux desktop session - a sound server, a session bus with a keyring (polyglotic-hq 550); run by linux.yml on GitHub's Ubuntu runner (POLYGLOTIC_LINUX_DESKTOP=1), skipped everywhere else",
+    "windows_real_input: needs an interactive Windows desktop that accepts real OS mouse input (POLYGLOTIC_WINDOWS_REAL_INPUT=1); skipped everywhere else",
+    "macos_only: needs macOS itself - its frameworks (the Keychain, Core Foundation) or file rules; skipped on Windows and Linux",
+    "linux_desktop: needs a Linux desktop session - a sound server, a session bus with a keyring; run by linux.yml on GitHub's Ubuntu runner (POLYGLOTIC_LINUX_DESKTOP=1), skipped everywhere else",
 ]
 
 # ---------------------------------------------------------------------------
-# import-linter: the import rule (ENGINEERING.md) and independent contexts
-# (DOMAIN.md), checked by `lint-imports` in CI. Loosen a contract only with
-# a decision record in docs/decisions/ saying why.
+# CI checks the layers and independent contexts in ARCHITECTURE.md.
+# Loosen a contract only with a decision record in docs/decisions/ saying why.
 # ---------------------------------------------------------------------------
 [tool.importlinter]
 root_package = "polyglotic_desktop"
@@ -161,7 +160,7 @@ include_external_packages = true
 
 [[tool.importlinter.contracts]]
 id = "layers"
-name = "Layers: main wires; ui (and ui_next beside it), connection, platform and adapters sit on perf and core; core sits on ports (decisions 0001, 0008, 0031, 0032)"
+name = "Layers: main wires; ui (and ui_next beside it), connection, platform and adapters sit on perf and core; core sits on ports (docs/decisions/ records 0001, 0008, 0031, 0032)"
 type = "layers"
 layers = [
     "polyglotic_desktop.main | polyglotic_desktop.harness",
@@ -214,7 +213,7 @@ forbidden_modules = ["PySide6", "shiboken6"]
 
 [[tool.importlinter.contracts]]
 id = "core-no-infrastructure"
-name = "core and ports use no Qt, platform or infrastructure libraries: plain Python, no I/O (decisions 0001, 0008)"
+name = "core and ports use no Qt, platform or infrastructure libraries: plain Python, no I/O (docs/decisions/ records 0001, 0008)"
 type = "forbidden"
 source_modules = ["polyglotic_desktop.core", "polyglotic_desktop.ports"]
 forbidden_modules = [
@@ -310,18 +309,16 @@ type = "forbidden"
 source_modules = ["polyglotic_desktop.core.history", "polyglotic_desktop.ports.history", "polyglotic_desktop.adapters.sqlite_history", "polyglotic_desktop.app.sessions"]
 forbidden_modules = ["polyglotic_desktop.connection", "aiohttp", "http", "httpx", "requests", "socket", "websockets"]
 
-# The display's net (polyglotic-hq 933, ADR-009; unit display-0): three
-# ratchets that hold today, so the refactor cannot quietly break them.
 [[tool.importlinter.contracts]]
 id = "session-headless"
-name = "The listening session is headless: connection uses no Qt (polyglotic-hq 933, ADR-009)"
+name = "The listening session is headless: connection uses no Qt"
 type = "forbidden"
 source_modules = ["polyglotic_desktop.connection"]
 forbidden_modules = ["PySide6", "shiboken6"]
 
 [[tool.importlinter.contracts]]
 id = "capture-headless"
-name = "Capture and the speech pipeline are headless: no Qt on a capture thread (polyglotic-hq 933, ADR-009)"
+name = "Capture and the speech pipeline are headless: no Qt on a capture thread"
 type = "forbidden"
 source_modules = [
     "polyglotic_desktop.platform.speech_pipeline",
@@ -341,7 +338,7 @@ forbidden_modules = ["PySide6", "shiboken6"]
 
 [[tool.importlinter.contracts]]
 id = "one-renderer"
-name = "The caption renderer serves every surface, so it imports none of them (polyglotic-hq 933, ADR-009)"
+name = "The caption renderer serves every surface, so it imports none of them"
 type = "forbidden"
 source_modules = [
     "polyglotic_desktop.ui_next.caption_layout",
@@ -359,8 +356,18 @@ source_modules = [
 forbidden_modules = [
     "polyglotic_desktop.ui_next.archive_canvas",
     "polyglotic_desktop.ui_next.caption.appearance",
+    "polyglotic_desktop.ui_next.caption.band",
     "polyglotic_desktop.ui_next.caption.canvas",
+    "polyglotic_desktop.ui_next.caption.frames",
+    "polyglotic_desktop.ui_next.caption.gestures",
+    "polyglotic_desktop.ui_next.caption.interactions",
+    "polyglotic_desktop.ui_next.caption.notices",
+    "polyglotic_desktop.ui_next.caption.panel_paint",
     "polyglotic_desktop.ui_next.caption.pointer_state",
+    "polyglotic_desktop.ui_next.caption.popovers",
+    "polyglotic_desktop.ui_next.caption.presentation",
+    "polyglotic_desktop.ui_next.caption.scrolling",
+    "polyglotic_desktop.ui_next.caption.selection",
     "polyglotic_desktop.ui_next.caption.widgets",
     "polyglotic_desktop.ui_next.caption.wording",
     "polyglotic_desktop.ui_next.caption_window",
@@ -372,30 +379,9 @@ forbidden_modules = [
     "polyglotic_desktop.ui_next.transcripts",
 ]
 
-# ---------------------------------------------------------------------------
-# R1 (859): each lane adds its import-linter contracts under its own line
-# below, so lanes running at once never edit the same lines.
-# ---------------------------------------------------------------------------
-# -- 859 lane: main --
-
-# -- 859 lane: caption --
-
-# -- 859 lane: layout --
-
-# -- 859 lane: windows --
-
-# -- 859 lane: pages --
-
-# -- 859 lane: video --
-
-# -- 859 lane: settings --
-
-# -- 859 lane: learning --
 [[tool.importlinter.contracts]]
 id = "learning-read-side-below-the-facade"
-name = "Words' read model sits below Learning's facade: the index never imports vocabulary, which keeps it up to date (polyglotic-hq 933 learning-3, 1044)"
+name = "Words' read model sits below Learning's facade: the index never imports vocabulary, which keeps it up to date"
 type = "forbidden"
 source_modules = ["polyglotic_desktop.core.learning.words_index"]
 forbidden_modules = ["polyglotic_desktop.core.learning.vocabulary"]
-
-# -- 859 lane: session --

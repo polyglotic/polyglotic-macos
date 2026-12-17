@@ -1,67 +1,12 @@
-"""The app as one piece behind its windows: settings, the caption feed, the
-session's state, the commands and the tray, kept in step.
+"""Shared state and commands for desktop windows, hotkeys and the tray.
 
-`DesktopApp` is what `main` builds and talks to; the new interface's
-windows (`ui_next`, wired by `main`'s `Hub`) follow it:
-- `feed.worker_ingress(update)` - caption updates, from any thread;
-- `caption_failed()` - a finished caption failed on the server: several
-  in a row, and `captions_failing` tells Home and the caption windows,
-  until a caption arrives again or the session's state changes;
-- `set_connection(state, retry_in, unreachable)` - the listening
-  session's state, kept here (`connection`, `retry_in`, and while it
-  waits to try again, why the server can't be reached - `unreachable`,
-  polyglotic-hq 251) and announced (`connection_changed`) for Home, the
-  caption windows, the transcripts and the tray;
-  `set_minutes(used, left)` and `show_notice(code)` - the server's
-  `minutes` and `notice`, announced for Home and the caption windows;
-- `settings` - the user's choices, saved through the `SettingsStore` port
-  as they change; `main` turns them into the connection's settings and
-  the capture's sources, and follows `settings.changed`;
-- `set_app_sources(apps)` - which app each source id is (`main`'s
-  `Sources`), so captions are labelled with its name and colour (the
-  learner's own, if they set one) - on this PC only (`source_labels`);
-- the named commands the tray, Home, the caption windows and the hotkeys
-  share: `open_window` (`window_wanted`), `pause` (checkable - `main`
-  pauses the timing rules), `caption_mic` (checkable, saved),
-  `dictation` (checkable, saved: dictation on or off - polyglotic-hq 283;
-  it hears whatever language is spoken - 1871 retired its language menu),
-  `lock_windows` (checkable, saved) and `hide_windows` (checkable) for
-  every caption window, `quit`; `report_problem` and `suggest` (in the
-  tray, on Home and on Account), which ask for the feedback form:
-  `feedback_wanted.emit(kind)`, opened by `main` (project 053);
-  `work_with_us`, a quiet line in Settings' About card - the same form,
-  to say you'd like to work on Polyglotic; Help's "Report a problem" asks
-  for it with the "no captions?" check's result attached:
-  `check_report_wanted.emit(summary)` (project 096);
-- `set_activity(provider)` - what each source being captured has done
-  (sound and speech heard), for that check (`caption_facts`);
-- `hotkeys` - the commands with a system-wide hotkey, by its name
-  (`core.listening.hotkeys.Hotkey`): lock, pause and hide (Ctrl+Alt+ the
-  letter, as in the proof of concept; ⌃⌘ the letter on a Mac), back to
-  live, and copy the newest caption and the captions'
-  text size (polyglotic-hq 567) - each key the learner's own
-  (`set_hotkeys`), shown in the tray menu;
-  `hotkey_pressed.emit(name)` from any thread runs one on the Qt thread
-  (`main` registers them with the OS); `hotkeys_not_working` stops showing
-  the ones that don't work here - another app already has them, or they
-  weren't registered (a preview build has none: polyglotic-hq 398) - so
-  nothing names a hotkey that does nothing;
-- the window theme (`theme`), applied at start, when the learner changes
-  it and when Windows turns light or dark (`themed`);
-- the tray icon, its state following the app's: listening (captioning),
-  idle, or paused - drawn for the taskbar's own light or dark
-  (`light_taskbar`, from `main`: Windows' taskbar can differ from its apps)
-  - and its tooltip, the state Home shows (`show_state_title`) and a
-  hidden caption window's (`show_hidden`: captioning while hidden, or
-  paused after a time hidden - polyglotic-hq 335); the first
-  time the main window is closed rather than quit, a message from the tray
-  saying the app is still running there (`note_in_tray`, once per PC);
-  its menu opens wholly on the work area, above the taskbar, as Windows'
-  own tray menus do (`tray_menu_place`) - on Linux the desktop's tray
-  shows it itself (`DESKTOP_SHOWS_TRAY_MENU`, polyglotic-hq 571).
+`main` connects `DesktopApp` to capture, the listening session and the OS.
+Caption updates and hotkeys can arrive on any thread. The UI handles them
+on the Qt thread. Source names and colours stay on this PC.
 
-It holds no rules: what to show is core's, what to do with the user's
-choices is `main`'s.
+Tray actions and shortcuts share commands. Hide unavailable shortcuts so
+the interface can still explain how to unlock a caption window. On Windows
+the taskbar theme can differ from the app theme.
 """
 
 import logging
@@ -157,39 +102,29 @@ class ConnectionState(StrEnum):
     CONNECTING = "connecting"
     LISTENING = "listening"
     WAITING = "waiting"  # to reconnect
-    SERVER_BUSY = "server_busy"  # to reconnect: the server is full (208)
+    SERVER_BUSY = "server_busy"  # to reconnect: the server is full
     SIGN_IN_NEEDED = "sign_in_needed"  # no device token, or it was refused
     UPDATE_NEEDED = "update_needed"  # the server needs a newer app
-    MOVED = "moved"  # the account listens on another device (project 095)
-    PLUS_ENDED = "plus_ended"  # the server closed listening: Plus ended (4009, 185)
+    MOVED = "moved"  # the account listens on another device
+    PLUS_ENDED = "plus_ended"  # the server closed listening when Plus ended
     ALLOWANCE_EXHAUSTED = "allowance_exhausted"
     CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
     STOPPED = "stopped"  # for another reason, until the user acts
 
 
 def tray_menu_place(at: QPoint, size: QSize, area: QRect) -> QPoint:
-    """Where the tray's menu opens (its top left): upwards from `at` (the
-    mouse on the tray icon), kept wholly on the work area `area` - so above
-    a taskbar at the bottom, below one at the top, beside one at a side, as
-    Windows' own tray menus open. Qt placed it against the whole screen:
-    its last entries (Quit) sat over the taskbar, where a mouse jumping
-    straight onto Quit missed it (polyglotic-hq 141)."""
+    """Keep the entire menu in the work area so the taskbar cannot cover Quit."""
     x = min(at.x(), area.x() + area.width() - size.width())
     y = min(at.y() - size.height(), area.y() + area.height() - size.height())
     return QPoint(max(x, area.x()), max(y, area.y()))
 
 
 DESKTOP_SHOWS_TRAY_MENU = sys.platform.startswith("linux")
-"""Linux's trays show the tray's menu themselves (polyglotic-hq 571): KDE's
-and GNOME's AppIndicator draw it from what Qt hands them over D-Bus (the
-StatusNotifierItem's menu) and never ask the app to open one, and an X11
-tray's (XFCE's older one) is Qt's own at the click. The app opens it itself
-only on Windows and a Mac (`show_tray_menu`), where Qt would place it badly."""
+"""Linux desktops display the menu via D-Bus or Qt's X11 tray support.
+Only Windows and macOS need the app to position and open it."""
 
 TIP_MAX = 127
-"""The most a tray icon's tooltip can hold, in UTF-16 units: Windows keeps
-it in NOTIFYICONDATA's 128-unit `szTip` with its end, and Qt cuts anything
-longer there - mid-word (polyglotic-hq 336)."""
+"""Windows reserves one of the 128 UTF-16 units in szTip for the terminator."""
 
 
 def _units(text: str) -> int:
@@ -197,13 +132,8 @@ def _units(text: str) -> int:
 
 
 def fitted_tip(lines: list[str]) -> str:
-    """The tray's tooltip from its lines - the state first, the hidden
-    windows' after it (335) - within `TIP_MAX`: the lines between the first
-    and the last go first (Home's rows say "captioning while hidden" too;
-    the last, what to do, stays), then the last is cut at a word with "…".
-    Never cut mid-word by Windows (polyglotic-hq 336: "Captioning VLC media
-    player while hidden" with a window paused ran to "show the windows to
-    c" in English, and far shorter in German)."""
+    """Fit the tooltip within `TIP_MAX`. Drop intermediate rows before
+    shortening the last line so the state and instructions take priority."""
     kept = [line for line in lines if line]
     while len(kept) > 2 and _units("\n".join(kept)) > TIP_MAX:
         del kept[1]
@@ -290,10 +220,8 @@ class DesktopApp(QObject):
     """The feedback form for a problem, with Help's check result (ticks and
     crosses, no content) to attach."""
     window_wanted = Signal(bool)
-    """The main window, in front: True from the tray - on the page where
-    the learner picks what to caption while nothing is (DECISIONS.md
-    #25; a new learner's first run captions everything, 484); False: on whatever page it shows
-    (nothing asks for that since "Looks wrong?" went, polyglotic-hq 339)."""
+    """True lets the tray open the source picker when no source is selected.
+    False keeps the current page."""
     caption_notice = Signal(str)
     """A notice the caption windows show briefly (a server notice;
     listening moved)."""
@@ -319,9 +247,9 @@ class DesktopApp(QObject):
     """Which app a source is changed (`set_app_sources`): its captions'
     label (`source_labels`) may be another."""
     hotkeys_settings_wanted = Signal()
-    """The tray's hotkey conflict item: opens Settings > Hotkeys (966)."""
+    """The tray's hotkey conflict item: opens Settings > Hotkeys."""
     start_at_sign_in_chosen = Signal(bool)
-    """The tray's Start at sign-in, ticked or not: `main` asks the OS (1871)."""
+    """The tray's Start at sign-in, ticked or not: `main` asks the OS."""
 
     def __init__(
         self,
@@ -342,7 +270,7 @@ class DesktopApp(QObject):
         hints = QGuiApplication.styleHints()
         hints.colorSchemeChanged.connect(self._system_theme)
         self.tools = tools
-        if tools is not None:  # the learner's choices for its language (323)
+        if tools is not None:  # the learner's choices for its language
             self._follow_language_choices()
             self.settings.changed.connect(self._follow_language_choices)
         self.history = history or CaptionHistory(your_sources=your_sources)
@@ -383,9 +311,6 @@ class DesktopApp(QObject):
         self.hide_windows = self._action(
             "windows.hide", self.tr("Hide all caption windows"), checkable=True
         )
-        # Start at sign-in, where the OS can for this copy
-        # (`offer_start_at_sign_in`, polyglotic-hq 571; the tray's since 1871,
-        # which took its Show delay: `show_delay` stays in the file).
         self.start_at_sign_in = self._action(
             "app.start_at_sign_in", self.tr("Start at sign-in"), checkable=True
         )
@@ -395,15 +320,13 @@ class DesktopApp(QObject):
         self.before_quit: Callable[[Callable[[], None]], None] | None = None
         self.install_update = self._action("app.install_update", "")
         """The tray's "Restart to install version X", while an update is
-        downloaded (polyglotic-hq 299): `main` quits and installs it."""
+        downloaded: `main` quits and installs it."""
         self.install_update.setVisible(False)
         self.usage = self._action("account.usage", "")
-        """The tray's usage line on a capped plan, "62% of today's free
-        captions left" (`show_usage`; polyglotic-hq 684): `main` opens
-        Upgrade from it."""
+        """On capped plans, the usage line opens Upgrade."""
         self.usage.setVisible(False)
         self.hotkey_conflict = self._action("app.hotkey_conflict", "")
-        """The tray's conflict item when another program holds a hotkey (966):
+        """The tray's conflict item when another program holds a hotkey:
         opens Settings > Hotkeys to switch to a free key."""
         self.hotkey_conflict.setVisible(False)
         self.hotkey_conflict.triggered.connect(self.hotkeys_settings_wanted)
@@ -429,7 +352,7 @@ class DesktopApp(QObject):
                 self.tr(
                     "Quit Polyglotic - closing the window keeps it in the menu bar"
                 ),
-                # Linux: true with a tray or without one (GNOME's own: 571)
+                # Linux desktops may have no tray.
                 self.tr("Quit Polyglotic - closing the window keeps it running"),
             )
         )
@@ -439,8 +362,6 @@ class DesktopApp(QObject):
             )
         )
 
-        # what only a hotkey does: `main` connects each (polyglotic-hq 567),
-        # named as Settings > Hotkeys names them
         self.go_live = self._action(
             "captions.live", QApplication.translate("Hotkeys", "Back to live")
         )
@@ -469,9 +390,7 @@ class DesktopApp(QObject):
             Hotkey.SMALLER.value: self.text_smaller,
             Hotkey.BAR.value: self.caption_controls,
         }
-        """Each hotkey's command, by its name, system-wide (`Hotkey`). (W,
-        the newest line checked with the best model, went with "Looks
-        wrong?": polyglotic-hq 339.)"""
+        """Commands keyed by hotkey name."""
         self._activity: Callable[[], dict[SourceId, SourceActivity]] = dict
         self._last_caption: float | None = None
         self._drops = UnstableConnection()
@@ -505,7 +424,7 @@ class DesktopApp(QObject):
             menu_bar_icon if on_a_mac() else tray_icon
         )
         """The tray's icon for a state and a light taskbar: on a Mac the menu
-        bar's template, which macOS draws light or dark itself (428)."""
+        bar's template, which macOS draws light or dark itself."""
         self.tray_menu = self._tray_menu()
         self.tray_menu.aboutToShow.connect(self._style_tray_menu)
         self.sample_playing = False
@@ -519,9 +438,7 @@ class DesktopApp(QObject):
         """Hotkey conflict line in the tray's tooltip (`show_hotkey_conflicts`)."""
         self._last_hotkey_conflicts: tuple[tuple[str, str, bool], ...] = ()
         self.banner_in_view: Callable[[], bool] = lambda: False
-        """Whether Home's banner is in front of the learner now (`main`'s
-        main window sets it): a report's outcome is then said there only,
-        not in the tray too (`show_feedback`; polyglotic-hq 279)."""
+        """Suppress duplicate tray notifications while the Home banner is visible."""
         # Windows doesn't say when only the taskbar turns light or dark
         self._activate_from_tray = activate_from_tray
         self._light_taskbar = light_taskbar or (lambda: theme.system_theme() == "light")
@@ -531,7 +448,7 @@ class DesktopApp(QObject):
         self.pause.toggled.connect(self._show_tray_state)
         # where the OS's light or dark is read by the app, not Qt (Linux's
         # portal: `theme.os_mode`), nothing tells Qt it changed: asked again
-        # every 10 s, and followed as Qt's change is (571)
+        # every 10 s, and followed as Qt's change is
         self._os_mode = theme.system_theme()
         self._os_mode_check = QTimer(self)
         self._os_mode_check.setInterval(10_000)
@@ -550,11 +467,7 @@ class DesktopApp(QObject):
             self.labels_changed.emit()
 
     def source_labels(self) -> dict[SourceId, SourceLabel]:
-        """How each source's captions are labelled: the learner's name for
-        it, or its own ("You" for the mic, "Everything the PC plays" for
-        everything it plays - "This PC" until polyglotic-hq 484 -,
-        "Everything else" beside one app, an app's on-screen name); and its
-        colour."""
+        """Use local names and colours, applying the learner's overrides."""
         value = self.settings.value
         names = {
             SOURCE_KEY_MIC: self.tr("You"),
@@ -568,7 +481,7 @@ class DesktopApp(QObject):
         # last: the colours the others had before it existed stay theirs
         names[SOURCE_KEY_EVERYTHING_ELSE] = self.tr("Everything else")
         ids[SOURCE_KEY_EVERYTHING_ELSE] = EVERYTHING_ELSE
-        names[SOURCE_KEY_SAMPLE] = self.tr("Sample")  # Home's (polyglotic-hq 176)
+        names[SOURCE_KEY_SAMPLE] = self.tr("Sample")  # Home's
         ids[SOURCE_KEY_SAMPLE] = SAMPLE
         colors = value.source_colors_for(names)
         return {
@@ -649,11 +562,8 @@ class DesktopApp(QObject):
         return menu
 
     def show_update_ready(self, version: str | None) -> None:
-        """An update downloaded (`version`), or none: the tray's menu offers
-        to restart into it (on Linux: quit to finish updating, since the
-        AppImage applies as the app quits - polyglotic-hq 640), under Open -
-        quietly, never a notification over a game or a call (polyglotic-hq
-        299). Kept after Home's Later."""
+        """Keep the update in the tray after Later without interrupting the user.
+        Linux applies the AppImage update on quit."""
         self.install_update.setVisible(version is not None)
         if version is not None:
             text = (
@@ -664,9 +574,7 @@ class DesktopApp(QObject):
             self.install_update.setText(text.format(version=version))
 
     def show_usage(self, line: str | None) -> None:
-        """A capped plan's allowance left, as one line in the tray's menu
-        and its tooltip - or none, on an unlimited plan (polyglotic-hq 684;
-        the words are `ui_next.usage`'s, handed over by `main`)."""
+        """Show the remaining allowance in the tray. Unlimited plans omit it."""
         self.usage_line = line or ""
         self.usage.setText(self.usage_line)
         self.usage.setVisible(bool(line))
@@ -680,13 +588,12 @@ class DesktopApp(QObject):
         self.start_at_sign_in.setChecked(on)
 
     def offer_dictation(self, offered: bool) -> None:
-        """Dictation in the tray's menu - or not, on an OS that has no dictation yet (Linux, until polyglotic-hq 546's
-        slice 8: its key would be said to be another program's; 574)."""
+        """Hide dictation on platforms that lack support for it."""
         self.dictation.setVisible(offered)
 
     def show_dictation_key(self, key: str) -> None:
         """Dictation's key, in words ("Right Ctrl"), at the right of its
-        line in the tray menu, as a hotkey is (polyglotic-hq 289)."""
+        line in the tray menu, as a hotkey is."""
         self.dictation.setText(f"{self.tr('Dictation (preview)')}\t{key}")
         self.dictation.setToolTip(
             self.tr(
@@ -695,16 +602,15 @@ class DesktopApp(QObject):
         )
 
     def set_hotkeys(self, keys: Mapping[Hotkey, DictationKey | None]) -> None:
-        """Each hotkey's key now, shown on its command: Ctrl+Alt+L; on a Mac
-        Control+Command, which Qt writes Meta+Ctrl there: "⌃⌘L"
-        (polyglotic-hq 428, DECISIONS #193). None: no key."""
+        """Show each binding on its command. None clears the shortcut.
+        Qt writes Control+Command on macOS as Meta+Ctrl."""
         for hotkey, key in keys.items():
             self.hotkeys[hotkey.value].setShortcut(key_sequence(key))
 
     def hotkeys_not_working(self, keys: Collection[str]) -> None:
         """These hotkeys don't work here - another app already has them, or
         they weren't registered: stop showing them, so a locked caption
-        window says where else to unlock it (polyglotic-hq 398), and say so
+        window says where else to unlock it, and say so
         in the log."""
         named = [
             self.hotkeys[key].shortcut().toString()
@@ -721,7 +627,7 @@ class DesktopApp(QObject):
         self, conflicts: Mapping[str, tuple[str, str, bool]]
     ) -> None:
         """Report hotkeys held by another program in the tray menu, tooltip,
-        and tray notification (no silent failure, polyglotic-hq 966).
+        and tray notification.
 
         `conflicts`: hotkey name -> `(label, key_text, shared)` where `shared`
         is True if a fallback hook is sharing the chord so it still works."""
@@ -791,7 +697,7 @@ class DesktopApp(QObject):
             return
         tray = QSystemTrayIcon(self)
         tray.setToolTip(self._tooltip())
-        if DESKTOP_SHOWS_TRAY_MENU:  # Linux: the tray shows it (571)
+        if DESKTOP_SHOWS_TRAY_MENU:  # Linux: the tray shows it
             tray.setContextMenu(self.tray_menu)
         # elsewhere no setContextMenu: Qt would open it against the whole
         # screen, over the taskbar (`show_tray_menu` opens it above)
@@ -815,7 +721,7 @@ class DesktopApp(QObject):
             self.show_window()
         elif (
             reason is QSystemTrayIcon.ActivationReason.Context
-            and not DESKTOP_SHOWS_TRAY_MENU  # there, it's open already (571)
+            and not DESKTOP_SHOWS_TRAY_MENU  # there, it's open already
         ):
             if self._activate_from_tray:
                 # Cocoa finishes making the accessory active after the
@@ -826,11 +732,8 @@ class DesktopApp(QObject):
                 self.show_tray_menu()
 
     def show_tray_menu(self) -> None:
-        """The tray's menu, from the mouse on the icon - or the icon, opened
-        from the keyboard - wholly on the work area of its screen
-        (`tray_menu_place`), measured as styled for the taskbar now
-        (polyglotic-hq 146: the taskbar may have turned since the icon's
-        last check)."""
+        """Position the menu at the cursor or, for keyboard activation, the icon.
+        Refresh the taskbar theme before measuring the menu."""
         at = QCursor.pos()
         icon = self.tray.geometry() if self.tray is not None else QRect()
         if icon.isValid() and not icon.contains(at):
@@ -851,10 +754,8 @@ class DesktopApp(QObject):
             self.tray.setToolTip(self._tooltip())
 
     def show_hidden(self, captioning: list[str], paused_after: int | None) -> None:
-        """Hidden caption windows, in the tray's tooltip (polyglotic-hq
-        335): the apps whose speech they still caption, unseen, and - any
-        paused - the minutes they were hidden before their listening
-        paused."""
+        """Include apps still captioning and the hidden timeout for paused
+        windows in the tray tooltip."""
         lines = []
         if captioning:
             names = QLocale().createSeparatedList(captioning)
@@ -914,11 +815,8 @@ class DesktopApp(QObject):
             self._style_tray_menu(light)
 
     def _style_tray_menu(self, light: bool | None = None) -> None:
-        """The tray's menu - and its submenus (Transcript) - for the
-        taskbar as it is: Windows' own tray menus follow the taskbar's light
-        or dark, which can differ from the apps' (Qt follows the apps':
-        polyglotic-hq 141 saw a light menu on a dark taskbar). Kept in step
-        with the icon, and again just before the menu shows."""
+        """Match the menu and submenus to the taskbar. Qt follows the app
+        theme, which may differ. Refresh again just before showing the menu."""
         if light is None:
             light = self._light_taskbar()
         sheet = "" if light else DARK_TRAY_MENU
@@ -928,10 +826,7 @@ class DesktopApp(QObject):
                 menu.setStyleSheet(sheet)
 
     def note_in_tray(self) -> None:
-        """The main window was closed, not quit: the first time on this PC
-        the tray says the app is still running there and how to quit.
-        Closing it used to hide it without a word, and learners thought
-        they had quit (polyglotic-hq 135, finding 10)."""
+        """Explain once per PC how to quit after closing the main window."""
         if self.tray is None or self.settings.value.tray_note_shown:
             return
         title, text = self.tray_note()
@@ -961,10 +856,7 @@ class DesktopApp(QObject):
         )
 
     def show_window(self) -> None:
-        """The main window, in front - on the page where the learner picks
-        what to caption while nothing is chosen (polyglotic-hq DECISIONS.md
-        #25). A new learner's first run captions everything the PC plays
-        (484), so it opens on Home, which says so."""
+        """Raise the main window, prompting for sources if none are chosen."""
         self.window_wanted.emit(True)
 
     def set_minutes(self, used: float, left: float | None) -> None:
@@ -992,7 +884,7 @@ class DesktopApp(QObject):
 
         The tray says it too, unless Home's banner is in front of the
         learner (`banner_in_view`): someone in a game or a call never sees
-        Home (polyglotic-hq 279). It's Windows' own notification, so focus
+        Home. It's Windows' own notification, so focus
         assist (Do not disturb) holds it as it holds any app's; the app adds
         no sound of its own."""
         if outcome in ("waiting", "sign_in") and not just_sent:
@@ -1030,7 +922,7 @@ class DesktopApp(QObject):
                 "Polyglotic's server is restarting - captions resume shortly."
             ),
             # the app's own notice, not the server's: several apps talking
-            # at once in Live updates (decision 0097)
+            # at once in Live updates
             LIVE_UPDATES_HELD_BACK: self.tr(
                 "Lots of speech at once - captions update less often"
             ),
@@ -1057,7 +949,7 @@ class DesktopApp(QObject):
             state is ConnectionState.LISTENING
             and state is not self.connection
             and self._restarting
-        ):  # the restart is over: Home said so for two minutes (polyglotic-hq 203)
+        ):  # the restart is over: Home said so for two minutes
             self._restarting = False
             self.home_notice.emit("")
         if unreachable is Unreachable.RESTARTING and self._restarting:
@@ -1073,7 +965,7 @@ class DesktopApp(QObject):
     def source_listening_opened(self) -> None:
         """A session just opened says Connecting at once: Home said
         "Stopped" - the last session's end - until the new one's first
-        word (polyglotic-hq 145)."""
+        word."""
         if self.connection in (ConnectionState.STOPPED, ConnectionState.NOT_CONNECTED):
             self.set_connection(ConnectionState.CONNECTING)
 
@@ -1111,8 +1003,6 @@ class DesktopApp(QObject):
         unstable = dropping or self._stalled
         if unstable != self._unstable:
             self._unstable = unstable
-            # the notice and its cause, for the log (polyglotic-hq 271: "Why
-            # am I seeing connection unstable ... Why doesn't this ever go away")
             log.info(
                 'the "Connection unstable" notice %s (drops that add up: %s; stalled: %s)',
                 "is on" if unstable else "is off",
@@ -1176,7 +1066,7 @@ class DesktopApp(QObject):
 
     def _follow_os_mode(self) -> None:
         """The OS's light or dark as `theme.os_mode` reads it, followed when
-        it changes (571)."""
+        it changes."""
         mode = theme.system_theme()
         if mode != self._os_mode:
             self._os_mode = mode
@@ -1205,7 +1095,7 @@ class DesktopApp(QObject):
         main window, kept in the tray, refuses; and depending on Qt's own
         order of windows the caption windows were still up. On a real
         screen the app then ran on, its tray icon already gone and nothing
-        left to quit it with (polyglotic-hq 141). `main`'s `aboutToQuit`
+        left to quit it with. `main`'s `aboutToQuit`
         closes and saves every window as before."""
 
         def finish() -> None:

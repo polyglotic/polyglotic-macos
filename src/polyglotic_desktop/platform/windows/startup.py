@@ -1,4 +1,4 @@
-"""Starting with Windows (polyglotic-hq 176; `ports.startup`): a value in
+"""Starting with Windows: a value in
 the user's own Run key, `HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\
 CurrentVersion\\Run` - no administrator, and Windows' own Settings > Apps >
 Startup lists it and can turn it off. The value starts the installed app
@@ -15,7 +15,7 @@ from polyglotic_desktop.core.releases.identity import current
 from polyglotic_desktop.ports.startup import IN_TRAY  # main reads it too (0038)
 
 RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
-VALUE = current().run_value  # a preview's and a rehearsal's are their own (1045)
+VALUE = current().run_value  # a preview's and a rehearsal's are their own
 
 
 class Registry(Protocol):

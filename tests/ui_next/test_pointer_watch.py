@@ -1,9 +1,4 @@
-"""The mouse over a caption window while the app is in the background, on a
-Mac (polyglotic-hq 515): Qt's view on a Mac drops the mouse's moves, arrival
-and leaving while the app isn't active, so with a video in front the strip
-never showed (GitHub's Mac, 515's run 1). `PointerWatch` tells the window
-where the mouse is instead. Offscreen: the mouse's place and the app's
-state stand in."""
+"""On macOS, track the pointer even while the app is in the background."""
 
 from collections.abc import Iterator
 
@@ -127,11 +122,8 @@ def test_the_caption_windows_watch_the_mouse_only_when_asked(
 def test_a_lost_release_never_lets_a_move_resize_the_window(
     window: CaptionWindow,
 ) -> None:
-    """A corner pressed and dragged, then a move with no button held - the
-    release lost (GitHub's Mac lost one, 515's run 7, and the pointer watch's
-    next move resized the window by the whole way from the old press): the
-    drag ends there, as its release would have, and the size it reached is
-    kept."""
+    """A move without a held button must end a resize if the release event was
+    lost."""
     window.setGeometry(100, 100, 600, 200)
     corner = QPointF(window.width() - 2, window.height() - 2)
     _mouse(window, "press", corner)

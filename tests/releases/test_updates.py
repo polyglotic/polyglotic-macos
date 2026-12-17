@@ -112,7 +112,7 @@ def test_a_channel_this_app_doesnt_know_is_ignored() -> None:
 
 
 def test_another_platforms_channel_is_never_followed() -> None:
-    """579 (from 574): a stand-in server named Windows' channel, and the
+    """A stand-in server named Windows' channel, and the
     packed Linux app offered Windows' 0.1.9 from Windows' feed."""
     linux, mac = "linux-x64-alpha", "macos-arm64-alpha"
     assert check_for(linux, ALPHA) == UpdateCheck()
@@ -136,7 +136,7 @@ WINDOWS = (ALPHA, BETA, "win-x64-stable")
 
 
 def test_a_mac_app_follows_its_test_groups_mac_channel() -> None:
-    """580: only Windows' channels were known, so a Mac app ignored the
+    """Only Windows' channels were known, so a Mac app ignored the
     beta or stable channel the server named and stayed on the alpha."""
     assert check_for(MAC[0], "macos-arm64-beta") == UpdateCheck(
         "macos-arm64-beta", allow_downgrade=True
@@ -153,7 +153,7 @@ def test_a_mac_app_follows_its_test_groups_mac_channel() -> None:
 
 
 def test_a_linux_app_follows_its_test_groups_linux_channel() -> None:
-    """580: the same for Linux's builds."""
+    """The same for Linux's builds."""
     assert check_for(LINUX[0], "linux-x64-stable") == UpdateCheck(
         "linux-x64-stable", allow_downgrade=True
     )
@@ -166,7 +166,7 @@ def test_a_linux_app_follows_its_test_groups_linux_channel() -> None:
 
 def test_neither_follows_the_others_or_windows_channel() -> None:
     """Every installed channel against every channel the server might
-    name: followed only when it's another of its own platform's (579, 580)."""
+    name: followed only when it's another of its own platform's."""
     for own in (WINDOWS, MAC, LINUX):
         for installed in own:
             for named in (*WINDOWS, *MAC, *LINUX):
@@ -176,9 +176,6 @@ def test_neither_follows_the_others_or_windows_channel() -> None:
 
 
 def test_every_channel_an_app_can_be_stamped_with_is_followed() -> None:
-    """The protocol's channels - what a build stamps into the app and says
-    in `hello` - are all channels core follows: the Mac's were added to the
-    protocol (409) but not here (580)."""
     assert set(get_args(Channel)) <= set(CHANNELS)
 
 
@@ -224,7 +221,7 @@ def test_the_store_copy_looks_for_nothing_and_says_update_from_the_store() -> No
     assert updates.downloaded is None
 
 
-# -- the offer: "Version X is ready. Restart to install" (polyglotic-hq 299) ----------
+# -- the offer: "Version X is ready. Restart to install" ----------
 
 
 def test_a_look_says_what_it_found() -> None:
@@ -317,7 +314,7 @@ def test_no_notes_no_whats_new() -> None:
     assert whats_new("### New\n\nJust a paragraph.") == ()
 
 
-# -- on a metered connection (polyglotic-hq 345) -----------------------------------------
+# -- on a metered connection -----------------------------------------
 
 
 def test_on_a_metered_connection_an_update_is_found_not_downloaded() -> None:
@@ -402,11 +399,11 @@ def test_the_offer_asks_to_download_anyway_until_one_is_ready_or_later() -> None
     assert later.asking_to_download is None
 
 
-# -- Linux: not writable and apply on quit (polyglotic-hq 640) --------------------------
+# -- Linux: not writable and apply on quit --------------------------
 
 
 def test_not_writable_is_its_own_outcome() -> None:
-    """640: an AppImage in a read-only folder raises NotWritable, so look()
+    """An AppImage in a read-only folder raises NotWritable, so look()
     and download_anyway() report Found.NOT_WRITABLE instead of a generic
     download failure."""
     from polyglotic_desktop.ports.updates import NotWritable
@@ -430,7 +427,7 @@ def test_not_writable_is_its_own_outcome() -> None:
 
 
 def test_apply_on_quit_applies_a_downloaded_update_on_normal_exit() -> None:
-    """640: on Linux, a downloaded update applies as the app quits (without
+    """On Linux, a downloaded update applies as the app quits (without
     restarting), so Quit applies it through at_exit()."""
     updater = FakeUpdater({UpdateCheck(): NEWER})
     updates = Updates(updater, "linux-x64-alpha", apply_on_quit=True)

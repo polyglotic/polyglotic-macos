@@ -224,8 +224,8 @@ SEARCH_WORDS = {
         "Settings", "own speech my speech microphone history sessions"
     ),
 }
-"""Other words a learner may type for each setting Search finds (PARITY
-row 61), by its key, marked for translation (`search_words`)."""
+"""Other words a learner may type for each setting Search finds, by its key, marked
+for translation (`search_words`)."""
 
 
 def search_words() -> dict[str, str]:
@@ -247,7 +247,7 @@ def _search_icon() -> QIcon:
 
 def highlight_matches(text: str, words: Sequence[str], bg: str, fg: str) -> str:
     """Return `text` as safe HTML with every case-insensitive match of `words`
-    marked in `bg`/`fg`, merging overlapping spans cleanly (PARITY row 60)."""
+    marked in `bg`/`fg`, merging overlapping spans cleanly."""
     if not text or not words:
         return escape(text, quote=False)
     folded = normalize("NFKC", text).casefold()
@@ -674,7 +674,7 @@ def index_elsewhere(
     aliases: Mapping[str, str],
     go_elsewhere: Callable[[str, str], None],
 ) -> None:
-    """Settings kept elsewhere, found here and said where (PARITY row 62):
+    """Settings kept elsewhere, found here and said where:
     a page of the main window opens; a caption window's own menu, chip or
     side panel can't, so it's named."""
     tr = QApplication.translate

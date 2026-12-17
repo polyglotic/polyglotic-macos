@@ -1,14 +1,14 @@
-"""Tests for the 2970 History session page redesign."""
+"""History session page layout."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 from PySide6.QtCore import QByteArray, QPoint, Qt, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import (
@@ -20,7 +20,6 @@ from polyglotic_desktop.app.transcript_player import (
     adjacent_caption_start,
     silence_skips,
 )
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.saved_words import SavedWord
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.shared import EntryId
@@ -91,16 +90,13 @@ def _audio_with_silence(
 
 
 def _seed_session(
-    tmp_path: Path,
     *,
     lines: list[tuple[int, str, str, int | None, int | None]] | None = None,
     notes: str = "Review the vocabulary after class.",
     key_words: str = "greeting, market",
 ) -> tuple[SqliteHistory, SessionHeader]:
     start = datetime(2026, 12, 12, 9, 33, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=start
-    )
+    archive = history_archive()
     header = SessionHeader(
         "s1",
         start.isoformat(),
@@ -138,9 +134,9 @@ def _seed_session(
 
 
 def test_player_is_hidden_without_audio_and_line_play_reads_aloud(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive, header = _seed_session(tmp_path)
+    archive, header = _seed_session()
     speaker = _SpySpeaker()
     line_speaker = LineSpeaker(
         speaker, lambda lang: Voice(f"v-{lang}", lang.upper(), lang)
@@ -166,9 +162,9 @@ def test_player_is_hidden_without_audio_and_line_play_reads_aloud(
 
 
 def test_clicking_a_line_time_seeks_and_player_sits_below_header(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive, header = _seed_session(tmp_path)
+    archive, header = _seed_session()
     speaker = _SpySpeaker()
     playback = SessionPlayback(
         _audio_with_silence(),
@@ -221,7 +217,7 @@ def test_clicking_a_line_time_seeks_and_player_sits_below_header(
 
 
 def test_prev_next_caption_buttons_and_keys_work_while_paused(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     # Pure navigation check across all positions.
     ranges = ((1_000, 3_000), (15_000, 18_000), (25_000, 27_000))
@@ -234,7 +230,7 @@ def test_prev_next_caption_buttons_and_keys_work_while_paused(
     assert adjacent_caption_start(ranges, 15_000, -1) == 1_000
     assert adjacent_caption_start(ranges, 20_000, -1) == 15_000
 
-    archive, header = _seed_session(tmp_path)
+    archive, header = _seed_session()
     speaker = _SpySpeaker()
     playback = SessionPlayback(_audio_with_silence(), speaker, lambda *_: None)
     page = SessionPage(archive, header, playback=playback)
@@ -271,7 +267,7 @@ def test_prev_next_caption_buttons_and_keys_work_while_paused(
 
 
 def test_skip_silences_on_by_default_skips_long_gaps_with_lead_in_and_real_time(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     ranges = ((1_000, 3_000), (15_000, 18_000), (19_500, 21_000))
     skips = silence_skips(ranges)
@@ -306,8 +302,8 @@ def test_skip_silences_on_by_default_skips_long_gaps_with_lead_in_and_real_time(
     assert player_skip.seek(5_000) == expected_target
     assert player_full.seek(5_000) == 5_000
 
-    # UI toggle defaults to ON (RULES #58).
-    archive, header = _seed_session(tmp_path)
+    # UI toggle defaults to ON.
+    archive, header = _seed_session()
     playback = SessionPlayback(audio, _SpySpeaker(), lambda *_: None)
     page = SessionPage(archive, header, playback=playback)
     try:
@@ -318,9 +314,9 @@ def test_skip_silences_on_by_default_skips_long_gaps_with_lead_in_and_real_time(
 
 
 def test_responsive_review_column_and_collapsible_drawer_and_keyword_chips(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive, header = _seed_session(tmp_path)
+    archive, header = _seed_session()
     page = SessionPage(archive, header, review_seen=True)
     try:
         # Below REVIEW_COLUMN_MIN_WIDTH (~860 px): Transcript / Review tabs below header/player.
@@ -373,7 +369,7 @@ def test_responsive_review_column_and_collapsible_drawer_and_keyword_chips(
 
 
 def test_nothing_clips_at_200_percent_text_size_geometry_check(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     """Geometry check: at 200 % Windows text scale, controls and review rows do not clip."""
     previous_scale = style.windows_text_scale()
@@ -381,7 +377,6 @@ def test_nothing_clips_at_200_percent_text_size_geometry_check(
     style.use_text_scale(2.0)
     style.use_app_text_size("smaller")
     archive, header = _seed_session(
-        tmp_path,
         notes="A long note explaining every idiom heard during this lesson.",
         key_words="greeting, library, afternoon",
     )

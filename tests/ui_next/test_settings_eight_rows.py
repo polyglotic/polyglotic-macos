@@ -39,7 +39,7 @@ from polyglotic_desktop.ui_next.views.panels import (
 )
 
 FIRST_SHOW = Budget("settings_first_show", 37.5, "Settings' first show: its rows")
-"""Crosswalk row 42: "First show within 37.5 ms"."""
+"""First show takes at most 37.5 ms."""
 
 ROWS = (
     ("settings.row.app_language", "App language"),
@@ -91,7 +91,7 @@ def visible_rows(page: SettingsPage) -> list[QWidget]:
 def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
     qapp: QApplication,
 ) -> None:
-    """Row 42: Settings shows its seven groups in order and each group's controls."""
+    """Settings shows its seven groups in order and each group's controls."""
     page = page_with()
     page.audio_clips.recording_available = True
     page.audio_clips.refresh_visibility()
@@ -309,7 +309,7 @@ def test_search_navigates_settings_from_overview_and_group(qapp: QApplication) -
 
 @pytest.mark.row(61)
 def test_search_finds_settings_by_aliases(qapp: QApplication) -> None:
-    """Row 61 (DECISIONS #353): alias search covers wpm, new words, romaji, delete."""
+    """Alias search covers wpm, new words, romaji, delete."""
     page = page_with()
     page.use_history_storage(lambda: (2, 4096, False))
     shown(qapp, page)
@@ -428,7 +428,7 @@ def group_summary(page: SettingsPage, group: str) -> str:
 
 
 def test_captions_summary_says_the_contrast_in_words(qapp: QApplication) -> None:
-    """2887: the slider's middle (0, today's look) read "Contrast 0"."""
+    """The slider's middle (0, today's look) read "Contrast 0"."""
     page = shown(qapp, page_with())
     assert page.caption_contrast.value() == 0
     assert (
@@ -443,8 +443,8 @@ def test_captions_summary_says_the_contrast_in_words(qapp: QApplication) -> None
 def test_app_summary_names_the_theme_text_size_and_language(
     qapp: QApplication,
 ) -> None:
-    """2887: "Like this PC · Normal · Like this PC" left the learner to
-    guess which part was the theme and which the language."""
+    """ "Like this PC · Normal · Like this PC" left the learner to guess which part was
+    the theme and which the language."""
     page = shown(qapp, page_with())
     page.show_window_theme("system")
     page.show_text_size("normal")
@@ -481,8 +481,7 @@ def test_start_at_sign_in_and_notices_sit_in_app_language(
     version = about.findChild(QLabel, "settings.version")
     assert version is not None and version.isVisible() and "1.2.3" in version.text()
     assert about.mapTo(page, QPoint()).y() > start.mapTo(page, QPoint()).y()
-    # 2887: the machine note sits in About, under the version, not under
-    # the sign-in switch
+    # the machine note sits in About, under the version, not under the sign-in switch
     notes = [
         found
         for found in page.findChildren(QLabel)
@@ -638,7 +637,7 @@ def test_first_show_within_37_5_ms(qapp: QApplication) -> None:
 def test_a_way_in_to_hotkeys_lands_on_the_keyboard_shortcuts_row(
     qapp: QApplication, size: tuple[int, int]
 ) -> None:
-    """The tray's hotkey-conflict item (`main.open_hotkeys_settings`, 966)."""
+    """The tray's hotkey-conflict item."""
     page = shown(qapp, page_with())
     page.window().resize(*size)
     qapp.processEvents()
@@ -658,8 +657,8 @@ def test_a_way_in_to_hotkeys_lands_on_the_keyboard_shortcuts_row(
 def test_a_way_in_to_hotkeys_lands_there_when_the_window_was_hidden(
     qapp: QApplication,
 ) -> None:
-    """From the tray the main window is hidden: the opener calls `go_to`,
-    `show_section("hotkeys")`, then shows the window (`main.py:4393-4395`)."""
+    """Opening Hotkeys from the tray must navigate before showing the hidden
+    window."""
     page = page_with()
     window = MainWindow(QAction("Quit"))
     kept_widgets.append(window)

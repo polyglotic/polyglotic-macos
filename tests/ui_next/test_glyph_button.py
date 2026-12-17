@@ -1,5 +1,5 @@
-"""A button whose face is one of the interface's own drawn icons - Home's
-"show my speech in this window" was the 🎤 emoji as text (polyglotic-hq 403)."""
+"""A button whose face is one of the interface's own drawn icons - Home's "show my
+speech in this window" was the 🎤 emoji as text."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -55,7 +55,7 @@ def test_it_has_no_text_and_a_size(button: GlyphButton) -> None:
 
 
 def test_a_smaller_font_keeps_a_target_s_height(button: GlyphButton) -> None:
-    """A Mac's font made it 23 px tall (polyglotic-hq 421's Mac run)."""
+    """A Mac's font made it 23 px tall."""
     button.setStyleSheet("font-size: 10px")
     QApplication.processEvents()
     assert button.sizeHint().height() >= GlyphButton.TARGET == 24

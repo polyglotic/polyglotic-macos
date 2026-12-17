@@ -1,8 +1,4 @@
-"""The app's text is larger by default (polyglotic-hq 524, the user,
-2026-11-19: "normal should be between larger to largest"; decision 0244):
-every step shifted up, and a learner's size from 0.1.9 or before kept as
-it was on screen - unless it was 0.1.9's Normal, which every file held,
-chosen or not, and which follows the new default."""
+"""Check default text size and compatibility with saved sizes (decision 0244)."""
 
 import pytest
 from tests.ui.fakes import MemorySettingsStore

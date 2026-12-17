@@ -1,6 +1,4 @@
-"""Dictation's key as the learner chooses it (core.listening.dictation_keys;
-polyglotic-hq 289, decision 0081): kept as text, read back, and refused
-with why when it can't be dictation's."""
+"""Dictation key preferences and defaults."""
 
 import pytest
 

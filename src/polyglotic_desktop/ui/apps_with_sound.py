@@ -1,27 +1,12 @@
-"""The apps with sound, found off the interface thread.
+"""Keep audio session enumeration off the UI thread.
 
-Listing them asks Windows for every audio session (COM): 7-33 ms each time
-(polyglotic-hq projects 108 and 110), and it was asked on the interface
-thread every 3 seconds while the Audio page showed and every 5 seconds
-for a chosen app not yet open. `AppsWithSound` asks on a thread of its
-own (`look`) and says what it found on the interface thread (`found`);
-`playing_apps` answers at once with what was found last - none before
-the first look has answered (polyglotic-hq 291: asked there and then on
-the interface thread, as before, it held the interface 1.2s on a tester's
-Windows 10 PC with four output devices - Windows' audio devices, the
-first time they're asked). Whoever needs the list follows `found` (the
-hub, the sources). The first look comes when `look` is first asked for -
-`main` asks right after the window's first paint - or `FIRST_LOOK_MS`
-after the first ask, whichever is sooner: a look on its thread while the
-window was still being built slowed the start ~15 ms (the threads share
-Python's lock).
+The first lookup can block while Windows discovers audio devices. The
+picker and caption sources share the cached list, initially empty, and
+receive updates through `found`. App names stay on this PC.
 
-One thread for every look, kept until `stop` (the app closing): it joins
-Windows' COM apartment once, not every few seconds (polyglotic-hq project
-117, Low 12).
-
-The app picker (`AudioPage`) and `main`'s sources share one; it's the
-`AppList` port they both read. An app's name stays on this PC.
+Defer the first scan until the first paint or the `FIRST_LOOK_MS` timeout
+to avoid competing for the GIL during startup. Reuse the worker until
+`stop` so it joins the Windows COM apartment only once.
 """
 
 import contextlib

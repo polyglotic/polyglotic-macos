@@ -82,7 +82,7 @@ of the dictionary is used.
   `target` and `second` language and its `options` -> its `rows` (`text`,
   `kind` original / translation, `language`, `clause`, `starts_clause`,
   `links` as `[start, end, link number]` - numbered across the
-  caption, each clause's after the ones before it: polyglotic-hq 340).
+  caption, each clause's after the ones before it).
   A live caption's last row ends with `live_trail`.
 - `numbered_links`: a clause's word links, `detail` (`key` / `most`),
   `cap`, the texts' lengths -> the linked words in the original and the
@@ -102,7 +102,7 @@ in Steady and Calm (decision 0245) and `ui_next/views/zones.py` handed
 captions from the live lines to the settled transcript (decision 0251).
 
 Desktop has since removed both rules. The file stays at its original path
-for browser and phone clients (polyglotic-hq 535). The `write` command
+for browser and phone clients. The `write` command
 leaves it untouched. The `check` command verifies its SHA-256 after
 normalising line endings. The following describes that snapshot.
 

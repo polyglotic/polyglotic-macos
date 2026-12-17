@@ -1,10 +1,11 @@
-"""Every usage event the app can send fits polyglotic-server's tracking plan (decision 0271).
+"""Every usage event the app can send fits polyglotic-server's tracking plan (decision
+0271).
 
 The server keeps a usage event only if its name, version, every property
 and every value are in its tracking plan (`docs/tracking-plan.yaml`); one
 that isn't is dropped whole. Steady's and Calm's session summaries were
 dropped that way after desktop decision 0246 renamed the caption modes,
-and nothing here noticed (polyglotic-hq 556, 562). So this lists every
+and nothing here noticed. So this lists every
 property and value the app can send - from its own enums and builders,
 not by hand - and checks them against a copy of the server's plan
 (`tests/tracking_plan/`, kept by `tools/tracking_plan.py`, as
@@ -336,7 +337,7 @@ def test_the_check_refuses_what_the_server_refuses() -> None:
 def test_the_summarys_text_fields_each_have_a_fixed_list() -> None:
     """A new text field in the summary has to say where its values come
     from, or this check couldn't list them (`SUMMARY_VALUES`). No app's
-    name is one of them (polyglotic-hq DECISIONS.md #304): `known_app` is
+    name is one of them: `known_app` is
     neither a field nor in any summary the app can send."""
     fields = _summary_fields()
     assert {"caption_mode", "source_category"} <= fields.keys()
@@ -346,9 +347,9 @@ def test_the_summarys_text_fields_each_have_a_fixed_list() -> None:
 
 def test_no_event_the_app_can_send_carries_known_app_or_call() -> None:
     """Usage statistics carry a captioned app's category only - never its
-    name, not even a well-known one's (polyglotic-hq DECISIONS.md #304) -
-    and the app doesn't know about calls: a call app goes as `other`
-    (#279). Every event the builders make, each from every
+    name, not even a well-known one's -
+    and the app doesn't know about calls: a call app goes as `other`. Every event the
+    builders make, each from every
     `SourceCategory` value, and the milestones as the outbox keeps them."""
     sent = [*built(), *((name, props) for name, _, props in milestones())]
     named = sorted({name for name, props in sent if "known_app" in props})

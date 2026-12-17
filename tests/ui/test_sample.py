@@ -1,8 +1,4 @@
-"""Home's sample (polyglotic-hq 176): when nothing is playing, a short
-FLEURS recording in the language learned, played and captioned by the app
-like any app - so the first caption never waits on the learner finding
-something to play. Fakes for the pipeline and the connection; the real
-recording, delivered as fast as it's taken, for the capture."""
+"""Exercise Home's sample recording through caption playback and session changes."""
 
 from collections.abc import Callable
 
@@ -19,11 +15,11 @@ from polyglotic_desktop.core.listening.sources import SAMPLE, Source
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionTiming
 from polyglotic_desktop.main import (
     Sources,
-    captioning,
     follow_settings,
     new_interface,
     sample_language,
 )
+from polyglotic_desktop.main.listening_control import captioning
 from polyglotic_desktop.platform.sample import SAMPLES, SampleCapture, sample_file
 from polyglotic_desktop.platform.speech_detection import Audio
 from polyglotic_desktop.ports.capture import AppList, PlayingApp, SourceCategory
@@ -79,8 +75,7 @@ def test_offered_while_nothing_is_captioned_or_playing() -> None:
 
 
 def test_once_it_has_ended_it_says_the_next_step_until_an_app_is_chosen() -> None:
-    """203's item 5, option B (208): offered again, with the next step,
-    even once an app plays - until one is chosen."""
+    """Keep the sample available until a source is selected."""
     assert sample_state(True, False, False, (), ended=True) is Sample.ENDED
     assert sample_state(True, False, False, (PLAYING,), ended=True) is Sample.ENDED
     assert sample_state(True, False, True, (), ended=True) is Sample.NONE
@@ -144,10 +139,7 @@ class Hearing(FakePipeline):
 
 
 def test_played_to_its_end_it_ends_and_its_window_stays() -> None:
-    """203's item 5: after its 28 s nothing said what was next and "Stop
-    the sample" stayed. Now, once the recording is over and its last
-    sentence finished, it ends: off, its window kept for lookups until it's
-    closed, tried again, or an app is chosen (208, option B)."""
+    """Restore the next action when playback ends."""
     pipeline = Hearing()
     captures: list[Recorded] = []
 
@@ -239,9 +231,7 @@ def test_each_sample_ends_with_its_last_sentence_finished() -> None:
 
 
 def test_signing_out_while_it_plays_stops_it_and_its_window_goes() -> None:
-    """Polyglotic-hq 223: signed out mid-sample, with no app chosen, the
-    plan didn't change - the sample isn't in it - so the sample went on
-    playing aloud with nothing to caption it. It stops, as an app does."""
+    """Signing out must stop the sample even if the capture plan is unchanged."""
     pipeline = FakePipeline()
     sources = sources_with_sample(pipeline, ChangingAppList())
     sources.follow(NOTHING)
@@ -277,8 +267,7 @@ def test_nothing_is_played_while_signed_out_or_with_no_sample() -> None:
 
 
 def test_listening_while_the_sample_is_on() -> None:
-    """Nothing is chosen on a first run, so no listening session (#25) -
-    but the sample is something to caption."""
+    """Start a session for the sample even with no source selected."""
     connection = Recording()
     sample = True
     connection.follow_listening(captioning(NOTHING, sample=sample), connection.listen)
@@ -326,10 +315,7 @@ def test_home_offers_it_and_turns_it_on_and_off(qapp: QApplication) -> None:
 def test_with_no_language_chosen_the_sample_is_the_running_dictionarys(
     qapp: QApplication,
 ) -> None:
-    """The first run asks no language (polyglotic-hq 293): until one is
-    chosen on Learning, the sample is in the language whose dictionary
-    runs, so a learner with nothing chosen still has one to try (a first
-    start captions everything the PC plays since 484)."""
+    """Use the inferred language until the learner chooses one."""
     store = MemorySettingsStore({"whole_system": False})
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     assert sample_language(AppSettings(), tools) == "zh"
@@ -347,9 +333,7 @@ def test_with_no_language_chosen_the_sample_is_the_running_dictionarys(
 def test_home_follows_it_while_it_plays_and_says_whats_next_after(
     qapp: QApplication,
 ) -> None:
-    """203's item 5: while it played, Home said "Pick what to caption /
-    nothing is captioned yet" under a window that was captioning; after its
-    end, nothing said what was next (208, option B)."""
+    """Reflect sample playback on Home even without a selected app."""
     store = MemorySettingsStore({"learning": "zh", "whole_system": False})
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)
@@ -378,10 +362,7 @@ def test_home_follows_it_while_it_plays_and_says_whats_next_after(
 def test_once_it_has_ended_home_names_no_language_for_its_window(
     qapp: QApplication,
 ) -> None:
-    """208's finding: after the sample ended, Home read "nothing is
-    captioned yet · captions in English" - the window kept for lookups
-    counted as a language in use. While it plays, it's captioning: its
-    language is named (213)."""
+    """Remove the sample's caption details from Home when playback ends."""
     store = MemorySettingsStore({"learning": "zh", "whole_system": False})
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)
@@ -411,7 +392,6 @@ def test_once_it_has_ended_home_names_no_language_for_its_window(
 def test_first_caption_hands_primary_button_from_sample_to_caption_everything(
     qapp: QApplication,
 ) -> None:
-    """2910 nit 4: Try it on a sample is primary only until the first session."""
     store = MemorySettingsStore({"learning": "zh", "whole_system": False})
     desktop = DesktopApp(store, None, QuietApps())
     built = new_interface(desktop, store, None, per_app=True)

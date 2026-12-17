@@ -75,7 +75,7 @@ def test_every_change_is_saved_through_the_port(qapp: QApplication) -> None:
 
 
 SCREEN = QRect(0, 0, 2560, 1440)
-MENU = QSize(243, 231)  # 141's, on the user's screen
+MENU = QSize(243, 231)
 
 
 def _on(area: QRect, at: QPoint) -> QRect:
@@ -83,8 +83,7 @@ def _on(area: QRect, at: QPoint) -> QRect:
 
 
 def test_the_tray_menu_opens_above_the_taskbar_wherever_it_is() -> None:
-    """141: Qt placed it against the whole screen - (2292, 1209), Quit over
-    a 48 px taskbar at the bottom - where a mouse jumping onto Quit missed."""
+    """Position Quit inside the available screen area above the taskbar."""
     bottom = QRect(0, 0, 2560, 1392)
     menu = _on(bottom, QPoint(2292, 1416))
     assert bottom.contains(menu) and menu.bottom() == bottom.bottom()
@@ -102,7 +101,6 @@ def test_the_tray_menu_opens_above_the_taskbar_wherever_it_is() -> None:
 def test_a_right_click_on_the_tray_icon_opens_the_menu_on_the_work_area(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # Windows' and the Mac's: on Linux the tray shows it itself (571)
     monkeypatch.setattr(ui_app, "DESKTOP_SHOWS_TRAY_MENU", False)
     app = make_app()
     app.tray = QSystemTrayIcon(app)  # offscreen has no tray: as show_tray makes it
@@ -120,11 +118,8 @@ def test_a_right_click_on_the_tray_icon_opens_the_menu_on_the_work_area(
 def test_the_tray_menu_is_measured_as_it_will_show(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The taskbar turned dark since the icon last checked (every 10 s):
-    the menu is styled for it before it's measured, so its first opening
-    is placed by the size it shows at, not the light one's (polyglotic-hq
-    146: about 35 x 14 px off)."""
-    monkeypatch.setattr(ui_app, "DESKTOP_SHOWS_TRAY_MENU", False)  # not Linux's (571)
+    """Apply the taskbar theme before measuring the menu."""
+    monkeypatch.setattr(ui_app, "DESKTOP_SHOWS_TRAY_MENU", False)
     light = [True]
     app = DesktopApp(MemorySettingsStore(), None, None, light_taskbar=lambda: light[0])
     app.tray = QSystemTrayIcon(app)  # offscreen has no tray: as show_tray makes it
@@ -153,15 +148,15 @@ def test_the_tray_menu_has_the_named_commands(qapp: QApplication) -> None:
     menu = [a for a in app.tray_menu.actions() if not a.isSeparator()]
     assert [a.objectName() for a in menu] == [
         "app.open",
-        "app.install_update",  # hidden until an update is ready (polyglotic-hq 299)
-        "account.usage",  # a capped plan's allowance left (polyglotic-hq 684)
-        "app.hotkey_conflict",  # hidden unless another program holds a hotkey (966)
+        "app.install_update",
+        "account.usage",
+        "app.hotkey_conflict",
         "app.pause",
         "windows.lock",
         "windows.hide",
         "app.caption_mic",
-        "app.dictation",  # dictation on or off (polyglotic-hq 283; no language: 1871)
-        "app.start_at_sign_in",  # hidden unless the OS can (1871; Show delay gone)
+        "app.dictation",
+        "app.start_at_sign_in",
         "feedback.problem",
         "feedback.suggestion",
         "app.quit",
@@ -177,7 +172,7 @@ def test_the_tray_menu_has_the_named_commands(qapp: QApplication) -> None:
 
 def test_the_tray_turns_dictation_on_and_follows_settings(qapp: QApplication) -> None:
     app = make_app()
-    assert app.dictation.isChecked()  # on for a new learner (478; off in 283)
+    assert app.dictation.isChecked()
     app.dictation.trigger()
     assert not app.settings.value.dictation
     app.settings.update(dictation=True)  # Settings' switch
@@ -186,9 +181,7 @@ def test_the_tray_turns_dictation_on_and_follows_settings(qapp: QApplication) ->
 
 
 def test_the_tray_switches_dictations_language_like_a_mode(qapp: QApplication) -> None:
-    """Retired (1871, DECISIONS #301): dictation hears whatever is spoken, so
-    the tray has no language menu - and a language chosen in an older file
-    is kept there, unread, through a change the tray makes."""
+    """Ignore a legacy dictation language because the server detects the language."""
     store = MemorySettingsStore({"dictation_language": "zh"})
     app = make_app(store)
     try:
@@ -203,15 +196,12 @@ def test_the_tray_switches_dictations_language_like_a_mode(qapp: QApplication) -
 
 
 def test_hotkeys_lock_pause_and_hide_from_any_thread(qapp: QApplication) -> None:
-    """Ctrl+Alt+L, P and H, as the proof of concept: Windows calls them on
-    the hotkeys' own thread; they run on the Qt thread. No Ctrl+Alt+W: it
-    checked the newest line ("Looks wrong?"), which went (polyglotic-hq
-    339)."""
+    """Dispatch global shortcuts from the hotkey thread to the Qt thread."""
     app = make_app()
     shown = {k: a.shortcut().toString() for k, a in app.hotkeys.items()}
-    keys = "Meta+Ctrl+" if sys.platform == "darwin" else "Ctrl+Alt+"  # ⌃⌘ (428)
+    keys = "Meta+Ctrl+" if sys.platform == "darwin" else "Ctrl+Alt+"
     if sys.platform.startswith("linux"):
-        keys = "Ctrl+Alt+Shift+"  # Ctrl+Alt+L locks some desktops' screens (570)
+        keys = "Ctrl+Alt+Shift+"  # Some desktops reserve Ctrl+Alt+L for locking.
     on = {"lock": keys + "L", "pause": keys + "P", "hide": keys + "H", "live": "Space"}
     assert shown == {k: on.get(k, "") for k in app.hotkeys}
     for key in ("lock", "pause", "hide"):
@@ -251,8 +241,6 @@ def test_tray_displays_registered_shortcuts_when_the_platform_hides_them(
 
 
 def test_the_tray_asks_for_the_main_window(qapp: QApplication) -> None:
-    """The tray's Open Polyglotic asks for it on the picker while nothing is
-    chosen (DECISIONS.md #25)."""
     app = make_app()
     asked: list[bool] = []
     app.window_wanted.connect(asked.append)
@@ -262,9 +250,6 @@ def test_the_tray_asks_for_the_main_window(qapp: QApplication) -> None:
 
 
 def test_nothing_offers_looks_wrong(qapp: QApplication) -> None:
-    """ "Looks wrong?" left the interface (polyglotic-hq 339; the user,
-    2026-11-15: "get rid of the looks wrong report button"): no comparison
-    card, no command to check the newest line, nothing in the tray."""
     app = make_app()
     assert not hasattr(app, "looks_wrong") and not hasattr(app, "check_line")
     texts = [a.text() for a in app.tray_menu.actions()]
@@ -323,9 +308,7 @@ def test_the_servers_minutes_and_notices_are_announced(qapp: QApplication) -> No
 def test_a_warm_up_notice_leaves_home_once_captions_show_it_is_over(
     qapp: QApplication,
 ) -> None:
-    """Home keeps a server notice on its banner for minutes; "The speech
-    model is starting" came off the caption windows after a few seconds
-    but stayed on Home after captions were back (polyglotic-hq 145)."""
+    """Clear temporary server notices on Home as well as in caption windows."""
     app = make_app()
     home: list[str] = []
     app.home_notice.connect(home.append)
@@ -350,9 +333,7 @@ def test_a_warm_up_notice_leaves_home_once_captions_show_it_is_over(
 def test_the_servers_restart_notice_leaves_home_once_listening_again(
     qapp: QApplication,
 ) -> None:
-    """ "Polyglotic's server is restarting - captions carry on in a moment" stayed
-    on Home's banner for two minutes after the session listened again and
-    captions were back - through a later outage too (polyglotic-hq 203)."""
+    """Clear the restart notice when listening resumes."""
     app = make_app()
     home: list[str] = []
     app.home_notice.connect(home.append)
@@ -386,7 +367,7 @@ STILL_CAPTIONING = (
     pc_mac_or_linux(
         "Use the tray icon to quit.",
         "Use the menu bar icon to quit.",
-        "Use the panel icon to quit.",  # 571
+        "Use the panel icon to quit.",
     ),
 )
 
@@ -394,8 +375,7 @@ STILL_CAPTIONING = (
 def test_closing_the_main_window_the_first_time_the_tray_says_it_still_runs(
     qapp: QApplication,
 ) -> None:
-    """Once per PC: closing the window had hidden it without a word, and
-    learners thought they had quit (polyglotic-hq 135, finding 10)."""
+    """Explain once that closing the window leaves the app running."""
     store = MemorySettingsStore({"apps": ["Video Player"]})
     app = make_app(store)
     app.tray = tray = RecordingTray()

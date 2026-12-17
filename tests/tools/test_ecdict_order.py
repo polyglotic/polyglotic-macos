@@ -1,5 +1,5 @@
 """The order of an English word's Chinese meanings (tools.dictionaries.
-ecdict_order, polyglotic-hq 463): the everyday meaning first."""
+ecdict_order): the everyday meaning first."""
 
 import pytest
 from tools.dictionaries import ecdict_order

@@ -2,7 +2,7 @@
 
 Synthetic audio only: Silero on silence and on noise, the frame timing, and
 slicing. Whether it detects real speech was checked by hand on public
-FLEURS clips (project 016's report), not here.
+FLEURS clips, not here.
 """
 
 import hashlib
@@ -40,7 +40,7 @@ def test_the_model_is_the_pinned_file() -> None:
 
 
 def test_the_model_on_demand_loads_nothing_until_wanted_then_once() -> None:
-    """polyglotic-hq 513: the app's start makes the loader, and an app with
+    """The app's start makes the loader, and an app with
     nothing captioned never loads the model; `start` loads it on a thread of
     its own, once, however often it's called; `result` waits for it."""
     import threading
@@ -111,7 +111,7 @@ def test_buffer_slices_sample_exact_with_padding() -> None:
 
 
 def test_each_frame_carries_its_loudness_as_captured(detector: SpeechDetector) -> None:
-    """Where a caption is cut while the speech goes on (polyglotic-hq 291):
+    """Where a caption is cut while the speech goes on:
     the frame's root mean square, before the detection gain."""
     detector.reset()
     quiet = np.full(FRAME_SAMPLES, 0.001, dtype=np.float32)
@@ -148,11 +148,6 @@ def _talk(seconds: float, seed: int) -> np.ndarray:
 
 
 def test_after_digital_silence_the_detector_starts_afresh() -> None:
-    """Windows' capture delivers exact zeros while an app plays nothing.
-    Carried through them, the state stopped the model hearing quiet speech
-    that followed (145: FLEURS clips at -30 to -50 dBFS lost up to 5s, or
-    all of it). After SILENCE_RESET_SEC of zeros the next frame is judged
-    as at the start of a stream."""
     model = load_model()
     after = _talk(0.1, 7)[:FRAME_SAMPLES]
     fresh = SpeechDetector(model)
@@ -188,12 +183,6 @@ def _not_speech(frames: int) -> np.ndarray:
 
 
 def test_after_a_long_stretch_heard_as_not_speech_the_model_starts_afresh() -> None:
-    """A song's band never goes digitally silent, so the reset after zeros
-    never comes. Carried through it, the state stopped the model hearing the
-    singing after a song's intro, though the same stretch started afresh was
-    heard (536: Swansong's 2:00-2:20, 0 % speech carried, 42 % afresh).
-    After QUIET_RESET_SEC of frames heard as not speech, the next frame is
-    judged as at the start of a stream."""
     model = load_model()
     after = _talk(0.1, 7)[:FRAME_SAMPLES]
     expected = SpeechDetector(model).probability(after)
@@ -204,7 +193,7 @@ def test_after_a_long_stretch_heard_as_not_speech_the_model_starts_afresh() -> N
     assert len(results) == frames
     assert not any(r.speech for r in results)
     assert detector.probability(after) == pytest.approx(expected, abs=1e-6)
-    # the frame it happened after says so (polyglotic-hq 549: the
+    # the frame it happened after says so (the
     # stretches of sound without speech count it)
     assert [r.reset for r in results] == [False] * (frames - 1) + [True]
 
@@ -267,9 +256,6 @@ def test_the_gain_holds_after_loud_audio_then_rises() -> None:
 
 
 def test_the_mics_gain_raises_quiet_audio_by_mic_gain_max_at_most() -> None:
-    """polyglotic-hq 352, decision 0145: what is quiet on the mic is the
-    room, so its gain stops at MIC_GAIN_MAX (+6 dB); ordinary audio is
-    heard as it is, as on every source."""
     quiet = _frame(GAIN_TARGET_PEAK / 30)
     raised = DetectionGain(MIC_GAIN_MAX).apply(quiet)
     assert float(np.abs(raised).max()) == pytest.approx(

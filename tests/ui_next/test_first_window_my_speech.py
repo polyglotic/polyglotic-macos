@@ -1,13 +1,12 @@
-"""A new learner's first caption window captions their own speech, its
-switch on in the set-up, and the Mac asks for the mic then (polyglotic-hq
-478; the user, 2026-11-18: "record user mic in first window is the
-default"). Existing users' windows keep what they chose."""
+"""A new learner's first caption window captions their own speech, its switch on in
+the set-up, and the Mac asks for the mic then. Existing users' windows keep what they
+chose."""
 
 from collections.abc import Callable, Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, WindowStore
 from tests.ui_next.made_up import SEPARATE
 from tools.recorded_captions import APP, MIC
 
@@ -79,8 +78,8 @@ def test_a_learner_with_windows_keeps_what_they_chose() -> None:
 
 
 def test_preset_defaults_conversation_on_and_video_off_for_new_windows() -> None:
-    """651: Conversation defaults new windows to own speech on, Video defaults
-    them off (even on the first window), while SAMPLE stays off."""
+    """Conversation defaults new windows to own speech on, Video defaults them off
+    (even on the first window), while SAMPLE stays off."""
     fresh = StoredWindows()
     assert fresh.for_new(0, "VLC", set_up=True, my_speech=False).show_mic is False
     assert fresh.for_new(0, "Discord.exe", set_up=True, my_speech=True).show_mic is True
@@ -93,22 +92,12 @@ def test_preset_defaults_conversation_on_and_video_off_for_new_windows() -> None
 # -- in the windows and the set-up --------------------------------------------------
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, areas, offer_set_up=True)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found = CaptionWindows(
+        WindowStore({"targets": ["en"]}), MIC, areas, offer_set_up=True
+    )
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     yield found
     found.close()
 
@@ -142,8 +131,8 @@ def test_the_first_window_shows_my_speech_and_the_set_up_says_so(
 def test_a_later_window_asks_again_with_my_speech_off(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Without Use as my default, the next window that opens asks again
-    (478) - with its own switch, off: only the first shows my speech."""
+    """Without Use as my default, the next window that opens asks again - with its own
+    switch, off: only the first shows my speech."""
     window = first(windows, qapp)
     window.finish_set_up()  # Start captions, not as my default
     windows.set_captioned([("Discord.exe", APP), ("Video", VIDEO)])

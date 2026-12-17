@@ -1,7 +1,4 @@
-"""Rows 5, 6, 7, 9, 10, part of 13 and part of 89: the transcript attached
-beside the captions (polyglotic-hq 1673, carrying 1326 and 1328).
-
-Each test names its plant: the one-line production change it must catch."""
+"""Transcript interactions beside the captions."""
 
 import ast
 import importlib.util
@@ -35,9 +32,7 @@ AREA = Rect(0, 0, 1920, 1040)
 KEY = "app"
 SRC = Path(__file__).resolve().parents[2] / "src" / "polyglotic_desktop"
 OPEN_ATTACHED_MS = 30
-"""Row 6's budget for opening the attached transcript, in ms (one frame
-pair at 60 Hz; 10-50 is the range the row was argued over). Judged on
-gpubox's complete run, `timing`-marked here."""
+"""Opening the attached transcript takes at most two frames at 60 Hz."""
 
 
 class Attached:

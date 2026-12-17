@@ -42,8 +42,7 @@ class _MandarinScript(Protocol):
 
 
 def in_maintenance(status: Status) -> bool:
-    """Whether the session waits out a planned maintenance window: the
-    speech pipeline keeps nothing to send after it (polyglotic-hq 319)."""
+    """Discard pending speech during planned maintenance."""
     from polyglotic_desktop.connection.session import SessionState
 
     return (
@@ -55,13 +54,8 @@ def in_maintenance(status: Status) -> bool:
 def connection_state(
     status: Status, shown: ConnectionState | None = None
 ) -> tuple[ConnectionState, float | None]:
-    """The session's state as Home shows it - and the caption windows and
-    transcripts. `shown`: the state shown now. While reconnecting, each try
-    is still "Reconnecting" (no countdown while it tries), not "Connecting":
-    the windows' notice would go blank for each try (polyglotic-hq 133).
-    Likewise "Update needed" stays while the session asks the server again
-    whether it takes this version (polyglotic-hq 137), and "Plus has ended"
-    while it asks whether the account has Plus again (polyglotic-hq 203)."""
+    """Keep the current retry notice visible during each connection attempt,
+    including checks for a required update or renewed Plus access."""
     from polyglotic_desktop.connection.reconnect import StopReason
     from polyglotic_desktop.connection.session import SessionState
 
@@ -79,13 +73,13 @@ def connection_state(
             StopReason.SIGN_IN_NEEDED: ConnectionState.SIGN_IN_NEEDED,
             StopReason.UPDATE_REQUIRED: ConnectionState.UPDATE_NEEDED,
             StopReason.LISTENING_MOVED: ConnectionState.MOVED,
-            StopReason.LIMIT_REACHED: ConnectionState.PLUS_ENDED,  # 4009 (185)
+            StopReason.LIMIT_REACHED: ConnectionState.PLUS_ENDED,  # Close code 4009
             StopReason.ALLOWANCE_EXHAUSTED: ConnectionState.ALLOWANCE_EXHAUSTED,
             StopReason.REGISTRATION_REQUIRED: ConnectionState.SIGN_IN_NEEDED,
             StopReason.CROSS_BORDER_CONSENT_REQUIRED: ConnectionState.CROSS_BORDER_CONSENT_REQUIRED,
         }.get(status.stopped or StopReason.CLOSED, ConnectionState.STOPPED), None
     if status.state is SessionState.WAITING and status.server_busy:
-        return ConnectionState.SERVER_BUSY, status.retry_in  # not the learner's (208)
+        return ConnectionState.SERVER_BUSY, status.retry_in
     return {
         SessionState.CONNECTING: ConnectionState.CONNECTING,
         SessionState.LISTENING: ConnectionState.LISTENING,
@@ -98,10 +92,7 @@ def unreachable_shown(
     shown: ConnectionState | None = None,
     said: Unreachable | None = None,
 ) -> Unreachable | None:
-    """Why the server can't be reached, as Home and the caption windows say
-    it: the session's while it waits to try again - and through each try,
-    as "Reconnecting" stays (`connection_state`), so the reason doesn't
-    blank for each try. `said`: the reason said now (polyglotic-hq 251)."""
+    """Keep the last connection failure visible throughout each retry."""
     from polyglotic_desktop.connection.session import SessionState
 
     if status.state is SessionState.WAITING and not status.server_busy:
@@ -215,23 +206,17 @@ class QtListener(QObject):
     """The server's pace hint began (True) or stopped slowing live updates
     - a busy time - on the interface thread."""
     spoken_per_source = Signal(bool)
-    """A listening session opened: whether its server uses each caption
-    window's spoken language (`welcome.source_fields`; 263), on the
-    interface thread."""
+    """Whether the server accepts per-window spoken languages (`welcome.source_fields`)."""
     update_found = Signal(object)
     """What the updater found after "update required" (`UpdateNow`), on the
     interface thread: what Home tells the learner to do."""
     cohort_seen = Signal(str)
-    """A session opened: the account's test group (`welcome.cohort`), on the
-    interface thread (polyglotic-hq 275)."""
+    """The account cohort from the session's welcome message."""
     clock_doubted = Signal(bool)
-    """A session opened: whether its certificate was let through with this
-    PC's time outside its dates - the clock looks wrong (connection.tls,
-    polyglotic-hq 313) - on the interface thread."""
+    """Whether TLS accepted a certificate outside the local clock's date range."""
     _maintenance = Signal(object)
     maintenance_seen = Signal(object)
-    """The planned maintenance window the app holds changed (`Maintenance`,
-    or None), on the interface thread (polyglotic-hq 319)."""
+    """The current planned maintenance window or None."""
 
     def __init__(
         self,
@@ -249,10 +234,9 @@ class QtListener(QObject):
         self.session_id: str | None = None
         """The last listening session's id, for feedback to name."""
         self.dictated: Callable[[CaptionUpdate], None] | None = None
-        """Where dictation's answers go, from the session's thread - never
-        the caption feed (`ui.dictation.Dictating.answered`; 0073)."""
+        """Route dictation answers outside the caption feed (decision 0073)."""
         self.mandarin: _MandarinScript | None = None
-        """Mandarin's captions in the script the learner reads (375)."""
+        """Mandarin captions in the learner's preferred script."""
         self._status.connect(self._show_status, Qt.ConnectionType.QueuedConnection)
         self._minutes.connect(desktop.set_minutes, Qt.ConnectionType.QueuedConnection)
         self._notice.connect(desktop.show_notice, Qt.ConnectionType.QueuedConnection)
@@ -273,7 +257,7 @@ class QtListener(QObject):
 
     def status_changed(self, status: Status) -> None:
         log.info("session %s", status.state.value)
-        if self.pipeline is not None:  # nothing kept through a planned window (319)
+        if self.pipeline is not None:
             self.pipeline.hold_speech(not in_maintenance(status))
         if status.session_id is not None:
             self.session_id = status.session_id
@@ -282,11 +266,11 @@ class QtListener(QObject):
         self._status.emit(status)
 
     def caption_updated(self, update: CaptionUpdate) -> None:
-        if update.source_id == DICTATION:  # typed, never a caption (0073)
+        if update.source_id == DICTATION:  # Typed separately (decision 0073).
             if self.dictated is not None:
                 self.dictated(update)
             return
-        if self.mandarin is not None:  # in the script the learner reads (375)
+        if self.mandarin is not None:
             update = self.mandarin.caption(update)
         self.desktop.feed.worker_ingress(update)  # queued to the Qt thread
 
@@ -315,8 +299,7 @@ class QtListener(QObject):
         self._failed.emit()  # queued after the captions before it
 
     def caption_dropped(self, caption_id: CaptionId) -> None:
-        # its live caption ends with what it shows (557), queued after the
-        # captions before it as `receive` queues them
+        # Queue the end after all pending updates to this caption.
         self.desktop.feed.end(caption_id)
 
     def connection_stalled(self, stalled: bool) -> None:
@@ -338,11 +321,8 @@ class QtListener(QObject):
 
     @Slot(object)
     def _show_plan(self, plan: protocol.PlanState) -> None:
-        """The plan as its line. A `plan` message that lowers the tier while
-        a listening session holding Plus is open says Plus ends with the
-        session: the session keeps its tier until it ends (protocol.md,
-        `plan`). `welcome`'s plan is the session's own, and `limit_reached`'s
-        comes as it ends, so they're said as they are (polyglotic-hq 237)."""
+        """A Plus session retains its tier until it ends. Show a mid-session
+        downgrade as pending, but apply welcome and limit messages immediately."""
         from polyglotic_desktop.connection.protocol import Plan
 
         self._last_plan = plan_shown(plan)

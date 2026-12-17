@@ -1,8 +1,8 @@
-"""The `Speaker` port on its own thread (`platform.speaking`, polyglotic-hq
-286): the voices listed in the background and looked for again when old, a
+"""The `Speaker` port on its own thread (`platform.speaking`): the voices listed in
+the background and looked for again when old, a
 word made and played with its silence trimmed, `sounding` told as its sound
 starts, `ended` told once - heard to its end, stopped, replaced, or failed -
-and ten fast clicks saying only the last. A reading (polyglotic-hq 495): a
+and ten fast clicks saying only the last. A reading: a
 chunk at a time, each hushed on its own, each word told as it sounds, and
 stopped by a word or a stop. Stand-ins for the OS's voices and output:
 nothing is played."""
@@ -324,7 +324,7 @@ def test_a_wav_is_read_as_16_bit_pcm() -> None:
         clip_of_wav(b"not a wav")
 
 
-# -- a reading (polyglotic-hq 495) ---------------------------------------------------------
+# -- a reading ---------------------------------------------------------
 
 
 class Timed(Voices):
@@ -396,7 +396,7 @@ def test_a_reading_is_said_a_chunk_at_a_time_each_hushed_on_its_own(
 @pytest.mark.timing
 @pytest.mark.xfail(
     sys.platform == "darwin",
-    reason="polyglotic-hq 523: on GitHub's Mac a word is told 0.10-0.17 s late"
+    reason="on GitHub's Mac a word is told 0.10-0.17 s late"
     " (runs 44269898527, 44605554270) against 0.08 s allowed - the speaker's"
     " 20 ms waits oversleep there; making the next chunk takes 0.5 ms, so it's"
     " the runner's timers, not this code. Whether a learner's Mac is late too"
@@ -489,10 +489,6 @@ def test_a_reading_said_again_is_played_from_memory(outputs: list[Output]) -> No
 
 
 class Says:
-    """A chunk the voice says itself (Linux's speech-dispatcher, 591): over
-    `length` seconds after it starts, unless stopped; `taken`: the speech
-    server takes it."""
-
     def __init__(self, text: str, length: float, taken: bool = True) -> None:
         self.text = text
         self.length = length
@@ -535,7 +531,7 @@ class SaysVoices(Voices):
 
 
 def _hush_while_playing(outputs: list[Output]) -> float:
-    """591: speech-dispatcher plays its own sound - no output is made, and
+    """Speech-dispatcher plays its own sound - no output is made, and
     the captions are hushed from when it was asked, ahead again before the
     hush runs out, until it ends."""
     voices = SaysVoices(length=1.0)

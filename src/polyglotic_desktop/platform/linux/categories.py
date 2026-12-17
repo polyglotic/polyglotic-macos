@@ -1,4 +1,4 @@
-"""Linux app categories and local display names (polyglotic-hq 546, 561).
+"""Linux app categories and local display names.
 
 The sound server's executable name (`application.process.binary`) is
 stable across languages. The picker can use a shared label such as
@@ -74,7 +74,7 @@ _KNOWN_APPS: dict[str, tuple[SourceCategory, str, bool]] = {
 COMMON_APPS = tuple(
     CommonApp(executable, title)
     for executable, title in (
-        # the browsers (as Windows' list: polyglotic-hq 249, F12)
+        # the browsers (as Windows' list)
         ("firefox", "Firefox"),
         ("chrome", "Google Chrome"),
         ("chromium", "Chromium"),

@@ -1,23 +1,21 @@
-"""Home's views, as plain Python - no Qt (polyglotic-hq project 109's
-structure, sections 5 and 7).
+"""Home's views, as plain Python - no Qt.
 
-- **The state line** (today's hero card): `state_line` says what Home's
+- **The state line**: `state_line` says what Home's
   first line shows - its tone, title, the details after it and its button
-  - from the session's state (`HomeState`), with today's rules: Paused
+  - from the session's state (`HomeState`), Paused
   first (and how to resume); "Pick what to caption" while nothing is
-  chosen and no session needs to be (DECISIONS.md #25; since 484 a new
-  learner's first run captions everything the PC plays); otherwise the connection's state - signed
-  out with Sign in in place of Pause (109's section 7); an update needed
-  with what to do (polyglotic-hq 137); stopped with how to start again
-  (polyglotic-hq 228); waiting to try again with why the server can't be
+  chosen and no session needs to be; otherwise the connection's state - signed
+  out with Sign in in place of Pause; an update needed
+  with what to do; stopped with how to start again; waiting to try again with why the
+  server can't be
   reached, whose side that's on and what to do - check the internet, wait
-  for us, try another network, set the clock (polyglotic-hq 251).
+  for us, try another network, set the clock.
 - **The app picker** (`Picker`, `PickerView`): the captioned apps' rows
-  (at most `LIMIT`, DECISIONS.md #53), each with its window's language
+  (at most `LIMIT`), each with its window's language
   and my-speech mark; the apps with sound that could be added - greyed,
   with the reason, at 3 of 3; or everything the PC plays. With one app,
   everything else the PC plays can be captioned beside it, in a window of
-  its own (polyglotic-hq DECISIONS.md #59): Windows leaves only one app
+  its own: Windows leaves only one app
   out of a capture, so the switch is off with 2 or 3 apps, saying so,
   and while it's on no app can be added (the Add list greys, with the
   reason). The picker hands the learner's actions to `PickerCommands`,
@@ -56,9 +54,9 @@ LIVE_CONTEXT_TICK_MS = tunable(
 )
 
 SYSTEM = "system"
-"""The key of everything the PC plays (today's `SOURCE_KEY_SYSTEM`)."""
+"""The key of everything the PC plays."""
 MIC = "mic"
-"""The key of my own speech's label (today's `SOURCE_KEY_MIC`)."""
+"""The key of my own speech's label."""
 EVERYTHING_ELSE = "everything_else"
 """The key of everything else the PC plays, beside one app
 (`SOURCE_KEY_EVERYTHING_ELSE`)."""
@@ -68,8 +66,8 @@ EVERYTHING_ELSE = "everything_else"
 
 
 class ListeningState(StrEnum):
-    """The listening session's state as Home shows it (today's
-    `ConnectionState`'s values; `main` maps one onto the other)."""
+    """The listening session's state as Home shows it (`ConnectionState`'s values,
+    `main` maps one onto the other)."""
 
     NOT_CONNECTED = "not_connected"
     CONNECTING = "connecting"
@@ -100,7 +98,7 @@ class Title(StrEnum):
     ALLOWANCE_EXHAUSTED = "allowance_exhausted"
     CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
     STOPPED = "stopped"
-    # waiting to try again: why the server can't be reached (251)
+    # waiting to try again: why the server can't be reached
     CANT_REACH = "cant_reach"
     SERVER_RESTARTING = "server_restarting"
     SERVER_PROBLEM = "server_problem"
@@ -109,7 +107,7 @@ class Title(StrEnum):
     CLOCK = "clock"
     TOO_MANY_SESSIONS = "too_many_sessions"
     TOO_MANY_TRIES = "too_many_tries"
-    MAINTENANCE = "maintenance"  # planned, and until when (319)
+    MAINTENANCE = "maintenance"  # planned, and until when
 
 
 class Detail(StrEnum):
@@ -118,21 +116,21 @@ class Detail(StrEnum):
     SIGN_IN = "sign_in"
     NOTHING_CHOSEN = "nothing_chosen"
     RETRY_IN = "retry_in"  # seconds
-    HELP_CHECKS = "help_checks"  # not connected: Help's check says why (176)
+    HELP_CHECKS = "help_checks"  # not connected: Help's check says why
     CAPTIONS_IN = "captions_in"  # the windows' languages
     ORIGINAL_ONLY = "original_only"  # every window: no translation
     SPEECH_NOT_CAPTIONED = "speech_not_captioned"
-    # update needed - what to do (polyglotic-hq 137)
+    # update needed - what to do
     UPDATING = "updating"  # getting it; restarts by itself
     RESTART_TO_INSTALL = "restart_to_install"  # downloaded: quit and start again
     NO_UPDATE_YET = "no_update_yet"  # looks again; or ask us for the installer
     INSTALL_BY_HAND = "install_by_hand"  # this copy can't update itself
     UPDATE_FROM_STORE = "update_from_store"  # the Microsoft Store updates it (0056)
-    # Plus ended (polyglotic-hq 185): what stays, and what to do
-    WORDS_STAY = "words_stay"  # captions stopped; words and lookups stay (235)
-    # stopped (polyglotic-hq 228): start again; Help if it keeps stopping
+    # Plus ended: what stays, and what to do
+    WORDS_STAY = "words_stay"  # captions stopped; words and lookups stay
+    # stopped: start again; Help if it keeps stopping
     START_AGAIN = "start_again"
-    # waiting to try again (251): whose side it's on, and what to do
+    # waiting to try again: whose side it's on, and what to do
     CHECK_INTERNET = "check_internet"  # offline: check it; if it works, it's us
     INTERNET_OR_US = "internet_or_us"  # no telling: check it, else we're down
     OURS = "ours"  # not your internet: captions come back by themselves
@@ -140,9 +138,7 @@ class Detail(StrEnum):
     NETWORK_BLOCKS = "network_blocks"  # a firewall or proxy: another network
     NETWORK_IN_THE_WAY = "network_in_the_way"  # TLS: Wi-Fi sign-in, antivirus
     SET_THE_CLOCK = "set_the_clock"  # the date it says is wrong: set it automatically
-    CERT_IN_THE_WAY = (
-        "cert_in_the_way"  # an out-of-date certificate: antivirus, VPN (313)
-    )
+    CERT_IN_THE_WAY = "cert_in_the_way"  # an out-of-date certificate: antivirus, VPN
     QUIT_ON_ANOTHER_PC = "quit_on_another_pc"  # too many sessions: starts here then
     TRIES_SOON = "tries_soon"  # too many failed sign-ins from this network
     MAINTENANCE = "maintenance"  # down for planned maintenance; back by themselves
@@ -179,7 +175,7 @@ _BY_CONNECTION = {
 _UNREACHABLE: dict[Unreachable, tuple[Title, Detail]] = {
     Unreachable.OFFLINE: (Title.CANT_REACH, Detail.CHECK_INTERNET),
     Unreachable.NO_ANSWER: (Title.CANT_REACH, Detail.INTERNET_OR_US),
-    # what it knows: not the learner's internet, and no restart said (368)
+    # what it knows: not the learner's internet, and no restart said
     Unreachable.DOWN: (Title.CANT_REACH, Detail.OURS),
     Unreachable.RESTARTING: (Title.SERVER_RESTARTING, Detail.BACK_IN_A_MOMENT),
     Unreachable.SERVER_ERROR: (Title.SERVER_PROBLEM, Detail.OURS),
@@ -203,7 +199,7 @@ STATUS_PAGE_HELPS = frozenset(
     }
 )
 """Why the server can't be reached where the site's status page can say
-more: the problem is ours, or may be (polyglotic-hq 540, 563). Not this
+more: the problem is ours, or may be. Not this
 PC offline (the page won't open either), nor its network or clock in the
 way, nor the account's refusals."""
 
@@ -226,7 +222,7 @@ class HomeState:
     translation languages; `windows`: how many there are. `speech_shown`:
     a window shows my speech. `retry_at`: when the next try to reconnect
     is, on the clock `state_line`'s `now` reads - so the line counts down
-    to it, as the caption windows' notice does (polyglotic-hq 133)."""
+    to it, as the caption windows' notice does."""
 
     connection: ListeningState = ListeningState.NOT_CONNECTED
     retry_at: float | None = None
@@ -240,14 +236,14 @@ class HomeState:
     still looking)."""
     failing: bool = False
     """Captions failing on the server (core.listening.failing): the state
-    isn't all well, whatever the connection says (184's QA, 176)."""
+    isn't all well, whatever the connection says."""
     unreachable: Unreachable | None = None
     """Waiting to try again: why the server can't be reached, if it's
-    known (core.listening.unreachable; polyglotic-hq 251)."""
+    known (core.listening.unreachable)."""
     windows_paused_after: int | None = None
     """Every captioned app's window paused after being hidden: the longest
     it was hidden before it paused (minutes; `every_window_paused`); None
-    while any listens (polyglotic-hq 335, 368)."""
+    while any listens."""
 
 
 class Action(StrEnum):
@@ -274,7 +270,7 @@ class StateLine:
     @property
     def pulse(self) -> bool:
         """The state's dot breathes while the app is trying to connect - it
-        is doing something (151's W8; 176)."""
+        is doing something."""
         return self.title in TRYING
 
 
@@ -302,8 +298,8 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
     doesn't say more (listening to the mic alone, no session needed, or
     stopped after the last app was unticked); then the connection's state
     - with the details that apply. Signed out, it says what's needed, and
-    its button is Sign in (109's section 7). Stopped, it says to start
-    again, and where to look if it keeps stopping (228). `now`: the time on
+    its button is Sign in. Stopped, it says to start
+    again, and where to look if it keeps stopping. `now`: the time on
     `retry_at`'s clock."""
     nothing_chosen = not state.chosen and state.connection in (
         ListeningState.LISTENING,
@@ -317,7 +313,7 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
     else:
         tone, title = _BY_CONNECTION[state.connection]
     if title is Title.LISTENING and state.windows_paused_after is not None:
-        # nothing is sent: not "Listening" (336's Q2, 368) - and how to go on
+        # nothing is sent: not "Listening" - and how to go on
         paused = ((Detail.WINDOWS_PAUSED, state.windows_paused_after),)
         return StateLine(Tone.WAIT, Title.PAUSED, paused)
     if title is Title.NOT_SIGNED_IN:
@@ -327,7 +323,7 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
         return StateLine(
             tone, title, ((_UPDATE_DETAIL[state.update_found], None),), action
         )
-    if title is Title.PLUS_ENDED:  # what ended, what stays, what to do (185)
+    if title is Title.PLUS_ENDED:  # what ended, what stays, what to do
         return StateLine(tone, title, ((Detail.WORDS_STAY, None),), Action.GET_PLUS)
     if title is Title.ALLOWANCE_EXHAUSTED:
         return StateLine(tone, title, (), Action.UPGRADE)
@@ -335,7 +331,7 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
         return StateLine(tone, title, (), Action.REVIEW_CONSENT)
     if title is Title.SERVER_BUSY:
         return StateLine(tone, title, (), action)
-    if title is Title.STOPPED:  # what to do, as every other bad state (228)
+    if title is Title.STOPPED:  # what to do, as every other bad state
         return StateLine(tone, title, ((Detail.START_AGAIN, None),), action)
     if title is Title.RECONNECTING and state.unreachable is not None:
         return _unreachable(state.unreachable, retry_in(state, now), action)
@@ -344,7 +340,7 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
     details: list[tuple[Detail, object]] = []
     if nothing_chosen:
         details.append((Detail.NOTHING_CHOSEN, None))
-    if title is Title.NOT_CONNECTED:  # a next step (135's finding 14; 176)
+    if title is Title.NOT_CONNECTED:  # a next step
         details.append((Detail.HELP_CHECKS, None))
     seconds = retry_in(state, now)
     if seconds is not None:
@@ -361,7 +357,7 @@ def state_line(state: HomeState, now: float = 0.0) -> StateLine:
 def every_window_paused(rows: Sequence["AppRow"]) -> int | None:
     """The longest any captioned app's window was hidden before it paused
     (minutes), when every one of them is paused - nothing is sent then;
-    None while any listens, or nothing is captioned (polyglotic-hq 368)."""
+    None while any listens, or nothing is captioned."""
     if not rows or any(row.sight is not Sight.PAUSED for row in rows):
         return None
     return max((row.paused_after or 0 for row in rows), default=0)
@@ -369,7 +365,7 @@ def every_window_paused(rows: Sequence["AppRow"]) -> int | None:
 
 def unreachable_line(why: Unreachable) -> tuple[Title, Detail]:
     """What Home says of `why`: its title, and whose side and what to do -
-    Help's check says the same (251)."""
+    Help's check says the same."""
     return _UNREACHABLE[why]
 
 
@@ -378,13 +374,13 @@ def _unreachable(
 ) -> StateLine:
     """Waiting to try again, and why the server can't be reached: what's
     wrong (the title), whose side it's on and what to do, then the
-    countdown - and nothing else: what's captioned can wait (251). The
+    countdown - and nothing else: what's captioned can wait. The
     learner's side is a problem to fix; ours, or no telling, a wait."""
     title, detail = _UNREACHABLE[why]
     tone = Tone.BAD if side(why) is Side.YOURS else Tone.WAIT
     details: list[tuple[Detail, object]] = [(detail, None)]
     # a planned window says until when, in the title: a countdown to the
-    # next try would be noise for half an hour (319)
+    # next try would be noise for half an hour
     if seconds is not None and why is not Unreachable.MAINTENANCE:
         details.append((Detail.RETRY_IN, seconds))
     return StateLine(
@@ -405,7 +401,7 @@ class AppStatus(StrEnum):
 
 @dataclass(frozen=True, slots=True)
 class LiveSessionStats:
-    """Live session duration and learning counts for one active source (1032 §3)."""
+    """Live session duration and learning counts for one active source."""
 
     elapsed_seconds: int = 0
     saved_count: int = 0
@@ -481,7 +477,7 @@ class AppRow:
     whether it's playing, and
     its window's language (or ORIGINAL_ONLY) and my-speech mark; and, its
     window hidden, whether it's captioning still or paused, and after how
-    many minutes (polyglotic-hq 335)."""
+    many minutes."""
 
     key: str
     label: str
@@ -509,7 +505,7 @@ class AddableApp:
 
 
 class Sample(StrEnum):
-    """Home's sample (polyglotic-hq 176): a short recording in the language
+    """Home's sample: a short recording in the language
     learned, played and captioned by the app - offered while nothing is
     captioned and no app is playing, so the first caption never waits on
     the learner finding something to play."""
@@ -522,7 +518,7 @@ class Sample(StrEnum):
     """On: its caption window shows, until stopped or an app is added."""
     ENDED = "ended"
     """Played to its end: offered again, its window kept for lookups, and
-    the next step said - an app of the learner's own (208, 203's option B)."""
+    the next step said - an app of the learner's own."""
 
 
 @dataclass(frozen=True)
@@ -544,7 +540,7 @@ class Picker:
     limit: int = field(default=LIMIT)
     you: AppRow | None = None
     """My speech's label and colour ("You", blue, unless the learner
-    changed them) - today's Labels card had it beside the apps'."""
+    changed them)."""
     everything_else: bool = False
     sample: Sample = Sample.NONE
     listening: bool = True  # the session can currently caption the selected sources
@@ -634,8 +630,7 @@ def sample_state(
 
 GOOD_FIRST_SESSION = 20
 """Finished captions shown in one run that make a good session - a few
-minutes of talk - before "Start with Windows?" is asked (polyglotic-hq
-176; 160's day 2)."""
+minutes of talk - before "Start with Windows?" is asked."""
 
 
 def offer_start_with_windows(
@@ -736,8 +731,8 @@ class PickerView(Shared[Picker]):
         self.commands.recolour(key, colour)
 
     def show_window(self, key: str) -> None:
-        """Its window shown - hidden, every window shown again (and any
-        paused listens again: 335)."""
+        """Its window shown - hidden, every window shown again (and any paused listens
+        again)."""
         self.commands.show_window(key)
 
     def open_transcript(self, key: str) -> None:
@@ -789,7 +784,7 @@ class LiveStripSource(NamedTuple):
 
 @dataclass(frozen=True, slots=True)
 class LiveStripState:
-    """Sidebar live strip state while captioning (1017 §3)."""
+    """Sidebar live strip state while captioning."""
 
     key: str | None = None
     sources: tuple[LiveStripSource, ...] = ()

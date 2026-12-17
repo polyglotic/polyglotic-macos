@@ -1,7 +1,7 @@
 """Settings net corpus tests: 128-field coverage, determinism and migrations.
 
 All fixtures live under `tools/settings_corpus/files/` and use made-up values
-only (RULES #26, #30).
+only.
 """
 
 import json
@@ -128,41 +128,31 @@ def test_normal_save_keeps_retired_raw_keys_exactly_as_filed(
     ],
 )
 def test_malformed_field_does_not_block_an_ordinary_settings_save(
-    tmp_path: Path, invalid: dict[str, object], choice: str
+    invalid: dict[str, object], choice: str
 ) -> None:
-    path = tmp_path / "settings.json"
     foreign = {"shape": [1, {"note": "invented"}]}
     stored = {"window_theme": "dark", "future_setting": foreign, **invalid}
-    path.write_text(json.dumps(stored), encoding="utf-8")
-    store = JsonSettingsStore(path)
-    try:
-        settings = Settings(store)
-        assert getattr(settings.value, choice) == getattr(AppSettings(), choice)
-        settings.update(interface_text_size="largest")
-    finally:
-        store.close()
-    written = json.loads(path.read_bytes())
+    store = MemorySettingsStore(stored)
+    settings = Settings(store)
+    assert getattr(settings.value, choice) == getattr(AppSettings(), choice)
+    settings.update(interface_text_size="largest")
+    written = store.values
+    assert written["interface_text_size"] == "largest"
     assert written["window_theme"] == "dark"
     assert written["future_setting"] == foreign
 
 
-def test_known_ask_shadow_is_not_an_unknown_corpus_key(tmp_path: Path) -> None:
+def test_known_ask_shadow_is_not_an_unknown_corpus_key() -> None:
     legacy = {
         "history_ask_enabled": True,
         "history_enabled": False,
         "history_keep_for": 30,
         "future_setting": {"keep": True},
     }
-    path = tmp_path / "settings.json"
-    path.write_text(json.dumps(legacy), encoding="utf-8")
-    store = JsonSettingsStore(path)
-    try:
-        settings = Settings(store)
-        settings.update(interface_text_size="largest")
-    finally:
-        store.close()
-    saved = json.loads(path.read_bytes())
-    assert "history_ask_enabled" not in saved
+    store = MemorySettingsStore(legacy)
+    settings = Settings(store)
+    settings.update(interface_text_size="largest")
+    assert "history_ask_enabled" not in store.values
     assert resolve_stored(legacy).foreign_keys == {"future_setting": {"keep": True}}
 
 
@@ -170,13 +160,13 @@ def test_corpus_has_real_shaped_files_and_covers_all_122_fields() -> None:
     cases = corpus_cases()
     assert len(cases) >= 12, "expected one real-shaped file per release format"
 
-    # Guard RULES #26/#30: no real user profile path or APPDATA reference.
+    # Keep real profile paths and APPDATA out of the fixtures.
     for path in sorted(CORPUS_DIR.glob("*.json")):
         text = path.read_text(encoding="utf-8")
         assert "Users\\" not in text and "AppData" not in text, path.name
 
     cov = field_coverage(cases)
-    # Preserve the coverage floor from 2546 for the old ink and technical
+    # Keep the coverage floor for the old ink and technical
     # settings, including the former Quiet word selections, which the
     # historical files now exercise as raw rollback values.
     retired_fields = {
@@ -259,10 +249,7 @@ def test_corpus_resolves_identically_across_two_fresh_processes() -> None:
 
 
 def test_every_retired_key_stays_as_it_was_filed() -> None:
-    """0.2.0 retired the presets and every timing but Instant (polyglotic-hq
-    DECISIONS #325): a file naming them reads as Instant, and what they
-    held stays on disk, untouched, for the version that wrote it (1663's
-    DELETION-MAP section 1) - the nested preset maps included."""
+    """Older settings files may still contain retired presets and timing choices."""
     held = 0
     for name, raw in corpus_cases():
         snap = resolve_stored(raw)
@@ -372,7 +359,7 @@ def test_release_format_migrations_are_pinned() -> None:
     s11 = resolve_stored(raw11)
     assert s11.foreign_keys["built_ins"] == raw11["built_ins"]
     assert s11.value.japanese_reading == JapaneseReading.BOTH.value
-    # on Learning, with no Everyday values saved: Everyday's defaults (2301)
+    # on Learning, with no Everyday values saved: Everyday's defaults
     assert s11.value.long_lines == LongLines.GROUPED.value
     assert s11.foreign_keys["call_notices_shown"] == raw11["call_notices_shown"]
     assert s11.foreign_keys["future_flag_0_2"] == {

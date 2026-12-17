@@ -1,5 +1,5 @@
 """A capture's waits between tries after it failed, and how its errors are
-logged (polyglotic-hq 557, decision 0266)."""
+logged."""
 
 from polyglotic_desktop.platform.capture_restarts import (
     FIRST_SEC,

@@ -1,7 +1,7 @@
-"""Chinese named by the script it's shown in (polyglotic-hq 433, from 432):
-with "Show Mandarin in: Traditional", Mandarin's lines arrive converted, so a
-transcript's Save and Copy name them "Chinese (Traditional)", and a picker
-that means the language says "Chinese", not "Chinese (Simplified)"."""
+"""Chinese named by the script it's shown in: with "Show Mandarin in: Traditional",
+Mandarin's lines arrive converted, so a transcript's Save and Copy name them "Chinese
+(Traditional)", and a picker that means the language says "Chinese", not "Chinese
+(Simplified)"."""
 
 from collections.abc import Iterator
 

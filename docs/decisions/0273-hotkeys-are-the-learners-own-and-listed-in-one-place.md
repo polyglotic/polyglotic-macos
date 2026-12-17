@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** the user asked for it (polyglotic-hq 567's brief, 2026-11-20 ~12:38: "Hotkey to jump to line (consider other power user shortcuts/features) ... customiseable ... global hotkeys customisation section"); Claude chose the keys and the shape (567's report), for the user to review in the preview
 
 ## Situation
 
@@ -43,7 +42,7 @@ learner's own (decision 0081), set in a box that listens for the key.
   the app's windows unlike every other program's.
 - **Back to live's tip names its hotkey** in every caption window and
   transcript, as it is now; the hotkey calls the same `go_live()` the pill
-  does (552's card stack uses the same call).
+  does (the card stack uses the same call).
 - **Enforced by:** `tests/test_hotkeys.py`, `tests/ui_next/test_hotkeys_settings.py`,
   the Windows and Mac adapters' tests, and the UI lab's `settings_hotkeys`
   states.
@@ -52,8 +51,8 @@ learner's own (decision 0081), set in a box that listens for the key.
 
 - One kept form for every key (dictation's) means one parser, one set of
   refusal rules and one capture box, already tested on both OSes.
-- Unset by default for the new ones follows the brief: "unset by default
-  unless it's obviously safe". Back to live is the one asked for by name.
+- Leaving new shortcuts unset by default avoids taking keys away from
+  other applications and keyboard layouts.
 - Registering again on change (rather than at start only) means a change
   works at once, and "another program has it" is said where it was made.
 - Alternatives not taken: a key-swap when a pressed key is another

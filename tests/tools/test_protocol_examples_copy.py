@@ -1,23 +1,17 @@
-import subprocess
+from collections.abc import Iterator
 from pathlib import Path
 from types import ModuleType
 
 import pytest
+from tests.sqlite_files import disposable_directory
+from tests.tools.git_repo import git, isolate_git
 
 from tools import protocol_examples, tracking_plan
 
 
-def git(repo: Path, *args: str) -> str:
-    return subprocess.check_output(["git", "-C", str(repo), *args], text=True).strip()
-
-
-@pytest.fixture
-def server(tmp_path: Path) -> Path:
-    path = tmp_path / "server"
-    path.mkdir()
-    git(path, "init", "-b", "main")
-    git(path, "config", "user.email", "made-up@example.invalid")
-    git(path, "config", "user.name", "Made Up")
+def _server_refs(path: Path) -> str:
+    """Build the history once and export the ref commands for update-ref."""
+    git(path, "init", "-q", "--template=", "-b", "main")
     git(path, "commit", "--allow-empty", "-m", "before examples")
     example = path / "docs" / "protocol-examples" / "v1" / "hello.json"
     example.parent.mkdir(parents=True)
@@ -33,6 +27,37 @@ def server(tmp_path: Path) -> Path:
     example.write_text('{"type":"hello","feature":true}\n', "utf-8")
     plan.write_text("events: {new: {}}\n", "utf-8")
     git(path, "commit", "-am", "unmerged fixtures")
+    return git(path, "for-each-ref", "--format=create %(refname) %(objectname)") + "\n"
+
+
+@pytest.fixture(scope="module")
+def server_history() -> Iterator[tuple[Path, str]]:
+    with disposable_directory() as path:
+        with pytest.MonkeyPatch.context() as patch:
+            isolate_git(patch)
+            refs = _server_refs(path)
+        yield path / ".git/objects", refs
+
+
+@pytest.fixture
+def server(
+    server_history: tuple[Path, str], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Path:
+    # Share objects only. Even a failed case leaves the next case's refs,
+    # index and checkout untouched. Keep feature checked out so reading
+    # the working tree instead of the requested revision is observable.
+    objects, refs = server_history
+    isolate_git(monkeypatch)
+    path = tmp_path / "server"
+    path.mkdir()
+    git(path, "init", "-q", "--template=", "-b", "feature")
+    # Git splits unquoted alternates on the path separator. Its C-style
+    # parser accepts literal control bytes but rejects JSON Unicode escapes.
+    escaped = str(objects).replace("\\", "\\\\").replace('"', '\\"')
+    monkeypatch.setenv("GIT_ALTERNATE_OBJECT_DIRECTORIES", f'"{escaped}"')
+    # Send bytes because update-ref rejects CRLF from Windows text pipes.
+    git(path, "update-ref", "--stdin", stdin=refs.encode("utf-8"))
+    git(path, "read-tree", "-mu", "HEAD")
     return path
 
 

@@ -1,16 +1,13 @@
-"""A learner can save the first word they look up, whatever language they're
-learning (polyglotic-hq 1783; 1731's critique P12 and P1). The first run
-asks no language (293), so an English learner who clicks a Japanese word
-gets a pack's card: Save shows on it, the first Save adds Japanese through
-"Learn it too"'s path and keeps the word once Japanese's learning data is
-open. Known and Add to deck wait until the language is learned.
-
-Through the real path: a click in the caption window pins the card, a press
-on its drawn button acts, production `LearningOffer` changes the settings,
-and `packs_beside` and `main.pack_learner_tools` open Japanese's learning
-data file in a temporary folder - a turn of the event loop later, as
-`main`'s own `open_added` does. Stand-ins: the Japanese pack's entries
-(made up, `FakeDictionaryFile`) and its word split. Made-up text; offscreen."""
+"""A learner can save the first word they look up, whatever language they're learning.
+The first run asks no language, so an English learner who clicks a Japanese word gets
+a pack's card: Save shows on it, the first Save adds Japanese through "Learn it too"'s
+path and keeps the word once Japanese's learning data is open. Known and Add to deck
+wait until the language is learned. Through the real path: a click in the caption
+window pins the card, a press on its drawn button acts, production `LearningOffer`
+changes the settings, and `packs_beside` and `main.pack_learner_tools` open Japanese's
+learning data file in a temporary folder - a turn of the event loop later, as `main`'s
+own `open_added` does. Stand-ins: the Japanese pack's entries (made up,
+`FakeDictionaryFile`) and its word split. Made-up text; offscreen."""
 
 from collections.abc import Iterator
 from dataclasses import dataclass, replace
@@ -32,7 +29,7 @@ from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.shared import EntryId
-from polyglotic_desktop.main import LearningOffer
+from polyglotic_desktop.main.pack_start import LearningOffer
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import Settings
@@ -160,7 +157,7 @@ def test_the_first_word_a_japanese_learner_pins_can_be_saved(
     shared = pin(english, "勉強")
     assert "save" in hits(shared)
     assert "deck" not in hits(shared) and "known" not in hits(shared)
-    # a lookup alone keeps nothing (DECISIONS #65)
+    # a lookup alone keeps nothing
     assert english.settings.value.learning_languages.all == ("en",)
 
 

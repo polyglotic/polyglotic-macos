@@ -1,10 +1,5 @@
-"""The app's own text size (Settings > App > Text size: Smaller, Normal,
-Larger, Largest - polyglotic-hq 292, decision 0084; its steps shifted up
-by 524, decision 0244): one factor on top of Windows' Text size, read from
-the settings leniently, applied to every window of the app at once - Qt's
-own parts (the tray's menu, tooltips) too - never under 12 px, and never
-to the captions, which keep their own size. Offscreen; Windows' Text size
-is simulated as `test_text_size` does."""
+"""App text size multiplies the Windows text scale (decision 0084 and decision
+0244)."""
 
 from collections.abc import Iterator
 

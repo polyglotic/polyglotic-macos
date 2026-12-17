@@ -1,14 +1,15 @@
-# 0105 Keep Windows timing runs apart from heavy work on the same PC
+# 0105 Isolate timed Windows CI steps on each PC
 
-- **Status:** accepted (reversible)
+- **Status:** Accepted. The exclusive lock now covers UI lab measurements
+  as well as startup. [0312](0312-focus-desktop-checks.md) covers Linux
+  timing separately.
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 312, at Claude's request (2026-11-14: "a way to run the UI lab's timing job alone on the PC ... a runner lock or a concurrency group"). Claude accepted keeping the lock in ProgramData, given the runners' folders' permissions, with no ACL changes. Claude reviews it with the pull request.
 
 ## Situation
 
-In the original setup two Windows services ran desktop jobs on the same PC.
+The two Windows runners (`hughs-pc-windows`, `hughs-pc-windows-2`) ran two jobs at once as services on the user's PC.
 
-The start test (`tests/ui/test_start_with_a_big_learner.py`, 400 ms) slows about 45-55 ms for each 10 % of the PC in use (312). In 184 UI lab runs between 2026-11-10 and 2026-11-13, its median depended on what the other runner was doing:
+The start test (`tests/ui/test_start_with_a_big_learner.py`, 400 ms) slows about 45-55 ms for each 10 % of the PC in use. In 184 UI lab runs between 2026-11-10 and 2026-11-13, its median depended on what the other runner was doing:
 
 | Other runner     | Median | Runs over 400 ms |
 | ---------------- | ------ | ---------------- |
@@ -16,42 +17,41 @@ The start test (`tests/ui/test_start_with_a_big_learner.py`, 400 ms) slows about
 | a Checks job     | 380 ms | 11 of 110        |
 | the other UI lab | 382 ms | 3 of 33          |
 
-From 2026-11-13 14:00 UTC, with agents busy, the start was 472 ms beside the other UI lab (7 of 8 over), whose language walk runs four processes at once.
+From 2026-11-13 14:00 UTC, with agents busy, the start was 472 ms beside the other UI lab (7 of 8 over), whose language walk then ran four processes at once.
 
 ## Decision
 
-In the [development Windows workflow](../../.github/workflows/windows.yml),
-hold the [machine lock](../../tools/ci_lock.py) exclusively for each timed
-UI lab pass and both startup measurements. The main pytest steps,
-[dependency smoke tests](../../.github/workflows/windows-dependencies.yml)
-and untimed language walk take it shared. The language walk also runs at
-lower priority. See [0232](0232-checks-on-windows-run-on-any-runner-labelled-checks.md)
-for runner selection.
+[Windows CI](../../.github/workflows/windows.yml) takes the
+[PC's lock](../../tools/ci_lock.py) exclusively for each timed UI lab pass
+and both startup tests. The Checks suite and the untimed language walk
+share it. GitHub queues lab jobs, but a concurrency group alone would
+serialize whole jobs and could not coordinate with another repository or a
+local run.
 
-The lock lives in ProgramData because the service accounts cannot open
-each other's runner folders. Windows releases the lock when the handle
-closes, even on cancellation. One byte protects the running steps, another
-lets a waiting exclusive step stop new shared steps from passing it.
-Use `shared --if-present` for local work that should respect an existing
-lock without creating one.
+- Keep `steps.lock` under `%PROGRAMDATA%\polyglotic-ci`. The runners'
+  accounts can read that folder but cannot open each other's runner
+  folders. Read access is enough for `LockFileEx`. Windows releases
+  locks when the file handle closes, even if the holder is killed.
+- The first byte protects the work. An exclusive waiter holds a second
+  byte so new shared steps queue behind it while existing ones drain.
+  Local runs can use `--if-present` to cooperate on a runner PC.
+- The lab waits for enough free memory before locking and allows a full
+  Checks run for the lock wait. If that wait expires, an exclusive step
+  fails and a shared step reports that it runs unlocked. The
+  [workflow tests](../../tests/test_workflows.py) check the limits.
+  [Lock tests](../../tests/tools/test_ci_lock.py) exercise contention and
+  cancellation on Windows.
 
-The UI lab sets a 60-minute lock wait to cover a full Checks run, with
-150 minutes for the job including memory and CPU waits. On lock timeout
-an exclusive step fails and a shared step runs unlocked. A missing lock
-on other platforms leaves the command unchanged.
-[Lock tests](../../tests/tools/test_ci_lock.py) cover these policies.
+## Load outside CI
 
-## Why
-
-A workflow concurrency group would serialize whole jobs. The file lock
-covers only competing steps on one machine and also works across
-repositories. Removing a runner would also cut throughput (project 147). Other work can still skew the result. The [startup test](../../tests/ui/test_start_with_a_big_learner.py)
-waits longer for the first calm sample and compares the parts with
-[recorded timings](../../tools/start_record.py) (project 314). A uniform slowdown could
-also be a regression, so a busy sample alone cannot establish a pass.
+On 2026-11-14 a startup test spent its full minute waiting at 77–79% CPU
+load. The lock cannot stop unrelated work, so the [startup test](../../tests/ui/test_start_with_a_big_learner.py)
+allows three minutes for the first calm period and one minute on retries.
+[Startup measurements](0103-the-start-judged-on-a-calm-pc.md) still judge
+the whole start. Comparing its parts alone could miss a regression that
+slowed every part equally.
 
 ## When to revisit
 
-If waits dominate the queue or unrelated work dominates the measured
-load, try dedicated hardware. Update both Windows workflows and their
-tests together before removing the lock.
+If waits dominate the queue, check which jobs hold the lock and how much
+load comes from outside CI before changing the steps that take it.

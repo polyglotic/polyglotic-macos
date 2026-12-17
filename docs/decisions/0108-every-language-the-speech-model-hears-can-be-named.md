@@ -2,23 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user asked for the outcome, 2026-11-14 (polyglotic-hq
-  317's brief: "Detect modes should be made obvious. Right now it looks
-  like many languages aren't supported ... see if you can expand that
-  list ... we'd prefer users to select the language rather than us
-  depending on detect mode all the time. Both modes should work"); the
-  list, its order and its wording are 317's, the wording waiting for the
-  user's pick by eye (polyglotic-hq 317's report). Claude reviews them with
-  the pull request.
 
 ## Situation
 
 A caption window's Spoken language offered Detect, English, Mandarin and
-Cantonese (polyglotic-hq 248's IA.md 1.1). A learner watching Russian or
+Cantonese. A learner watching Russian or
 Japanese found neither and concluded they weren't supported; they were,
 through Detect, which said nothing about what it covers. Dictation
-already offered all 30 languages the speech model can be told
-(polyglotic-hq 283), from a list of its own. Settings > Speech had a
+already offered all 30 languages the speech model can be told, from a list of its own. Settings > Speech had a
 four-way switch; the tray and Settings > Dictation said "Detect the
 language".
 
@@ -29,16 +20,11 @@ its own list (Qwen3-ASR's `support_languages`, polyglotic-server
 
 ## Decision
 
-- **Detect by default.** [A steady run in one language](../../tests/ui_next/test_detect_by_default.py)
-  leaves the window on Detect without prompting. The learner can still
-  name a language. Asking after five captions could cover a line of text,
-  and a mixed conversation could change languages again.
-  [Stored windows](../../src/polyglotic_desktop/ui_next/views/caption_window.py)
-  preserve earlier `declined_spoken` answers for rollback.
-
-- **One list.** `core.listening.spoken.SPOKEN_LANGUAGES` enumerates the
-  languages the model can be told. The dictation rules share that list.
-  Its old language setting stays on disk for rollback.
+- **One list:** `core.listening.spoken.SPOKEN_LANGUAGES`, the speech
+  model's 30, is every spoken language a caption window, Settings >
+  Speech, a transcript's rail or dictation can be set to
+  (`dictation.DICTATION_LANGUAGES` is it). A stored choice of any of them
+  is kept; anything else is read as before (the base's).
 - **Only what the model can be told:** Mandarin (`zh`, its captions in
   Simplified characters) and Cantonese (`yue`, in Hong Kong characters)
   are the Chinese entries; no other dialect or script is offered, since
@@ -59,7 +45,9 @@ its own list (Qwen3-ASR's `support_languages`, polyglotic-server
   since they never take the keyboard (a full-screen game behind them
   could minimise).
 - **Made when first opened:** the list isn't built with the page
-  (Settings is built at start, which is measured: polyglotic-hq 314).
+  (Settings is built at start, which is measured).
+- **Detect stays the default** for a new window (a new app may speak
+  anything) and keeps working as before.
 
 Enforced by `tests/ui_next/test_spoken_language_list.py`.
 
@@ -77,9 +65,10 @@ Enforced by `tests/ui_next/test_spoken_language_list.py`.
 
 ## What would make us reverse it
 
-- A speech model with a different list (the router polyglotic-hq 316
-  researches): the list should then come from the server (a `welcome`
-  field) rather than this constant.
+- If speech models support different languages, the server should supply
+  the list in a `welcome` field.
+- Learners naming a language and getting worse captions than Detect for
+  mixed speech, often enough that Detect should be the suggestion again.
 
 ## How we'd reverse it
 

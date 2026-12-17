@@ -27,10 +27,10 @@ from polyglotic_desktop.ports.updates import DownloadFailed, FeedUnreachable, Up
 FEED = "https://updates.example.org/"
 
 
-def test_the_feed_is_https_or_a_folder_on_this_pc(tmp_path: Path) -> None:
+def test_the_feed_is_https_or_a_folder_on_this_pc(test_profile: Path) -> None:
     assert feed_source("https://updates.example.org") == FEED
     assert feed_source(FEED) == FEED
-    assert feed_source(str(tmp_path)) == str(tmp_path.resolve())
+    assert feed_source(str(test_profile)) == str(test_profile.resolve())
 
 
 @pytest.mark.parametrize(
@@ -136,7 +136,7 @@ def asset(version: str, kind: str, size: int) -> velopack.VelopackAsset:
 
 
 def test_what_downloading_takes_is_the_deltas_when_velopack_would_use_them() -> None:
-    """polyglotic-hq 345: Home's card on a metered connection says how big
+    """Home's card on a metered connection says how big
     the update is - its deltas' size when Velopack would download those."""
     full = asset("0.1.7", "Full", 92_000_000)
     deltas = [asset("0.1.6", "Delta", 3_000_000), asset("0.1.7", "Delta", 2_000_000)]
@@ -186,7 +186,7 @@ def test_a_change_of_channel_allows_a_downgrade_applied_at_exit(
 def test_restart_now_applies_as_the_app_quits_then_starts_it(
     fake_velopack: type[FakeManager],
 ) -> None:
-    """The learner's Restart now (polyglotic-hq 299): applied once the app
+    """The learner's Restart now: applied once the app
     has quit - its own quit, so everything is saved - and started again."""
     fake_velopack.feed = {None: FakeInfo("0.2.0", False, "### New\n\n- A thing.")}
     updater = VelopackUpdater(FEED)
@@ -201,7 +201,7 @@ def test_restart_now_applies_as_the_app_quits_then_starts_it(
 def test_a_feed_that_cant_be_read_and_a_failed_download_say_which(
     fake_velopack: type[FakeManager],
 ) -> None:
-    """The port's errors, so Settings can say which went wrong (299)."""
+    """The port's errors, so Settings can say which went wrong."""
     fake_velopack.feed = {None: FakeInfo("0.2.0", False)}
     updater = VelopackUpdater(FEED)
     fake_velopack.fails = "check"
@@ -216,7 +216,9 @@ def test_a_feed_that_cant_be_read_and_a_failed_download_say_which(
 
 
 def test_with_a_signed_feed_velopack_reads_only_the_checked_folder(
-    fake_velopack: type[FakeManager], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    fake_velopack: type[FakeManager],
+    test_profile: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Decision 0019: the feed is checked first (refresh), then Velopack is
     pointed at the checked folder, full packages only."""
@@ -242,13 +244,13 @@ def test_with_a_signed_feed_velopack_reads_only_the_checked_folder(
     monkeypatch.setattr(VerifiedFeed, "fetch_package", lambda _, c: fetched.append(c))
     fake_velopack.feed = {"win-x64-beta": FakeInfo("0.1.0", True)}
     key = public(SigningKey.generate())
-    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", tmp_path)
+    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", test_profile)
 
     assert updater.find(None, False) is None
     found = updater.find("win-x64-beta", True)
     assert found == Update("0.1.0", downgrade=True)
 
-    # the feed only: the package waits for the download (polyglotic-hq 345)
+    # the feed only: the package waits for the download
     assert refreshed == [
         ("win-x64-alpha", "0.2.0", False, False),
         ("win-x64-beta", "0.2.0", True, False),
@@ -257,8 +259,8 @@ def test_with_a_signed_feed_velopack_reads_only_the_checked_folder(
     updater.download(found)
     assert fetched == ["win-x64-beta"]  # checked into its folder, then Velopack's
     usual, switching = fake_velopack.made
-    assert usual.source == str(tmp_path / "win-x64-alpha")
-    assert switching.source == str(tmp_path / "win-x64-beta")
+    assert usual.source == str(test_profile / "win-x64-alpha")
+    assert switching.source == str(test_profile / "win-x64-beta")
     assert usual.options.MaximumDeltasBeforeFallback == -1
 
     def refuse(
@@ -278,13 +280,11 @@ def test_with_a_signed_feed_velopack_reads_only_the_checked_folder(
 
 def test_a_feed_check_that_failed_is_named_in_the_log(
     fake_velopack: type[FakeManager],
-    tmp_path: Path,
+    test_profile: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """polyglotic-hq 302: a tester's log said only "FeedNotTrusted" - a bad
-    signature and a download cut short read the same. The check's own
-    words are fixed text, never the feed's."""
+    """Distinguish a bad signature from a truncated download using fixed messages."""
     from nacl.signing import SigningKey
     from tests.test_signed_feed import public
 
@@ -301,7 +301,7 @@ def test_a_feed_check_that_failed_is_named_in_the_log(
 
     monkeypatch.setattr(VerifiedFeed, "refresh", cut_short)
     key = public(SigningKey.generate())
-    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", tmp_path)
+    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", test_profile)
     with pytest.raises(FeedUnreachable):
         updater.find(None, False)
     assert (
@@ -310,19 +310,21 @@ def test_a_feed_check_that_failed_is_named_in_the_log(
     )
 
 
-def test_a_signed_feed_must_be_https(tmp_path: Path) -> None:
+def test_a_signed_feed_must_be_https(test_profile: Path) -> None:
     with pytest.raises(ValueError):
-        VelopackUpdater(str(tmp_path), ("AAAA",), "win-x64-alpha", "0.1.0", tmp_path)
+        VelopackUpdater(
+            str(test_profile), ("AAAA",), "win-x64-alpha", "0.1.0", test_profile
+        )
 
 
 def test_a_package_refused_at_the_download_is_named_in_the_log(
     fake_velopack: type[FakeManager],
-    tmp_path: Path,
+    test_profile: Path,
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """The package is fetched by `download` now (polyglotic-hq 345): its
-    check's words still reach the log (302), and nothing reaches Velopack."""
+    """The package is fetched by `download` now: its
+    check's words still reach the log, and nothing reaches Velopack."""
     from nacl.signing import SigningKey
     from tests.test_signed_feed import public
 
@@ -331,11 +333,11 @@ def test_a_package_refused_at_the_download_is_named_in_the_log(
     def cut_short(_: VerifiedFeed, channel: str) -> None:
         raise FeedNotTrusted("a package's download was cut short")
 
-    monkeypatch.setattr(VerifiedFeed, "refresh", lambda self, *a, **k: tmp_path)
+    monkeypatch.setattr(VerifiedFeed, "refresh", lambda self, *a, **k: test_profile)
     monkeypatch.setattr(VerifiedFeed, "fetch_package", cut_short)
     fake_velopack.feed = {None: FakeInfo("0.3.0", False)}
     key = public(SigningKey.generate())
-    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", tmp_path)
+    updater = VelopackUpdater(FEED, (key,), "win-x64-alpha", "0.2.0", test_profile)
     found = updater.find(None, False)
     assert found is not None
     with pytest.raises(DownloadFailed):
@@ -347,35 +349,37 @@ def test_a_package_refused_at_the_download_is_named_in_the_log(
     assert fake_velopack.made[0].calls == []
 
 
-# -- Linux: the AppImage (polyglotic-hq 550) -------------------------------------------
+# -- Linux: the AppImage -------------------------------------------
 
 
-def test_an_appimage_is_found_only_on_linux_inside_one(tmp_path: Path) -> None:
+def test_an_appimage_is_found_only_on_linux_inside_one() -> None:
     """The AppImage's runtime sets $APPIMAGE and $APPDIR; from source, on
     Windows or on a Mac there's none, and Velopack finds its own paths."""
+    home = Path("/home/learner")
     inside = {"APPIMAGE": "/home/a/Apps/Polyglotic.AppImage", "APPDIR": "/tmp/.mount_x"}
     assert this_appimage(inside, "win32") is None
     assert this_appimage(inside, "darwin") is None
     assert this_appimage({"APPDIR": "/tmp/.mount_x"}, "linux") is None
     assert this_appimage({}, "linux") is None
-    found = this_appimage(inside, "linux", home=tmp_path)
+    found = this_appimage(inside, "linux", home=home)
     assert found == AppImage(
         Path("/home/a/Apps/Polyglotic.AppImage"),
         Path("/tmp/.mount_x"),
-        tmp_path / ".cache" / "Polyglotic" / "packages",
+        home / ".cache" / "Polyglotic" / "packages",
     )
 
 
-def test_each_users_packages_are_in_their_own_cache(tmp_path: Path) -> None:
-    """547: Velopack's own folder, /var/tmp/velopack/Polyglotic/packages, is
-    the first user's alone (755), so a second user's update couldn't
+def test_each_users_packages_are_in_their_own_cache() -> None:
+    """Velopack's own folder, /var/tmp/velopack/Polyglotic/packages, is
+    the first user's alone, so a second user's update couldn't
     download. Each user's go in $XDG_CACHE_HOME (an absolute path only, as
     the XDG rules say), else ~/.cache."""
-    assert cache_folder({"XDG_CACHE_HOME": "/srv/c"}, tmp_path) == Path("/srv/c")
-    assert cache_folder({"XDG_CACHE_HOME": "rel/c"}, tmp_path) == tmp_path / ".cache"
-    assert cache_folder({}, tmp_path) == tmp_path / ".cache"
+    home = Path("/home/learner")
+    assert cache_folder({"XDG_CACHE_HOME": "/srv/c"}, home) == Path("/srv/c")
+    assert cache_folder({"XDG_CACHE_HOME": "rel/c"}, home) == home / ".cache"
+    assert cache_folder({}, home) == home / ".cache"
     env = {"APPIMAGE": "/a/Polyglotic.AppImage", "APPDIR": "/m", "XDG_CACHE_HOME": "/c"}
-    found = this_appimage(env, "linux", home=tmp_path)
+    found = this_appimage(env, "linux", home=home)
     assert found is not None
     assert found.packages == Path("/c/Polyglotic/packages")
 
@@ -483,7 +487,7 @@ def test_a_folder_the_learner_cant_change_is_refused_before_downloading(
     tmp_path: Path,
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """547: Velopack moves the new AppImage over the old; in a folder the
+    """Velopack moves the new AppImage over the old; in a folder the
     learner can't write (/opt, another user's) that fails after the whole
     download. Refused first, with what to do in the log - never the
     folder's own name."""
@@ -541,7 +545,7 @@ def test_a_read_only_folder_cant_take_the_new_file(tmp_path: Path) -> None:
 def test_not_writable_is_a_specific_download_failure(
     fake_velopack: type[FakeManager], tmp_path: Path
 ) -> None:
-    """640: NotWritable subclasses DownloadFailed so core tells a read-only
+    """NotWritable subclasses DownloadFailed so core tells a read-only
     folder apart from a network or hash failure."""
     from polyglotic_desktop.ports.updates import NotWritable
 
@@ -557,7 +561,7 @@ def test_not_writable_is_a_specific_download_failure(
 def test_appimage_uses_its_manifests_channel_for_the_signed_feed(
     fake_velopack: type[FakeManager], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """640: a rehearsal AppImage carries linux-x64-rehearsal in Velopack's
+    """A rehearsal AppImage carries linux-x64-rehearsal in Velopack's
     sq.version while keeping a protocol channel in release.json, so the
     signed feed verifies and fetches linux-x64-rehearsal."""
     from nacl.signing import SigningKey

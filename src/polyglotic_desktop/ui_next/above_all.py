@@ -1,28 +1,28 @@
 """The windows that float over everything - the caption windows, their
 popovers, the lookup card, the dictation sign - as each OS
-needs them (polyglotic-hq 546, 547, 550).
+needs them.
 
 - `ABOVE_ALL`: on Linux, Qt's `X11BypassWindowManagerHint` beside the
   always-on-top flag - an *override-redirect* window, which the window
-  manager doesn't manage and stacks above every window it does. 547's
-  runs on GNOME 46 and 51 and KDE 6.8 found nothing else that stayed above
-  a focused full-screen window (KWin hid the always-on-top flag alone
-  under it every time); their order among themselves is then kept by
-  `platform/linux/on_top.py`. Nothing on Windows and macOS, whose own
-  `on_top` keeps them above.
+  manager doesn't manage. On GNOME and KDE the always-on-top flag alone
+  can leave the caption behind a focused full-screen window. The order
+  among the caption windows is kept by `platform/linux/on_top.py`.
+
+  Windows and macOS use their native `on_top` implementations instead.
+
+
 - `POPOVERS_TAKE_THE_KEYBOARD`: on Linux a settings popover is an ordinary
   window that takes the keyboard while it's open, so Esc and a click
-  elsewhere close it (570) - nothing else can see them there: the app is an
+  elsewhere close it - nothing else can see them there: the app is an
   X11 program, which hears no key or click meant for a Wayland app, and a
-  real `Qt.Popup`'s grabs don't reach past XWayland either (570's runs on
-  GNOME 46 and 51 and KDE 6.8: Esc and the click went to the app beneath,
-  the popup stayed open; a window that took the keyboard closed on both).
+  real `Qt.Popup`'s grabs don't reach past XWayland either.
+
 - `set_click_through`: a window's clicks passing through it, or not,
   changed only while it isn't mapped - hidden, the flag changed, shown
   again - never as a live change to a mapped window's input shape, which
-  GNOME's window manager ignores (547: the click then went to nobody over
-  a Wayland window). Qt's own flag change hides the window first on
-  every OS today; doing it here first keeps that true whatever Qt does.
+  GNOME's window manager ignores. Qt's own flag change hides the
+  window first on
+  every supported OS. Doing it here first keeps that true whatever Qt does.
 """
 
 import sys
@@ -80,18 +80,38 @@ class CaptionTopLevel(QWidget):
         return self._floating is not None
 
     def enter_study(self, pane: QWidget) -> None:
+        if self.in_study:
+            return
         self.close_side_panel()
         self._floating = self.geometry(), self.windowFlags()
-        self.setParent(pane, Qt.WindowType.Widget)
+        self._reparent(pane)
+
+    def _reparent(
+        self, parent: QWidget | None, flags: Qt.WindowType = Qt.WindowType.Widget
+    ) -> None:
+        """Drop floating native state while unmapped, before Qt changes the host."""
+        self.hide()
+        if (move := self.__dict__.get("_native_system_move")) is not None:
+            move.reset()
+        floating = parent is None
+        if not floating and self.windowOpacity() != 1.0:
+            self.setWindowOpacity(1.0)
+        self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground, floating)
+        self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating, floating)
+        if floating:
+            flags = (
+                flags | THROUGH if getattr(self, "locked", False) else flags & ~THROUGH
+            )
+        self.setParent(parent, flags)
 
     def leave_study(self) -> None:
         floating, self._floating = self._floating, None
         if floating is None:
             return
         rect, flags = floating
-        flags = flags | THROUGH if getattr(self, "locked", False) else flags & ~THROUGH
-        self.setParent(None, flags)
+        self._reparent(None, flags)
         self.setGeometry(rect)
+        self.setWindowOpacity(getattr(self, "_alpha", 1.0))
 
     def _primary(self) -> Rect:
         areas = self._areas()
@@ -127,25 +147,20 @@ class CaptionTopLevel(QWidget):
         self._side_panel_open = bool(shown)
 
     def show_side_panel(self, panel: QWidget) -> None:
-        if self._side_panel is panel:
-            self.set_side_panel_open(True)
-            return
-        self._side_panel = panel
-        self._fit_side_panel(self._place())
+        if self._side_panel is not panel:
+            self._side_panel = panel
+            self._fit_side_panel(self._place())
         panel.show()
         panel.raise_()
         self.set_side_panel_open(True)
 
     def close_side_panel(self) -> None:
-        panel = self._side_panel
-        if panel is None:
-            self.set_side_panel_open(False)
-            return
-        caption = self._place()
-        self._side_panel = None
-        self._panel_margins = QMargins()
-        panel.hide()
-        self.setGeometry(to_qrect(caption))
+        if (panel := self._side_panel) is not None:
+            caption = self._place()
+            self._side_panel = None
+            self._panel_margins = QMargins()
+            panel.hide()
+            self.setGeometry(to_qrect(caption))
         self.set_side_panel_open(False)
 
     def set_panel_width(self, width: int) -> None:

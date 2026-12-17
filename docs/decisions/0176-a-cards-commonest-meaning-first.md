@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 393. Reversible.
 
 ## Situation
 
@@ -25,7 +24,7 @@ A word's frequency rank can't tell its senses apart: they share one word.
 ## Decision
 
 The reader orders, and only orders - every key, so every entry ID
-(decisions 0007, 0089), stays as it was:
+(decision records 0007, 0089), stays as it was:
 
 - **An entry's senses:** those tagged archaic, obsolete, dated,
   historical, dialectal, uncommon, poetic, nonstandard or proscribed
@@ -48,8 +47,8 @@ The reader orders, and only orders - every key, so every entry ID
   more as its own entries' part of speech. Spanish's "su" had shown "about,
   approximately" before suyo's "his, her"; "una" "one (a pronoun)"; "mi"
   the note mi. The lemma is the one the page names (una: uno, not un).
-- **The treebanks** (`tools.dictionaries.treebanks`) are polyglotic-hq
-  359's, CC BY-SA (Spanish's AnCora CC BY), each pinned at its release
+- **The treebanks** (`tools.dictionaries.treebanks`) use CC BY-SA
+  (Spanish's AnCora uses CC BY), each pinned at its release
   2.17 commit and listed in the pack's sources and credits. Only counts
   are used: a word counts under its lemma and its form. Ukrainian's only
   large treebank is non-commercial, so Ukrainian has none.
@@ -57,7 +56,7 @@ The reader orders, and only orders - every key, so every entry ID
 ## Why
 
 On the 300 commonest words with more than one meaning in Thai, Spanish,
-German, Russian and Arabic (polyglotic-hq 393's report), measured against
+German, Russian and Arabic, measured against
 which meaning human translations of real sentences use, and by hand: of
 the 176 first meanings the entry order moved, 92 got better, 7 worse; a
 random 200 had 26 wrong first meanings before and 13 after. Other signals were measured and left out: senses with examples first made
@@ -67,9 +66,9 @@ helped Thai and Arabic slightly and hurt Spanish and German.
 ## What this changes for learners
 
 A caption's word counts for its headword's first entry, and an inflected
-form for its lemma's (decision 0089, 366's #698). Where either changes, a
+form for its lemma's (decision 0089, #698). Where either changes, a
 status set by hand on the old entry no longer applies to that word; nothing
-is deleted. polyglotic-hq 393's report counts the words per pack.
+is deleted.
 
 ## What would make us reverse it
 

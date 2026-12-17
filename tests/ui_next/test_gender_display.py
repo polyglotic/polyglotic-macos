@@ -1,11 +1,11 @@
-"""Tests for PR 2 (3296): language-aware gender articles & labels across
-EntryFacts, Lookup, LookupCard, Words (WordTable + WordDetailView), and Anki
-exports (.csv and .apkg)."""
+"""Language-specific gender articles and labels across dictionary and learning
+views."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication, QStyleOptionViewItem
 from tests.learning.fakes import Clock, MemoryLearningStore
@@ -153,8 +153,9 @@ def _de_records() -> tuple[EntryRecord, ...]:
     )
 
 
-def _de_tools(tmp_path: Path) -> tuple[BasicDictionary, Vocabulary, LearningTools]:
-    pack_path = tmp_path / "wiktde.sqlite"
+@pytest.fixture(scope="module")
+def german_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    pack_path = tmp_path_factory.mktemp("german") / "wiktde.sqlite"
     records = _de_records()
     by_word: dict[str, list[str]] = {}
     for rec in records:
@@ -167,8 +168,18 @@ def _de_tools(tmp_path: Path) -> tuple[BasicDictionary, Vocabulary, LearningTool
         lemmas={"Hunde": "Hund"},
     )
 
+    return pack_path
+
+
+GermanTools = tuple[BasicDictionary, Vocabulary, LearningTools]
+
+
+@pytest.fixture
+def german_tools(german_pack: Path, request: pytest.FixtureRequest) -> GermanTools:
+    reader = SqliteDictionary(german_pack)
+    request.addfinalizer(reader.close)
     split = FakeSplit({"Hunde": SplitWord(0, 5, ("Hund",))})
-    dictionary = BasicDictionary(SqliteDictionary(pack_path), split, "de")
+    dictionary = BasicDictionary(reader, split, "de")
     vocab = Vocabulary(
         MemoryLearningStore(),
         lambda eid, scheme: (
@@ -228,8 +239,10 @@ def test_gender_article_and_tag_helpers() -> None:
     assert language_from_entry_id("wiktnl:huis") == "nl"
 
 
-def test_entry_facts_and_lookup_copy_text_thread_genders(tmp_path: Path) -> None:
-    dictionary, vocab, _tools = _de_tools(tmp_path)
+def test_entry_facts_and_lookup_copy_text_thread_genders(
+    german_tools: GermanTools,
+) -> None:
+    dictionary, vocab, _tools = german_tools
     hund = dictionary.entry(EntryId("wiktde:Hund"))
     assert hund is not None
     assert hund.genders == (Gender.MASCULINE,)
@@ -275,9 +288,9 @@ def test_entry_facts_and_lookup_copy_text_thread_genders(tmp_path: Path) -> None
 
 
 def test_lookup_card_paints_gender_chip_and_split_readings(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, german_tools: GermanTools
 ) -> None:
-    dictionary, vocab, _tools = _de_tools(tmp_path)
+    dictionary, vocab, _tools = german_tools
     learner = Learner(
         vocabulary=vocab,
         dictionary=dictionary,  # type: ignore[arg-type]
@@ -334,9 +347,9 @@ def test_lookup_card_paints_gender_chip_and_split_readings(
 
 
 def test_words_table_and_detail_show_gender_tag(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, german_tools: GermanTools
 ) -> None:
-    _dictionary, _vocab, tools = _de_tools(tmp_path)
+    _dictionary, _vocab, tools = german_tools
     hund_id = EntryId("wiktde:Hund")
     described = tools.describe(hund_id)
     assert described is not None
@@ -406,8 +419,9 @@ def test_words_table_and_detail_show_gender_tag(
 
 def test_anki_csv_and_apkg_include_gender_tag_even_for_previously_saved_words(
     tmp_path: Path,
+    german_tools: GermanTools,
 ) -> None:
-    _dictionary, vocab, tools = _de_tools(tmp_path)
+    _dictionary, vocab, tools = german_tools
     hund_id = EntryId("wiktde:Hund")
     # Simulate a word saved BEFORE gender support (no genders in SavedWord)
     vocab.save(
@@ -452,9 +466,9 @@ def test_anki_csv_and_apkg_include_gender_tag_even_for_previously_saved_words(
 
 
 def test_lookup_card_mixed_gender_readings_and_nl_sv_dedup(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, german_tools: GermanTools
 ) -> None:
-    dictionary, vocab, _tools = _de_tools(tmp_path)
+    dictionary, vocab, _tools = german_tools
     learner = Learner(
         vocabulary=vocab,
         dictionary=dictionary,  # type: ignore[arg-type]
@@ -520,7 +534,7 @@ def test_lookup_card_mixed_gender_readings_and_nl_sv_dedup(
 
 
 def test_tier2_gender_labels_across_ui_and_anki(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
     expected = [
         ("nl", "huis", (Gender.NEUTER,), "het"),
@@ -560,7 +574,9 @@ def test_tier2_gender_labels_across_ui_and_anki(
         [kot_rec],
         {"kot": [kot_id]},
     )
-    dictionary = BasicDictionary(SqliteDictionary(pack_path), FakeSplit(), "pl")
+    reader = SqliteDictionary(pack_path)
+    request.addfinalizer(reader.close)
+    dictionary = BasicDictionary(reader, FakeSplit(), "pl")
     vocab = Vocabulary(
         MemoryLearningStore(),
         lambda eid, scheme: (

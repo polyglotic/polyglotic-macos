@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 387 (DECISIONS #175:
-  every language paired with English first, then by popularity). It builds
-  on decision 0168, which it doesn't replace. Reversible.
 
 ## Situation
 
@@ -24,7 +21,7 @@ the installed app (no simplemma, decision 0123). The probe's floor is 90 %.
   - Its tables mark vowels, as Arabic's do.
   - Wiktionary gives the classical romanization first (kitāb). Captions
     are Iran's Persian (ketâb).
-  - polyglotic-hq 374 measured that its ranks are better from wordfreq
+  - measurements showed that its ranks are better from wordfreq
     averaged with Common Voice's sentences than from wordfreq alone.
 - **Filipino:**
   - Its linker is written onto the word (isang is isa + ng; noong is
@@ -38,8 +35,7 @@ the installed app (no simplemma, decision 0123). The probe's floor is 90 %.
   - Greek's present tense lives on separate pages, which kaikki doesn't
     read into the tables.
 - **Danish, Hungarian and Finnish** stay below the floor, or can't be
-  built, without work outside this decision. polyglotic-hq 387's report
-  says what each needs.
+  built, without work outside this decision.
 
 ## Decision
 
@@ -70,7 +66,7 @@ the installed app (no simplemma, decision 0123). The probe's floor is 90 %.
 - **New split names** (`publish_packs.SPLITS`, `main.pack_reader`):
   - `joiners` (Persian): an app from before would cut its words at the
     joiner.
-  - `affixes` (Filipino, Czech, Greek): an app from before 387 finds their
+  - `affixes` (Filipino, Czech, Greek): an app from an earlier release finds their
     words only below the floor.
   - Dutch, Swedish, Ukrainian, Romanian and Macedonian stay `spaced`, so
     a 0.1.5 app is offered them.

@@ -13,11 +13,11 @@ Every caption keeps a `key` for as long as it's shown - through its live
 updates, its finishing and joins - so a view updates what it drew rather
 than drawing it afresh. The last `MAX_HISTORY` captions are kept - or
 as many as asked, and with `keep_for` only those that first appeared in
-that many seconds (a transcript's "the last 3 hours", polyglotic-hq 334);
+that many seconds (a transcript's "the last 3 hours");
 `set_limits` changes both while captions arrive. If asked
 (`keep_earlier`), the finished captions that dropped off before them are
 kept as text, for writing out the whole session (a transcript's Copy all
-and Save, polyglotic-hq 137) - and a raised limit takes them back.
+and Save) - and a raised limit takes them back.
 
 **Never blank:** a translation stays until a new one arrives. If a live
 update comes without a clause's translation that the previous version had
@@ -26,7 +26,7 @@ mid-caption), the clause keeps the previous one. A finished caption keeps
 it only for a clause whose original didn't change (the translation failed
 this time) - otherwise what was finished is what's shown.
 
-**Settled text** (polyglotic-hq 296, decision 0088): what a caption has
+**Settled text** (decision 0088): what a caption has
 shown for a few seconds doesn't change. An update - a live update, the
 finished caption, a join - is the same speech heard again; `apply` keeps
 the words the caption (and, for a join, the captions it replaces) has
@@ -37,14 +37,14 @@ only what comes after them from the update (`core.listening.settling`).
 An update that comes too late is ignored: a live update for a caption
 already finished, or any update for one that was withdrawn or replaced.
 
-**A caption whose finished caption won't come ends with what it shows**
-(polyglotic-hq 557, 529's B3): its finished speech failed on the server,
+**A caption whose finished caption won't come ends with what it shows**: its
+finished speech failed on the server,
 was given up, or was never sent. It stayed live - provisional - for good,
 and never reached the transcript or Copy all. `ended` gives the finished
 update that ends it, its words and translations as shown; applied like
 any other, it ends it everywhere the updates go.
 
-**Established text** (polyglotic-hq 494, decision 0228;
+**Established text** (decision 0228;
 `core.listening.established`): a live caption keeps how much of its start
 the server says is established - the update's count, carried over to the
 text as shown (its settled words kept) - and an update that changes words
@@ -103,7 +103,7 @@ class Caption:
     caption's original clauses. It is zero once the whole caption is final.
     `corrected` marks the words that replaced previously established text
     using the same count (`core.listening.established`). `respoken` marks
-    speech the learner repeated for the source (polyglotic-hq 567)."""
+    speech the learner repeated for the source."""
 
     key: int
     caption_id: CaptionId
@@ -176,7 +176,7 @@ def _utc_now() -> datetime:
 
 def newest_finished(captions: Sequence[Caption]) -> Caption | None:
     """The newest finished caption - the one the "Copy the newest caption"
-    hotkey copies (polyglotic-hq 567) - or None."""
+    hotkey copies - or None."""
     return next((c for c in reversed(captions) if not c.live), None)
 
 
@@ -473,11 +473,16 @@ class CaptionHistory:
         self._captions_changed = True
         return cut
 
-    def _remove(self, ids: list[CaptionId]) -> Change:
+    def drop_drafts(self, source: SourceId) -> Change:
+        """Hide provisional speech without rejecting later updates for it."""
+        ids = [c.caption_id for c in self._captions if c.live and c.source_id == source]
+        return self._remove(ids, permanent=False)
+
+    def _remove(self, ids: list[CaptionId], *, permanent: bool = True) -> Change:
         kept = [c for c in self._captions if c.caption_id not in ids]
         removed = tuple(c.key for c in self._captions if c.caption_id in ids)
         for caption_id in ids:
-            self._forget(caption_id)
+            self._forget(caption_id, permanent=permanent)
         if len(kept) != len(self._captions):
             self._captions = deque(kept)
             self._reindex()

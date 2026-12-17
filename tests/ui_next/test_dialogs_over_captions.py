@@ -1,10 +1,9 @@
-"""The caption windows out of the way of the app's own dialogs
-(polyglotic-hq 579): always on top, they sat over Save transcript's dialog
-- its Name, Save and Cancel on KDE - and would take clicks meant for it.
-Offscreen, real windows: a message box, a save dialog (Qt's own here; a
-native one is in Qt's list of modal windows the same way), one dialog
-over another, the joined window, windows the learner hid, and windows
-joined while a dialog is open."""
+"""The caption windows out of the way of the app's own dialogs: always on top, they
+sat over Save transcript's dialog - its Name, Save and Cancel on KDE - and would take
+clicks meant for it. Offscreen, real windows: a message box, a save dialog (Qt's own
+here; a native one is in Qt's list of modal windows the same way), one dialog over
+another, the joined window, windows the learner hid, and windows joined while a dialog
+is open."""
 
 from collections.abc import Callable, Iterator
 
@@ -12,6 +11,7 @@ import pytest
 from PySide6.QtCore import QRect, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox, QWidget
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import SEPARATE, finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -24,24 +24,10 @@ AREA = Rect(0, 0, 1920, 1040)
 SECOND_APP = SourceId("app-2")
 
 
-class Store:
-    """The settings port, in memory."""
-
-    def __init__(self) -> None:
-        self.values: dict[str, object] = {"targets": ["en"]}
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store(), MIC, lambda: [AREA])
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, lambda: [AREA])
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     found.set_captioned([("a", APP)])
     for update in finished_updates(5, APP):
         found.apply(update)
@@ -168,10 +154,9 @@ def test_the_joined_window_steps_aside_too(
 def test_windows_joined_while_a_dialog_is_open_come_back_after_it(
     qapp: QApplication, windows: CaptionWindows, owner: QWidget
 ) -> None:
-    """A second app's window joins the first's as it opens (554) - here
-    while a dialog is open: the window Qt said was blocked is a column
-    now, and the joined window was never shown, so neither hears the
-    dialog close. They're back all the same."""
+    """A second app's window joins the first's as it opens - here while a dialog is
+    open: the window Qt said was blocked is a column now, and the joined window was
+    never shown, so neither hears the dialog close. They're back all the same."""
     box = QMessageBox(QMessageBox.Icon.Question, "Remove?", "Remove it?", parent=owner)
 
     def second_app() -> None:

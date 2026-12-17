@@ -131,9 +131,7 @@ def test_settings_writes_match_the_snapshot(qapp: QApplication) -> None:
 def test_a_changed_migration_default_breaks_the_start_snapshot(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    # The default in migration.todays_values feeds the startup save of the
-    # oldest store's caption windows. No settings are changed by the test.
-    # Pace is off by default since 1010, so the changed default turns it on.
+    # Override the default used when startup migrates the oldest caption windows.
     monkeypatch.setattr(
         migration, "WindowChoices", lambda: WindowChoices(show_pace=True)
     )

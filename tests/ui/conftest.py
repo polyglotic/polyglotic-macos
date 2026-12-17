@@ -3,6 +3,7 @@ appears (locally or in CI)."""
 
 import os
 from collections.abc import Callable, Iterable, Iterator
+from pathlib import Path
 
 import pytest
 
@@ -11,9 +12,18 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import MemorySettingsStore
+from tests.ui.learning_fixtures import cantonese_pack, memory_learning_data  # noqa: F401 - shared fixtures
 from tests.window_sweep import sweep_test_windows
 
 from polyglotic_desktop.ui.interface_language import install
+
+
+@pytest.fixture(scope="session")
+def bundled_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Tests that damage or replace dictionaries must build their own copies."""
+    from tests.ui.test_check_install import sample_dictionaries
+
+    return sample_dictionaries(tmp_path_factory.mktemp("bundled") / "dictionaries")
 
 
 @pytest.fixture

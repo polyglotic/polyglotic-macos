@@ -1,5 +1,4 @@
-"""Vietnamese words: the word split for Vietnamese captions (polyglotic-hq
-325; decision 0121).
+"""Vietnamese words: the word split for Vietnamese captions (decision 0121).
 
 Vietnamese writes every syllable apart - "học sinh" (pupil) is two
 syllables and one word - so a caption's words are found by the
@@ -7,7 +6,7 @@ dictionary: each run of syllables with only spaces between them is cut
 into the dictionary's words, as few as possible; among equally few, the
 commoner words (by their frequency ranks); then the longer word first.
 It is Chinese's longest match (`chinese`), over syllables instead of
-characters. 325 measured it on 60 hand-checked caption lines (speech
+characters. Tests measured it on 60 hand-checked caption lines (speech
 captions, Tatoeba's sentences, subtitles): 97.9 % of words right, where
 pyvi got 96.1 % and underthesea 94.6 %, at about 0.04 ms a line.
 

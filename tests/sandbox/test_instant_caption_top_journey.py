@@ -1,4 +1,4 @@
-"""2464 / 3104: the application-built Instant window keeps top pairs whole and readable."""
+"""Instant captions keep translations readable as originals scroll out of view."""
 
 import unicodedata
 from dataclasses import dataclass, field, replace
@@ -96,16 +96,14 @@ def test_instant_feed_resize_keeps_each_top_translation_with_its_original(
                 assert not frame.isNull() and frame.size() == window.size()
                 assert window.canvas.clear_top == float(PAD)
                 originals, translations = _visible_pairs(window)
-                # DECISIONS #379 (supersedes 2464 at-rest top-snapping): a visible
-                # translation stays naturally rendered at PAD even after its
-                # original scrolls above PAD, until bottom <= PAD.
+                # A translation stays visible until its own bottom reaches PAD.
                 if translations - originals:
                     saw_clipped_translation = True
                 translations_seen.update(translations)
 
         assert translations_seen, "hiding every translation must not satisfy the proof"
         assert saw_clipped_translation, (
-            "DECISIONS #379: expected at least one top-clipped translation to stay visible"
+            "Expected at least one top-clipped translation to stay visible"
         )
         window.canvas.scroll_by(400)
         window.grab()
@@ -261,7 +259,7 @@ def _evaluate_585_reader(
     end: float,
     kinds: tuple[RowKind, ...],
 ) -> dict[tuple[int, RowKind], _ReadProgress]:
-    """585 learner reader: oldest unread readable row first, notice/switch, rewind."""
+    """Read the oldest visible unread row first and rewind on corrections."""
     tracks: dict[tuple[int, RowKind], _ReadProgress] = {}
     at: tuple[int, RowKind] | None = None
     owed = 0.0
@@ -440,7 +438,7 @@ def _painted_rows(
 
 
 def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
-    """3104 / 92.680s & 116.760s: 585 readers finish a late/corrected pair before exit."""
+    """Both reading modes finish a corrected pair before it scrolls out of view."""
     clock = Clock()
     clock.now = 300.0
     desktop, built, window = _start_live_window(qapp, 620, 260, clock)
@@ -526,7 +524,7 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
         # Let solo_t finish queue-1 and read into queue-2 before the correction rewinds it.
         run_for(1.8)
 
-        # 4. Correction rewrites the translation near the start, rewinding 585 readers.
+        # 4. A correction near the start makes both readers rewind.
         desktop.feed.apply(
             _caption_update(
                 "queue-2",
@@ -545,8 +543,7 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
         run_for(0.3)
 
         # 5. Feasible burst arrives below the target pair.
-        # DECISIONS #379: captions stay rendered until bottom <= PAD rather than
-        # snapping off early, so send 4 follow-ups to genuinely push target above PAD.
+        # Four follow-ups push the whole pair above PAD, including the translation.
         burst_start = clock.now
         for idx in range(3, 7):
             desktop.feed.apply(
@@ -589,7 +586,6 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
             paints, end, (RowKind.ORIGINAL, RowKind.TRANSLATION)
         )
 
-        # Verify correction triggered a real rewind and both 585 readers finished target.
         assert (target_key, RowKind.TRANSLATION) in solo_t
         assert (target_key, RowKind.TRANSLATION) in both
         assert (older_key, RowKind.ORIGINAL) in both

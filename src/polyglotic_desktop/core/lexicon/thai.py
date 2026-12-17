@@ -1,5 +1,4 @@
-"""Thai words: the word split for Thai captions (polyglotic-hq 389;
-decision 0173).
+"""Thai words: the word split for Thai captions (decision 0173).
 
 Thai writes a sentence's words without spaces ("ฉันกินข้าว", I eat rice);
 a space ends a phrase or a sentence. So a caption's words are found by the
@@ -25,8 +24,8 @@ has (a name: "ทักษิณ" stays one piece), not cut into letters.
 content word: it has no entry, and isn't a miss.
 
 No library: plain Python over the pack's written forms, read once at the
-first split (`DictionaryFile.headwords`), as Vietnamese's are. 389
-measured it against UD Thai's segmented sentences beside PyThaiNLP's
+first split (`DictionaryFile.headwords`), as Vietnamese's are. Tests measured it
+against UD Thai's segmented sentences beside PyThaiNLP's
 newmm, and its cost per caption: decision 0173.
 """
 
@@ -106,8 +105,7 @@ SARA_AM = "ำ"
 """ำ: how the pack writes the vowel -am."""
 SARA_AM_APART = "ํา"
 """ํา: the same vowel as two characters (its compatibility form) - how the
-speech model writes it now and then ("ประจํา" for ประจำ, polyglotic-hq
-389's captions)."""
+speech model writes it now and then ("ประจํา" for ประจำ)."""
 
 
 def written(text: str) -> str:

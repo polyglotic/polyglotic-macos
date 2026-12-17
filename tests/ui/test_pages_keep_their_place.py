@@ -1,14 +1,5 @@
-"""A setting changed on Learning, or a saved word note edited on Words, leaves the
-page where it was: scrolled as it was, and the keyboard on the same control
-(polyglotic-hq 480; the user, 2026-11-18: "pressing each setting resets the
-page view to the center of the screen, really unusable").
-
-Each change makes the language's card (or the saved word rows) again, and the
-control that had the keyboard went with its old card. Qt hands the keyboard
-of a widget that hides to the next control along, and a scroll area scrolls
-that one into view - one card after another as each old one hid, so the
-page ran down to about its middle. Offscreen, the window active, as the
-learner's is when they click."""
+"""Preserve scroll position and keyboard focus when Learning or Words rebuilds its
+controls."""
 
 from collections.abc import Callable, Iterator
 
@@ -449,10 +440,7 @@ def test_cards_made_again_behind_another_window_keep_its_keyboard_for_its_return
 
 
 def test_a_dictionary_removed_leaves_learning_where_it_was(qapp: QApplication) -> None:
-    """Dictionaries on this PC are made again when one is removed: its
-    Remove's keyboard was handed on down the rows, and the page scrolled
-    after it (729 to 803 here). The page keeps its place without moving
-    keyboard focus to the Account shortcut."""
+    """Removing a dictionary rebuilds the list without scrolling to another control."""
     page = LearningPage()
     try:
         languages = LearningLanguages("zh")

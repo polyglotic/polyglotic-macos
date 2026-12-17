@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142287,
   "prior_ceiling": 142279,
-  "reason": "2837/2061: bound retry_after on email_unavailable with RETRY_AFTER_LIMIT"
+  "reason": "bound retry_after on email_unavailable with RETRY_AFTER_LIMIT"
 }

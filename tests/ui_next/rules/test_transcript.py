@@ -1,9 +1,7 @@
-"""The transcript and joined-window family's display rules.
-
-These are deliberately small probes of the decisions themselves.  Each break
-replaces the input to the same probe with the old or contrary policy; it is a
-planted fault, not an alternative implementation fitted to a fixture.
-"""
+"""The transcript and joined-window family's display rules. These are deliberately
+small probes of the display rules.  Each break replaces the input to the same probe
+with the old or contrary policy; it is a planted fault, not an alternative
+implementation fitted to a fixture."""
 
 from dataclasses import replace
 

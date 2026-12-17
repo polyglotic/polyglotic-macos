@@ -1,6 +1,6 @@
 # Real windows without the user's screen
 
-For QA and the UI judge (polyglotic-hq project 205, 2026-11-08). The
+For QA and the UI judge. The
 tool is `tools/private_desktop.py`; its smoke test is
 `tests/test_private_desktop.py`.
 
@@ -37,12 +37,11 @@ uv run python -m tools.private_desktop python --shots build/shots --grab-after 5
   the mouse would reach; nothing is clicked), `windows_here(started)`
   (should be empty) and `started.wait()`.
 
-**QA's driver** (203's `drive_app.py`) runs as a command:
+**QA's driver** (`drive_app.py`) runs as a command:
 `run -- .venv/Scripts/python.exe <drive_app.py> RUN --real ...`. Give it
 its own `--credentials` entry. It already registers no hotkeys and keeps
 its own cursor. **The lab** is offscreen by design; don't approve goldens
-from real windows: the pictures would come from another platform
-(not tried under 205).
+from real windows because the pictures would come from another platform.
 
 ## What it covers (measured 2026-11-08)
 
@@ -53,8 +52,8 @@ from real windows: the pictures would come from another platform
 | Click-through: the mouse at a locked caption window reaches the app underneath; at an unlocked one, the window itself | Yes (`window_at`) |
 | The caption windows never take activation: no-activate, never their thread's active window; the other app keeps its own | Yes |
 | Windows' own windows, styles, DWM's view (not cloaked), DPI | Yes |
-| Each window's icon as Windows has it - the one its title bar, the taskbar's button and Alt-Tab draw - is Polyglotic's, small and big | Yes, read from outside (`tools/window_icon.py`, 245); how the real taskbar and Alt-Tab show it is still the user's screen |
-| Real-window numbers (start time, GDI and USER objects) | They're the process's own, so they're read the same way as on the user's screen. The start is timed there in CI: `tools/learner_start.py --real-windows`, `tests/ui/test_start_with_real_windows.py` (322, decision 0111). GDI and USER objects: not measured |
+| Each window's icon as Windows has it - the one its title bar, the taskbar's button and Alt-Tab draw - is Polyglotic's, small and big | Yes, read from outside (`tools/window_icon.py`); how the real taskbar and Alt-Tab show it is still the user's screen |
+| Real-window numbers (start time, GDI and USER objects) | They're the process's own, so they're read the same way as on the user's screen. The start is timed there in CI: `tools/learner_start.py --real-windows`, `tests/ui/test_start_with_real_windows.py` (decision 0111). GDI and USER objects: not measured |
 | Qt's high-DPI paths at 150 % | Partly: `QT_SCALE_FACTOR=1.5` gives Qt's split between logical and real pixels (960 x 300 became 1440 x 450), but Windows still reports the monitor's own DPI |
 
 **Where it works:** in the signed-in user's session, which is where an
@@ -69,7 +68,7 @@ nothing. The tests ask `can_show_windows()` and check visibility and
 
 - **The tray, partly.** That desktop has no taskbar, so a tray icon has
   nowhere to go; Qt still says a tray is available. A stand-in taskbar
-  (`tools/stand_in_taskbar.py`, 215) takes the icon there. It checks:
+  (`tools/stand_in_taskbar.py`) takes the icon there. It checks:
   - the icon arrives, with its tooltip and picture, and changes;
   - Qt finds where it is;
   - the taskbar's clicks reach the app: the right click opens the tray's

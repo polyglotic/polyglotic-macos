@@ -467,8 +467,8 @@
     {
       "path": "tests/protocol_examples/MANIFEST.txt",
       "kind": "protocol_bundle",
-      "sha256": "a6fd9f0c5710f874b0331864b67b8e518eb99a2eda31a44adb95aaf5a2526a58",
-      "commit": "243369acda068078fc96fb8c902c5c88bd138b40",
+      "sha256": "b97b551e3bf4bbd49728666a41b6477705b6386762e97d34c3de603774bc6d61",
+      "commit": "e0e1d764b20936dd58bfe91b352b96561e84fd9e",
       "held_out": true
     },
     {
@@ -1067,6 +1067,20 @@
       "held_out": false
     },
     {
+      "path": "tests/protocol_examples/v1/translate_text.json",
+      "kind": "protocol_bundle",
+      "sha256": "ba0e17fe527669ac7179cfc03a2c6fe9955c52fb2dd4ddb38399b1390b5dedd3",
+      "commit": "e0e1d764b20936dd58bfe91b352b96561e84fd9e",
+      "held_out": false
+    },
+    {
+      "path": "tests/protocol_examples/v1/translate_text_result.json",
+      "kind": "protocol_bundle",
+      "sha256": "43f55655d5663e1742e550776464f14cfadde4bd77d2e2b35c5bb97b997d7789",
+      "commit": "e0e1d764b20936dd58bfe91b352b96561e84fd9e",
+      "held_out": true
+    },
+    {
       "path": "tests/protocol_examples/v1/update_required.json",
       "kind": "protocol_bundle",
       "sha256": "350337015dbfcb0abebc582824a3c8f8b8ae503cfa465c03a01f8d9c74a336fb",
@@ -1083,8 +1097,8 @@
     {
       "path": "tests/protocol_examples/v1/welcome.json",
       "kind": "protocol_bundle",
-      "sha256": "964fa1a013f6bd053694b1ab57f8058593a73d737b618a67ca60723ed19538b3",
-      "commit": "4a133e0a2aaf77bc20725be810369dd073a2a206",
+      "sha256": "ab04d4cbe8f71205bfa7d345bd3a28a446a5081afe3a46ce47ba6cc14cec34c8",
+      "commit": "e0e1d764b20936dd58bfe91b352b96561e84fd9e",
       "held_out": false
     },
     {
@@ -1097,8 +1111,8 @@
     {
       "path": "tests/protocol_examples/v1/welcome.plan.json",
       "kind": "protocol_bundle",
-      "sha256": "9e25c99abc39d5314c996a214ce169160a8b23649ef04836a12cefddfd58a23c",
-      "commit": "4a133e0a2aaf77bc20725be810369dd073a2a206",
+      "sha256": "53f534b94b56dddf7dfef294df249a33eb6e6bbb48147c98fd6c77897c4b0744",
+      "commit": "e0e1d764b20936dd58bfe91b352b96561e84fd9e",
       "held_out": true
     },
     {

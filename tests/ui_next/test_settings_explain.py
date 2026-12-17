@@ -1,7 +1,4 @@
-"""Settings' explanations off the page until asked for (2890; 1013's rules,
-PARITY rows 44, 45 and 48): an ⓘ shows its words on hover or the keyboard,
-an open choice menu has the highlighted choice explained beside it, and no
-tooltip repeats words already on the screen."""
+"""Explanations appear on demand through the information control."""
 
 import pytest
 from PySide6.QtCore import QEvent, QPointF, QRect, Qt
@@ -59,8 +56,8 @@ def focus(widget: QWidget, how: QEvent.Type) -> None:
 def test_keep_sessions_explains_the_highlighted_choice_beside_the_open_list(
     qapp: QApplication,
 ) -> None:
-    """Rows 44 and 48: short names in the list; the lit one explained in a
-    box beside it, never over it, following the keys; gone with the list."""
+    """The explanation follows the highlighted choice beside the list and closes with
+    it."""
     page = shown_page()
     page.show_section("keep_sessions")
     combo = page.keep_for
@@ -133,9 +130,9 @@ def test_the_box_goes_left_of_the_list_else_right_else_under(
 def test_an_info_shows_on_hover_and_the_keyboard_and_is_no_tooltip(
     qapp: QApplication,
 ) -> None:
-    """Row 45: the ⓘ's words show while it's hovered or has the keyboard,
-    at about 40 characters a line, go at Escape and when it has neither;
-    a screen reader reads them; the row has no tooltip."""
+    """The ⓘ's words show while it's hovered or has the keyboard, at about 40
+    characters a line, go at Escape and when it has neither; a screen reader reads
+    them; the row has no tooltip."""
     page = shown_page()
     page.show_section("keep_sessions")
     info = page.keep_info
@@ -211,8 +208,8 @@ def _shown_words(page: QWidget, but: QWidget) -> set[str]:
 def test_no_tooltip_in_settings_repeats_words_on_the_screen(
     qapp: QApplication,
 ) -> None:
-    """1013: a tooltip may say more, never the same again - a line under
-    a setting's name is read to a screen reader instead."""
+    """A tooltip may say more, never the same again - a line under a setting's name is
+    read to a screen reader instead."""
     page = shown_page()
     repeats = []
     for place in ("", *ROW_ORDER, "readings"):

@@ -7,24 +7,20 @@
   [0309](0309-windows-packaging-on-tags.md) replaces the use of Package's
   push filter to identify build inputs.
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq DECISIONS.md #98's default, option A,
-  "keep $0, and make the release not need artifact storage" (the user's
-  $0 limit, 2026-11-08 ~18:30); the choice between the two ways it named,
-  polyglotic-hq project 244. Claude reviews it with the pull request.
 
 ## Situation
 
 - GitHub's artifact storage (0.5 GB a month on the free plan, shared by the
   three repos) was full on 2026-11-08 and stays full until the cycle resets
   on 2026-12-01. The account's $0 limit blocks uploads rather than billing
-  them (DECISIONS.md #98).
+  them.
 - `release.yml` built in one job (package.yml, called as a workflow) and
   published in another. The build reached the publish job only as an
   artifact, about 160 MB. A promotion handed its repacked build over the
   same way. So `v0.1.0` (Thursday 2026-11-12) would have failed at that
-  hand-over, as 225's dry run did on 2026-11-08 ("Artifact storage quota
+  hand-over, as a dry run did on 2026-11-08 ("Artifact storage quota
   has been hit").
-- DECISIONS.md #98 named two ways out:
+- Two options were considered.
   - build and publish in one job;
   - or upload the build straight to R2 from the build job, and have the
     publish job read it from there.
@@ -43,10 +39,9 @@
     publish takes is there and not empty.
 - **The build's steps are written once**, in `.github/actions/build-and-pack`
   (dictionaries, PyInstaller, `vpk pack` through `pack.sh`, and the
-  promotion rehearsal when asked). Package runs the same action on main, so
-  main's check is how a release is built. Package now has its own triggers
-  only (no `workflow_call`), and its path filter includes the action, so
-  `tools/release_check.py` sees a change to it.
+  promotion rehearsal when asked). Package runs the same action by hand,
+  so the rehearsal on `main` exercises the release build.
+  `tools/release_check.py` checks for changes to the action directly.
 - **The job may write** (`contents: write`, as the publish job could) and
   takes the `release` environment on a tag only:
   `environment: ${{ github.ref_type == 'tag' && 'release' || '' }}`. So a
@@ -67,9 +62,9 @@
 
 ## Why
 
-- **It works on Thursday whatever state R2 is in.** Until the user creates
-  the `release` environment and its R2 secrets (planned Mon-Tue
-  2026-11-09/10), a tag's run builds and records a draft Release, as 0018
+- **A draft release works without R2.** Until the `release` environment
+  and its R2 secrets are configured, a tag's run builds and records a
+  draft Release, as 0018
   intended. Uploading the build to R2 from the build job would need those
   secrets before any of that could run, and a dry run on a branch couldn't
   rehearse it at all, since the environment is limited to tags.
@@ -89,7 +84,7 @@
   channel's installer and feed were already recorded there (0044). A
   promotion already read its build from there, and still does.
 - **Not taken:**
-  - a small Actions budget (DECISIONS.md #98's option B), which leaves the
+  - a small Actions budget, which leaves the
     release depending on a store that has filled twice in three days;
   - handing the build over in a folder on the runner outside the job's
     workspace, which works only while there is one Windows runner and

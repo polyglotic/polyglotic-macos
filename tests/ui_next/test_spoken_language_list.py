@@ -1,8 +1,7 @@
-"""Every language the speech model hears can be chosen, Detect says how many
-it covers, and the list is the same wherever the choice is (polyglotic-hq
-317, decision 0108): the order (named last, the learner's own, the rest by
-name), finding one by any of its names, made only when first opened, and
-the languages named last remembered."""
+"""Every language the speech model hears can be chosen, Detect says how many it
+covers, and the list is the same wherever the choice is (decision 0108): the order
+(named last, the learner's own, the rest by name), finding one by any of its names,
+made only when first opened, and the languages named last remembered."""
 
 from collections.abc import Iterator
 
@@ -11,6 +10,7 @@ from PySide6.QtCore import QEvent, QObject, Qt
 from PySide6.QtGui import QKeyEvent
 from PySide6.QtTest import QSignalSpy, QTest
 from PySide6.QtWidgets import QApplication, QListWidgetItem, QWidget
+from tests.ui.fakes import WindowStore
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.dictation import DICTATION_LANGUAGES
@@ -44,18 +44,6 @@ from polyglotic_desktop.ui_next.views.panels import LanguagesView, SessionLangua
 from polyglotic_desktop.ui_next.views.placement import Rect
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 def areas() -> list[Rect]:
     return [Rect(0, 0, 1920, 1040)]
 
@@ -78,13 +66,13 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 
 def test_the_spoken_languages_are_the_speech_models_thirty_and_dictations() -> None:
     assert len(SPOKEN_LANGUAGES) == 30 == len(set(SPOKEN_LANGUAGES))
-    assert DICTATION_LANGUAGES == SPOKEN_LANGUAGES  # one list (317)
+    assert DICTATION_LANGUAGES == SPOKEN_LANGUAGES  # one list
     assert "uk" not in SPOKEN_LANGUAGES  # a caption language it can't be told
     assert "zh-hant" not in SPOKEN_LANGUAGES  # a script, not something it hears
 
 
 def test_every_spoken_language_has_a_name_and_its_own(qapp: QApplication) -> None:
-    """Before 317 a line Detect heard in Swedish was labelled "SV"."""
+    """Detect can hear a language outside the original list."""
     for code in SPOKEN_LANGUAGES:
         assert spoken_name(code) != code.upper(), code
         assert own_name(code), code
@@ -131,8 +119,8 @@ def test_detect_says_how_many_languages_it_covers(qapp: QApplication) -> None:
 
 
 def test_the_list_is_made_only_when_first_opened(qapp: QApplication) -> None:
-    """Settings is built at start (314): a list of 31 made then is time
-    taken from every start."""
+    """Settings is built at start: a list of 31 made then is time taken from every
+    start."""
     view = LanguagesView(SessionLanguages())
     panel = LanguagesPanel(view, speech=True)
     assert not panel.spoken.list.built
@@ -193,7 +181,7 @@ def test_the_languages_named_last_newest_first_each_once() -> None:
 def test_a_window_named_is_remembered_and_first_in_every_list(
     qapp: QApplication,
 ) -> None:
-    store = Store({"targets": ["en"]})
+    store = WindowStore({"targets": ["en"]})
     windows = CaptionWindows(store, MIC, areas)
     windows.set_captioned([("a", APP), ("b", SourceId("app-2"))])
     windows.windows["a"].set_spoken_language("ru")
@@ -254,10 +242,10 @@ class _SuppressNativeReturn(QObject):
 def test_spoken_picker_return_and_keypad_enter_activate_once_without_native_activation(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    """3258: Searchable SpokenLanguageList (SpokenPicker / Settings) activates
-    once on unmodified Return and Keypad Enter even when native QListWidget
-    activation is absent (Cocoa), skips headings/modified Return, and avoids
-    double-activating on Windows/Linux or inside SettingsPopover."""
+    """Searchable SpokenLanguageList (SpokenPicker / Settings) activates once on
+    unmodified Return and Keypad Enter even when native QListWidget activation is
+    absent (Cocoa), skips headings/modified Return, and avoids double-activating on
+    Windows/Linux or inside SettingsPopover."""
     view = LanguagesView(SessionLanguages(recent_spoken=("ja",)))
     panel = LanguagesPanel(view, speech=True)
     panel.resize(520, 420)

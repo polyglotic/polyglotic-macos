@@ -11,7 +11,6 @@ entries) and `index_words` (the reverse lookup's index). They live here so
 the rule has one home; `tools/dictionaries` calls them.
 """
 
-import bisect
 import itertools
 import math
 import re
@@ -22,10 +21,8 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import replace
 from typing import cast
 
-from polyglotic_desktop.core.lexicon import spoken
 from polyglotic_desktop.core.lexicon.dictionary import Dictionary
 from polyglotic_desktop.core.lexicon.entries import (
-    SCHEMES,
     DictionaryEntry,
     entry_facts,
     is_number_word,
@@ -83,7 +80,7 @@ def _select_han_path(
 #   and 变更; 将 jiāng "will", not jiàng as in 将军);
 # - longer words whose everyday reading `_says_most` misses (生意 shēng yi,
 #   "business", not shēng yì, "vitality"; 大都 dà dōu, "mostly", not dà dū).
-# polyglotic-hq 364 and 366, judged by hand against pypinyin's phrases.
+# Judged by hand against pypinyin's phrases.
 EVERYDAY_READINGS = {
     "还": "hái", "還": "hái", "都": "dōu", "了": "le", "着": "zhe", "著": "zhe",
     "得": "de", "的": "de", "吧": "ba", "呢": "ne", "啊": "a", "吗": "ma",
@@ -102,8 +99,8 @@ READINGS_KEPT = 20000
 LONE_READINGS = {"贾": "jiǎ", "賈": "jiǎ"}
 """How a character standing as a word by itself is read on a reading line,
 where that isn't the reading its entries put first: 贾 alone is nearly
-always the surname Jiǎ, not gǔ, "merchant". 364 judged 98 more lone
-readings on FLEURS text; the file's order (`everyday_first`, 366) gives
+always the surname Jiǎ, not gǔ, "merchant". A manual review checked 98 more lone
+readings on FLEURS text; the file's order (`everyday_first`) gives
 them all, and a test on the real CC-CEDICT holds it there."""
 WORD_READINGS = {
     "都会": ["dōu", "huì"],
@@ -135,7 +132,7 @@ def is_han(char: str) -> bool:
     compatibility ideographs, Extensions B-F, and 〇). Written as code
     points: the compatibility block starts at U+F900, and its first
     character looks the same as U+8C48 - written as a character, the range
-    once took in Hangul, the private use area and more (polyglotic-hq 337)."""
+    once took in Hangul, the private use area and more."""
     return (
         "\u3400" <= char <= "\u9fff"
         or "\uf900" <= char <= "\ufaff"
@@ -153,8 +150,6 @@ def entry_from_record(record: EntryRecord) -> DictionaryEntry:
         record,
         reading=mark_pinyin(record.reading),
         is_name=_is_name(record),
-        spoken_rank=spoken.MANDARIN.rank(record.headword),
-        is_filler=spoken.MANDARIN.is_filler(record.headword),
     )
 
 
@@ -166,9 +161,7 @@ def facts_from_record(record: EntryRecord, scheme_id: str) -> EntryFacts:
         record.levels,
         _is_name(record),
         scheme_id,
-        is_number_word(record.headword, record.levels),
-        spoken.MANDARIN.rank(record.headword),
-        spoken.MANDARIN.is_filler(record.headword),
+        is_number=is_number_word(record.headword, record.levels),
     )
 
 
@@ -229,7 +222,7 @@ def _says_most(entry: DictionaryEntry) -> tuple[int, int]:
     one with more senses. A note on how else it is said, its measure word
     or a "see also" isn't a sense; a sense that is only a note in brackets
     ("(after a verb, indicates ...)": 出来 as a verb's ending) names
-    nothing (polyglotic-hq 364 and 366)."""
+    nothing."""
     senses = [
         _NOTE.sub("", sense.strip())
         for meaning in entry.meanings
@@ -292,10 +285,6 @@ def _stems(word: str) -> list[str]:
     return forms
 
 
-_NO_RANK = 10**9
-"""Past every frequency rank."""
-
-
 def _commonness(rank: int | None) -> float:
     """Higher for commoner words: about log2 of a count, from the rank."""
     return 0.0 if rank is None else max(0.0, 21 - math.log2(rank))
@@ -306,7 +295,7 @@ COMMON_PARTS = 3000
 this many) for the split to take the two words over the phrase: an
 unranked dictionary form that is two such words (`_two_common_words`)
 isn't a word to the split, unless it is a name, an idiom or a word a
-syllabus lists (polyglotic-hq 359, decision 0151)."""
+syllabus lists (decision 0151)."""
 
 
 def _two_common_words(form: str, commonness: Mapping[str, float]) -> bool:
@@ -339,8 +328,7 @@ NAME_PIECE_RANK = 2000
 """A lone character of a run of `SOUND_CHARACTERS` rarer than this as a
 word by itself marks the run a name (勒 of 米勒 is the 4,201st word, 尔 of
 杜瓦尔 the 2,242nd): a commoner one (米 154th, 马 360th) is as often a word
-of its own, and 班, 1,831st, made 班里 and 本班 names in 485's meetings
-(polyglotic-hq 496)."""
+of its own, and 班, 1,831st, made 班里 and 本班 names in meeting data."""
 
 SOUNDS_KEPT = 5000
 """Characters' and words' readings kept for `named_by_sound`."""
@@ -358,9 +346,9 @@ def names_spelt_by_sound(text: str, words: Sequence[WordInLine]) -> list[WordInL
     character or a name, two characters or more, not one character said
     again (查查, "have a look"), and with a lone character rarer than
     `NAME_PIECE_RANK` as a word by itself. 杜瓦尔 is split 杜|瓦|尔 and
-    米勒 米|勒: each piece is a name, not a word to learn (polyglotic-hq
-    496: of the 33 runs it found in 491's live Mandarin, 100 FLEURS
-    sentences and 485's 10,540 meeting lines, 31 were names)."""
+    米勒 米|勒: each piece is a name, not a word to learn (of the 33 runs it found in
+    live Mandarin, 100 FLEURS
+    sentences and 10,540 meeting lines, 31 were names)."""
     out = list(words)
     i = 0
     while i < len(out):
@@ -483,9 +471,9 @@ class ChineseDictionary(Dictionary):
     split, parts, pinyin for a phrase, and English to Chinese.
 
     Opening one reads nothing. The word split needs every headword and
-    frequency rank (about 0.2 s for CC-CEDICT, polyglotic-hq project 110):
+    frequency rank (about 0.2 s for CC-CEDICT):
     `prepare` reads them - call it off the interface thread at start, and
-    ask `ready` before splitting on it (polyglotic-hq project 136);
+    ask `ready` before splitting on it;
     otherwise the first split, `is_word` or `parts` does. Lookups are
     queries."""
 
@@ -498,12 +486,10 @@ class ChineseDictionary(Dictionary):
         self._split: dict[str, float] | None = None
         """Every written form in the dictionary, with its commonness (0.0
         for the many without a frequency rank): one mapping, so each form is
-        held once (polyglotic-hq project 136: about 25 MB for CC-CEDICT)."""
+        held once (about 25 MB for CC-CEDICT)."""
         self._preparing = threading.Lock()
         self._read: dict[str, list[str] | None] = {}
         """Words read for a reading line (`_syllables`)."""
-        self._syllabus: dict[str, tuple[list[tuple[int, int, str]], set[str]]] = {}
-        """Each level scheme's words by place, once read (`_leveled`)."""
         self._form_sounds: dict[str, set[str]] = {}
         """Characters' and words' readings without tones (`_sounds`)."""
         self._simplified_of: Mapping[str, str] = {}
@@ -515,9 +501,9 @@ class ChineseDictionary(Dictionary):
         form too (`traditional.TraditionalChinese.simplified_of`): the
         converter writes Taiwan's and OpenCC's forms, and CC-CEDICT hasn't
         every one (佈滿 is its 布滿, 上週 its 上周), so a converted line
-        would split - and count words - unlike the line it came from
-        (polyglotic-hq 375). {} forgets them: Traditional no longer shown,
-        lookups, splits and readings are a Simplified reader's again (442).
+        would split - and count words - unlike the line it came from. {} forgets
+        them: Traditional no longer shown,
+        lookups, splits and readings are a Simplified reader's again.
         Safe from any thread: set in one step."""
         forms = dict(simplified_of)
         if forms != self._simplified_of:
@@ -564,7 +550,7 @@ class ChineseDictionary(Dictionary):
         Once Traditional is shown (`read_traditional`), a Traditional form
         the dictionary hasn't got, or has only as "variant of" (宣佈:
         "variant of 宣布"), is found by its Simplified one - so the line
-        counts the word a learner knows, not a variant of it (375)."""
+        counts the word a learner knows, not a variant of it."""
         entries = [entry_from_record(r) for r in self._file.records(word)]
         if self._simplified_of and all(e.variant_only for e in entries):
             simplified = self.simplified(word)
@@ -585,60 +571,6 @@ class ChineseDictionary(Dictionary):
         record = self._file.record(entry_id)
         return facts_from_record(record, scheme_id) if record else None
 
-    def words_past(
-        self, after: int, limit: int, scheme_id: str
-    ) -> list[tuple[int, EntryFacts]]:
-        """The words placed past `after`, earliest first: each with its
-        place and the facts of the entry a caption counts it for
-        (`words_in`: its everyday reading's) - what a learning load takes
-        in (polyglotic-hq 324). A word's place is its frequency rank, or
-        the size of its level's vocabulary in the syllabus `scheme_id`
-        where that is smaller (as Learning places it: 游戏 is the 2,847th
-        word in written text and an HSK 3 word, so its place is 1,000).
-
-        Read `limit` ranked words at a time; the syllabus's words placed
-        up to where that reading ends come with them, so the answer can be
-        longer than `limit`. Empty: no more words."""
-        leveled, in_syllabus = self._leveled(scheme_id)
-        found: list[tuple[int, int, str]] = []
-        rank_after = after
-        while not found:
-            ranked = self._file.headwords_ranked(rank_after, limit)
-            end = ranked[-1][1] if len(ranked) >= limit else _NO_RANK
-            found = [(r, r, word) for word, r in ranked if word not in in_syllabus]
-            first = bisect.bisect_right(leveled, (after, _NO_RANK, ""))
-            last = bisect.bisect_right(leveled, (end, _NO_RANK, ""))
-            found += leveled[first:last]
-            if end == _NO_RANK:
-                break
-            rank_after = after = end
-        words = []
-        for place, _, headword in sorted(found):
-            records = self._file.records(headword)
-            if records:
-                words.append((place, facts_from_record(records[0], scheme_id)))
-        return words
-
-    def _leveled(self, scheme_id: str) -> tuple[list[tuple[int, int, str]], set[str]]:
-        """The syllabus's words as (place, rank, headword), earliest first
-        (a word without a rank after those with one), and their headwords
-        - read once a scheme (about 11,000 for HSK 3.0). None for a scheme
-        that doesn't say how many words each level holds."""
-        if scheme_id not in self._syllabus:
-            scheme = SCHEMES.get(scheme_id)
-            sizes = scheme.sizes if scheme else ()
-            placed = []
-            for headword, level, rank in (
-                self._file.headwords_at_levels(scheme_id) if sizes else ()
-            ):
-                if 1 <= level <= len(sizes):
-                    size = sizes[level - 1]
-                    place = size if rank is None else min(rank, size)
-                    placed.append((place, rank or _NO_RANK - 1, headword))
-            placed.sort()
-            self._syllabus[scheme_id] = (placed, {word for _, _, word in placed})
-        return self._syllabus[scheme_id]
-
     def is_word(self, text: str) -> bool:
         return text in self._split_data()
 
@@ -651,14 +583,14 @@ class ChineseDictionary(Dictionary):
         frequency ranks), then the longest first. Everything else (Latin,
         digits, punctuation) is one span per run, not looked up.
 
-        Project 039 (2026-11-05) measured the split on 60 FLEURS sentences:
+        On 60 FLEURS sentences:
         every wrong cut that made a non-word (很|多情|况, 中看|到, 会面|临刑|事)
         was a tie on the first two rules, and the frequency rule fixes
         them all. The server splits the same way for word links, with the
         same ranks, so a link's underline matches the hover highlight.
 
-        **A phrase of two common words isn't a word** (polyglotic-hq 359,
-        decision 0151): CC-CEDICT's 中的 ("to hit the target"), 有了 ("to
+        **A phrase of two common words isn't a word** (decision 0151): CC-CEDICT's
+        中的 ("to hit the target"), 有了 ("to
         be pregnant") and 到了 have no frequency rank, yet as one word they
         beat 中 + 的 on the first rule, so 生活中的 read "to hit the
         target". A form without a rank that is two words each among the
@@ -681,7 +613,7 @@ class ChineseDictionary(Dictionary):
 
     def _split_run(self, run: str) -> list[tuple[int, int]]:
         words = self._split_data()  # a form -> its commonness
-        simplified = self.simplified(run)  # a converted line splits as before (375)
+        simplified = self.simplified(run)  # a converted line splits as before
 
         def candidates(end: int) -> Iterable[tuple[int, float]]:
             for start in range(max(0, end - MAX_WORD), end):
@@ -750,7 +682,7 @@ class ChineseDictionary(Dictionary):
         longest first - each once, in order of where they start. Never a
         piece cut out of a name spelt by sound: 萨斯 ("SARS") isn't inside
         德克萨斯 ("Texas") - though 上海 is inside 上海话, and 北京 and 大学
-        inside 北京大学 (`_spelt_by_sound`; polyglotic-hq 350)."""
+        inside 北京大学 (`_spelt_by_sound`)."""
         words = self._split_data()
         found: list[tuple[str, int]] = []
         for length in range(len(word) - 1, 1, -1):
@@ -796,8 +728,8 @@ class ChineseDictionary(Dictionary):
         the word's own pinyin, tones and spaces aside (Wanli for 万里 of
         黄万里, Nai for 乃 of 张乃, Lifan for 立凡 of 张立凡). A word translated
         by its meaning isn't one (党, "Party"; 时代, "Era"; 空军, "Air
-        Force"), nor one not capitalised (元, "yuan"). Polyglotic-hq 496:
-        every word it found in 491's 282 live clauses was a name or a
+        Force"), nor one not capitalised (元, "yuan"). Every word it found in 282
+        live clauses was a name or a
         place."""
         found: set[tuple[int, int]] = set()
         for start, end, meant in said:
@@ -866,7 +798,7 @@ class ChineseDictionary(Dictionary):
 
     def readings(self, text: str) -> list[Reading]:
         """Pinyin for a reading line over `text`, a syllable over each
-        Chinese character (polyglotic-hq 364 and 369): each word of the word
+        Chinese character: each word of the word
         split read as its everyday entry reads it - so a character with
         several readings is read by the word it is in (银行 háng, 行动
         xíng; 长大 zhǎng, 很长 cháng) - a character alone by

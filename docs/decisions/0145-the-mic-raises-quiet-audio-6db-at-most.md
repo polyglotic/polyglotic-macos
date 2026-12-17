@@ -2,25 +2,22 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 352 (the user, 2026-11-15: small
-  noises and the speakers' sound captioned from the mic; "these two
-  sources should share the same cleaning process"); Claude reviews it with
-  the pull request, and the user may overrule it. Amends
+- Amends
   [0039](0039-speech-detection-hears-quiet-audio-raised.md) for the mic
   only; every other source keeps its gain as it is.
 
 ## Situation
 
-352 mapped the mic's path and an app's, from capture to the server and
-back. They already share one cleaning process: the same speech detection
+Tracing the mic's path and an app's, from capture to the server and
+back shows that they already share one cleaning process: the same speech detection
 (Silero, the same 0.5 threshold, the same reset after digital silence, the
 same gain), the same timing rules (0.4s of speech at least, the same
 hangovers, cuts and joins), the same encoding and margins, and the same
 server rules for captions with no words (empty, filler words only, a
 phrase invented in near-silence). What only the mic has is deliberate: the
-bleed check against what the PC played (decisions 0004, 0082), the
+bleed check against what the PC played (decision records 0004, 0082), the
 server's text check against other sources' captions, silence while the
-app speaks a word (0077) and while dictation holds the mic (299).
+app speaks a word (0077) and while dictation holds the mic.
 
 Two things differ in effect, not in code:
 - **A loopback is digital silence between sounds; the mic never is.** Its
@@ -57,13 +54,13 @@ where real bleed sits, just under the threshold.
 
 ## Why
 
-352's bench (polyglotic-hq `projects/352-the-mic-cleaned-like-app-audio/work/bench`):
+Benchmark setup
 FLEURS speech as the learner (Mandarin) and on the speakers (English),
 Wikimedia Commons recordings of keyboards, a mouse, chairs, breathing,
 coughs, a sneeze and vocal noises (sighs, a yawn, laughter, clearing the
 throat, mouth sounds), synthetic hiss and mains hum; four mics (a headset,
 a laptop, a headset with its own noise suppression and gain, a webcam
-0.6s late) in 290's synthetic rooms; the app's own `SpeechPipeline` -
+0.6s late) in synthetic rooms; the app's own `SpeechPipeline` -
 detection, timing and the bleed check as `main` wires them. No real room.
 The whole set (137 mixes of noise, bleed and the learner's speech, each
 on four mics; Live updates, the learner's mode; Steady in brackets):
@@ -115,7 +112,7 @@ updates):
 - Real rooms behaving unlike the bench: the bleed check's log line
   (`mic bleed_check`, 0082) shows the correlations; if the room's sound
   still reaches the mic as captions at +6 dB, take the gain to none (one
-  constant) and look at cancelling the reference (290's proposal).
+  constant) and look at cancelling the reference.
 
 ## How we'd reverse it
 

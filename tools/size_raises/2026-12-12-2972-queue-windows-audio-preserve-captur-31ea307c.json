@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 168640,
   "prior_ceiling": 168560,
-  "reason": "2972 Queue Windows audio, preserve captured packets and align History playback with the device"
+  "reason": "Queue Windows audio, preserve captured packets and align History playback with the device"
 }

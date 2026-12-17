@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user asked for it on 2026-11-14 ("Yes build planned-maintenance notice for next release", polyglotic-hq project 319); the server's side is server decision 0066. Claude reviews the pull request.
 
 ## Situation
 
@@ -33,8 +32,8 @@ time.
   learner's real day); the caption windows once, five minutes before;
   during it, Home's title and so the tray's "Planned maintenance until
   15:30", and its line "not your internet - captions come back by
-  themselves when it's over" (polyglotic-hq 330, 2026-11-14: it said
-  "Polyglotic's server is down for planned maintenance", which 329's QA
+  themselves when it's over" (2026-11-14: it said
+  "Polyglotic's server is down for planned maintenance", which QA
   found against the "never down" this record promises) - no countdown
   to the next try. The banner says it during
   the window when the state line doesn't (paused, say). Taken down when
@@ -53,7 +52,7 @@ time.
   so is what comes, counted as dropped), and finished speech still
   unanswered from before it is given up. Today an outage keeps up to two
   minutes of speech and sends it on reconnecting; after a window every app
-  would do that at once - 320 measured finished captions' p95 at 7.7 s and
+  would do that at once - tests measured finished captions' p95 at 7.7 s and
   new captions' first text at 6.7 s at capacity - for speech minutes old.
   Nothing is reordered: captions start again, in order, with what's said
   once the server is back. An outage nobody planned keeps today's rule.
@@ -77,8 +76,7 @@ time.
 
 - Testers missing a window announced a day ahead (a weekly schedule):
   show it from further ahead, or in the tray's notification.
-- Outages nobody planned: a status file beside the update feed (251's
-  option B) would feed the same words.
+- For unplanned outages, a status file beside the update feed could supply the same words.
 
 ## How we'd reverse it
 

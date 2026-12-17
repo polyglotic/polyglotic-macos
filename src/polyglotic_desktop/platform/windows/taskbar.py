@@ -4,7 +4,7 @@ and the ID it knows the app by.
 **Light or dark.** Windows sets the taskbar ("Windows mode") apart from apps ("app mode"):
 Windows 10's default is a dark taskbar with light apps, so Qt's colour
 scheme - the apps' - can't say. The ink tray icon is only 1.05:1 on a dark
-taskbar (polyglotic-hq project 091), so the tray picks its version from
+taskbar, so the tray picks its version from
 this. `main` hands it to the UI.
 
 **The app's ID** (its AppUserModelID, decision 0051): Windows groups,
@@ -35,7 +35,7 @@ def light_taskbar() -> bool:
     return value == 1
 
 
-# --- the app's name on the taskbar (polyglotic-hq 245, decision 0051) --------
+# --- the app's name on the taskbar (decision 0051) --------
 
 _shell32 = ctypes.WinDLL("shell32")
 _ole32 = ctypes.WinDLL("ole32")

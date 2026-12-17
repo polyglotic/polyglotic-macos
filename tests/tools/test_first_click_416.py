@@ -1,4 +1,4 @@
-"""The last wrong first clicks in the top 200 words (polyglotic-hq 416):
+"""The last wrong first clicks in the top 200 words:
 Turkish's postpositions opened on the nouns they are made from, French's
 "Paris" on "bet", Swedish's "din" and "mindre", Hindi's पहले, Arabic's
 لكن and Italian's "Mio" on another word's meaning, and Portuguese's
@@ -6,8 +6,7 @@ Turkish's postpositions opened on the nouns they are made from, French's
 
 from __future__ import annotations
 
-from pathlib import Path
-
+from tests.tools.text_inputs import text_input
 from tools.dictionaries import kaikki, packs, treebanks
 
 
@@ -31,14 +30,11 @@ def row(form: str, *tags: str) -> dict[str, object]:
     return {"form": form, "tags": list(tags)}
 
 
-def test_a_pronoun_attached_as_a_determiner_counts_as_a_determiner(
-    tmp_path: Path,
-) -> None:
+def test_a_pronoun_attached_as_a_determiner_counts_as_a_determiner() -> None:
     """Treebanks tag possessives as pronouns where Wiktionary has them as
     determiners: Italian's "mio" in "il mio libro" (det:poss), Swedish's
     "din" in "din bil" (nmod:poss). Used alone ("è mio"), it stays a
     pronoun; a line without a relation keeps its tag."""
-    bank = tmp_path / "it.conllu"
     lines = [
         "1\tmio\tmio\tPRON\t_\t_\t3\tdet:poss",
         "2\tmio\tmio\tPRON\t_\t_\t3\tdet:poss",
@@ -46,7 +42,7 @@ def test_a_pronoun_attached_as_a_determiner_counts_as_a_determiner(
         "4\tmio\tmio\tPRON\t_\t_\t0\troot",
         "5\tquesto\tquesto\tPRON",
     ]
-    bank.write_bytes(("\n".join(lines) + "\n").encode())
+    bank = text_input("\n".join(lines) + "\n")
     found = treebanks.uses([bank], forms_only=True)
     assert found["mio"] == {treebanks.POSSESSIVE: 2, "PRON": 1}
     assert found["din"] == {treebanks.POSSESSIVE: 1}
@@ -216,11 +212,10 @@ def test_a_name_whose_lower_case_is_a_word_keeps_its_share() -> None:
     assert packs.frequencies(draft, freq)["Paris|name|"] == 0.0
 
 
-def test_a_word_of_a_name_of_several_is_counted_apart(tmp_path: Path) -> None:
+def test_a_word_of_a_name_of_several_is_counted_apart() -> None:
     """ "Stati" in "Stati Uniti" (its head) and "Uniti" (flat:name) are
     words of a name of several, and so is "Impero" in "Impero Romano"
     (a capitalised adjective); "Paris" alone is a name."""
-    bank = tmp_path / "it.conllu"
     lines = [
         "1\tStati\tStati\tPROPN\t_\t_\t0\troot",
         "2\tUniti\tUniti\tPROPN\t_\t_\t1\tflat:name",
@@ -230,7 +225,7 @@ def test_a_word_of_a_name_of_several_is_counted_apart(tmp_path: Path) -> None:
         "1\tImpero\tImpero\tPROPN\t_\t_\t0\troot",
         "2\tRomano\tromano\tADJ\t_\t_\t1\tamod",
     ]
-    bank.write_bytes(("\n".join(lines) + "\n").encode())
+    bank = text_input("\n".join(lines) + "\n")
     found = treebanks.uses([bank], forms_only=True)
     assert found["stati"] == {treebanks.IN_NAME: 1}
     assert found["uniti"] == {treebanks.IN_NAME: 1}

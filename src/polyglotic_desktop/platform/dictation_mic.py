@@ -1,4 +1,4 @@
-"""The mic while the dictation key is held (`ports.capture.HeldMic`; polyglotic-hq 283, decision 0073).
+"""The mic while the dictation key is held (`ports.capture.HeldMic`).
 
 Opened when the key goes down, closed `tail` seconds after it comes up -
 the only time dictation hears anything. Its audio stays in memory until

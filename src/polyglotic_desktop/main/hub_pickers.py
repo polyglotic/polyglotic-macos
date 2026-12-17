@@ -52,16 +52,13 @@ def capturing_apps(capture: bool | PerAppCapture) -> bool:
 
 
 def sample_language(value: AppSettings, tools: LearningTools | None) -> str | None:
-    """The language Home's sample is in: the one being learned - or, until
-    one is chosen (the first run asks none: polyglotic-hq 293), the one
-    whose dictionary runs."""
+    """Use the active dictionary's language until a learning language is chosen."""
     if value.learning is not None or tools is None:
         return value.learning
     return tools.language
 
 
 def _tr_app(text: str) -> str:
-    """A source's own name, as today's interface translates it."""
     return QApplication.translate("DesktopApp", text)
 
 
@@ -81,11 +78,9 @@ def picker_of(
     """Home's app picker: a row per captioned app - the first LIMIT picked,
     and everything else beside one, or everything the PC plays - with its
     label, its colour, whether it's playing, and its window's language and
-    my-speech mark; the apps with sound that could be added; and the
-    sample (`sample`: whether there's one in the language learned, and
-    whether it's on - polyglotic-hq 176; `sample_ended`: it played to its
-    end, its window kept - 208). `fell_back`: capturing apps one by one
-    was tried here and failed (decision 0076)."""
+    my-speech mark, available apps and sample state. A finished sample
+    keeps its window for lookups. `fell_back` records a failed attempt
+    to capture apps individually (decision 0076)."""
     colours = value.source_colors_for()
     rows = []
     for key, _ in captioned_apps(value, per_app, lambda name: SourceId(name)):
@@ -135,8 +130,7 @@ def picker_of(
         colours[SOURCE_KEY_MIC],
         AppStatus.QUIET,
     )
-    # with everything the PC plays, any app can be captioned instead - the
-    # apps picked before it was chosen too (`adding_app`, 484)
+    # System capture lets the learner pick even a previously selected app.
     available = addable(
         [(a.name, a.title, a.playing) for a in found],
         () if value.whole_system else tuple(value.apps),
@@ -157,9 +151,7 @@ def picker_of(
 
 
 def hidden_line(rows: Sequence[AppRow]) -> tuple[list[str], int | None]:
-    """What the tray says of hidden caption windows (polyglotic-hq 335):
-    the apps they caption still, unseen, and - any paused - the longest
-    time one was hidden before its listening paused (minutes)."""
+    """Summarize hidden caption windows and the longest wait before pausing."""
     captioning = [row.label for row in rows if row.sight is Sight.CAPTIONING]
     paused = [
         row.paused_after
@@ -170,13 +162,10 @@ def hidden_line(rows: Sequence[AppRow]) -> tuple[list[str], int | None]:
 
 
 def adding_app(value: AppSettings, name: str) -> dict[str, object] | None:
-    """The settings change Home's + asks for: `name` captioned, with its
-    colour fixed now (unticking another later won't change it) - or None
-    at the limit (DECISIONS.md #53: 3 apps), or while everything else is
-    captioned beside one app (it can be beside one only, #59). While
-    everything the PC plays is captioned, `name` alone instead - one click
-    from Home (polyglotic-hq 484): the apps picked before it was chosen
-    aren't shown, so they don't come back with it."""
+    """Add an app with a stable colour if the capture mode and limit allow it.
+
+    Switching from system audio replaces the hidden selection so previous
+    apps cannot silently resume capture."""
     if value.whole_system:
         value = replace(value, apps=())
     if name in value.apps or len(value.apps) >= LIMIT or value.captions_everything_else:
@@ -220,13 +209,9 @@ def renaming(value: AppSettings, key: str, text: str, own: str) -> dict[str, obj
 
 
 class DeviceLister(QObject):
-    """The OS's speakers and mics, listed on a thread of their own
-    (polyglotic-hq 563): a Mac's Core Audio took 1.9 s to list them, and
-    the interface froze while Settings' Speakers list opened (523's sweep).
-    A list made within `WAIT_MS` is handed over at once, as before (Windows
-    lists them in 4-10 ms: measured 2026-11-16); a slower one when it's
-    made, on the interface thread. One listing at a time: asked again
-    meanwhile, each asker gets that one's."""
+    """Share one device scan among concurrent callers. Core Audio can block,
+    so return fast results within `WAIT_MS` and deliver slower results on
+    the UI thread when ready."""
 
     WAIT_MS = 30
     """How long a look waits for the list, under a slot's 50 ms."""

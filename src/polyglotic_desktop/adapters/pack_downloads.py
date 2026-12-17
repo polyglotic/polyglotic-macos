@@ -309,8 +309,7 @@ class Wanted:
     """A dictionary built into the app (`cedict`): its riders, not a pack
     (decision 0197) - always quietly, as an update is."""
     font: str = ""
-    """A caption face (`notosanstc`): its riders, not a pack (polyglotic-hq
-    482) - each step said, as a pack's are."""
+    """A caption face (`notosanstc`): its riders, not a pack - each step said, as a pack's are."""
 
 
 class PackDeliveries:
@@ -412,7 +411,6 @@ class PackDeliveries:
             self._waiting.append(language)
         if not update:
             # waiting only behind another download; else the list comes first
-            # (329's QA: "Waiting for another dictionary" with none ahead)
             step = Step.WAITING if ahead else Step.LIST
             self._progress(PackProgress(language, step))
         self._queue.put(Wanted(language, meanings, metered_ok, update, built_in, font))
@@ -477,7 +475,7 @@ class PackDeliveries:
         the log and handed over as the list kept (None if there's none) with
         why it wasn't read (`on_listed`'s problem: `NOT_OFFERED` for none
         published, a 404 - so Learning says no dictionary is ready rather
-        than promise one; polyglotic-hq 330), and asked again the next time
+        than promise one), and asked again the next time
         Learning wants it: a refresh never ends this thread (a list refused,
         missing, or a failure of any kind)."""
         try:
@@ -490,7 +488,7 @@ class PackDeliveries:
 
     def _list(self) -> tuple[PackOffer, ...]:
         """The list fetched and checked; a failure is a `PackFailed`. None
-        published (404) is `NOT_OFFERED` - "not ready yet", calmly: the state
+        published is `NOT_OFFERED` - "not ready yet", calmly: the state
         before the first upload, and for an old app after a new list format."""
         started = self._clock()
         try:
@@ -729,10 +727,10 @@ class PackDeliveries:
     def _font(self, wanted: Wanted, progress: PackProgress) -> None:
         """A caption face's files (its riders) this app reads and hasn't
         got, downloaded and checked as a pack's are, one after another, each
-        step said as one download's (polyglotic-hq 482); then done."""
+        step said as one download's; then done."""
         self._report(progress, force=True)
         self._list()
-        # The list last read is the authority for published caption faces (482).
+        # The list last read is the authority for published caption faces.
         offer = next((f for f in self._packs.fonts if f.font == wanted.font), None)
         if offer is None:
             raise PackFailed(Problem.NOT_OFFERED)

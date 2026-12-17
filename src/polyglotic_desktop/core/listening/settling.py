@@ -2,9 +2,7 @@
 
 The learner reads a caption as it appears. A later hearing of the same
 speech - the next live update, the finished caption, a join - used to
-rewrite all of it, words read seconds ago among them (the user,
-2026-11-13: "We don't need to rewrite words spoken 3 seconds ago right?";
-polyglotic-hq 296, decision 0088). The rule:
+rewrite all of it, words read seconds ago among them. The rule:
 
 - **Settled words.** Words a caption has shown unchanged for
   `SETTLE_AFTER_SEC` (or the shorter time the learner chose, down to none:
@@ -22,8 +20,8 @@ polyglotic-hq 296, decision 0088). The rule:
   place the settled ones end at are what's new. The lining up is the one
   that passes over the fewest words (`_shared`): a word one hearing lost
   or gained just before that place is passed over, never made up for by
-  finding a common word further on - that left words out (polyglotic-hq
-  301). Where the two hearings share nothing to line up by, the place is
+  finding a common word further on - that left words out. Where the two hearings
+  share nothing to line up by, the place is
   reckoned by length - or by how much longer the speech had become, if
   known (`grew`).
 - **Rows the hearings split differently.** When the update's clause at
@@ -48,10 +46,7 @@ SETTLE_AFTER_SEC = 1.0
 unless the learner chose less (`SETTLE_RANGE`)."""
 
 SETTLE_RANGE = (0.0, 3.0)
-"""How long the learner may let shown words still change (the user,
-2026-11-14: "changing lines up to 3 seconds in live updates is a bit too
-long anyway, make this a configurable setting. After 0s - 3seconds";
-polyglotic-hq 309, decision 0099). 0: a word is settled as soon as it is
+"""How long the learner may let shown words still change. 0: a word is settled as soon as it is
 shown - but for the last word of a live caption, which may be half said."""
 
 OPEN_CLAUSES = 2
@@ -257,7 +252,7 @@ def _remap_span(
 def _shown_with_links(shown: str, update: Clause) -> Clause:
     """A row of settled words that differ from the update's - with the
     update's translations, and its word links for the words both have
-    (polyglotic-hq 340: the row had no links at all, though one word in
+    (the row had no links at all, though one word in
     twelve differed). A link to a word the update changed goes: it would
     underline other characters than the ones it was made for. The
     translation is the update's own, so its ends there stand."""
@@ -487,7 +482,7 @@ def _shared(old: Sequence[str], new: Sequence[str]) -> list[tuple[int, int]]:
     old word is either found in the new hearing or passed over (`_SKIP`),
     and so is every new word up to the last one found - the new words
     after that are the speech going on, and cost nothing. The cheapest
-    such lining up is taken (polyglotic-hq 301). That is what keeps a
+    such lining up is taken. That is what keeps a
     word the old hearing has and the new one lost ("entered the yard",
     then "entered yard and cornered the inmates") from being found in a
     "the" three words on: passing "the" over costs one word, reaching the

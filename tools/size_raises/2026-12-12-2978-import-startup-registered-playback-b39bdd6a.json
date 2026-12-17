@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 168540,
   "prior_ceiling": 168534,
-  "reason": "2978: import startup-registered playback and session review tunables from plain modules"
+  "reason": "import startup-registered playback and session review tunables from plain modules"
 }

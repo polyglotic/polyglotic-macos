@@ -13,11 +13,8 @@ from pathlib import Path
 from tests.http_server import LocalHTTPServer, QuietHandler
 
 POLL_SECONDS = 0.02
-"""How often the serving thread looks for a stop, in seconds (range
-0.005-0.1): `__exit__` waits up to one poll, and the library's default of
-0.5 s cost every stand-in that long at teardown (12.9 s of
-`test_pack_downloads.py`'s 18.8 s, 1785). Shorter only spends more wake-ups
-on an idle thread."""
+"""Poll interval in seconds. Short intervals reduce teardown time at the cost of extra
+wakeups."""
 
 
 @dataclass

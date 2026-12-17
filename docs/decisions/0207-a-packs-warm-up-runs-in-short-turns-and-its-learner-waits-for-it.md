@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** Claude, for polyglotic-hq project 436 (a reversible technical
-  choice; the brief asked for the fix before 0.1.7 ships)
 
 ## Situation
 
@@ -17,10 +15,9 @@ Python runs one thread at a time. A thread busy in Python keeps the
 interpreter until the switch interval (5 ms) has passed, and the interface
 thread asks for it again at every call from Qt into the app's code. So the
 interface's work beside the warm-up waited up to 5 ms at each of those
-calls, and a pack learner's start froze for 0.44-0.72 s on real windows
-(polyglotic-hq 426).
+calls, and a pack learner's start froze for 0.44-0.72 s on real windows.
 
-436 pinned the cause:
+Profiling isolated the cause.
 - With the warm-up left out, the freeze went.
 - No thread held the interpreter for more than 40 ms at a time.
 - A cProfile showed simplemma's decoding (823,841 calls) as the only

@@ -1,4 +1,4 @@
-"""Timing and device selection shared by native captures (polyglotic-hq 411).
+"""Timing and device selection shared by native captures.
 
 - `Stamper`: Linux and macOS infer packet times from arrivals and sample counts.
 - `Timeline`: loopback and taps deliver nothing (or a stall) while nothing

@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** Claude, for polyglotic-hq project 245 (the user,
-  2026-11-08: "Does the app still say it's python.exe?"). Reversible - a
-  technical choice - until testers pin the app: see "How we'd reverse it".
 
 ## Situation
 
@@ -24,8 +21,7 @@ buttons.
   installed app is `velopack.Polyglotic`, and Velopack's Start-menu and
   desktop shortcuts get no ID at all (`shortcuts.rs`: an empty
   `PKEY_AppUserModel_ID`). They don't agree.
-- A rehearsal install is packed under its own pack ID (polyglotic-hq
-  projects/README.md), and must stay a separate app to Windows.
+- A rehearsal install uses its own pack ID so Windows treats it as a separate app.
 
 ## Decision
 
@@ -45,7 +41,7 @@ buttons.
   the real app from source on a private desktop has `Polyglotic.Desktop`
   (`tests/test_private_desktop.py`).
 
-**Not decided here (polyglotic-hq 245's report):** the pack's `--aumid`.
+**Not decided here:** the pack's `--aumid`.
 For the shortcuts, a pinned button and the running app to agree, `pack.sh`
 needs `--aumid Polyglotic.Desktop`, taken from the same variable as
 `--packId` so a rehearsal's differs too. Velopack then gives that ID to

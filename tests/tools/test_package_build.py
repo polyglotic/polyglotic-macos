@@ -1,6 +1,7 @@
 """The packaging build's own rules (decision 0016), without PyInstaller:
 what may never be in the packed app, the licences collected, Windows' file
-properties. Package and Release run the build via .github/actions/build-and-pack."""
+properties. Windows package and Release run the build
+via.github/actions/build-and-pack."""
 
 import ast
 import gzip
@@ -12,6 +13,8 @@ import shutil
 import struct
 import subprocess
 import sys
+from collections.abc import Callable
+from functools import cache
 from pathlib import Path
 
 import pytest
@@ -21,13 +24,27 @@ from polyglotic_desktop.core.releases.identity import flavour
 from polyglotic_desktop.ui.interface_language import OFFERED
 
 
-def packed(tmp_path: Path) -> Path:
+def packed(tmp_path: Path, layout: build.Layout = build.WINDOWS) -> Path:
     """A packed folder with every part the app needs (empty files)."""
-    folder = tmp_path / "Polyglotic"
-    for need in build.NEEDED:
-        (folder / need).parent.mkdir(parents=True, exist_ok=True)
-        (folder / need).write_bytes(b"")
+    folder = tmp_path / layout.folder
+    files = [folder / need for need in build.needed(layout)]
+    for parent in {path.parent for path in files}:
+        parent.mkdir(parents=True, exist_ok=True)
+    for path in files:
+        path.write_bytes(b"")
     return folder
+
+
+@pytest.fixture(scope="module")
+def package_for(
+    tmp_path_factory: pytest.TempPathFactory,
+) -> Callable[[build.Layout], Path]:
+    # Only readers share the tree. Tests that alter files build their own.
+    @cache
+    def package(layout: build.Layout) -> Path:
+        return packed(tmp_path_factory.mktemp("package"), layout)
+
+    return package
 
 
 @pytest.fixture
@@ -41,8 +58,10 @@ def code(monkeypatch: pytest.MonkeyPatch) -> list[str]:
     return modules
 
 
-def test_a_whole_folder_has_no_problems(tmp_path: Path, code: list[str]) -> None:
-    assert build.problems(packed(tmp_path)) == []
+def test_a_whole_folder_has_no_problems(
+    package_for: Callable[[build.Layout], Path], code: list[str]
+) -> None:
+    assert build.problems(package_for(build.WINDOWS)) == []
 
 
 def test_a_missing_part_is_a_problem(tmp_path: Path, code: list[str]) -> None:
@@ -61,9 +80,11 @@ def test_no_environment_file_or_device_token(tmp_path: Path, code: list[str]) ->
     assert "something shaped like a device token: _internal/notes.dat" in found
 
 
-def test_no_tests_or_tools_in_the_code(tmp_path: Path, code: list[str]) -> None:
+def test_no_tests_or_tools_in_the_code(
+    package_for: Callable[[build.Layout], Path], code: list[str]
+) -> None:
     code += ["tests.fakes", "tools.dictionaries.build", "polyglotic_desktop.test_x"]
-    found = build.problems(packed(tmp_path))
+    found = build.problems(package_for(build.WINDOWS))
     assert found == [
         "a test or tool in the code: tests.fakes",
         "a test or tool in the code: tools.dictionaries.build",
@@ -77,13 +98,11 @@ def test_no_tests_or_tools_in_the_code(tmp_path: Path, code: list[str]) -> None:
     ids=["windows", "macos", "linux"],
 )
 def test_a_missing_lazy_module_is_a_problem_on_every_layout(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: build.Layout
+    monkeypatch: pytest.MonkeyPatch,
+    layout: build.Layout,
+    package_for: Callable[[build.Layout], Path],
 ) -> None:
-    """HQ 2964: every packed layout must carry every `_LAZY_EXPORTS` module."""
-    folder = tmp_path / layout.folder
-    for need in build.needed(layout):
-        (folder / need).parent.mkdir(parents=True, exist_ok=True)
-        (folder / need).write_bytes(b"")
+    folder = package_for(layout)
     expected = lazy_imports.hidden_imports()
     modules = ["polyglotic_desktop.main", *expected]
     monkeypatch.setattr(build, "archive_modules", lambda exe: modules)
@@ -94,10 +113,10 @@ def test_a_missing_lazy_module_is_a_problem_on_every_layout(
 
 
 def test_problems_reads_lazy_modules_from_the_builds_own_source_tree(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    package_for: Callable[[build.Layout], Path],
 ) -> None:
-    """HQ 2964: `problems()` reads `_LAZY_EXPORTS` from `build.REPO`, not an
-    installed copy."""
     synthetic_repo = tmp_path / "repo"
     synthetic_main = (
         synthetic_repo / "src" / "polyglotic_desktop" / "main" / "__init__.py"
@@ -107,19 +126,17 @@ def test_problems_reads_lazy_modules_from_the_builds_own_source_tree(
         '_LAZY_EXPORTS = {"synthetic": ("adapters.synthetic_lazy", "Synthetic")}\n',
         encoding="utf-8",
     )
-    folder = packed(tmp_path)
     modules = ["polyglotic_desktop.main"]
     monkeypatch.setattr(build, "REPO", synthetic_repo)
     monkeypatch.setattr(build, "archive_modules", lambda exe: modules)
-    assert build.problems(folder) == [
+    assert build.problems(package_for(build.WINDOWS)) == [
         "missing from the code: polyglotic_desktop.adapters.synthetic_lazy"
     ]
     modules.append("polyglotic_desktop.adapters.synthetic_lazy")
-    assert build.problems(folder) == []
+    assert build.problems(package_for(build.WINDOWS)) == []
 
 
 def test_a_failed_lazy_export_in_check_install_is_a_build_problem() -> None:
-    """HQ 2964: the build fails if `--check-install` skipped or failed a lazy export."""
     assert build.lazy_exports_loaded({"lazy_exports_failed": {}}) == []
     assert build.lazy_exports_loaded({}) == [
         "--check-install didn't check lazy exports"
@@ -164,7 +181,7 @@ def test_only_packages_in_the_packed_app_have_their_licences_copied(
 
 def test_the_icon_is_one_ico_at_windows_six_sizes(tmp_path: Path) -> None:
     """Symbol A for the exe and Velopack's installer: 16-48 px as 32-bit
-    bitmaps with their mask, 256 px as PNG (project 098)."""
+    bitmaps with their mask, 256 px as PNG."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtWidgets import QApplication
 
@@ -207,8 +224,7 @@ def test_the_icons_masters_and_heading_faces_are_needed_in_the_packed_app() -> N
 
 
 def test_the_interface_translations_are_needed_though_not_committed() -> None:
-    """The build compiles them (decision 0034, amended 2026-11-08), so they're
-    needed whether or not this checkout has built them yet."""
+    """The build compiles translations even in a checkout without generated catalogs."""
     needed = [n for n in build.NEEDED if n.endswith(".qm") and "assets" in n]
     assert needed == [
         f"_internal/polyglotic_desktop/ui/assets/translations/polyglotic_{code}.qm"
@@ -217,7 +233,7 @@ def test_the_interface_translations_are_needed_though_not_committed() -> None:
     assert (
         "_internal/polyglotic_desktop/ui/assets/translations/polyglotic_en.qm" in needed
     )
-    # Qt's own words (OK, Cancel) for each language Qt has them in (294)
+    # Qt's own words (OK, Cancel) for each language Qt has them in
     qts = [n for n in build.NEEDED if "qtbase_" in n]
     assert qts == [
         f"_internal/PySide6/translations/qtbase_{code}.qm"
@@ -228,7 +244,7 @@ def test_the_interface_translations_are_needed_though_not_committed() -> None:
 @pytest.mark.windows_only
 def test_the_package_keeps_qts_own_words_for_the_languages_qt_has() -> None:
     """Qt's words (OK, Cancel) are found where Windows' PySide6 keeps them,
-    beside lrelease - the folder the packed app copies (294). Linux's wheel
+    beside lrelease - the folder the packed app copies. Linux's wheel
     keeps them elsewhere, and the app is packed on Windows only."""
     assert {"zh_CN", "zh_TW", "es", "ja"} <= set(build.QT_LANGUAGES)
     assert not {"th", "vi", "id", "fil"} & set(build.QT_LANGUAGES)
@@ -237,10 +253,8 @@ def test_the_package_keeps_qts_own_words_for_the_languages_qt_has() -> None:
 def test_the_packed_apps_check_has_a_data_folder_of_its_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The build runs as the user on their PC (the self-hosted runner), so
-    the packed app's check gets a fresh data folder under the build's own
-    work folder, never the account's %APPDATA%\\Polyglotic (polyglotic-hq
-    242): what a run before left there is gone first."""
+    """Use a fresh data directory so the packaged app check leaves the runner's profile
+    untouched."""
     work = tmp_path / "work"
     left = work / "check-install-data" / "learning-zh.sqlite"
     left.parent.mkdir(parents=True)
@@ -263,7 +277,7 @@ def test_the_packed_apps_check_has_a_data_folder_of_its_own(
 def test_a_mac_judges_the_start_after_macos_first_look_at_the_app(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """polyglotic-hq 419: a newly signed app's first launch on a Mac carries
+    """A newly signed app's first launch on a Mac carries
     Gatekeeper's first look (1.775 s on GitHub's Mac), once per build; that
     launch settles the app and is kept, the second is judged. Windows
     launches once, as before."""
@@ -291,11 +305,11 @@ def test_a_mac_judges_the_start_after_macos_first_look_at_the_app(
 
 
 def test_a_packed_window_over_its_budget_is_a_problem() -> None:
-    """The packed app's main window within START_PACKED (DECISIONS.md #53;
-    polyglotic-hq project 132), timed by its own install check."""
+    """The packed app's main window within START_PACKED, timed by its own install
+    check."""
     assert build.over_start_budget({"launch_seconds": 0.7, "window_seconds": 0.2}) == []
     # the person's wait counts from the launch, not from the check's start
-    # (polyglotic-hq 243): a window quick after the imports but slow to launch
+    #: a window quick after the imports but slow to launch
     # is over
     assert build.over_start_budget({"launch_seconds": 1.2, "window_seconds": 0.3}) == [
         "the main window took 1.2 s from launch, over 1000 ms"
@@ -313,10 +327,6 @@ def test_a_packed_window_over_its_budget_is_a_problem() -> None:
 
 
 def test_githubs_mac_holds_the_start_to_a_ceiling_of_its_own() -> None:
-    """Decision 0193 (polyglotic-hq 420): GitHub's Mac VM settled the same
-    code at 1.051 s and 1.627 s (419's runs 2 and 3). On that runner only,
-    the start is held to 2.5 s - a doubling still fails - and the 1000 ms
-    budget stays for a person's Mac and for Windows."""
     github = {"RUNNER_ENVIRONMENT": "github-hosted"}
     assert build.start_limit_ms(build.MACOS, github) == 2500
     assert build.start_limit_ms(build.MACOS, {}) == 1000
@@ -337,7 +347,7 @@ def test_githubs_mac_holds_the_start_to_a_ceiling_of_its_own() -> None:
 
 
 def test_the_installer_gives_the_app_and_its_shortcuts_one_taskbar_id() -> None:
-    """Decision 0057 (polyglotic-hq 245's option A): Velopack names the
+    """Decision 0057: Velopack names the
     installed app's process and its Start-menu and desktop shortcuts by the
     pack's `--aumid`. Without it the shortcuts had no ID and the process
     `velopack.Polyglotic`, so a pinned shortcut and the running app were two
@@ -353,7 +363,7 @@ def test_the_installer_gives_the_app_and_its_shortcuts_one_taskbar_id() -> None:
 
 
 def test_every_pack_of_a_version_carries_its_release_notes() -> None:
-    """Decision 0090 (polyglotic-hq 299): the feed carries each version's
+    """Decision 0090: the feed carries each version's
     notes (`vpk pack --releaseNotes`), and the app's offer to restart into
     an update shows their first lines. The build and each promotion pass
     the same notes - a promotion's manifest must be the build's but for the
@@ -377,7 +387,7 @@ def test_every_pack_of_a_version_carries_its_release_notes() -> None:
 
 
 def test_a_downloaded_pack_must_work_in_the_packed_app_without_simplemma() -> None:
-    """Decision 0123 (polyglotic-hq 327): the release build's check tries a
+    """Decision 0123: the release build's check tries a
     pack, and fails a build that can't open one, or that carries simplemma."""
     tried = {"unpacked": True, "opened": True, "found": "рука", "simplemma": False}
     assert build.packs_as_decided({"dictionary_pack": tried}) == []
@@ -392,10 +402,6 @@ def test_a_downloaded_pack_must_work_in_the_packed_app_without_simplemma() -> No
 def test_a_build_without_a_local_pack_build_still_ships_the_credits(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The 0.1.15 preview's build (2026-12-01): the installer bundles the
-    published Japanese pack, but copied its credits from a pack build on this
-    machine, which a release's build never makes. The credits come from the
-    pack's spec instead, the same text the pack builder writes."""
     from tests.packs_storage import tiny_pack
     from tools.dictionaries import packs
 
@@ -504,31 +510,28 @@ def test_every_platform_build_carries_japanese_by_default(
 def test_a_linux_build_carries_qts_x11_plugin_and_libxcb_cursor(
     tmp_path: Path, code: list[str]
 ) -> None:
-    """polyglotic-hq 550 (547's spike): Qt's X11 plugin can't load without
+    """Qt's X11 plugin can't load without
     libxcb-cursor, which no desktop is sure to have - the app would exit at
     once, saying so only to a terminal. Both are needed in the build."""
     needed = build.needed(build.LINUX)
     assert "Polyglotic" in needed
     assert "_internal/PySide6/Qt/plugins/platforms/libqxcb.so" in needed
     assert "_internal/libxcb-cursor.so.0" in needed
-    # 571: without IBus's input method plugin, nothing but Latin letters
+    # Without IBus's input method plugin, nothing but Latin letters
     # could be typed into the app's boxes
     contexts = "_internal/PySide6/Qt/plugins/platforminputcontexts"
     assert f"{contexts}/libibusplatforminputcontextplugin.so" in needed
     assert f"{contexts}/libcomposeplatforminputcontextplugin.so" in needed
     assert "_internal/PySide6/Qt/lib/libQt6DBus.so.6" in needed
-    # 574: without Qt's portal theme, Save transcript and the export for
+    # Without Qt's portal theme, Save transcript and the export for
     # Anki opened Qt's own dialog, never the desktop's (decision 0280)
     themes = "_internal/PySide6/Qt/plugins/platformthemes"
     assert f"{themes}/libqxdgdesktopportal.so" in needed
-    # 647: without Qt's SVG imageformat plugin, checked checkboxes drew solid
-    # accent squares with no tick (644 bug 1)
+    # Without Qt's SVG imageformat plugin, checked checkboxes drew solid
+    # accent squares with no tick
     assert "_internal/PySide6/Qt/plugins/imageformats/libqsvg.so" in needed
     assert "_internal/PySide6/Qt/plugins/iconengines/libqsvgicon.so" in needed
-    folder = tmp_path / "Polyglotic"
-    for need in needed:
-        (folder / need).parent.mkdir(parents=True, exist_ok=True)
-        (folder / need).write_bytes(b"")
+    folder = packed(tmp_path, build.LINUX)
     assert build.problems(folder, build.LINUX) == []
     (folder / "_internal" / "libxcb-cursor.so.0").unlink()
     assert build.problems(folder, build.LINUX) == [
@@ -539,12 +542,9 @@ def test_a_linux_build_carries_qts_x11_plugin_and_libxcb_cursor(
 def test_a_linux_build_leaves_fontconfig_and_freetype_to_the_system(
     tmp_path: Path, code: list[str]
 ) -> None:
-    """547: Ubuntu 22.04's fontconfig, bundled, complained 45 times at each
+    """Ubuntu 22.04's fontconfig, bundled, complained 45 times at each
     start on Fedora; the system's own reads the system's own settings."""
-    folder = tmp_path / "Polyglotic"
-    for need in build.needed(build.LINUX):
-        (folder / need).parent.mkdir(parents=True, exist_ok=True)
-        (folder / need).write_bytes(b"")
+    folder = packed(tmp_path, build.LINUX)
     for name in ("libfontconfig.so.1", "libfreetype.so.6"):
         (folder / "_internal" / name).write_bytes(b"")
     assert build.problems(folder, build.LINUX) == [
@@ -618,7 +618,7 @@ def test_a_previews_build_inputs_are_stamped_and_read_back(tmp_path: Path) -> No
                                        stamp.FEED_ENV: "https://updates.polyglotic.io/"})  # fmt: skip
 
 
-# -- the pack: pack.sh's arguments to vpk, per flavour (polyglotic-hq 1045) --
+# -- the pack: pack.sh's arguments to vpk, per flavour --
 
 MAINS_RELEASE_PACK = [
     "vpk", "pack", "--packId", "Polyglotic", "--packVersion", "0.1.14",
@@ -628,17 +628,24 @@ MAINS_RELEASE_PACK = [
     "--releaseNotes", "notes.md", "--runtime", "win-x64",
     "--channel", "win-x64-alpha", "--outputDir", "releases", "--noPortable",
 ]  # fmt: skip
-"""What main's pack.sh gave vpk for the release on Windows before 1045
-(origin/main 1c868cf54): no --shortcuts, so Velopack makes its own, the
-desktop's and the Start menu's."""
 needs_bash = pytest.mark.skipif(
     sys.platform == "win32" or shutil.which("bash") is None,
-    reason="a bare bash on Windows is WSL's (polyglotic-hq 254)",
+    reason="a bare bash on Windows is WSL's",
 )
 STAND_IN_VPK = """#!/bin/bash
+if [ "$1" = publish ]; then
+  mkdir publish
+  cp Setup.exe publish/Installer.exe
+  exit
+fi
 printf "%s\\n" "$@" > "$VPK_SAID"
 for a in "$@"; do last=$a; done
-[ "$last" = --noPortable ] || touch "$VPK_OUT/Polyglotic-$VPK_CHANNEL.AppImage"
+if [ "$last" = --noPortable ]; then
+  mkdir -p "$VPK_OUT"
+  touch "$VPK_OUT/$4-$VPK_CHANNEL-Setup.exe"
+else
+  touch "$VPK_OUT/Polyglotic-$VPK_CHANNEL.AppImage"
+fi
 """
 """A stand-in `dotnet` that records what vpk was given (and, for Linux,
 leaves the AppImage pack.sh renames)."""
@@ -664,6 +671,8 @@ def vpk_arguments(
         VPK_SAID=str(said),
         VPK_OUT=out,
         VPK_CHANNEL=channel,
+        UV_PROJECT=str(Path(build.__file__).parents[2]),
+        PYTHONPATH=str(Path(build.__file__).parents[2]),
     )
     env.pop(stamp.FLAVOUR_ENV, None)
     if flavour_name is not None:
@@ -682,7 +691,7 @@ def vpk_arguments(
         ],
         env=env,
         check=True,
-        cwd=Path(build.__file__).parents[2],
+        cwd=tmp_path,
     )
     return said.read_text(encoding="utf-8").splitlines()
 
@@ -706,7 +715,7 @@ def test_a_flavours_pack_differs_from_the_release_only_in_who_it_is(
 ) -> None:
     """One build, stamped: the same arguments but the pack ID (and the
     taskbar's ID with it), the title and the shortcuts - a rehearsal's
-    none at all (RULES #7)."""
+    none at all."""
     own = flavour(name)
     expected = list(MAINS_RELEASE_PACK)
     expected[expected.index("--packId") + 1] = own.pack_id

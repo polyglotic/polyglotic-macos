@@ -318,7 +318,7 @@ def _tr(text: str) -> str:
 
 
 def key_tooltip(name: str, key: str) -> str:
-    """Format an icon button's tooltip with its bound key (0.2.0 row 40)."""
+    """Format an icon button's tooltip with its bound key."""
     return _tr("{name} ({key})").format(name=name, key=key) if key else name
 
 
@@ -330,7 +330,7 @@ def save_hint() -> str:
 
 
 def pc_voice_notice() -> str:
-    """One-time notice on first Listen press using a PC voice (1017 §5)."""
+    """One-time notice on first Listen press using a PC voice."""
     return os_words.pc_or_mac(
         _tr("Read by a voice on this PC"),
         _tr("Read by a voice on this Mac"),
@@ -354,7 +354,7 @@ CANONICAL_LINE_ACTION_ORDER: tuple[LineActionKey, ...] = (
     LineActionKey.COPY,
     LineActionKey.EDIT,
 )
-"""Shared relative order of core line actions across every surface (3410)."""
+"""Shared relative order of core line actions across every surface."""
 
 _CANONICAL_RANK: dict[LineActionKey, int] = {
     key: index for index, key in enumerate(CANONICAL_LINE_ACTION_ORDER)
@@ -416,7 +416,7 @@ class LineAction:
 
     @property
     def tooltip(self) -> str:
-        """The name and the key bound to it (0.2.0 rows 2 and 40), then why
+        """The name and the key bound to it, then why
         it is unavailable when it is."""
         return self.tooltip_for(
             self.shortcut.toString(QKeySequence.SequenceFormat.NativeText)

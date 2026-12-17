@@ -10,11 +10,11 @@ from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     new_interface,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.toast import hide_toast
@@ -155,7 +155,7 @@ def together_joined(lab: Lab) -> QWidget:
 
 
 def together_word_links(lab: Lab) -> QWidget:
-    """Study Side panel transcript with word-links toggle enabled (2942)."""
+    """Study Side panel transcript with word-links toggle enabled."""
     built, split = _study_interface(
         lab,
         settings={"word_links": WordLinks.OFF.value},

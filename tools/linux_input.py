@@ -1,11 +1,11 @@
-r"""Real input on a Linux desktop the job made, from GitHub's runner
-(polyglotic-hq 570): keys pressed and the mouse moved and clicked through
+r"""Real input on a Linux desktop the job made, from GitHub's runner: keys pressed
+and the mouse moved and clicked through
 the session's own compositor, as a person's would arrive - so they reach
 whichever window the compositor gives them to, Wayland or X11. Never a
 person's session: only one `tools/linux_session.sh` started.
 
 - GNOME (mutter): its RemoteDesktop D-Bus API, a session of its own, with a
-  screen cast of the monitor for the mouse's place (547's harness);
+  screen cast of the monitor for the mouse's place;
 - KDE (KWin, started with KWIN_WAYLAND_NO_PERMISSION_CHECKS=1): its
   fake-input Wayland protocol, spoken over the Wayland socket;
 - a bare X server (Xvfb): XTest, which the X server itself turns into
@@ -47,7 +47,7 @@ def runner_only() -> None:
     if os.environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith(
         "linux"
     ):
-        sys.exit("570: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
 
 
 class Input:

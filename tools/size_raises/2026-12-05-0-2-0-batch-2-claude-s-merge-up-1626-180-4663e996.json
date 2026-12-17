@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 457,
   "prior_ceiling": 456,
-  "reason": "0.2.0 batch 2 (Claude's merge-up): #1626 (1801-5, the key registry) adds src/polyglotic_desktop/core/listening/line_keys.py"
+  "reason": "0.2.0 merge: #1626 (the key registry) adds src/polyglotic_desktop/core/listening/line_keys.py"
 }

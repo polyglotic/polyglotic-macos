@@ -4,12 +4,10 @@
   to polyglotic-server's protocol.md (still "open" there), which settles
   them
 - **Date:** 2026-11-04
-- **Decided by:** project 016 (build project D2), 2026-11-04; Claude
-  reviews it with the pull request; the protocol part goes to S1.
 
 ## Situation
 
-The app sends only speech, compressed, to the server (MVP.md): a binary
+The app sends only speech, compressed, to the server: a binary
 `speech` frame per live update and finished caption, with `codec`
 `"ogg_opus"` and `sample_rate` 16000 (protocol.md). It needs an Opus
 encoder from Python on Windows - small, with Windows wheels, under a
@@ -49,7 +47,7 @@ a star to compare; trimming takes 0.77 kB off each starred one).
   smaller.
 - **Why 24 rather than 16:** Opus wideband speech at 16-24 kbit/s is
   generally reported as near-transparent for speech recognition, but **we
-  haven't measured the effect on Qwen3-ASR** (no GPU in this project). 24k
+  haven't measured the effect on Qwen3-ASR**. 24k
   leaves a margin for noisy, music-backed and mixed-language audio for
   about 0.7 kB/s more. S2's accuracy check (FLEURS error rates) should
   compare 16k, 24k and PCM, and lower it if 16k loses nothing.

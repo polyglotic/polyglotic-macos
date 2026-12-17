@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** Claude, for polyglotic-hq project 342 (the user,
-  2026-11-15: "a quick select option to mark first x thousand words as
-  known, make this resettable too"). The brief preferred moving the line
-  over writing thousands of marks "unless the code says otherwise"; it
-  didn't. Reversible.
 
 ## Situation
 
@@ -58,7 +53,7 @@ learning file (a schema version for one value, and 0.1.5 locked out).
 
 - Learners need bulk marks that aren't a prefix of the frequency list
   (every word of a textbook chapter, an Anki deck's words): those are
-  statuses, set in bulk (342's multi-select does that for lists).
+  statuses, set in bulk (multi-select does that for lists).
 - The level becomes something the server keeps (synced across PCs): the
   Reset point would then belong with it.
 

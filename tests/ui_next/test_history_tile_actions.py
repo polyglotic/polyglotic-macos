@@ -1,9 +1,8 @@
-"""Per-tile History session actions on hover, focus, and keyboard (2882)."""
+"""Per-tile History session actions on hover, focus, and keyboard."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from PySide6.QtCore import (
@@ -25,6 +24,7 @@ from PySide6.QtWidgets import (
     QToolTip,
 )
 from tests.ui_next.history_delete import confirm_delete
+from tests.ui_next.history_seed import history_archive
 from tools.ui_lab.checks import tab_order
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -44,12 +44,6 @@ from polyglotic_desktop.ui_next.views.history_tiles import TILE_ACTION_INSET_PX
 
 NOW = datetime(2026, 12, 10, 18, tzinfo=UTC)
 UTC_ZONE = QTimeZone(b"UTC")
-
-
-def _archive(tmp_path: Path, retention: Retention | None = None) -> SqliteHistory:
-    return SqliteHistory(
-        tmp_path / "history.db", rules=retention or Retention(KeepFor.FOREVER), now=NOW
-    )
 
 
 def _add_session(
@@ -132,9 +126,9 @@ def _flush() -> None:
 
 
 def test_history_has_no_universal_action_bar_and_actions_live_inside_the_tile(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _add_session(archive, "one", NOW - timedelta(hours=1), "Morning review")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
     try:
@@ -169,9 +163,9 @@ def test_history_has_no_universal_action_bar_and_actions_live_inside_the_tile(
 
 
 def test_hovering_another_tile_acts_on_the_hovered_tile_not_the_selected_one(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _add_session(
         archive,
         "older",
@@ -235,9 +229,9 @@ def test_hovering_another_tile_acts_on_the_hovered_tile_not_the_selected_one(
 
 
 def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path, Retention(KeepFor.ASK))
+    archive = history_archive(rules=Retention(KeepFor.ASK))
     _add_session(
         archive,
         "one",
@@ -309,9 +303,9 @@ def test_tile_actions_are_reachable_by_keyboard_tab_enter_escape_and_delete_key(
 
 @pytest.mark.row(18)
 def test_ask_mode_offers_keep_on_unkept_tile_and_supersedes_discard(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path, Retention(KeepFor.ASK))
+    archive = history_archive(rules=Retention(KeepFor.ASK))
     _add_session(archive, "one", NOW - timedelta(hours=1), "Call study", keep=False)
     superseded: list[str] = []
     page = _show(
@@ -346,11 +340,9 @@ def test_ask_mode_offers_keep_on_unkept_tile_and_supersedes_discard(
         archive.close()
 
 
-def test_forever_mode_hides_keep_pin_on_grouped_tiles(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    """Row 20: grouped tiles under KeepFor.FOREVER never show the Keep pin."""
-    archive = _archive(tmp_path, Retention(KeepFor.FOREVER))
+def test_forever_mode_hides_keep_pin_on_grouped_tiles(qapp: QApplication) -> None:
+    """Grouped tiles under KeepFor.FOREVER never show the Keep pin."""
+    archive = history_archive()
     start = NOW - timedelta(hours=1)
     _add_session(archive, "one", start, "Group first", source="Discord.exe", keep=False)
     _add_session(
@@ -378,9 +370,9 @@ def test_forever_mode_hides_keep_pin_on_grouped_tiles(
 
 @pytest.mark.row(18)
 def test_grouped_tile_actions_open_rename_keep_and_delete_the_whole_group(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path, Retention(KeepFor.ASK))
+    archive = history_archive(rules=Retention(KeepFor.ASK))
     start = NOW - timedelta(hours=1)
     _add_session(
         archive,
@@ -458,9 +450,9 @@ def test_grouped_tile_actions_open_rename_keep_and_delete_the_whole_group(
 
 @pytest.mark.row(18)
 def test_header_only_session_keeps_its_language_pills_while_spoken_counts_still_filter(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _add_session(
         archive,
         "header_only",
@@ -488,9 +480,9 @@ def test_header_only_session_keeps_its_language_pills_while_spoken_counts_still_
 
 
 def test_inline_rename_hides_tile_actions_and_clears_metadata_row(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _add_session(archive, "one", NOW - timedelta(hours=1), "Spanish language practice")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
     try:
@@ -515,11 +507,10 @@ def test_inline_rename_hides_tile_actions_and_clears_metadata_row(
 
 
 def test_tile_actions_are_icon_buttons_with_tooltips_centred_on_the_title(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    """1017's mock draws a pencil, a pin and a bin at the tile's right, by the
-    name: never words floating over the tile (the founder, 2026-12-10)."""
-    archive = _archive(tmp_path, Retention(KeepFor.ASK))
+    """The tile uses icons for editing, pinning and deletion."""
+    archive = history_archive(rules=Retention(KeepFor.ASK))
     _add_session(archive, "one", NOW - timedelta(hours=1), "Icons", keep=False)
     page = _show(
         HistoryPage(archive, retention=Retention(KeepFor.ASK), now=NOW, zone=UTC_ZONE)
@@ -564,12 +555,10 @@ def test_tile_actions_are_icon_buttons_with_tooltips_centred_on_the_title(
         archive.close()
 
 
-def test_a_tile_is_the_page_until_hovered_as_the_mock(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_a_tile_is_the_page_until_hovered_as_the_mock(qapp: QApplication) -> None:
     """The mock fills a tile only on hover and focus (`.sess:hover`), so a
     long History isn't a stack of boxes."""
-    archive = _archive(tmp_path)
+    archive = history_archive()
     _add_session(archive, "older", NOW - timedelta(hours=2), "Older")
     _add_session(archive, "newer", NOW - timedelta(hours=1), "Newer")
     page = _show(HistoryPage(archive, now=NOW, zone=UTC_ZONE))
@@ -588,7 +577,7 @@ def test_a_tile_is_the_page_until_hovered_as_the_mock(
             return picture.pixelColor(round(x * ratio), round(y * ratio)).name()
 
         theme = style.current()
-        assert fill(older) == QColor(style.page_colour(theme)).name()
+        assert fill(older) == QColor(theme["SURFACE"]).name()
         assert fill(newer) == QColor(theme["SURFACE_2"]).name()
     finally:
         page.close()
@@ -596,11 +585,11 @@ def test_a_tile_is_the_page_until_hovered_as_the_mock(
 
 
 def test_tile_action_tooltips_show_with_keys_on_keyboard_focus(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    """Row 40: History tile action buttons show their name + key tooltip beside
-    the button on keyboard focus and dismiss it when focus leaves."""
-    archive = _archive(tmp_path, Retention(KeepFor.ASK))
+    """History tile action buttons show their name + key tooltip beside the button on
+    keyboard focus and dismiss it when focus leaves."""
+    archive = history_archive(rules=Retention(KeepFor.ASK))
     _add_session(archive, "one", NOW - timedelta(hours=1), "Keyboard tips", keep=False)
     page = _show(
         HistoryPage(archive, retention=Retention(KeepFor.ASK), now=NOW, zone=UTC_ZONE)

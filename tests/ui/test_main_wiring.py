@@ -36,18 +36,17 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import (
-    QtListener,
     SourcePlan,
     Sources,
     connection_state,
-    listening_settings,
     new_interface,
     once_running,
     plan_sources,
     plus_is_back,
     start_notice,
-    wire_continuation_refresh,
 )
+from polyglotic_desktop.main.qt_listener import QtListener, wire_continuation_refresh
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.platform.audio_buffer import AudioBuffer
 from polyglotic_desktop.ports.capture import (
     AppList,
@@ -79,7 +78,7 @@ class FakeCapture:
     def error(self) -> str | None:
         return None
 
-    restarts = 0  # never fails (566)
+    restarts = 0
 
 
 class FakePipeline:
@@ -90,7 +89,7 @@ class FakePipeline:
         self.sources: list[Source] = []
         self.buffers: dict[str, AudioBuffer] = {}
         self.hear_the_app: dict[str, bool] = {}
-        self.holding = True  # speech kept to send (False: a planned window, 319)
+        self.holding = True  # False during planned maintenance.
 
     def hold_speech(self, holding: bool) -> None:
         self.holding = holding
@@ -142,13 +141,12 @@ def test_the_settings_become_the_servers_settings() -> None:
     )
     settings = listening_settings(value)
     assert settings.targets == (Language("en"), Language("zh"))
-    # Chinese's English by default (polyglotic-hq 555), English's chosen
     assert settings.second_languages == {
         Language("en"): Language("zh"),
         Language("zh"): Language("en"),
     }
     assert settings.spoken_language == Language("zh") and settings.translate_live
-    assert listening.settings(settings, 2).spelling_hints == ()  # retired (1871)
+    assert listening.settings(settings, 2).spelling_hints == ()
     assert listening_settings(AppSettings()).spoken_language is None
 
 
@@ -166,10 +164,8 @@ def test_the_settings_become_the_servers_settings() -> None:
 def test_instant_translates_live_whatever_an_old_file_chose(
     stored: dict[str, object],
 ) -> None:
-    """0.2.0 keeps Instant only (polyglotic-hq DECISIONS #325): a session
-    with a window showing a translation has it live, whatever timing,
-    path or preset an old file named (Acquisition's held translation went
-    with the paced modes); with no window showing one, none is asked."""
+    """Request live translation only when a window displays it, regardless of legacy
+    settings."""
     value = AppSettings.from_stored(stored)
     zh = (Language("zh"),)
     assert listening_settings(value, {SourceId("app"): zh}).translate_live
@@ -195,11 +191,9 @@ def test_the_sessions_states_as_home_shows_them() -> None:
     assert connection_state(Status(SessionState.STOPPED))[0] is ConnectionState.STOPPED
     moved = Status(SessionState.STOPPED, stopped=StopReason.LISTENING_MOVED)
     assert connection_state(moved) == (ConnectionState.MOVED, None)
-    # 4009: the server closed listening because Plus ended - said as that,
-    # not "Stopped" (polyglotic-hq 185)
+    # Close code 4009 means Plus ended.
     ended = Status(SessionState.STOPPED, stopped=StopReason.LIMIT_REACHED)
     assert connection_state(ended) == (ConnectionState.PLUS_ENDED, None)
-    # the server full: said as that, not the learner's connection (203, 208)
     busy = Status(SessionState.WAITING, retry_in=24.0, server_busy=True)
     assert connection_state(busy) == (ConnectionState.SERVER_BUSY, 24.0)
     trying = Status(SessionState.CONNECTING)
@@ -210,11 +204,7 @@ def test_the_sessions_states_as_home_shows_them() -> None:
 
 
 def test_each_try_while_reconnecting_still_says_reconnecting() -> None:
-    """A server down: the session waits, tries (CONNECTING), waits... The
-    learner sees Reconnecting throughout - the caption windows' notice
-    doesn't go blank for each try (polyglotic-hq 133: about a quarter of
-    an outage) - with no countdown while it tries. The first connection
-    still says Connecting."""
+    """Keep Reconnecting visible throughout retries."""
     trying = Status(SessionState.CONNECTING)
     assert connection_state(trying, ConnectionState.WAITING) == (
         ConnectionState.WAITING,
@@ -228,8 +218,7 @@ def test_each_try_while_reconnecting_still_says_reconnecting() -> None:
     assert (
         connection_state(back, ConnectionState.WAITING)[0] is ConnectionState.LISTENING
     )
-    # Plus ended: "Plus has ended" stays while the session asks again
-    # whether the account has Plus (polyglotic-hq 203), then Listening
+    # Keep the Plus notice visible during plan checks.
     assert connection_state(trying, ConnectionState.PLUS_ENDED) == (
         ConnectionState.PLUS_ENDED,
         None,
@@ -241,9 +230,7 @@ def test_each_try_while_reconnecting_still_says_reconnecting() -> None:
 
 
 def test_update_needed_stays_while_the_session_asks_again() -> None:
-    """Refused for its version, the session asks the server again every
-    few minutes (polyglotic-hq 137): each try still says "Update needed",
-    and listening again once the server takes the version."""
+    """Keep the version refusal visible throughout retries."""
     trying = Status(SessionState.CONNECTING)
     assert connection_state(trying, ConnectionState.UPDATE_NEEDED) == (
         ConnectionState.UPDATE_NEEDED,
@@ -341,9 +328,7 @@ def test_kept_session_notice_is_gated_through_the_real_history_wiring(
 
 
 def test_minutes_and_notices_reach_home_on_the_qt_thread(qapp: QApplication) -> None:
-    """project 027's "What's left": the server's `minutes` and `notice` were
-    only logged; now Home shows them (and the caption windows a notice,
-    briefly)."""
+    """Show the session's minutes and notices on Home."""
     desktop = DesktopApp(
         MemorySettingsStore({"whole_system": False}), None, FakeAppList()
     )
@@ -437,10 +422,7 @@ def sources_with(pipeline: FakePipeline, apps: AppList) -> Sources:
 
 
 def test_nothing_is_captured_until_the_learner_picks() -> None:
-    """polyglotic-hq DECISIONS.md #25 (accepted 2026-11-05): the first run
-    starts paused - nothing picked, nothing captured, on Windows 10 too.
-    Before, the whole system was captured until an app was picked (#18).
-    The mic follows its own switch."""
+    """Keep capture idle when all sources are disabled."""
     nothing = SourcePlan((), False, False)
     assert (
         plan_sources(AppSettings(whole_system=False), [BROWSER], per_app=True)
@@ -452,7 +434,7 @@ def test_nothing_is_captured_until_the_learner_picks() -> None:
     )
     assert plan_sources(AppSettings(caption_mic=True), [], True).mic
     assert not AppSettings(whole_system=False).source_chosen
-    assert AppSettings().source_chosen  # a new learner's: everything (484)
+    assert AppSettings().source_chosen
     assert AppSettings(whole_system=False, apps=("Web Browser",)).source_chosen
     assert AppSettings(whole_system=True).source_chosen
     pipeline = FakePipeline()
@@ -462,10 +444,7 @@ def test_nothing_is_captured_until_the_learner_picks() -> None:
 
 
 def test_nothing_is_captured_while_signed_out() -> None:
-    """polyglotic-hq 133: on a first run left at "Not signed in", an app
-    added was captured and run through speech detection on the PC. Audio is
-    taken only to serve the learner, and a signed-out app serves nothing:
-    capture starts on signing in, and stops on signing out (137)."""
+    """A signed-out session must not capture speech when an app is added."""
     pipeline = FakePipeline()
     sources = sources_with(pipeline, FakeAppList())
     sources.signed_in = False  # as `main` builds it with no device token
@@ -507,10 +486,7 @@ def test_sources_follow_the_settings_and_only_restart_on_a_change() -> None:
 
 
 def test_an_app_closing_or_opening_leaves_the_other_sources_running() -> None:
-    """Several apps at once (project 054): ticking, unticking, an app
-    closing and opening again each start or stop only that app's source -
-    the others keep their speech in progress - and an app keeps its source
-    id, which is never its name."""
+    """Start and stop capture independently as selected apps open and close."""
     pipeline = FakePipeline()
     apps = ChangingAppList(BROWSER, CHAT)
     sources = sources_with(pipeline, apps)
@@ -545,12 +521,8 @@ def test_an_app_closing_or_opening_leaves_the_other_sources_running() -> None:
 
 
 def test_two_instances_of_one_app_keep_one_source_whatever_their_order() -> None:
-    """Two processes of one app (two browser windows of their own, say):
-    Windows lists them in no fixed order, and the app list is polled every
-    few seconds. The one captured is the same each time - one playing
-    before one that isn't, then the lowest process id - so the source
-    isn't restarted, dropping speech in progress, when only the order
-    changes (polyglotic-hq project 059, Low 6)."""
+    """Prefer a playing process, then the lowest process ID. A change in enumeration
+    order must not interrupt speech."""
     other = replace(BROWSER, process_id=25)
     assert plan_sources(
         AppSettings(whole_system=False, apps=("Web Browser",)),
@@ -576,11 +548,7 @@ def test_two_instances_of_one_app_keep_one_source_whatever_their_order() -> None
 
 
 def test_everything_else_leaves_its_app_out_so_nothing_is_heard_twice() -> None:
-    """polyglotic-hq DECISIONS.md #59 (project 139): everything else is
-    captured leaving its one app out, by the app's process id; while the
-    app isn't open it is the whole system's audio, and it restarts leaving
-    the app out when the app opens again. The mic's bleed check still has
-    what the whole PC played. The usage statistics are told the mode."""
+    """Exclude the selected app from the audio captured for everything else."""
     pipeline = FakePipeline()
     apps = ChangingAppList(CHAT)
     told: list[Capture] = []
@@ -628,9 +596,7 @@ def test_everything_else_leaves_its_app_out_so_nothing_is_heard_twice() -> None:
 
 
 def test_the_sources_that_can_hear_the_app_are_hushed_while_it_speaks() -> None:
-    """A looked-up word said aloud (polyglotic-hq 286): everything the PC
-    plays, everything else and the mic can hear the app, so they're added
-    as hearing it - silent while it speaks; an app on its own can't."""
+    """Prevent spoken dictionary words from being captioned again."""
     pipeline = FakePipeline()
     sources = sources_with(pipeline, ChangingAppList(CHAT))
     sources.follow(
@@ -667,9 +633,7 @@ def test_everything_else_is_never_beside_two_apps_or_on_windows_10() -> None:
 
 
 def test_sources_say_which_app_each_source_is_for_its_label() -> None:
-    """Each source labelled (project 054): after a change, the interface is
-    told each app's source id, its name and what it's called on screen -
-    its public name if it's a known app - also once it has closed."""
+    """Update source labels when the selection changes."""
     shown: list[dict[SourceId, tuple[str, str]]] = []
     known = replace(CHAT, known_name="Chat")
     apps = ChangingAppList(BROWSER, known)
@@ -692,8 +656,7 @@ def test_sources_say_which_app_each_source_is_for_its_label() -> None:
     apps.apps = [BROWSER]  # closed: its captions keep their label
     sources.follow(AppSettings(whole_system=False, apps=("Chat App", "Web Browser")))
     assert shown[-1][SourceId("app-1")] == ("Chat App", "Chat")
-    # a source carries its id and category only - no app's name, not even a
-    # known one's (polyglotic-hq DECISIONS.md #304)
+    # Send only the source ID and category.
     assert [x.id for x in pipeline.sources] == ["app-1", "app-2"]
     assert "chat" not in repr(pipeline.sources).lower()
 
@@ -701,9 +664,7 @@ def test_sources_say_which_app_each_source_is_for_its_label() -> None:
 def test_quit_while_the_first_runs_sign_in_shows_ends_the_app(
     qapp: QApplication,
 ) -> None:
-    """The tray's Quit while the first run's sign-in dialog shows (polyglotic-hq
-    133): the dialog runs in the app's loop, so Quit closes it and the app
-    ends - before, Qt ignored the quit and the app carried on, its tray gone."""
+    """Quit must work inside the sign-in dialog's nested event loop."""
     desktop = DesktopApp(None, None, None)
     answers: list[int] = []
 
@@ -732,11 +693,7 @@ class KeptOpen(QWidget):
 def test_quit_ends_the_app_even_if_a_window_refuses_to_close(
     qapp: QApplication,
 ) -> None:
-    """The tray's (or the main window's) Quit isn't a request a window can
-    turn down. Qt 6's quit() gives up when a window refuses to close while
-    another shows: on a real screen the main window, kept in the tray,
-    refused, and the caption windows stayed up - the app ran on, its tray
-    icon gone (polyglotic-hq 141)."""
+    """A window that normally hides on close must not veto Quit."""
     desktop = DesktopApp(None, None, None)
     refusing = KeptOpen()
     refusing.show()
@@ -757,8 +714,8 @@ def test_quit_ends_the_app_even_if_a_window_refuses_to_close(
 def test_home_says_once_at_start_what_was_reset_or_taken_off(
     qapp: QApplication,
 ) -> None:
-    """A settings file set aside (133) and saved languages taken off the
-    list (DECISIONS.md #40, 144): one notice on Home's banner, or none."""
+    """Combine startup warnings about settings and unsupported languages into one
+    notice."""
     assert start_notice(None, ()) == ""
     taken = start_notice(None, ("mn", "kk"))
     assert "Mongolian and Kazakh" in taken and "aren't offered any more" in taken
@@ -767,8 +724,7 @@ def test_home_says_once_at_start_what_was_reset_or_taken_off(
 
 
 def test_listening_starts_again_once_a_plan_with_plus_arrives() -> None:
-    """polyglotic-hq 185: stopped by 4009, then a code redeemed or Plus
-    bought - the next plan says Plus, and listening starts by itself."""
+    """Resume listening when a new plan restores Plus after close code 4009."""
     back = PlanLine(PlanWords.RENEWS, has_plus=True)
     still_ended = PlanLine(PlanWords.ENDED, get_plus=True, has_plus=False)
     assert plus_is_back(ConnectionState.PLUS_ENDED, back)
@@ -780,8 +736,7 @@ def test_listening_starts_again_once_a_plan_with_plus_arrives() -> None:
 def test_the_accounts_cohort_reaches_the_interface_from_welcome(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 275: alpha testers get "Report a problem" with
-    everything attached; the cohort comes with every session's `welcome`."""
+    """Apply reporting options from the cohort in each welcome message."""
     desktop = DesktopApp(MemorySettingsStore({}), None, FakeAppList())
     listener = QtListener(desktop, FakePipeline())  # type: ignore[arg-type]
     seen: list[str] = []
@@ -864,19 +819,17 @@ def test_invalidated_display_group_refreshes_only_its_later_audio(
 
 
 def test_a_chat_app_starts_capture_with_no_notice(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """RULES #34 (polyglotic-hq 1163): the app knows nothing about calls, so
-    following an app of any category starts its capture and shows nothing."""
+    """Start capture the same way for every app category."""
 
     def no_box(_box: QMessageBox) -> None:
         pytest.fail("following an app showed a message box")
 
     monkeypatch.setattr(QMessageBox, "open", no_box)
     monkeypatch.setattr(QMessageBox, "exec", no_box)
-    store = JsonSettingsStore(tmp_path / "settings.json")
+    settings = Settings(MemorySettingsStore())
     try:
-        settings = Settings(store)
         for app in (
             CHAT,
             BROWSER,
@@ -898,5 +851,4 @@ def test_a_chat_app_starts_capture_with_no_notice(
             qapp.processEvents()
             assert [source.category for source in pipeline.sources] == [app.category]
     finally:
-        store.close()
         qapp.processEvents()

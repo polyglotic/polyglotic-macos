@@ -19,7 +19,6 @@
   "core/learning/listening_time.py": 1,
   "core/learning/lookups.py": 3,
   "core/learning/sentences.py": 3,
-  "core/learning/theme.py": 9,
   "core/learning/vocabulary.py": 4,
   "core/listening/check.py": 3,
   "core/listening/delays.py": 2,

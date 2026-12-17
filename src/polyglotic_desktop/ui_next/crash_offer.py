@@ -3,8 +3,8 @@
 Shown once per improper exit, beside the app and never in front of
 captioning (modeless). Its three choices: Send, which hands the exact text
 to Report a problem; Don't send; and See what's sent, which shows that
-exact text first (polyglotic-hq 1009) and then reads Hide what's sent
-(1098). Nothing is sent from here: a report goes only when the learner
+exact text first and then reads Hide what's sent. Nothing is sent from here: a report
+goes only when the learner
 sends it from Report a problem.
 """
 
@@ -42,7 +42,7 @@ def balanced_width(words: QLabel, room: int) -> int:
     """The narrowest width at which `words` take as many lines as they do in
     `room`: their lines as even as they go (CSS's `text-wrap: balance`), so
     the last is never one word on its own - English's question at 100 %
-    left "it?" alone (polyglotic-hq 1009). In any language and at any text
+    left "it?" alone. In any language and at any text
     size, and the words themselves unchanged. A label whose lines keep to
     a measure (`copying.Measured`) is balanced within it."""
     lines = words.heightForWidth(room)
@@ -117,7 +117,7 @@ class CrashOffer(QDialog):
 
     def show_details(self, shown: bool = True) -> None:
         """See what's sent: the exact text, before anything goes. Its link
-        then says what it'll do next, Hide what's sent (1098)."""
+        then says what it'll do next, Hide what's sent."""
         self.preview.setVisible(shown)
         self.see.setText(_tr("Hide what's sent") if shown else _tr("See what's sent"))
         self._fit()
@@ -127,7 +127,7 @@ class CrashOffer(QDialog):
         need if that's wider (a long language at 200 %); as tall as its
         words wrap to at that width. A window doesn't grow for a label's
         wrapped lines by itself: the UI lab saw the question clipped at
-        200 % and German's See what's sent cut (polyglotic-hq 1009). The
+        200 % and German's See what's sent cut. The
         question's lines balanced within it (`balanced_width`)."""
         layout = self._column
         self.message.setMaximumWidth(ANY_WIDTH)  # balanced afresh below

@@ -1,14 +1,8 @@
 # 0045 The install-and-update test runs by hand in the PC runner's own Windows account, then uninstalls
 
-- **Status:** accepted
+- **Status:** Accepted. Keeps self-hosted Windows runners from [0025](0025-ci-on-self-hosted-runners.md)
+  and permits the install test by hand in the runner's own account.
 - **Date:** 2026-11-08
-- **Decided by:** the user, 2026-11-06 evening (polyglotic-hq
-  DECISIONS.md #39, "safe defaults"): "the install-and-update loop runs
-  once - in the runner's own account if the installer works without a
-  desktop session, otherwise with the user at the PC during the first
-  real run". Built by polyglotic-hq project 225 before the first tag,
-  v0.1.0 (2026-11-12). Replaces, for runs by hand, decision 0025's
-  "`package.yml` doesn't install the build on the PC".
 
 ## Situation
 
@@ -57,19 +51,19 @@
 - **No money:** GitHub's minutes need a spending limit; the PC's runner
   is free.
 - **Nothing reaches the user's profile.** The runner's account is a
-  standard account outside it (polyglotic-hq `scripts/RUNNERS.md`).
+  standard account outside it.
 - **By hand, not on every push:** about 20 installs and uninstalls a day
   in the runner's account would add minutes to every main build. Its
   leftovers, if an uninstall ever failed, would build up.
 - **Not taken:**
-  - GitHub's runner with a spending limit (money, the user's call);
-  - waiting for the user at the PC (#39's fallback, kept for when the
+  - GitHub's runner with a spending limit (requires a spending commitment);
+  - waiting for the user at the PC (a fallback, kept for when the
     installer needs a desktop session).
 
 ## What would make us reverse it
 
 - The installer needs a desktop session the runner's service doesn't
-  have: `Setup.exe` hangs or fails in the runner's account. Then #39's
+  have: `Setup.exe` hangs or fails in the runner's account. Then the
   fallback applies: the user at the PC, on the tag's day.
 - An uninstall leaves files behind in the runner's account, run after
   run. Then clean it by hand, or move the test to a throwaway VM.

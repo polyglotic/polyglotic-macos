@@ -1,8 +1,5 @@
-"""Home's sample in the script Mandarin is shown in (polyglotic-hq 400,
-after 375): the sample (176) is a recording captioned like any app, so its
-captions come through the session and are converted as every other
-source's are. (Settings' preview, which wrote its own, went with the Look
-editors: decision 0306.)"""
+"""Apply the caption window's Mandarin script conversion to the sample just as for other
+sources (decision 0306)."""
 
 import shiboken6
 from PySide6.QtWidgets import QApplication
@@ -16,7 +13,8 @@ from polyglotic_desktop.core.listening.captions import (
 )
 from polyglotic_desktop.core.listening.sources import SAMPLE
 from polyglotic_desktop.core.listening.timing import CaptionId
-from polyglotic_desktop.main import MandarinScript, QtListener
+from polyglotic_desktop.main.panels_and_offers import MandarinScript
+from polyglotic_desktop.main.qt_listener import QtListener
 
 ZH = Language("zh")
 

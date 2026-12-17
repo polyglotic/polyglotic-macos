@@ -1,7 +1,6 @@
 """When the app updates itself (decision 0017).
 
-The rules (polyglotic-hq ENGINEERING.md, "Releases"; project 032's
-checklist for D5, item 9):
+The rules:
 - **Look early and quietly:** at start, before the rest of the app is
   built, and every few hours while it runs; download in the background.
 - **Apply at the next start, never mid-capture:** the installer applies a
@@ -11,24 +10,21 @@ checklist for D5, item 9):
   refused this version, so no captions can come until it's updated:
   download if needed and restart into it now. What it found
   (`UpdateNow`) tells the learner what to do while there's nothing to
-  restart into (polyglotic-hq 137).
+  restart into.
 - **Follow the channel the server names** (`welcome.channel`) when it's one
   this app knows, for its own platform's builds - never another's: a
-  Linux app told Windows' channel offered Windows' 0.1.9 (polyglotic-hq
-  579, from 574) - **a lower version only when changing channel**
+  Linux app told Windows' channel offered Windows' 0.1.9 - **a lower version only when changing channel**
   (`AllowVersionDowngrade` nowhere else). The installer doesn't apply a
   lower version by itself at start, so a downgrade applies as the app
   exits.
-- **A downloaded update is offered, never forced** (polyglotic-hq 299;
-  the user, 2026-11-13: "Updates should happen automatically and pop up
-  to install it"): "Version X is ready", with what's new in two lines
+- **A downloaded update is offered, never forced**: "Version X is ready", with what's new in two lines
   (`whats_new`), Restart now and Later - where the learner looks, never
   over what they're doing (`RestartOffer`). Restart now applies it as the
   app quits and starts the new version (`restart_when_quitting`); Later
   stops the asking until the next start, which installs it anyway. What a
   look found (`Found`) is what Settings says.
-- **On a metered connection, an update waits for the learner**
-  (polyglotic-hq 345): a look on a connection Windows calls metered -
+- **On a metered connection, an update waits for the learner**: a look on a
+  connection Windows calls metered -
   the same check the dictionary packs make (decision 0122) - finds the
   update but doesn't download it (`held`, `Found.METERED`); Home's card
   says how big it is and offers Download anyway (`download_anyway`). The
@@ -73,15 +69,13 @@ CHANNELS = (
 Each platform's alpha, beta and stable - Windows', the Mac's and Linux's,
 as their builds are stamped and polyglotic-server's `channel_for` names
 them - so a Mac or Linux app follows its test group to a beta or stable
-channel, never another platform's (`check_for`; polyglotic-hq 580: only
-Windows' were listed, so a Mac or Linux app ignored every channel the
-server named)."""
+channel, never another platform's (`check_for`)."""
 
 CHECK_EVERY_MIN = 60
 """Minutes between update looks while the app runs (15..1440).
 
 One hour lets a new version's Restart now card appear without restarting the
-app; each look reads only the feed's small index (founder, 2026-12-03).
+app; each look reads only the feed's small index.
 """
 
 
@@ -117,7 +111,7 @@ class Found(StrEnum):
     NOT_WRITABLE = "not_writable"
     """Found, not downloaded: the app's folder can't be changed by this
     user (e.g. a Linux AppImage in /opt or a read-only mount), so an
-    update can't replace it (polyglotic-hq 640)."""
+    update can't replace it."""
     METERED = "metered"
     """Found, not downloaded: the connection is metered, and the learner
     hasn't said Download anyway (`Updates.held`)."""
@@ -143,7 +137,7 @@ def platform_of(channel: str) -> str:
 
 def another_platforms(installed_channel: str, server_channel: str | None) -> bool:
     """Whether the server named a channel for another platform's builds -
-    which this app never follows (579)."""
+    which this app never follows."""
     if not server_channel:
         return False
     return platform_of(server_channel) != platform_of(installed_channel)
@@ -154,7 +148,7 @@ def check_for(installed_channel: str, server_channel: str | None) -> UpdateCheck
     app knows, for its own platform's builds - then that one, and its
     newest release even if lower. A channel this app doesn't know is
     ignored (protocol.md's versioning rule 1), and so is another
-    platform's (579)."""
+    platform's."""
     if (
         server_channel in CHANNELS
         and server_channel != installed_channel
@@ -179,7 +173,7 @@ class Updates:
         updates - nothing here looks, downloads or applies. `metered`:
         whether Windows calls the connection metered now. `apply_on_quit`:
         on Linux, a downloaded AppImage update applies as the app quits
-        rather than at the next start (decision 0259, polyglotic-hq 640)."""
+        rather than at the next start (decision 0259)."""
         self._updater = updater
         self._installed_channel = installed_channel
         self._metered = metered
@@ -302,8 +296,8 @@ class Updates:
 
 class RestartOffer:
     """Whether the learner is asked to restart into a downloaded update
-    (polyglotic-hq 299) - or, on a metered connection, to download one
-    anyway (345): asked once one is ready; after Later, not again
+    - or, on a metered connection, to download one
+    anyway: asked once one is ready; after Later, not again
     until the next start - whatever the looks every few hours find, a newer
     version included. It never restarts the app itself: only the learner's
     Restart now does, so captions and dictation are never cut off."""
@@ -312,7 +306,7 @@ class RestartOffer:
         self.ready: Update | None = None
         """The update downloaded, ready to restart into."""
         self.held: Update | None = None
-        """Found on a metered connection, not downloaded (345) - while none
+        """Found on a metered connection, not downloaded - while none
         is ready."""
         self._later = False
 

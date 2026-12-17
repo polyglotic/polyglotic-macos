@@ -1,20 +1,18 @@
 # 0091 Two hearings are lined up by the fewest words passed over
 
-- **Status:** accepted (amends 0088's "Where the update carries on")
+- **Status:** Accepted. Changes how [0088](0088-shown-text-settles.md) aligns an update with the
+  settled prefix. The prefix stays fixed.
 - **Date:** 2026-11-13
-- **Decided by:** polyglotic-hq project 301 (its brief: "A caption may
-  keep a slightly worse word; it must not lose words"); Claude reviews it
-  with the pull request, and the user may overrule it.
 
 ## Situation
 
-Settled text (0088) keeps the words a caption has shown for 3 s and takes
+The original rule kept words shown unchanged for three seconds and took
 only what comes after them from an update. To know where "after them" is
 in the update, the two hearings are lined up word by word. 0088 did that
 with `difflib`, which takes the longest run of shared words first and
 breaks a tie by the earliest place in the old hearing.
 
-QA batch 7 (polyglotic-hq 300) found what that costs. When the update
+QA batch 7 found what that costs. When the update
 loses - or hears differently - a word just before the settled point, and
 a common word comes a little later, the settled word is lined up with the
 later one:
@@ -25,8 +23,8 @@ later one:
   "...entered the inmates". Three words the learner should have read are
   gone.
 
-In 300's 360 made-up seams of this kind per language, 16 English words
-were lost in 5 cases, and 6 Mandarin characters. 300's own
+In 360 made-up seams of this kind per language, 16 English words
+were lost in 5 cases, and 6 Mandarin characters. The original
 candidate (leave out a lone shared word that puts the update two or more
 words further on) cut that to 6 words: it still let `difflib` choose
 "the" before "yard" whenever the later word was only one word out, or was
@@ -58,21 +56,21 @@ cost:
   words out (`_APART`).
 - Between and after the words found, places are reckoned as before
   (0088: in proportion, then word for word, or by `grew`).
-- Enforced by `tests/test_settling.py`: 300's cases as written examples,
+- Enforced by `tests/test_settling.py`: the test cases as written examples,
   and `test_no_word_is_lost_or_doubled_at_any_seam` - every place four
   made-up passages can be settled to, with the update losing, gaining or
   mishearing a word one to three words back (about 20,000 seams).
 
 ## Why
 
-- The rule the user's promise needs is "never lose a word the learner
+- The rule is "never lose a word the learner
   hasn't had", and the old lining up broke it in the commonest way two
   hearings differ: one small word, near the end.
-- **Measured on made-up seams:** 300's cases lose no English word now
+- **Measured on made-up seams:** the test cases lose no English word now
   (16 before); on every seam of eight made-up English and five Mandarin
   passages, 162 of 74,391 and 46 of 72,336 results were short of words
   with `difflib`, and none are now.
-- **Measured on the real models** (296's six five-minute recordings of
+- **Measured on the real models** (six five-minute recordings of
   FLEURS, made again on 2026-11-13, each replayed through the caption
   history with `difflib`'s lining up and with this one): no word shown
   3 s or more was rewritten in either, bar the one Mandarin character
@@ -83,7 +81,7 @@ cost:
   up didn't. That recording's error rate went from 5.85% (41 of 701
   words) to 5.71% (40); the others' didn't move. One sample of read
   speech in each language, not a claim.
-- **What it costs.** When the update *gains* two or more words right
+- **What it costs.** When the update _gains_ two or more words right
   before the shown caption's very last word, and that last word is
   already settled (a finished caption re-heard by a join), the last word
   is no longer found in the update: the caption shows it, then the
@@ -96,7 +94,7 @@ cost:
   before), and about 1 ms for 60 (0.2 ms before); the usual update,
   which only adds words to a caption of 20 to 60, about 0.2 ms (0.1 to
   0.2 ms before).
-- Not taken: 300's candidate on top of `difflib` (above: it doesn't end
+- Not taken: the candidate on top of `difflib` (above: it doesn't end
   the loss).
 - Not taken: the most shared words first, then the fewest passed over.
   In Chinese a two-character word said twice ("公园玩，公园里") then wins

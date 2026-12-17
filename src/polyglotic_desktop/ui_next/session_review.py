@@ -90,8 +90,7 @@ class SessionReview:
     ) -> None:
         """Kept, not kept or never kept alike: the caption window's own Side
         panel opens on Saved at the session's first saved line from `source`,
-        with those saves ready for the one-press Anki export (1017 part 1
-        section 4: the panel stays as the session's review)."""
+        with those saves ready for the one-press Anki export."""
         session = finished.source_sessions.get(str(source))
         occurrences = self.transcripts.windows.saved_occurrences.entries
         sources = {saved: location[0] for location, saved in occurrences.items()}

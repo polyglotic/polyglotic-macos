@@ -1,15 +1,14 @@
 """The caption windows over full-screen apps and on every Space, on a Mac
-(polyglotic-hq 429, decision 0201) - `platform/windows/on_top.py`'s
+(decision 0201) - `platform/windows/on_top.py`'s
 counterpart.
 
 Qt's always-on-top flag puts a window at the modal-panel level (8), which
-stays below another app's full-screen Space, and on one Space only
-(polyglotic-hq 171; QTBUG-39212). Apple's way (its Developer Technical
+stays below another app's full-screen Space, and on one Space only. Apple's way (its Developer Technical
 Support, 2026-05, tested on macOS 26 with Safari, QuickTime and full-screen
 YouTube): a non-activating panel at the screen-saver level, joining every
 Space and full-screen apps' as an auxiliary, in an app that is an
 *accessory* (no Dock icon). GitHub's Mac showed the last part is about the
-window's start (polyglotic-hq 429's run 2, 2026-11-17): a window first
+window's start: a window first
 shown while the app was in the Dock never joins a full-screen app's Space,
 even once the app is an accessory; one first shown while the app is an
 accessory does. So the app is an accessory for the whole of its run -
@@ -26,9 +25,7 @@ the interface makes any caption window) when run from source.
   to the front too: above the caption windows they came from
   (`lifted`). Qt makes a popover at its caption window's own level, and
   the caption windows are ordered to the front at every caption, so at the
-  same level a popover went behind its window within a second of opening
-  (the user, 2026-11-18, on 0.1.8: "caption settings modal is behind
-  overlay / caption window"; polyglotic-hq 515).
+  same level a popover went behind its window within a second of opening.
 - `MacOnTop.game_in_front` is always True: Qt puts a window back at its
   own level whenever its flags change (locking hides and shows it), so
   the interface's `keep_on_top` sets the windows again each time it asks -
@@ -41,7 +38,7 @@ the interface makes any caption window) when run from source.
   them there).
 
 Every window `put_on_top` sets is also never resized by macOS itself
-(`RESIZABLE`, polyglotic-hq 515): the app's own edges and corners resize a
+(`RESIZABLE`): the app's own edges and corners resize a
 caption window, as on Windows.
 
 Nothing here captures the screen or reads what is on it: only the app's
@@ -98,8 +95,8 @@ RESIZABLE = 1 << 3
 """`NSWindowStyleMaskResizable`, which Qt gives every window that isn't of
 a fixed size - a frameless one too. macOS then resized a caption window
 itself from a press a few pixels inside its edge, before the app heard of
-it: past the app's least size (to 1 px wide, GitHub's Mac, polyglotic-hq
-515's run 1), past the screen's edge, and never remembered - at the next
+it: past the app's least size (to 1 px wide, GitHub's Mac), past the screen's edge,
+and never remembered - at the next
 start the window came back at its old size. Cleared, every press reaches
 the app's own edges and corners (`placement.edges_at`), as on Windows."""
 

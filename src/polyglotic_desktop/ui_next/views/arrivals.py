@@ -24,22 +24,22 @@ ENTRY_GAP_PX = tunable(
 )
 """How much further below its resting place a new caption starts, at text
 size 1.0: the gap it closes as it rises to meet the line above."""
+ROW_RELEASE_GAP_SEC = tunable(
+    "arrivals.row_release_gap_sec",
+    0.096,
+    "s",
+    (0.064, 0.12),
+    source="Separate successive rows by about six frames at normal reading speed",
+)
+"""Seconds between row reveals before a backlog compresses their spacing."""
 WRAP_WAIT_MOST_SEC = tunable(
     "arrivals.wrap_wait_most_sec",
     0.5,
     "s",
     (0.0, 2.0),
-    source="1950 a caption paints top-down at 2x speed",
+    source="Give ordinary slides time to settle before catching up with live speech",
 )
-"""How long a new row waits for its place to clear, from its first held
-paint, before the glide that blocks it starts to catch up
-(`Glide.hurry`); the rows that came with it or after it
-and aren't drawn yet wait with it. An ordinary glide has cleared a row's
-place by then: the spring is within 2 % of its place 5.8 / omega = 0.725 s
-after a step (`Glide`, omega 8), and a 30 px step has 2.7 px left at
-0.5 s. Only the almost endless glide at 2x reaches it. Lower ends ordinary
-glides early: 0.4 s turned 2 of `tests/ui_next/rules/test_movement.py`'s
-cases red, 0.3 s 10 (1950's desk, with the row then drawn over the text)."""
+"""Maximum seconds to stagger a batch of wraps before catching up."""
 LIVE_ROW_CLEAR_SEC = tunable(
     "arrivals.live_row_clear_sec",
     1.5,

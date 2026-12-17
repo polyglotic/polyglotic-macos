@@ -1,6 +1,5 @@
-"""A transcript line's right-click Copy choices (polyglotic-hq 333): both
-texts, what was said alone, or its translation alone
-- the text that lands on the clipboard for each. A real window,
+"""A transcript line's right-click Copy choices: both texts, what was said alone, or
+its translation alone - the text that lands on the clipboard for each. A real window,
 offscreen."""
 
 from collections.abc import Callable, Iterator
@@ -10,6 +9,7 @@ import pytest
 from PySide6.QtCore import QTimer
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import EN, finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -62,7 +62,7 @@ def choose(window: TranscriptWindow, text: str) -> str:
 
 
 def test_a_lines_menu_offers_the_three_copies(window: TranscriptWindow) -> None:
-    """And no "Looks wrong?" (polyglotic-hq 339)."""
+    """And no "Looks wrong?"."""
     assert menu_texts(window) == [
         "Copy",
         "Copy what was said",
@@ -99,9 +99,9 @@ def said_after(do: Callable[[], object]) -> str:
 
 
 def test_each_copy_says_copied(window: TranscriptWindow, qapp: QApplication) -> None:
-    """The transcript's menu copies show the themed "Copied to clipboard"
-    toast (polyglotic-hq 950); Copy all on the strip says "✓ Copied" on
-    itself for a moment, as the lookup card's Copy does."""
+    """The transcript's menu copies show the themed "Copied to clipboard" toast; Copy
+    all on the strip says "✓ Copied" on itself for a moment, as the lookup card's Copy
+    does."""
     for text in ("Copy", "Copy what was said", "Copy the translation"):
         assert said_after(partial(choose, window, text)) == "Copied to clipboard", text
     button = window.buttons["copy"]
@@ -202,18 +202,7 @@ def test_transcript_language_button_follows_caption_window_choices(
 ) -> None:
     """Real Transcripts + CaptionWindows wiring preserves choices across follows."""
 
-    class Store:
-        def __init__(self) -> None:
-            self.values: dict[str, object] = {}
-
-        def load(self) -> dict[str, object]:
-            return dict(self.values)
-
-        def save(self, values: object) -> None:
-            assert isinstance(values, dict)
-            self.values = dict(values)
-
-    store = Store()
+    store = WindowStore()
     areas = [Rect(0, 0, 1920, 1040)]
     windows = CaptionWindows(store, MIC, lambda: areas)
     windows.set_labels({APP: DISCORD}, "You")

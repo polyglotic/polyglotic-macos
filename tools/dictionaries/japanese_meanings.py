@@ -27,7 +27,7 @@ SOURCE_DIGEST = "86d95f8f0760ce6cc8505c467c6b5613010a3ba8a0ea4c9e9427eb521f0e29b
 LICENCE = "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/)"
 
 
-# Project 902's review of the pinned release. Key by JMdict sequence and exact
+# Key by JMdict sequence and exact
 # English sense so corrections follow the sense, even if the pack reorders it.
 # A missing replacement keeps the upstream gloss for that locale.
 CORRECTIONS: dict[tuple[int, str], tuple[str | None, str | None]] = {

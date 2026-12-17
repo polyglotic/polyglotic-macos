@@ -12,11 +12,11 @@ from tools.ui_lab.lab import Lab
 
 
 @pytest.fixture
-def lab(tmp_path: Path) -> Iterator[Lab]:
+def lab(test_profile: Path) -> Iterator[Lab]:
     """Building a state directly bypasses the lab runner's per-state teardown."""
     app = QApplication.instance() or QApplication([])
     assert isinstance(app, QApplication)
-    state = Lab(app, tmp_path)
+    state = Lab(app, test_profile)
     yield state
     for close in state.closing:
         close()
@@ -57,7 +57,7 @@ def test_history_lab_sidebar_matches_the_apps_learning_group(lab: Lab) -> None:
 
 @pytest.mark.parametrize("light", [False, True])
 def test_floor_home_has_no_clipped_visible_text(lab: Lab, light: bool) -> None:
-    """838: the real floor wraps a source name instead of cutting its ink."""
+    """The real floor wraps a source name instead of cutting its ink."""
     window = sidebar._sidebar(lab, theme="light" if light else None)
     window.resize(*sidebar.minimum_size())
     lab.pump()
@@ -71,7 +71,7 @@ def test_floor_home_has_no_clipped_visible_text(lab: Lab, light: bool) -> None:
 
 @pytest.mark.parametrize("light", [False, True])
 def test_settings_preview_visible_text_meets_the_floor(lab: Lab, light: bool) -> None:
-    """838: Settings' real preview never paints type below the 12 px floor."""
+    """Settings' real preview never paints type below the 12 px floor."""
     window = sidebar._sidebar(lab, "settings", theme="light" if light else None)
 
     findings = checks.inspect(

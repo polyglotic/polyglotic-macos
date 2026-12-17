@@ -1,9 +1,8 @@
-"""The interface's text follows Windows' Text size (polyglotic-hq 138, 135's
-proposal A): one factor read from the system font as Qt reads it
-(`style.text_scale_of`), applied to the stylesheet, the painted fonts, the
-columns and the main window's minimum - and followed while running, when
-Qt reports a change. Offscreen; the text size is simulated by the
-application's font (the PC's own setting is never touched)."""
+"""The interface's text follows Windows' Text size: one factor read from the system
+font as Qt reads it (`style.text_scale_of`), applied to the stylesheet, the painted
+fonts, the columns and the main window's minimum - and followed while running, when Qt
+reports a change. Offscreen; the text size is simulated by the application's font (the
+PC's own setting is never touched)."""
 
 from collections.abc import Iterator
 
@@ -85,9 +84,9 @@ def test_one_factor_scales_every_size_the_stylesheet_gives_text(
 def test_the_main_window_grows_with_the_text_and_its_minimum_past_the_floor_scale(
     at_100: QApplication,
 ) -> None:
-    """The size it opens at grows with the text; its minimum stays the
-    floor up to FLOOR_SCALE and widens with the text past it (polyglotic-hq
-    586) - never taller: the pages and the sidebar scroll down."""
+    """The size it opens at grows with the text; its minimum stays the floor up to
+    FLOOR_SCALE and widens with the text past it - never taller: the pages and the
+    sidebar scroll down."""
     style.use_text_scale(2.0)
     window = MainWindow(QAction("Quit"))
     assert roomy_size() == (2 * ROOMY[0], 2 * ROOMY[1])
@@ -104,10 +103,7 @@ def test_the_main_window_grows_with_the_text_and_its_minimum_past_the_floor_scal
 
 
 def test_a_large_text_sizes_minimum_is_kept_to_the_screen(at_100: QApplication) -> None:
-    """At 200 % on a 1920 x 1080 screen at 150 % scale (1280 x 672 for the
-    window), 1920 x 1360 wouldn't fit: it opens as large as the screen has
-    room for, and its minimum - 844 x 520 - is under that, so every edge
-    can make it smaller (polyglotic-hq 586: the minimum was the room)."""
+    """The minimum size must allow resizing on a scaled laptop screen."""
     style.use_text_scale(2.0)
     window = MainWindow(QAction("Quit"))
     area = QRect(0, 0, 1280, 672)
@@ -179,9 +175,8 @@ def test_a_transcripts_rail_is_beside_the_list_only_where_it_fits() -> None:
 
 
 def test_a_centred_pages_column_follows_a_new_text_size(at_100: QApplication) -> None:
-    """A page kept to a centred column (today's pages) is as wide as the
-    text size now says after a restyle - not the width it was built at
-    (polyglotic-hq 292: a change while the window is open)."""
+    """A page kept to a centred column (today's pages) is as wide as the text size now
+    says after a restyle - not the width it was built at."""
     window = MainWindow(QAction("Quit"))
     page = QLabel("A page")
     window.add_page("page", "Page", page, width=600)

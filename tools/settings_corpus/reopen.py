@@ -57,7 +57,7 @@ class ReleaseWriter:
 RELEASE_WRITERS: dict[str, ReleaseWriter] = {
     writer.version: writer
     for writer in (
-        # 0.1.12 (#1205): the reader 977's planted hotkey fault and the
+        # 0.1.12 (#1205): the reader with a planted hotkey fault and the
         # across-versions rollback test are about.
         ReleaseWriter(
             "0.1.12",
@@ -497,7 +497,7 @@ sys.path.insert(0, str(old_src))
 import polyglotic_desktop
 try:
     from polyglotic_desktop.ui import use_presets
-except ImportError:  # a writer from 0.2.0 on: no presets (DECISIONS #325)
+except ImportError:  # a writer from 0.2.0 on: no presets
     use_presets = None
 from polyglotic_desktop.ui.settings import _INVALID, _valid, AppSettings, with_changed
 
@@ -615,7 +615,7 @@ def reopen_batch(
 # presets were before version 7 (`built_ins`, retired in 0.2.0 and kept as
 # filed) when they aren't its old 3 s: the candidate migrated that 3 s to
 # today's default, which the last release then keeps as chosen - the same
-# number, pinned (polyglotic-hq 2301's report).
+# number, pinned.
 PINNED_ON_ROLLBACK = ("max_wait_for_text", "text_settles_after")
 
 
@@ -662,7 +662,7 @@ def verify_round_trip_batch(
     # last release reads from the candidate's file as it read it from the
     # file as filed is no rollback fault - it came from the presets and
     # timings 0.2.0 retired, which the candidate keeps as filed (the
-    # chosen preset's values, its built-ins' moves; polyglotic-hq 2301).
+    # chosen preset's values, its built-ins' moves).
     as_filed = reopen_batch(
         old_src, [(name, dict(raw)) for name, raw in cases], work_dir,
         stem=f"{stem}_as_filed",

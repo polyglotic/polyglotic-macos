@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 149058,
   "prior_ceiling": 148664,
-  "reason": "2888 (2026-12-10): Home live context and Recent sessions with off-thread lookup and stable geometry"
+  "reason": "Home live context and Recent sessions with off-thread lookup and stable geometry"
 }

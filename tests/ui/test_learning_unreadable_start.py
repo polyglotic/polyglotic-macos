@@ -1,13 +1,10 @@
-"""A garbled row in the learning data never stops the start (polyglotic-hq
-207): `main` builds the learner's tools without it, and `--check-install`
-counts it. Too many stop the start, as a newer app's file does, with
-nothing set aside or written. Made-up rows and the sample dictionaries."""
+"""Start even if a row in the learner's store is unreadable."""
 
 from pathlib import Path
 
 import pytest
 from tests.test_learning_unreadable_rows import GARBLED, put, rows_in
-from tests.ui.test_check_install import checked, sample_dictionaries
+from tests.ui.test_check_install import checked
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_learning import (
@@ -31,9 +28,9 @@ def started_with_a_word_known(folder: Path, data: Path, english: bool) -> str:
     "garble", ["a status's bad time", "a status this app doesn't know"]
 )
 def test_a_garbled_row_never_stops_the_start(
-    tmp_path: Path, garble: str, english: bool
+    bundled_dictionaries: Path, tmp_path: Path, garble: str, english: bool
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     text = started_with_a_word_known(folder, data, english)
     path = data / ("learning-en.sqlite" if english else "learning.sqlite")
@@ -50,9 +47,10 @@ def test_a_garbled_row_never_stops_the_start(
 
 
 def test_too_many_stop_the_start_with_nothing_set_aside_or_written(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     started_with_a_word_known(folder, data, False)
     path = data / "learning.sqlite"
@@ -73,9 +71,10 @@ def test_too_many_stop_the_start_with_nothing_set_aside_or_written(
 
 @pytest.mark.windows_only  # a whole check: the windows need the OS's adapters
 def test_check_install_counts_unreadable_rows_and_fails_on_a_refused_store(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     started_with_a_word_known(folder, data, False)
     started_with_a_word_known(folder, data, True)

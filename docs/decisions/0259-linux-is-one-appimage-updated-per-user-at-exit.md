@@ -2,17 +2,15 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, in polyglotic-hq project 550 (Linux's slice 1),
-  from 546's plan and 547's spike; the port itself is the user's
-  (polyglotic-hq DECISIONS #243, 2026-11-20)
 
 ## Situation
 
 The Linux app needs a package a learner can download and run on Ubuntu,
 Fedora and KDE desktops, and that updates itself from the same signed feed
-as Windows and the Mac (decisions 0017, 0019). Velopack, our installer,
-packs Linux apps as an AppImage. 547's spike, on GitHub's Ubuntu runners,
+as Windows and the Mac (decision records 0017, 0019). Velopack, our installer,
+packs Linux apps as an AppImage. A prototype, on GitHub's Ubuntu runners,
 found what that takes:
+
 - a PyInstaller build runs only on the glibc it was built on or newer;
 - Qt's X11 plugin needs libxcb-cursor0, which Ubuntu's, Fedora's and the
   other desktops' images don't install - without it the app exits at once,
@@ -48,17 +46,16 @@ found what that takes:
   download before it starts (`DownloadFailed("NotWritable")`), and the log
   says to move the file into a folder of their own.
 
-Proved by `.github/workflows/linux-package.yml` on the public copy:
-linkage in clean Ubuntu 24.04, 26.04 and Fedora 45 containers, and the
-update rehearsal (`linux_update_rehearsal.sh`) with no libfuse2, a second
-user and a folder not theirs.
+The [Linux release check](0281-linux-is-released-on-the-packed-appimage-checked-without-a-person.md)
+now covers linkage and in-place updates on the release build. It replaces
+the standalone packaging workflow on the former public copy.
 
 ## Why
 
 - An AppImage is what Velopack makes for Linux; it needs no install, no
   root and (Velopack 1.2's static runtime) no libfuse2. Flatpak's sandbox
   would change capture, and Flathub would own updates; Velopack has no
-  `.deb` or `.rpm` (546, 1.7).
+  `.deb` or `.rpm`.
 - Applying at exit rather than at start: the start can't see the per-user
   folder (Python's `App()` takes no locator), and replacing the file while
   nothing runs from it avoids a second restart at the start.

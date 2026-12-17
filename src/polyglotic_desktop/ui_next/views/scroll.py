@@ -7,9 +7,9 @@ resized or the text size changes, until they scroll down to the newest
 again and it follows once more.
 
 Lines are measured only as they're walked over: `height` is asked for the
-lines that show and the few a scroll steps across, never the whole list
-(project 108: a list view re-measuring 1,000 rows on a width change took
-26-41 ms). Heights are in pixels, from the widget that lays the lines
+lines that show and the few a scroll steps across, never the whole
+list. Heights are
+in pixels, from the widget that lays the lines
 out; nothing here knows Qt.
 """
 

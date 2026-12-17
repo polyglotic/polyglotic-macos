@@ -26,7 +26,9 @@ from polyglotic_desktop.core.listening.dictation import (
 )
 from polyglotic_desktop.core.listening.sources import DICTATION, MIC
 from polyglotic_desktop.core.listening.timing import SpeechKind, TranscriptionRequest
-from polyglotic_desktop.main import DictationKeyHeld, QtListener, listening_settings
+from polyglotic_desktop.main.hotkeys import DictationKeyHeld
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.settings_projection import listening_settings
 from polyglotic_desktop.ports.capture import MicPiece
 from polyglotic_desktop.ui.app import ConnectionState
 from polyglotic_desktop.ui.dictation import Dictating
@@ -221,9 +223,7 @@ def test_mic_use_is_reported_for_the_hold_and_the_tail(rig: Rig) -> None:
 
 
 def test_the_server_out_of_reach_is_said_at_once_not_after_10_s(rig: Rig) -> None:
-    """QA batch 6 (D10): with the server down the sign said "Working..."
-    for 10 s. Now the session's state says no answer can come, and the
-    sign says so at once; what waited to be sent is dropped (299)."""
+    """A disconnected session cannot return a dictation result."""
     rig.dictating.connection_changed(ConnectionState.CONNECTING)  # the press's
     rig.hold(1.5)
     rig.mic.last_piece(0.0, 1.7)
@@ -288,9 +288,7 @@ def test_typing_refused_is_said(rig: Rig) -> None:
 
 
 def test_typing_the_os_hasnt_allowed_says_so(rig: Rig) -> None:
-    """A Mac without the Accessibility permission (polyglotic-hq 438): the
-    sign says it isn't allowed, not that it couldn't type there - and it
-    stays up longer, as something to do."""
+    """Keep the macOS Accessibility permission error distinct from a typing failure."""
     rig.types, rig.allowed = False, False
     rig.hold(1.0)
     rig.mic.last_piece(0.0, 1.2)
@@ -323,8 +321,7 @@ def test_esc_cancels_and_the_late_answer_is_ignored(rig: Rig) -> None:
 
 
 def test_a_shortcut_with_the_key_drops_the_hold_quietly(rig: Rig) -> None:
-    """Right Ctrl + C (polyglotic-hq 289): another key with a key held
-    alone - the mic dropped, nothing sent, nothing said."""
+    """A second key cancels a standalone modifier without sending speech."""
     rig.dictating.key_down()
     assert rig.signs[-1] == "listening"
     rig.now += 0.4
@@ -352,9 +349,7 @@ def test_a_shortcut_keeps_the_hold_before_coming(rig: Rig) -> None:
 
 
 def test_text_is_never_typed_while_the_key_is_held(rig: Rig) -> None:
-    """With Ctrl (or Alt, Win) part of the key, text typed while it's held
-    would land with it down (polyglotic-hq 289): it waits for the key to
-    come up."""
+    """Wait for modifier release so it cannot affect the typed text."""
     rig.hold(1.0)
     rig.mic.last_piece(0.0, 1.2)
     rig.dictating.key_down()  # a second hold, while the first's on its way
@@ -397,11 +392,10 @@ def test_nothing_heard_and_no_answer_are_said(rig: Rig) -> None:
     rig.now += ANSWER_WITHIN_SEC + 1
     rig.dictating._check_overdue()  # the timer's check
     assert rig.signs[-1] == Said.NO_ANSWER.value
-    assert rig.forgotten == 1  # what still waited to be sent: dropped (299)
+    assert rig.forgotten == 1
 
 
 def test_australian_spelling_follows_the_setting(qapp: QApplication) -> None:
-    """Retired (1871): the setting in an older file types what was heard."""
     rig = Rig(dictation_australian=True)
     try:
         rig.hold(1.0)
@@ -413,8 +407,7 @@ def test_australian_spelling_follows_the_setting(qapp: QApplication) -> None:
 
 
 def test_english_set_is_typed_as_english_whatever_the_label(qapp: QApplication) -> None:
-    """Retired (1871): English set in an older file is unread - the server's
-    label decides, so a filler stays in a line it labels Mandarin."""
+    """The server's language label determines which fillers to remove."""
     rig = Rig(dictation_language="en", dictation_australian=True)
     try:
         rig.hold(1.0)
@@ -435,10 +428,10 @@ def test_english_set_is_typed_as_english_whatever_the_label(qapp: QApplication) 
 def test_dictation_is_a_source_of_its_own_on_the_session_only_when_on() -> None:
     off = listening_settings(AppSettings(dictation=False))
     assert DICTATION not in off.source_targets
-    assert DICTATION in listening_settings(AppSettings()).source_targets  # on: 478
+    assert DICTATION in listening_settings(AppSettings()).source_targets
     on = listening_settings(AppSettings(dictation=True, spoken_language="en"))
     assert on.targets_of(DICTATION) == ()  # never translated
-    assert on.spoken_language_of(DICTATION) is None  # detected: 1871
+    assert on.spoken_language_of(DICTATION) is None
     assert on.spoken_language == Language("en")  # the session's own, unchanged
     assert not on.original_only
     detect = listening_settings(AppSettings(dictation=True))
@@ -447,7 +440,6 @@ def test_dictation_is_a_source_of_its_own_on_the_session_only_when_on() -> None:
 
 
 def test_the_tray_names_the_key_on_dictations_line(qapp: QApplication) -> None:
-    """polyglotic-hq 289: at the line's right, as a hotkey is shown."""
     desktop = make_app()
     try:
         desktop.show_dictation_key("Ctrl + Alt + D")
@@ -484,8 +476,8 @@ def test_dictations_answers_never_reach_the_caption_feed(qapp: QApplication) -> 
 
 
 def test_dictation_settings_are_read_leniently() -> None:
-    assert AppSettings().dictation is True  # on for a new learner (478; off in 283)
-    assert AppSettings().dictation_key == "right_ctrl"  # polyglotic-hq 289
+    assert AppSettings().dictation is True
+    assert AppSettings().dictation_key == "right_ctrl"
     for kept in ("insert", "ctrl+alt+d", "ctrl+win", "pause", "space"):
         assert AppSettings.from_stored({"dictation_key": kept}).dictation_key == kept
     read = AppSettings.from_stored(
@@ -541,7 +533,6 @@ def test_the_sign_says_listening_working_and_why_nothing_was_typed(
 def test_the_sign_names_the_key_and_says_it_when_dictation_is_turned_on(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 289: "Hold Right Ctrl..." - the key chosen, in words."""
     assert said_text(Said.TOO_SHORT.value) == "Hold the key while you speak"
     assert (
         said_text(Said.TOO_SHORT.value, "Ctrl + Alt + D")
@@ -564,7 +555,7 @@ def test_the_sign_names_the_key_and_says_it_when_dictation_is_turned_on(
         shiboken6.delete(sign)
 
 
-# -- the key taken from the OS (main.DictationKeyHeld; polyglotic-hq 289) ------------
+# The key taken from the OS
 
 
 class StandInKey:

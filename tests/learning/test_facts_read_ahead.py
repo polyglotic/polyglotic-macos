@@ -1,5 +1,5 @@
 """Every word met's facts - what Words asks for - read ahead, off the
-interface thread, and handed back (polyglotic-hq project 212): Words'
+interface thread, and handed back: Words'
 first show then reads nothing from the dictionary."""
 
 from tests.learning.words_met import (
@@ -42,7 +42,7 @@ def test_the_read_ahead_reads_what_was_met_and_leaves_out_what_it_didnt_find() -
     asked for (a word heard since is read as it's counted). A word the
     dictionary didn't answer - it may have been out - is asked for again
     when wanted, rather than kept as unknown: as the read lands, Words'
-    read model is built for its first show (polyglotic-hq 1044)."""
+    read model is built for its first show."""
     lookup = Counting()
     vocabulary = started(lookup)
     read = vocabulary.facts_to_read()

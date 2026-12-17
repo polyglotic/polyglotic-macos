@@ -1,0 +1,8 @@
+{
+  "by": 63,
+  "date": "2026-12-17",
+  "dimension": "physical_lines",
+  "new_ceiling": 181136,
+  "prior_ceiling": 181073,
+  "reason": "Guard deferred saves and playback for each Qt owner while retaining both surfaces' controls and entry points."
+}

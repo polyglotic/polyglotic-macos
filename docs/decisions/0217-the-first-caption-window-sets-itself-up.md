@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** the user asked for it (polyglotic-hq 465, 2026-11-17);
-  Claude chose 449's design 3A for the 0.1.8 preview (DECISIONS.md #195
-  item 5), which the user judges there
 
 ## Situation
 
@@ -16,23 +13,17 @@ Settings ("Second language") and in the window ("Lines already in
 English"). A new window copied the last one's translation language and
 text size, and always heard Detect.
 
-The user, 2026-11-17: "make detect, translation selection and secondary
-language selection more noticeable / easier to reach. Maybe introduce a
-set up screen on first caption window opening which sets it as a default,
-existing behaviour remains where last behaviour remains as default on
-open."
+Detect and both translation choices need to be easier to find. New windows
+should remember the previous choices.
 
 ## Decision
 
 - **The first caption window on a PC asks** the three choices in it,
   filled in, with Start captions (`ui_next.caption_set_up`). It never
   blocks: its first caption closes it, unless the learner is at it then.
-  **Changed 2026-11-18 (polyglotic-hq 478, before this merged):** it asks
+  It asks
   in every window that opens until the learner chooses **Use as my
-  default** in it (`StoredWindows.set_up`, saved) - the user: "need a
-  caption open quick configuration screen, select translate language
-  (selecting as default on start up gets rid of the screen for future
-  opens), select secondary language, default to detect language". Closed
+  default** in it (`StoredWindows.set_up`, saved). Closed
   without it, its answers are that window's alone. A window's language
   chip brings it back ("Ask when a window opens"). A learner with windows
   from before it came is never asked. Only `main` offers it
@@ -55,19 +46,18 @@ open."
 
 ## Why
 
-- 449's walk-through as a newcomer (Ida) found the three choices hidden
+- A first-use test found the three choices hidden
   and one of them under two names.
 - The set-up is the popover's own rows in a wider popover over the
   window: one way of choosing a language in the whole window, and no menu
   or other window that could take focus from a full-screen game.
 - Not taken: a set-up that waits for Start captions (a gate over a video
-  already playing - 449's 3A says never); carrying a named spoken language
-  to every new window always (a new app may speak anything - 263's
-  reason for Detect stands unless the learner asks).
+  already playing), or carrying a named spoken language to every new
+  window (a different app may use a different language).
 
 ## What would make us reverse it
 
-The user's preview: the set-up feels like a gate, or testers dismiss it
+The set-up feels like a gate, or testers dismiss it
 without reading; or new windows hearing the last one's language surprises
 learners who caption apps in different languages.
 

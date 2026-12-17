@@ -94,7 +94,7 @@ def test_bleed(played: Audio, mic: Audio, expected: bool) -> None:
 
 
 LATE_CASES = [
-    # polyglotic-hq 290: Bluetooth speakers (typically 0.1-0.3s on their
+    # Bluetooth speakers (typically 0.1-0.3s on their
     # own) and a wireless mic put the mic past the 0.5s it was compared at
     (
         "leaking in from Bluetooth speakers, 0.8s late",
@@ -141,7 +141,7 @@ def through_a_room(audio: Audio) -> Audio:
 
 
 FAINT_CASES = [
-    # polyglotic-hq 363: the speakers turned down, or headphones' leak, reach
+    # The speakers turned down, or headphones' leak, reach
     # the mic near or under its own hiss; the loudness check's correlation
     # falls to 0.5-0.6 there, and Silero still hears speech in it
     (
@@ -196,7 +196,7 @@ def test_faint_bleed_is_cancelled_and_the_user_is_left(
 
 
 def test_the_shortest_finished_caption_is_compared() -> None:
-    """polyglotic-hq 363: a finished caption needs 12 speech frames of 32ms,
+    """A finished caption needs 12 speech frames of 32ms,
     0.384s - under the check's 0.4s, so the shortest went out unchecked (9
     of 11 in a learner's log were phantoms). Each is compared now."""
     check = MicBleed(mic=buffer(0.04 * late(THEM, 120) + NOISE), played=buffer(THEM))
@@ -217,7 +217,7 @@ def test_nothing_played_yet() -> None:
 
 
 def test_the_check_says_how_late_the_mic_was_and_keeps_its_numbers() -> None:
-    """polyglotic-hq 290: the check's numbers for the caption log - the
+    """The check's numbers for the caption log - the
     best correlation, the lag it was found at, whether what played was
     silent - kept until taken."""
     check = MicBleed(mic=buffer(0.04 * late(THEM, 800) + NOISE), played=buffer(THEM))
@@ -262,7 +262,7 @@ NOT_COMPARED_CASES = [
 def test_a_stretch_not_compared_is_kept_with_why(
     start: float, end: float, played: str | None, why: NotCompared
 ) -> None:
-    """polyglotic-hq 363: the caption log says when a stretch of the mic
+    """The caption log says when a stretch of the mic
     wasn't compared with what the PC played, and why - 14 of the mic's
     finished captions in a learner's log had no line, 9 of them phantoms."""
     mic: Audio = 0.04 * late(THEM, 120) + NOISE
@@ -287,7 +287,7 @@ def test_a_stretch_not_compared_is_kept_with_why(
 
 
 def test_the_survey_finds_the_speakers_lag_even_past_the_checks() -> None:
-    """The harness's `bleed` (polyglotic-hq 290): every 3s of the mic, a
+    """The harness's `bleed`: every 3s of the mic, a
     stretch a second - how often the check calls it bleed, and how late the
     speakers reach the mic, looked for up to 2s."""
     near = survey(buffer(0.04 * late(THEM, 300) + NOISE), buffer(THEM), T0 + 1, T0 + 6)

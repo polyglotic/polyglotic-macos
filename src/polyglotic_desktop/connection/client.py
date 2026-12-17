@@ -21,8 +21,7 @@ returns at once, from any thread.
 When listening moves to another device (close 4011) the listening session
 stops and stays `listening` - Home offers "Listen here", and nothing else
 takes listening back - but it no longer sends: what waits goes in sync
-sessions beside it, as if nobody listened (polyglotic-hq project 117,
-Low 2).
+sessions beside it, as if nobody listened.
 """
 
 import logging
@@ -87,10 +86,10 @@ class Connection:
     ) -> None:
         """`listener` hears the listening session; sync sessions are this
         object's own business. `milestones`: the install's, told of the
-        first caption and sent when listening starts (project 134).
+        first caption and sent when listening starts.
         `capture_restarts`: the captures' restarts since it was last called
         (the speech pipeline's `take_restarts`), for each listening
-        session's summary (polyglotic-hq 566)."""
+        session's summary."""
         self._server = server
         self._credentials = credentials
         self._app = app
@@ -113,13 +112,13 @@ class Connection:
         self._moved = False  # the listening session stopped: listening moved
         self._capture: Capture | None = None  # what is captured, for summaries
         self._joined = False  # the joined window is on
-        self._songs = False  # a music player is heard in songs mode (595)
+        self._songs = False  # a music player is heard in songs mode
         self.sync_stopped: StopReason | None = None
         """Set when sync sessions stopped for good (the user must act)."""
         self.maintenance: Maintenance | None = None
         """The planned maintenance window the app holds - kept between
         starts by `main` - handed to each session as it opens, and updated
-        by what any session is told (polyglotic-hq 319)."""
+        by what any session is told."""
         exchange.wake = self._something_waiting
 
     # --- From the app ---------------------------------------------------------------
@@ -148,12 +147,12 @@ class Connection:
         learning itself. The other way round, the start-up sync's `hello`
         could already be out when listening began, and with another PC of the
         account listening the server would count three sessions - one refused
-        `too_many_sessions` (polyglotic-hq project 042, Low 9). At start or
+        `too_many_sessions`. At start or
         after signing in, `start` still runs: it clears a stop left by signing
         out, and with nothing chosen it syncs.
 
         When a setting changes, listen once something is chosen to caption,
-        while the sample is on (polyglotic-hq 176), or while dictation needs
+        while the sample is on, or while dictation needs
         a session (a hold under way, or one answered in the last minute -
         decision 0073). When none apply, stop listening; what waits then goes
         in a sync session. `opened` announces a session opened by that change.
@@ -265,7 +264,7 @@ class Connection:
                     listening.SESSION_ENDED, properties, datetime.now(UTC)
                 )
             timelines = session.timelines()
-            if timelines is not None:  # where its caption time went (543)
+            if timelines is not None:  # where its caption time went
                 timelines["platform"] = self._app.platform
                 self._exchange.usage(
                     listening.TIMELINE_SUMMARISED, timelines, datetime.now(UTC)
@@ -279,7 +278,7 @@ class Connection:
     def _hand_on(self, session: ListeningSession) -> None:
         """A stopped listening session's finished speech that was never
         answered goes to the listening session open now, if there is one,
-        to be sent again (polyglotic-hq 277). When what's captured changes
+        to be sent again. When what's captured changes
         the app opens a new session at once, and the server closes the old
         one as the new one's `hello` arrives: the old one's wait for its
         last answers ends then. With no session open, nobody is listening:
@@ -300,24 +299,21 @@ class Connection:
     def learned(self, event: LearningEvent) -> None:
         """One of Learning's events: while a listening session is open, a
         lookup or a save is counted in its summary - the only usage
-        statistics about them (polyglotic-hq DECISIONS.md #20)."""
+        statistics about them."""
         session = self._listening
         if session is not None:
             session.learned(event)
 
     def captured(self, capture: Capture) -> None:
         """What is captured now: each listening session's summary keeps
-        how long in each mode and at each number of apps (polyglotic-hq
-        project 134) - sent only with consent to usage statistics."""
+        how long in each mode and at each number of apps - sent only with consent to usage statistics."""
         self._capture = capture
         session = self._listening
         if session is not None:
             session.captured(capture)
 
     def did(self, action: SessionAction) -> None:
-        """The learner did something the listening session's summary
-        counts: opened a transcript, flagged a line. Nothing while no one
-        listens."""
+        """Count a learner action in the current listening session's summary."""
         session = self._listening
         if session is not None:
             session.did(action)
@@ -330,7 +326,7 @@ class Connection:
             self.did(SessionAction.JOINED_WINDOW)
 
     def songs(self, on: bool) -> None:
-        """Whether a music player is heard in songs mode now (595): a
+        """Whether a music player is heard in songs mode now: a
         listening session's summary keeps how long - sent only with consent
         to usage statistics."""
         if on == self._songs:
@@ -341,9 +337,7 @@ class Connection:
             session.songs(on)
 
     def recheck(self, request: RecheckRequest) -> bool:
-        """A flagged line's speech, to check on the best models: sent on the
-        listening session, the answer to the listener's `rechecked`. False
-        when nobody is listening (or the session can't send it)."""
+        """Queue a recheck if the listening session can send it."""
         session = self._listening
         return session is not None and session.recheck(request)
 
@@ -523,7 +517,7 @@ class _ListeningListener:
         if self._superseded():
             # Its "stopped" came after its successor's "connecting" or
             # "listening" whenever what's captured changed, and the windows
-            # said "Stopped" while captions came (polyglotic-hq 271).
+            # said "Stopped" while captions came.
             log.info("a closing session's %s isn't shown", status.state.value)
             return
         self._listener.status_changed(status)

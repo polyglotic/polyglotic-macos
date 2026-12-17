@@ -1,8 +1,4 @@
-"""A caption window's panel is the size the learner set: it doesn't grow
-with the text, and a joined window's columns are one panel (the user's
-live testing, polyglotic-hq 272: "window resizes / flickers ...
-particularly evident when there are joint windows and there is flicker of
-one of caption windows")."""
+"""Text must fit the chosen panel size without expanding the window."""
 
 from collections.abc import Iterator
 

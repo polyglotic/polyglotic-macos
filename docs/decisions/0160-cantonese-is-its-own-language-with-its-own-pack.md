@@ -2,12 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** the user, 2026-11-17 (polyglotic-hq DECISIONS #179,
-  items 1-2: "Yes cantonese is its own language with jyutping (this should
-  also be a script assistance similar level to english phonology / zhu yin
-  / pinyin)"), on polyglotic-hq 371's design; built by polyglotic-hq 450.
-  The pack reaches testers only once it is published in the signed list
-  (decision 0122).
 
 ## Situation
 
@@ -21,11 +15,11 @@ after that knew Cantonese:
   gave Mandarin: 係 was "xì: to connect", not "hai6: to be"; 佢 was "qú";
   佢哋 (they) and 而家 (now) had no entry. On HKCanCor's conversations
   (CC BY 4.0), CC-CEDICT has 84.6 % of the words said, and keeps 53 % of
-  the words of two characters or more whole (371).
+  the words of two characters or more whole.
 - Cantonese was "No dictionary yet" on Learning (`languages.tier_of`), so
   a card never offered to learn it, and word links past what you know were
   never judged by the Cantonese word (a learner of Chinese alone saw every
-  link at every level: 258 of 258 in 371's run).
+  link at every level: 258 of 258 in the test).
 - A reading line (decision 0155) had pinyin only.
 
 ## Decision
@@ -53,7 +47,7 @@ after that knew Cantonese:
      so the card, saved words and the Anki deck show it as the reading
      line does.
    - Ranks (decision 0120): HKCanCor's words as spoken, averaged with
-     wordfreq's written Chinese by each word's Simplified form. On 371's
+     wordfreq's written Chinese by each word's Simplified form. On the
      real captions (VOA news, a spoken Wikipedia article: 1,124 words)
      98.4 % of words have a rank; HKCanCor's alone ranked 61.7 %.
    - Licence CC BY-SA 4.0 (CC-Canto and its readings CC BY-SA 3.0,
@@ -66,7 +60,7 @@ after that knew Cantonese:
    a run of Chinese characters, then the most evenly sized, then the
    commoner - Chinese's own rules, over the pack's forms. A phrase of two
    common words without a rank is left to them (decision 0151: 你嘅 is
-   你 + 嘅). Plain Python, as Vietnamese's and Thai's are (decisions 0121
+   你 + 嘅). Plain Python, as Vietnamese's and Thai's are (decision records 0121
    and 0173). The pack list names it, so an app without it is never
    offered the pack (`packs.Reader`).
 4. **A Cantonese line's words are looked up in the Cantonese pack** when
@@ -88,14 +82,13 @@ after that knew Cantonese:
   a Mandarin reading on a Cantonese line is wrong information, not missing
   information.
 - The pack path is the one every basic language takes: no new download
-  route, no new consent, nothing sent anywhere. 371's prototype read a
+  route, no new consent, nothing sent anywhere. The prototype read a
   pack-format file through `BasicDictionary` and the card unchanged.
 - CC-Canto with CC-CEDICT has 97.3 % of HKCanCor's words said (84.6 %
-  without), and keeps 86.6 % of its longer words whole (53.0 % without;
-  371).
+  without), and keeps 86.6 % of its longer words whole (53.0 % without).
 - The pack's readings over its own split match HKCanCor's hand
-  transcription for 94.6 % of characters outside sentence particles (450;
-  371's prototype 96.0 %, ToJyutping 96.1 %). Most misses are the corpus's
+  transcription for 94.6 % of characters outside sentence particles
+  (the prototype 96.0 %, ToJyutping 96.1 %). Most misses are the corpus's
   own spellings (哩 for 呢, 來 for 嚟: about 1,550 of 7,430) and colloquial
   readings rime-cantonese weighs below the literary ones (會 wui5, 返 faan1).
 

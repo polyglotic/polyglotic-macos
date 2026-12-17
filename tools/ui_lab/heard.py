@@ -1,5 +1,5 @@
-"""Words' "What you've heard" with real-looking numbers (polyglotic-hq
-project 163): three made-up learners on a made-up dictionary as big as the
+"""Words' "What you've heard" with real-looking numbers: three made-up learners on
+a made-up dictionary as big as the
 bands - a new learner, a month in, a heavy learner.
 
 The dictionary: 12,000 three-character words of 24 common characters, each
@@ -8,7 +8,7 @@ rank (the syllabus's cumulative sizes: 300, 500, 1,000, 2,000, 3,600,
 5,400, 11,000). What the learner heard is drawn from a Zipf curve over the
 ranks (exponent `ZIPF`), `TOKENS_PER_MIN` dictionary words a minute of
 listening, a finished caption every `CAPTION_EVERY_SEC` - a model, not a
-measurement: no real counts exist yet (155, 3.3: our own opt-in counts can
+measurement: no real counts exist yet (our own opt-in counts can
 give the Mandarin curve later). The weeks before are written to the store
 as the counts they'd have left; the last 7 days are counted as captions
 finish, through `Vocabulary`, so coverage and listening come from the real
@@ -196,7 +196,7 @@ def met_dictionary(met: int) -> ChineseDictionary:
 
 
 def met_learner_tools(met: int, zh: ChineseDictionary | None = None) -> LearningTools:
-    """A learner who has met exactly `met` words (polyglotic-hq project 212):
+    """A learner who has met exactly `met` words:
     the commonest 80 % by rank, the rest rarer words, each heard on a Zipf
     curve; HSK 5 picked; a deck, words known by hand and saved words in
     proportion; a week of coverage and listening - written to the store,

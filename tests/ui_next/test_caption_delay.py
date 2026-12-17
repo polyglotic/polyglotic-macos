@@ -1,6 +1,4 @@
-"""Each caption's delay shown on request (polyglotic-hq 271): the words,
-the setting and the look the caption windows follow (the tray's switch is
-retired by 1871)."""
+"""Caption delay follows the saved setting."""
 
 import re
 
@@ -28,8 +26,8 @@ def test_it_is_off_until_the_learner_turns_it_on_in_the_tray(
 ) -> None:
     assert AppSettings().show_delay is False
     assert caption_look(AppSettings()).show_delay is False
-    # The tray's switch is retired (1871): a file that has it on keeps it,
-    # and the caption windows still follow it.
+    # The tray's switch is retired: a file that has it on keeps it, and the caption
+    # windows still follow it.
     store = MemorySettingsStore({"targets": ["en"], "show_delay": True})
     app = make_app(store)
     names = [a.objectName() for a in app.tray_menu.actions()]

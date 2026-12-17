@@ -1,5 +1,5 @@
 """Word frequencies for a pack's ranks: the lists, and averaging them
-(polyglotic-hq 325; decision 0120).
+(decision 0120).
 
 A list maps a written form, in lower case, to its share of all words.
 Two kinds:
@@ -12,7 +12,7 @@ Two kinds:
   words are counted whole.
 
 A pack names its lists (`packs.Pack.frequency`); several are averaged
-(`mean`). 325 measured Russian on held-out text: subtitles alone suit
+(`mean`). Tests measured Russian on held-out text: subtitles alone suit
 conversation best and news worst, wordfreq the other way round, and their
 mean keeps most of each.
 """
@@ -64,7 +64,7 @@ def sentences_counted(
 ) -> Frequencies:
     """A file of sentences, one per line, its words counted as shares: each
     word as `words` (the app's word split: start and end) finds it, in
-    lower case. Common Voice's Persian sentences (polyglotic-hq 387)."""
+    lower case. Common Voice's Persian sentences."""
     counts: dict[str, int] = defaultdict(int)
     with path.open(encoding="utf-8") as f:
         for line in f:

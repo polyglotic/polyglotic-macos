@@ -1,4 +1,4 @@
-"""`perf.turns.short_turns` (polyglotic-hq 436, decision 0207): the
+"""`perf.turns.short_turns`: the
 interpreter's switch interval short while a long stretch of Python runs
 beside the interface, and back to what it was once the last one ends."""
 

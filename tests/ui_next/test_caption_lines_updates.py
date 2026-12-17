@@ -183,9 +183,8 @@ def test_a_join_relabels_the_lines_after_both_joined_positions() -> None:
 
 
 def test_a_finished_update_from_a_new_source_relabels_the_line_below() -> None:
-    """Hypothesis's first counterexample in `show_time` mode (review, 1083
-    rework 2): the caption above changes source, so the line below must
-    stop or start naming its own."""
+    """In show_time mode, changing the source above a caption can change its
+    header."""
     _run(
         [
             (0, 1, 0, 0),  # Other, live

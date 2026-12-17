@@ -54,12 +54,8 @@ def sign_in_problem(result: RedeemResult) -> SignInFailed | None:
 
 
 class SignedInCohort:
-    """The cohort a code signed in with - the redeem answer's - handed from
-    the sign-in thread to the interface's: the account's test group is known
-    from the first minute, so an alpha tester's "Report a problem" and
-    diagnostics don't wait for the first session's `welcome` (polyglotic-hq
-    279). `answered` runs on the sign-in thread; the dialog's own answer
-    reaches the interface's thread after it, and `take` is read there."""
+    """Pass the cohort from the sign-in thread to the dialog's UI thread.
+    Apply tester settings without waiting for a listening session."""
 
     def __init__(self) -> None:
         self._cohort: str | None = None
@@ -91,7 +87,7 @@ class SignInFlow:
         self.market = "XX"
         self.first_account: Account | None = None
         # The cohort each code signs in with is applied once its dialog
-        # closes, after the first-run window is built (polyglotic-hq 279).
+        # closes, after the first-run window is built.
         self.cohort = SignedInCohort()
 
     @cached_property

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 156360,
   "prior_ceiling": 156351,
-  "reason": "2925: preserve caller labels in wire_caption_windows, register session_words tunable at startup, and speed up History finished_caption snapshot"
+  "reason": "preserve caller labels in wire_caption_windows, register session_words tunable at startup, and speed up History finished_caption snapshot"
 }

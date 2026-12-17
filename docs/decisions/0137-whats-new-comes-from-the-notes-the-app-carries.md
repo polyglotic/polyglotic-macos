@@ -2,16 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 345's brief (QA batch 9, 336's top
-  next items 2 and 3; DECISIONS.md #158: the user tries every release, and
-  testers learn what to try from what's new). The choices below are the
-  user's to overrule (345's report).
 
 ## Situation
 
 A tester who updated saw nothing about what changed: 0.1.4 had no update
 card, and 0.1.5 shows the notes only on the *next* update's card ("Version
-X is ready", 299), before the learner has the version. After the restart
+X is ready"), before the learner has the version. After the restart
 the new version said nothing. The notes exist - RELEASE-NOTES.md's section
 for each version, the text the update feed carries - but the installed app
 didn't have them.
@@ -44,8 +40,7 @@ didn't have them.
 - The notes ship with the version they describe, so what's new can't be
   missing or for the wrong version, and no network is needed after the
   restart, and a skipped version's notes are there too.
-- A card, not a window: the app is used over games and calls (299's
-  rule: never a window over what the learner is doing).
+- A card avoids opening another window over a game or call.
 - Once per version, until Close, rather than only on the first start:
   an update often applies when Windows starts the app into the tray, and
   the learner may not open the window in that run.

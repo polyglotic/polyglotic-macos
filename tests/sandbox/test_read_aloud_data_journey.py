@@ -1,4 +1,4 @@
-"""2453: bundled speech data reaches the learner's real Say it action.
+"""Bundled speech data reaches the learner's Say it action.
 
 The caption text and voices are synthetic.  The platform speech boundary is
 the only fake: it records the chunks and voice it was asked to play.

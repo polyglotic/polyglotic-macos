@@ -1,10 +1,4 @@
-"""W3, the lookup card on the caption windows (`ui_next.lookup_card`,
-`caption_window`, `caption_windows`): one painted card for every window
-that never takes the focus; hover after the mouse rests, pinned by a click
-or a drag across a phrase; Esc, Backspace, a click elsewhere and leaving
-it; a Learning action repainting only the captions holding its entry; and
-the hovered word's links. Offscreen, made-up captions, the sample
-dictionary (today's `LearningTools`, which `main` hands over)."""
+"""One lookup card serves all caption windows without taking focus."""
 
 import time
 from collections.abc import Iterator
@@ -35,7 +29,7 @@ from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import WordLinks
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.shared import WordStatus
-from polyglotic_desktop.main import LearningOffer
+from polyglotic_desktop.main.pack_start import LearningOffer, _wire_pack_lookup
 from polyglotic_desktop.ports.dictionary import DictionaryProblem
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui.settings import Settings
@@ -163,15 +157,15 @@ def windows(
     tools.changed.connect(found.learning_changed)
     found.set_captioned([("app", APP)])
     shown = found.windows["app"]
-    at_one_moment(shown)  # never a slide begun by a busy runner's pause (578)
+    at_one_moment(shown)  # never a slide begun by a busy runner's pause
     captions = finished_updates(40)
     # Place extra occurrences before the first draw, before a click holds the view.
     for i, (language, clause) in enumerate(reversed(getattr(request, "param", ())), 1):
         captions[-i] = replace(captions[-i], language=language, clauses=(clause,))
     for update in captions:
         found.apply(update)
-    # Detect, kept: the spoken-language question these captions raise would
-    # take the top rows the cards' tests click (polyglotic-hq 350)
+    # Detect, kept: the spoken-language question these captions raise would take the
+    # top rows the cards' tests click
     shown.set_spoken_language(None)
     shown.setGeometry(480, 600, 960, 360)
     qapp.processEvents()
@@ -301,7 +295,7 @@ def test_hover_shows_after_the_mouse_rests_and_lets_the_mouse_through(
     assert shared.windowFlags() & Qt.WindowType.WindowTransparentForInput
     _, other = find(shown, "游戏")
     mouse(shown, "move", other, held=False)  # showing: it follows the mouse
-    assert shared.model.word == "电脑"  # not in the mouse move itself (272)
+    assert shared.model.word == "电脑"  # not in the mouse move itself
     assert shared._follow.isActive() and shared._follow.interval() == FOLLOW_MS
     shared._follow.timeout.emit()
     assert shared.model.word == "游戏"
@@ -315,12 +309,11 @@ def test_hover_shows_after_the_mouse_rests_and_lets_the_mouse_through(
 def test_the_hover_delay_starts_again_on_another_word(
     windows: CaptionWindows, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Shown 100 ms after the mouse rests on a word - not on the first
-    word it crossed: the delay starts again on another word, and is kept
-    on the same one. Counted, not timed: a real 60 ms sleep against the
-    100 ms delay, then its time left read, let a busy PC decide (polyglotic-hq
-    312: it failed on 3 of 3 Linux runs of two branches on 2026-11-13). Each
-    word is found as the window draws it with the mouse over it."""
+    """Shown 100 ms after the mouse rests on a word - not on the first word it
+    crossed: the delay starts again on another word, and is kept on the same one.
+    Counted, not timed: a real 60 ms sleep against the 100 ms delay, then its time
+    left read, let a busy PC decide. Each word is found as the window draws it with
+    the mouse over it."""
     shown, shared = window(windows), card(windows)
     started: list[str] = []
     start = shared._hover.start
@@ -354,9 +347,8 @@ def test_a_click_on_a_word_pins_it_with_the_actions_above_its_row(
     assert request is not None and request.word == "电脑"
     assert request.context.translation  # the row's translation, for the line
     assert shared.above and shared.geometry().bottom() < request.row.y
-    # its centre, as a width's half: QRect.center() rounds down half a pixel
-    # more, which with a word half a pixel off a whole one (a Mac's font) was
-    # 1.5 px off (polyglotic-hq 420: the first Mac run of the suite)
+    # its centre, as a width's half: QRect.center() rounds down half a pixel more,
+    # which with a word half a pixel off a whole one (a Mac's font) was 1.5 px off
     placed = shared.geometry()
     centre = placed.left() + placed.width() / 2
     word_centre = request.rect.x + request.rect.width / 2
@@ -433,7 +425,7 @@ def test_pinned_save_has_one_visible_receipt_and_remains_reversible(
     "windows", [[(Language("es"), Clause("vengo a casa"))]], indirect=True
 )
 def test_saved_pack_word_keeps_its_basic_chip_and_hover_has_no_actions(
-    windows: CaptionWindows, tmp_path: Path
+    windows: CaptionWindows, memory_learning_data: Path
 ) -> None:
     shown, shared = window(windows), card(windows)
     learner = tools(windows)
@@ -446,7 +438,7 @@ def test_saved_pack_word_keeps_its_basic_chip_and_hover_has_no_actions(
     (save,) = (rect for rect, hit in shared._hits if hit == "save")
     QTest.mouseClick(shared, Qt.MouseButton.LeftButton, pos=save.center().toPoint())
     assert "es" in settings.value.learning_languages.all
-    spanish, store = main.pack_learner_tools("es", tmp_path, learner.basic)
+    spanish, store = main.pack_learner_tools("es", memory_learning_data, learner.basic)
     try:
         learner.learn_beside(spanish)
         spanish.changed.emit("")  # the newly opened pack is ready
@@ -468,7 +460,7 @@ def test_a_drag_across_a_phrase_within_its_row_pins_the_phrase(
 ) -> None:
     shown, shared = window(windows), card(windows)
     _, start = find(shown, "画")
-    _, end = find(shown, "很漂亮")  # under 4: no sentence (522)
+    _, end = find(shown, "很漂亮")  # under 4: no sentence
     mouse(shown, "press", start)
     mouse(shown, "move", QPointF(end.x() + 4, end.y()))
     assert shown.canvas.selection is not None
@@ -673,9 +665,9 @@ def _contrast(a: QColor, b: QColor) -> float:
 def test_its_text_is_never_under_12_px_and_faint_text_is_readable(
     windows: CaptionWindows,
 ) -> None:
-    """What the UI lab's checks found (project 119): the status chips, the
-    parts' title and the Backspace hint were 11 px, and the faint grey
-    (hints, counts, the parts' title) was 3.6:1 on the card."""
+    """What the UI lab's checks found: the status chips, the parts' title and the
+    Backspace hint were 11 px, and the faint grey (hints, counts, the parts' title)
+    was 3.6:1 on the card."""
     shown, shared = window(windows), card(windows)
     _, point = find(shown, "电脑")
     click(shown, point)
@@ -698,7 +690,7 @@ def test_click_any_word_until_the_first_lookup_then_never_again(
     transcripts = Transcripts(first, None, learner=tools)
     first.set_captioned([("app", APP)])
     shown = first.windows["app"]
-    shown.set_spoken_language(None)  # no question over the top rows (350)
+    shown.set_spoken_language(None)  # no question over the top rows
     shown.setGeometry(480, 600, 960, 360)
     qapp.processEvents()
     now = time.monotonic()
@@ -774,10 +766,10 @@ def test_no_hint_where_words_cant_be_looked_up(qapp: QApplication) -> None:
 def test_the_hint_only_where_the_captions_words_can_be_looked_up(
     qapp: QApplication,
 ) -> None:
-    """368 + 2915: with no dictionary for the caption's language, word_hint
-    never lies about clicking words, while save_hint (S) and panel_hint (P)
-    still show on a fresh profile; with Chinese's dictionary open beside,
-    word_hint shows and a click opens the lookup."""
+    """With no dictionary for the caption's language, word_hint never lies about
+    clicking words, while save_hint (S) and panel_hint (P) still show on a fresh
+    profile; with Chinese's dictionary open beside, word_hint shows and a click opens
+    the lookup."""
     english = tools_for(EnglishDictionary(english_sample()), ENGLISH_FREQUENCY.id)
     alone = CaptionWindows(None, MIC, lambda: [AREA], keys=Keys(), learner=english)
     alone_transcripts = Transcripts(alone, None, learner=english)
@@ -808,7 +800,7 @@ def test_the_hint_only_where_the_captions_words_can_be_looked_up(
         both.apply(update)
     shown = both.windows["app"]
     assert shown.notices.showing(time.monotonic()) == (None, word_hint())
-    shown.set_spoken_language(None)  # no question over the top rows (350)
+    shown.set_spoken_language(None)  # no question over the top rows
     shown.setGeometry(480, 600, 960, 360)
     qapp.processEvents()
     shown.canvas.repaint()
@@ -821,8 +813,8 @@ def test_the_hint_only_where_the_captions_words_can_be_looked_up(
 def test_an_english_word_with_no_phonetic_shows_no_lone_dash(
     qapp: QApplication,
 ) -> None:
-    """192, 198: an English entry with no phonetic (ECDICT's are sometimes
-    empty) showed a lone blue "-" where the phonetic goes. Nothing now."""
+    """An English entry with no phonetic (ECDICT's are sometimes empty) showed a lone
+    blue "-" where the phonetic goes. Nothing now."""
     shown = LookupCard(learner(english=True))
     shown.model.show("keep", LookupContext("Keep going"), pinned=True)
     entry = shown.model.card()
@@ -865,7 +857,7 @@ def test_a_pack_becoming_ready_refreshes_the_open_card_once_in_place(
         "http://127.0.0.1:9/",
         (PUBLIC,),
     )
-    main._wire_pack_lookup(packs, shown)
+    _wire_pack_lookup(packs, shown)
     renders = 0
     render = shown._render
 
@@ -898,7 +890,7 @@ def test_a_ready_pack_with_no_lookup_card_does_nothing(tmp_path: Path) -> None:
         "http://127.0.0.1:9/",
         (PUBLIC,),
     )
-    main._wire_pack_lookup(packs, None)
+    _wire_pack_lookup(packs, None)
     packs.readied.emit("es")
     packs.close()
 
@@ -906,12 +898,11 @@ def test_a_ready_pack_with_no_lookup_card_does_nothing(tmp_path: Path) -> None:
 def test_its_own_words_are_in_the_interfaces_fonts_and_meanings_chinese_first(
     windows: CaptionWindows,
 ) -> None:
-    """176, 198: the card's buttons, chips and notes were in its Latin fonts,
-    so in a Chinese interface their Chinese came from whatever face Windows
-    found - MS UI Gothic, a Japanese one, in an English locale. They are in
-    the interface's fonts (its Chinese face: YaHei UI, or JhengHei UI for
-    zh_TW). Meanings hold Chinese too (an English word's are Chinese; "CL:
-    台[tai2]"): Chinese first, in the word's script."""
+    """The card's buttons, chips and notes were in its Latin fonts, so in a Chinese
+    interface their Chinese came from whatever face Windows found - MS UI Gothic, a
+    Japanese one, in an English locale. They are in the interface's fonts (its Chinese
+    face: YaHei UI, or JhengHei UI for zh_TW). Meanings hold Chinese too (an English
+    word's are Chinese; "CL: 台[tai2]"): Chinese first, in the word's script."""
     shown, shared = window(windows), card(windows)
     _, point = find(shown, "电脑")
     click(shown, point)
@@ -935,9 +926,9 @@ def test_its_own_words_are_in_the_interfaces_fonts_and_meanings_chinese_first(
 def test_an_english_words_chinese_meanings_are_in_a_chinese_face(
     qapp: QApplication,
 ) -> None:
-    """198: an English word's meanings are ECDICT's Chinese ("left": 左边的),
-    drawn in the card's Latin fonts - MS UI Gothic on Windows in an
-    English locale, for every English learner who reads Chinese."""
+    """An English word's meanings are ECDICT's Chinese ("left": 左边的), drawn in the
+    card's Latin fonts - MS UI Gothic on Windows in an English locale, for every
+    English learner who reads Chinese."""
     shown = LookupCard(learner(english=True))
     shown.model.show("left", LookupContext("Turn left here"), pinned=True)
     painted = shown._lay_out(shown.model.card(), style.px(WIDTH))
@@ -953,8 +944,8 @@ def test_an_english_words_chinese_meanings_are_in_a_chinese_face(
 def test_the_dictionary_out_card_says_whats_wrong_and_how_to_fix_it(
     windows: CaptionWindows,
 ) -> None:
-    """Hovered or pinned, the card says the dictionary needs repairing and
-    how - in full, at the hover card's widest (polyglotic-hq 199)."""
+    """Hovered or pinned, the card says the dictionary needs repairing and how - in
+    full, at the hover card's widest."""
     shown, shared = window(windows), card(windows)
     what, fix = dictionary_out(DictionaryProblem.DAMAGED, chinese=True)
     _, point = find(shown, "电脑")
@@ -974,8 +965,8 @@ def test_the_dictionary_out_card_says_whats_wrong_and_how_to_fix_it(
 def test_a_language_added_from_the_card_says_its_dictionarys_download(
     windows: CaptionWindows,
 ) -> None:
-    """Learn it too for a language with a pack to download: the card says
-    it's on Learning with its dictionary, and how big (polyglotic-hq 327)."""
+    """Learn it too for a language with a pack to download: the card says it's on
+    Learning with its dictionary, and how big."""
 
     class WithAPack(LearningOffer):
         def pack_size(self, code: str) -> int:
@@ -997,10 +988,9 @@ def test_a_language_added_from_the_card_says_its_dictionarys_download(
 def test_a_word_in_a_language_not_learned_asks_to_learn_it_too(
     windows: CaptionWindows,
 ) -> None:
-    """A click on an English word of a Chinese learner's caption: "Learning
-    English?" - Learn English too adds it to Learning's list, kept in the
-    settings, and the card says where it went (DECISIONS.md #65,
-    polyglotic-hq 262)."""
+    """A click on an English word of a Chinese learner's caption: "Learning English?"
+    - Learn English too adds it to Learning's list, kept in the settings, and the card
+    says where it went."""
     settings = Settings(MemorySettingsStore({"learning": "zh"}))
     shown, shared = window(windows), card(windows)
     shared.model.offer = LearningOffer(settings)

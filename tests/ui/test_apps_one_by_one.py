@@ -1,11 +1,5 @@
-"""Capturing apps one by one where Windows doesn't promise it (polyglotic-hq
-285, decision 0076): tried on Windows 10 from version 2004 (build 19041),
-given up on this PC if Windows refuses or gives silence while the app
-plainly plays - said once, remembered for this Windows update and this
-version of the app, tried again after an update of either or from Home's
-"Try apps again". Windows 11 (and the documented build 20348) as before.
-
-The real trial receives outcomes from simulated Windows captures."""
+"""Simulate per-app capture on Windows 10 from build 19041. Remember a failed trial
+until Windows or the app updates, or the learner asks to try again (decision 0076)."""
 
 from collections.abc import Iterator
 
@@ -70,8 +64,7 @@ def test_failed_here_before_is_tried_again_after_an_update_of_windows_or_the_app
 
 
 def test_the_logs_line_is_content_free_and_says_what_happened() -> None:
-    """One line for the first Windows 10 tester's PC to answer the question:
-    the build, whether it was tried, whether it worked or why not."""
+    """Diagnostics include the Windows build, trial status and outcome."""
     build = "19045.5131"
     start = f"capturing apps one by one: Windows build {build}, "
     assert app_capture_line(YES, "26200.7171", True).endswith("promised")
@@ -269,7 +262,7 @@ def test_homes_note_says_why_apps_are_off(
     assert note.text() == pc_mac_or_linux(
         "instead of apps: Windows on this PC couldn't caption one app alone",
         "instead of apps: this Mac couldn't caption one app alone",
-        "instead of apps: this PC couldn't caption one app alone",  # 571
+        "instead of apps: this PC couldn't caption one app alone",
     )
     again.click()
     assert commands.calls == [("try_apps_again", ())]
@@ -285,9 +278,6 @@ LINUX_NOTE = "instead of apps (the only choice on Linux for now)"
 def test_on_linux_homes_note_names_linux_not_windows(
     card: tuple[PickerCard, PickerView, Commands], monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Linux's first build captions everything the PC plays only (one app at
-    a time is 546's slice 2): Home says so in Linux's words, not "this
-    version of Windows" (550)."""
     built, view, _ = card
     monkeypatch.setattr(home_module, "on_linux", lambda: True)
     view.follow(Picker(captioned=(SYSTEM_ROW,), whole_system=True, per_app=False))
@@ -295,8 +285,6 @@ def test_on_linux_homes_note_names_linux_not_windows(
 
 
 def test_the_logs_line_names_no_windows_build_where_there_is_none() -> None:
-    """Linux (and a Mac) has no Windows build: the line said "Windows build ,
-    not tried (Windows before version 2004)" on Linux's first run (550)."""
     assert app_capture_line(NO, "", False) == (
         "capturing apps one by one: not on this OS yet"
     )

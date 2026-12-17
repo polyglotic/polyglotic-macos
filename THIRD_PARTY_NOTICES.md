@@ -209,21 +209,6 @@ those counts only, as each word's rank, never a line of the subtitles'
 text. OPUS states no licence for that text. Each pack is shared under
 CC BY-SA 4.0.
 
-## Everyday talk: FrequencyWords (OpenSubtitles 2018)
-
-`core/lexicon/spoken_ranks.py` holds a rank in speech for about 3,600
-Mandarin and 3,600 English words - where the dictionaries' written ranks
-place them rarer - made by `tools/spoken_ranks.py` from FrequencyWords'
-50,000-word lists (commit 525f9b560de45753a5ea01069454e72e9aa541c6,
-`content/2018/zh_cn/zh_cn_50k.txt` and `content/2018/en/en_50k.txt`; the
-same source and pin as the Russian pack's ranks). FrequencyWords by Hermit
-Dave (https://github.com/hermitdave/FrequencyWords; content CC BY-SA 4.0,
-code MIT), word counts from OPUS OpenSubtitles 2018 (P. Lison, J.
-Tiedemann and M. Kouylekov, LREC 2018, https://opus.nlpl.eu/), whose
-subtitles come from http://www.opensubtitles.org/. The ranks are an
-adaptation shared under CC BY-SA 4.0
-(https://creativecommons.org/licenses/by-sa/4.0/).
-
 ## Silero VAD
 
 The speech-detection model, `silero_vad_16k_op15.onnx`

@@ -1,25 +1,13 @@
-"""The fonts each OS has for the interface, after Windows' in every font
-list (polyglotic-hq 179) - and the faces captions are drawn in, by
-language (polyglotic-hq 479, 482; decision 0223).
+"""Choose interface and caption fonts by OS and language (decision 0223).
 
-The interface's lists name Windows' fonts first - Segoe UI, Microsoft
-YaHei and JhengHei, Yu Gothic - as the app always has. On macOS and Linux
-none of those exist, and Qt fell back to whatever it found (DejaVu, in
-171's Linux probe), so each list ends with that OS's own (`also`). On
-Windows `also` adds nothing: the lists, and so the interface, are as they
-were.
+Interface font lists start with the Windows families. `also` appends
+native alternatives on macOS and Linux so Qt can resolve missing fonts.
 
-A caption's language picks its face (`caption_families`): the learner's
-choice for it, else its default (`DEFAULTS`, 479's picks; Simplified and
-Traditional Chinese default to this OS's plain CJK UI face, with the
-calligraphy and kai faces kept as choices and the script's sans behind
-them, `BEHIND`) - carried by the app where it's small (`BUNDLED`, in
-ui/assets/fonts) - then the OS's
-own faces for its script, named, so Thai and Arabic are never left to
-Qt's fallback (Tahoma, 479), then the Latin ones for the Latin letters a
-caption holds. A face the app doesn't have yet is passed over by Qt, so
-the OS's own draws until it comes. Plain Python: the faces are added to
-Qt's fonts by `caption_faces`.
+For captions, `caption_families` tries the learner's choice or the language
+default, then script-specific fallbacks and finally Latin fonts. Naming
+the script fallbacks keeps text readable while a font downloads. Chinese
+defaults to the system CJK face, with calligraphic faces available by choice.
+`caption_faces` registers the fonts with Qt.
 """
 
 import sys
@@ -37,8 +25,8 @@ WEIGHT_FACES: dict[int, tuple[str, ...]] = {
     300: ("Segoe UI Variable Display Light",),
     600: ("Segoe UI Variable Display Semibold",),
 }
-"""Faces holding one weight of a family the captions use (polyglotic-hq
-481): Windows lists Segoe UI Variable Display's Light and Semibold as
+"""Faces holding one weight of a family the captions use: Windows lists Segoe UI
+Variable Display's Light and Semibold as
 families of their own, so asked of "Segoe UI Variable Display" a Light
 drew Regular and a Semibold Bold. Named before it at that weight only;
 where they aren't (Windows 10, a Mac) the next family serves."""
@@ -70,7 +58,7 @@ OTHER_OS: dict[str, dict[str, tuple[str, ...]]] = {
 """Each OS's families by script: Latin text, Simplified Chinese ("zh"),
 Traditional ("zh-hant"), Hong Kong's ("yue"), Japanese ("ja"), Korean,
 Thai, Arabic and Devanagari ("deva"). macOS's Korean, Thai, Arabic and
-Devanagari faces are the ones it ships (479: not yet seen on a Mac)."""
+Devanagari faces are the ones it ships."""
 
 
 def also(script: str, system: str = sys.platform) -> tuple[str, ...]:
@@ -97,7 +85,7 @@ def missing_cjk_families(
 
 SANS, SERIF, HANDWRITTEN, CALLIGRAPHY = "sans", "serif", "handwritten", "calligraphy"
 """What kind of face: how a language's list groups them (Look) -
-calligraphy, a brush's (532), apart from handwriting, a pen's."""
+calligraphy, a brush's, apart from handwriting, a pen's."""
 
 
 @dataclass(frozen=True)
@@ -114,7 +102,7 @@ class Face:
     shown: str = ""
     pack: str = ""
     """Its name in the signed pack list, for a face downloaded when it's
-    chosen (482's font packs): its files come as riders (`FontOffer`)."""
+    chosen: its files come as riders (`FontOffer`)."""
     scripts: tuple[str, ...] = ()
     """The scripts Look offers it for (a downloaded face's, and a bundled
     one that isn't its script's default)."""
@@ -124,16 +112,14 @@ class Face:
     downloaded serifs' and Chiron's): asked for a heavier weight, its text
     stays in this style, made bold by Qt. Asked by weight alone, Qt took
     the readings' cut, hadn't the characters, and drew them in the next
-    face - Semibold and Bold Chinese came out in YaHei, or Ma Shan Zheng
-    (polyglotic-hq 532's measure)."""
+    face - Semibold and Bold Chinese came out in YaHei, or Ma Shan Zheng."""
     brushed: bool = False
     """A brush's or a hand's Chinese face (Ma Shan Zheng; LXGW WenKai TC,
-    Polyglotic Kai): only its Han characters are drawn in it (551, the
-    user's preview 1: "focus" came out in Ma Shan Zheng's own cursive
-    letters). The Latin letters, digits and Latin punctuation in a line of
+    Polyglotic Kai): only its Han characters are drawn in it. The Latin letters,
+    digits and Latin punctuation in a line of
     it are in the Latin captions' face (`latin_runs`), and readings over
     it - pinyin, zhuyin - in the face after it: Ma Shan Zheng has no tone
-    marks (532), and a brush's letters read as handwriting, not text."""
+    marks, and a brush's letters read as handwriting, not text."""
 
     @property
     def name(self) -> str:
@@ -176,16 +162,14 @@ BUNDLED = (
         files=("IBMPlexSans-Medium.ttf", "IBMPlexSans-MediumItalic.ttf"),
     ),
 )
-"""The faces the app carries (482, built by `tools.caption_fonts`): the
-small scripts' defaults and Simplified Chinese's two - Ma Shan Zheng, a
-brush's regular script (kaishu), its default since 532: GB2312's 6,763
-characters, every one HSK 1-9 and FLEURS' Mandarin use; and Noto Sans SC,
-behind it (`BEHIND`) for the rarer ones and readings, cut to the 8,105
-General Standard characters and GB2312, with a SemiBold of what readings
-draw, so pinyin is never in a made-up bold. The three whose shape isn't
-their maker's (cut, or another line box) have a family name of their
-own: some Windows 11 PCs have a Noto Sans SC, and Qt can take its line
-box for ours under one name."""
+"""Faces bundled by `tools.caption_fonts`. Ma Shan Zheng is a brush
+option. Simplified Chinese defaults to the OS's plain CJK interface
+font (decision 0249). Noto Sans SC includes a SemiBold subset for
+readings so Qt never has to simulate bold pinyin.
+
+Modified faces need distinct family names. If the bundled Noto Sans SC
+shares a name with a Windows installation, Qt can use the system font's
+line box for the bundled glyphs."""
 
 
 def _packed(
@@ -209,12 +193,11 @@ def _packed(
 
 
 PACKED = (
-    # the defaults of the languages whose faces are big (479: delivery C)
+    # the defaults of the languages whose faces are big
     _packed("notosanstc", "Noto Sans TC", SANS, ("zh-hant",)),
     _packed("notosanshk", "Noto Sans HK", SANS, ("yue",)),
     _packed("notosansjp", "Noto Sans JP", SANS, ("ja",)),
     _packed("pretendard", "Pretendard", SANS, ("ko",), changed=False),
-    # every other face 479's sheet offers
     _packed("smileysans", "Smiley Sans", SANS, ("zh",), changed=False, upright=True),
     _packed("notoserifsc", "Noto Serif SC", SERIF, ("zh",), readings=True),
     _packed("zhuquefangsong", "Zhuque Fangsong", SERIF, ("zh",)),
@@ -258,8 +241,8 @@ PACKED = (
     _packed("notoserif", "Noto Serif", SERIF, ("vi",)),
     _packed("ptserif", "PT Serif", SERIF, ("cyrl",), changed=False),
 )
-"""The faces downloaded when they're chosen (polyglotic-hq 479's sheet,
-482): Traditional Chinese's, Cantonese's, Japanese's and Korean's defaults
+"""The faces downloaded when they're chosen: Traditional Chinese's, Cantonese's,
+Japanese's and Korean's defaults
 - downloaded when that language is captioned - and every other choice.
 Built by `tools.caption_fonts packs`; LXGW WenKai, cut, is "Polyglotic
 Kai" (its Reserved Font Name). Until one is here, the OS's own draws."""
@@ -279,18 +262,17 @@ DEFAULTS = {
     "cyrl": "PT Sans",
     "latin": "IBM Plex Sans",
 }
-"""Each script's bundled or downloaded default face (479's picks, DECISIONS
-#207). Simplified (`zh`) and Traditional (`zh-hant`) Chinese default to this
-OS's plain CJK UI face (`default_family`, polyglotic-hq 952) so captions stay
+"""Each script's bundled or downloaded default face. Simplified (`zh`) and Traditional
+(`zh-hant`) Chinese default to this
+OS's plain CJK UI face (`default_family`) so captions stay
 easy to read and OCR-friendly; calligraphy and kai faces stay choices in
 `CHOICES`. Cantonese's, Japanese's and Korean's are downloaded (`PACKED`):
 the OS's own draws until they're here."""
 
 BEHIND = {"zh": "Noto Sans SC Captions", "zh-hant": "Noto Sans TC Captions"}
-"""The script's sans behind a brushed Chinese face (532): draws the
-characters Ma Shan Zheng hasn't (the rarer 1,342 of the 8,105) and the
-readings over any brushed face (`Face.brushed`), and serves as a bundled
-fallback when a minimal OS lacks system CJK fonts."""
+"""The script's sans face draws characters missing from Ma Shan Zheng
+and readings over any brushed face (`Face.brushed`). It also serves as a
+bundled fallback when a minimal OS lacks system CJK fonts."""
 
 WINDOWS = {
     "latin": ("Segoe UI Variable Display", "Segoe UI"),
@@ -303,9 +285,7 @@ WINDOWS = {
     "ar": ("Segoe UI",),
     "deva": ("Nirmala UI",),
 }
-"""Windows' own faces for each script, after the default: what the
-captions were drawn in before 482 - Thai's and Arabic's now named, as
-Windows 11 has them (479: Qt's fallback was Tahoma)."""
+"""Windows fallback fonts by script, tried after the default face."""
 
 ALL_SCRIPTS = (
     "zh",
@@ -338,7 +318,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
     )
     for script_ in ALL_SCRIPTS
 }
-"""The faces Look's row for a script's language offers (482), by family:
+"""The faces Look's row for a script's language offers, by family:
 its app default first when it has one, then the others the app carries, then
 the downloaded ones."""
 
@@ -440,7 +420,7 @@ SCRIPT_SCALES = {
 }
 """Each script's visual-height scale relative to Latin (`size`), measured from
 the bundled fonts' glyph heights so 100 % reads at the same visual size across
-scripts (482, 655)."""
+scripts."""
 
 CALLIGRAPHY_SCALE = tunable(
     "fonts.script_scale.chinese_calligraphy",
@@ -480,7 +460,7 @@ def platform_own(script_: str, system: str = sys.platform) -> tuple[str, ...]:
 def default_family(script_: str, system: str = sys.platform) -> str | None:
     """The default caption face for `script_` on `system`: the app's own
     (`DEFAULTS`), or this OS's primary UI face where the script defaults to
-    the platform face (Simplified and Traditional Chinese, polyglotic-hq 952)."""
+    the platform face (Simplified and Traditional Chinese)."""
     if script_ in DEFAULTS:
         return DEFAULTS[script_]
     faces = platform_own(script_, system)
@@ -562,7 +542,7 @@ def latin_runs(text: str) -> tuple[tuple[int, int], ...]:
     """The Latin runs in a line of Chinese, as `[start, end)` character
     spans: its letters, digits and Latin punctuation - "focus", "2026",
     "3.5%", "Wi-Fi" - with the spaces between them and after them, for the
-    Latin captions' face (`Face.brushed`, 551). A space after a word goes
+    Latin captions' face (`Face.brushed`). A space after a word goes
     with it: a word and its space are measured alone (`views.flow`), and
     so are as wide there as in the line."""
     runs: list[tuple[int, int]] = []

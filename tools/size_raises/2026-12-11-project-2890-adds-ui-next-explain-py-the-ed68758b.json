@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 441,
   "prior_ceiling": 440,
-  "reason": "Project 2890 adds ui_next/explain.py: the info button and the described choice menu, shared beyond Settings."
+  "reason": "adds ui_next/explain.py: the info button and the described choice menu, shared beyond Settings."
 }

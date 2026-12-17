@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 148180,
   "prior_ceiling": 148016,
-  "reason": "2876: wire caption feed word splits and immutable SavedWordMatcher into History worker"
+  "reason": "wire caption feed word splits and immutable SavedWordMatcher into History worker"
 }

@@ -1,4 +1,4 @@
-"""Compare two settings sweeps (859's N6, S6 b).
+"""Compare two settings sweeps.
 
     python -m tools.sweep_diff BASE/sweep.json HEAD/sweep.json [--ignore PATH]
 

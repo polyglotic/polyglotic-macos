@@ -1,8 +1,4 @@
-"""A caption window's top bar - its icons, its label and note, the hover
-behind its buttons - and its other chrome follow the panel's colour, so
-they're readable on every preset and any colour the learner picks (the
-user's live testing, polyglotic-hq 272: "Some themes make it so the top
-bar icon contrast is impossible to see, white on paper background")."""
+"""Caption controls must stay visible against every panel colour."""
 
 from dataclasses import replace
 
@@ -97,8 +93,8 @@ def test_a_joined_windows_controls_follow_its_columns_panel(
 def test_the_top_bars_words_and_icons_read_over_a_light_or_dark_video(
     preset: object, video: str
 ) -> None:
-    """The bar as it's seen (polyglotic-hq 284): its band over the panel at
-    zero opacity over the video, where the controls have the least protection."""
+    """The bar as it's seen: its band over the panel at zero opacity over the video,
+    where the controls have the least protection."""
     from polyglotic_desktop.ui_next.caption_window import band_alpha
     from polyglotic_desktop.ui_next.views.contrast import _mix
 
@@ -110,9 +106,9 @@ def test_the_top_bars_words_and_icons_read_over_a_light_or_dark_video(
 
 
 def test_a_hovered_word_shows_on_a_light_panel(qapp: QApplication) -> None:
-    """The soft highlight behind the word under the mouse, the hovered
-    window's edge and a joined window's dividers: black on Paper's cream,
-    where white was invisible (polyglotic-hq 284)."""
+    """The soft highlight behind the word under the mouse, the hovered window's edge
+    and a joined window's dividers: black on Paper's cream, where white was
+    invisible."""
     from polyglotic_desktop.ui_next.caption_window import shade
 
     paper = bar_ink("#f6f1e6")

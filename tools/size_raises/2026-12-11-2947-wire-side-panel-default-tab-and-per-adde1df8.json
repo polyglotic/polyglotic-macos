@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 160427,
   "prior_ceiling": 160358,
-  "reason": "2947: wire side-panel default tab and per-language word-link limits"
+  "reason": "wire side-panel default tab and per-language word-link limits"
 }

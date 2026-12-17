@@ -1,5 +1,5 @@
 """The packs' stand-in server (`tests/packs_server.py`) stops at once: every
-download test that uses it pays its teardown (1785)."""
+download test that uses it pays its teardown."""
 
 from __future__ import annotations
 

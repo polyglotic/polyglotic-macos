@@ -1,11 +1,8 @@
 """Words by keyboard: selection, arrow/jump navigation, Delete/Undo, Ctrl+C,
 text-field safety, clip lifecycle, sync round-trip, toast input flags, and
-caption-window click-focus Ctrl+C (polyglotic-hq 1424).
-
-Plain-Python unit checks for `views.list_selection` plus offscreen Qt checks
-through the real `Vocabulary`, `ClipStore`, `ClipRecorder`, `WordsPage` and
-`CaptionWindow`.
-"""
+caption-window click-focus Ctrl+C. Plain-Python unit checks for `views.list_selection`
+plus offscreen Qt checks through the real `Vocabulary`, `ClipStore`, `ClipRecorder`,
+`WordsPage` and `CaptionWindow`."""
 
 from __future__ import annotations
 
@@ -32,7 +29,6 @@ from tests.ui_next.test_words import (
     page,
     settle,
     tools,
-    windows_deleted,
 )
 from tests.ui_next.test_words_sentences import _Speaker, originals, rows, save
 
@@ -45,7 +41,6 @@ from polyglotic_desktop.core.shared import EntryId, WordSaved, WordUnsaved
 from polyglotic_desktop.core.shared.tunables import declarations
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
-from polyglotic_desktop.ports.clips import ClipMode
 from polyglotic_desktop.ports.learning import StoredSentence
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import list_keys
@@ -76,7 +71,7 @@ from polyglotic_desktop.ui_next.words_page import WordsPage, word_note_editor
 windows = cards.windows
 keys = cards.keys
 problem = cards.problem
-__all__ = ["keys", "page", "problem", "tools", "windows", "windows_deleted"]
+__all__ = ["keys", "page", "problem", "tools", "windows"]
 
 UNTOUCHED = "clipboard before test"
 PUBLIC_AUDIO = (
@@ -220,8 +215,8 @@ def test_undo_stack_bounds_depth_and_finalizes_evicted_or_expired_entries() -> N
 
 
 def test_undo_stack_expiry_finalizes_its_entry_and_every_older_one() -> None:
-    """1424 REWORK 2: B's toast replaced A's, so B's expiry finalizes A too,
-    and Ctrl+Z steps back B then A only while the toast is up."""
+    """B's toast replaced A's, so B's expiry finalizes A too, and Ctrl+Z steps back B
+    then A only while the toast is up."""
     restored: list[str] = []
     finalized: list[str] = []
     stack = UndoStack(depth=lambda: 5)
@@ -441,7 +436,7 @@ def test_clean_quit_flushes_words_undo_before_clips_close(
     assert rate == 16000
     clip_path = tmp_path / "audio-clips.sqlite"
     store = ClipStore(clip_path)
-    clips = ClipRecorder(store, clock=lambda: 0)
+    clips = ClipRecorder(store)
     tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
     tools.vocabulary.sentence_clips = clips
     words_page = WordsPage(tools)
@@ -454,7 +449,7 @@ def test_clean_quit_flushes_words_undo_before_clips_close(
     clock = tools.vocabulary._clock
     assert isinstance(clock, Clock)
     try:
-        clips.start("app", "Public fixture", ClipMode.SENTENCE)
+        clips.set_clipping(True)
         clips.frame("app", 0, samples)
         clips.mark("app", "c1", 1, 2)
         clips.mark("app", "c2", 1, 2)
@@ -530,8 +525,8 @@ def test_clean_quit_flushes_words_undo_before_clips_close(
 def test_toast_expiry_after_two_deletes_finalizes_both_clips_and_never_inverts_undo(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1424 REWORK 2 (desk 1429 skeleton 2): the second removal's toast
-    replaces the first's, so its expiry finalizes both removals."""
+    """The second removal's toast replaces the first's, so its expiry finalizes both
+    removals."""
     page.activateWindow()
     clips = Mock()
     tools.vocabulary.sentence_clips = clips
@@ -942,7 +937,7 @@ def test_unified_words_open_details_and_run_icon_actions_on_click(
     )
     monkeypatch.setattr(page, "open_word", lambda eid, _lang=None: opened.append(eid))
 
-    # Clicking Word or Meaning opens the word detail view (2909).
+    # Clicking Word or Meaning opens the word detail view.
     row0_id = table.words.items[0].entry_id
     row1_id = table.words.items[1].entry_id
     _click_table_cell(table, 0, Column.MEANING)
@@ -1319,15 +1314,7 @@ def test_caption_window_click_on_line_copies_with_ctrl_c_and_hover_never_focuses
 def test_undo_after_delete_leaves_the_words_page_where_it_was(
     qapp: QApplication, kind: str
 ) -> None:
-    """1744 (the founder, 2026-12-04, on 0.1.16: "The undo ... still jumps
-    the screen to the top"). The real main window's Words, several screens
-    long, scrolled to the middle: a visible row picked, Delete, then the
-    toast's Undo - and again with Ctrl+Z - leaves the page within a row of
-    where it was, the restored row selected and in view, once every
-    deferred refresh has run. The window is active, as the learner's is:
-    the picked row holds focus, and a focused row hidden by the store's
-    refresh handed focus down the list, the page scrolling after it (1515's
-    test ran with no focus and a 50 ms settle, so never saw it)."""
+    """Undo must preserve the scroll position in the main window."""
     from tests.ui.fakes import Built
 
     from polyglotic_desktop.ui_next.saved_sentence_row import SentenceRow

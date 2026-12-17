@@ -1,6 +1,5 @@
-"""Where a search result or a Change lands in Settings: its row lit in the
-theme's marker for a moment, then let go (2890; PARITY row 64, the mock's
-`.srow.flash`), and Settings' search and a result opened in time."""
+"""Where a search result or a Change lands in Settings: its row lit in the theme's
+marker for a moment, then let go, and Settings' search and a result opened in time."""
 
 from functools import partial
 
@@ -20,7 +19,7 @@ from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LookView
 
 SEARCH = Budget("settings_first_search", 30.0, "Settings' first search: results")
-"""The brief's "search 30 ms" (2890), from a page never searched."""
+"""Measure the first search against the 30 ms budget."""
 RESULT_OPENED = Budget(
     "settings_result_opened", 30.0, "A Settings result opened: landed and lit"
 )

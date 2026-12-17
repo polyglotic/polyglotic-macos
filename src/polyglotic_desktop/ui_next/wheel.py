@@ -1,6 +1,5 @@
 """The mouse wheel scrolls the page: it never changes a setting it passes
-over (the user, 2026-11-13: "scrolling settings will inadvertently change
-many settings as you navigate the page"; polyglotic-hq 304, decision 0092).
+over (decision 0092).
 
 **The rule,** for every list (a dropdown), slider and number box on a page
 that scrolls - every page of the main window (Settings and its Lab,
@@ -24,7 +23,7 @@ When the page shows, and whenever its content's layout changes (a row
 added later), it finds the page's lists, sliders and number boxes and
 watches only them. Nothing else's events reach Python: watching every
 event of the application instead cost a theme change 50-60 ms and the
-start 25-40 ms (measured 2026-11-14), and the UI lab's budgets failed.
+start 25-40 ms, and the UI lab's budgets failed.
 """
 
 import shiboken6
@@ -64,7 +63,7 @@ def held_in(root: QWidget) -> list[QWidget]:
 def page_of(control: QWidget) -> QAbstractScrollArea | None:
     """The scrolling page `control` is on: the nearest scroll area it's
     inside - in its viewport, or pinned above it, as Settings' sections
-    dropdown is (polyglotic-hq 470) - or None."""
+    dropdown is - or None."""
     found = control.parentWidget()
     while found is not None:
         if isinstance(found, QAbstractScrollArea):

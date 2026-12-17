@@ -1,12 +1,11 @@
 """The plan line: the account's plan as the server states it, in one line for
-Home and Account (polyglotic-hq 185, from 191's P3; plain Python, no Qt).
+Home and Account.
 
 The app never decides a plan (protocol.md, `plan`; server decision 0039):
 it reads the plan record's state and says it plainly, with the date it's
-about. Plus is a monthly or yearly subscription (the user, 2026-11-08); the
+about. Plus is a monthly or yearly subscription; the
 alpha and beta have Plus by their cohort. A cohort's line fits any cohort -
-the alpha, the beta's, a later one - with or without an end date
-(polyglotic-hq 228; DECISIONS.md #93 leaves the alpha's open).
+the alpha, the beta's, a later one - with or without an end date.
 
 | The plan | The line |
 |---|---|
@@ -29,8 +28,8 @@ A change down never interrupts a listening session (protocol.md, `plan`):
 the session keeps the tier it had until it ends, and the next `hello` gets
 the new one. So while a session holding Plus is open, a plan without Plus
 - a cancel, a refund or a failed payment mid-session - says Plus ends when
-the session does, not that it has ended over captions that carry on
-(polyglotic-hq 237, from 223's QA); the plan's own line follows once the
+the session does, not that it has ended over captions that carry on; the plan's own
+line follows once the
 session ends.
 
 "Get Plus" (it opens the site's Plus page in the browser) goes with a line
@@ -123,6 +122,5 @@ def _line(plan: PlanShown) -> PlanLine:
 
 def plus_page(page: str, ref: str | None = None) -> str:
     """The site's Plus page, with the install's link tag (`?ref=`) when it
-    has one, so a purchase is counted to the channel the learner came from
-    (polyglotic-hq 191's P5)."""
+    has one, so a purchase is counted to the channel the learner came from."""
     return f"{page}?{urlencode({'ref': ref})}" if ref else page

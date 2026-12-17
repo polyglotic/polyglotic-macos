@@ -7,7 +7,7 @@ says - case, spaces and dashes don't matter, `O` is `0` and `I`/`L` are
 `1` - and one that can't be a code at all is answered here, without a
 request (so a typo doesn't count towards the server's guessing limit).
 
-**The install id is this PC's for good** (polyglotic-hq 288, decision
+**The install id is this PC's for good** (decision
 0080): the one kept since the first sign-in, signed out or not, is sent
 again - a new one only on a PC that has never signed in. So the same
 invite code signs this PC in again after signing out, a refused token or
@@ -21,14 +21,14 @@ an error.
 
 Signed in, the code from a Plus email goes onto this account: the request
 carries the device token (`Authorization: Bearer`, protocol.md; server
-#192, polyglotic-hq 193 and 185) - without it the server would open a
+#192) - without it the server would open a
 second account. A subscription already paying is answered `PlusAlready`
 (the code isn't used); a token the server no longer takes, `SignInAgain`;
 an invite code, which would start a new account, `SignOutFirst` (the code
-isn't used: server #205, polyglotic-hq 208) - so signed in, a code never
+isn't used: server #205) - so signed in, a code never
 changes the account this PC is signed in to. A Plus email's code whose
 subscription was cancelled before it was used is `SubscriptionEnded`
-(server #252, polyglotic-hq 258).
+(server #252).
 """
 
 import json
@@ -93,7 +93,7 @@ class SubscriptionEnded:
     """A code from a Plus email whose subscription ended before the code
     was used - cancelled at Paddle - so it gives no Plus. The server
     answers `invite_code_not_valid` with `reason` `subscription_ended`
-    (protocol.md; server #252, polyglotic-hq 256 and 258)."""
+    (protocol.md; server #252)."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +112,7 @@ class SignInAgain:
 class SignOutFirst:
     """Signed in, an invite code: it would start a new account, so the
     server didn't use it. It works once this PC has signed out - signing
-    out keeps what's this account's from reaching the next (208)."""
+    out keeps what's this account's from reaching the next."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -125,7 +125,7 @@ class RedeemFailed:
     """The server couldn't be reached, or answered something unexpected.
     `why` is for the user and the log: never the code or a token.
     `unreachable`: why it couldn't be reached, if that's known - said as
-    Home says it (connection.failures; polyglotic-hq 251)."""
+    Home says it (connection.failures)."""
 
     why: str
     unreachable: Unreachable | None = None

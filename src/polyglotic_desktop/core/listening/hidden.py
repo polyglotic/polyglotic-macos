@@ -1,9 +1,9 @@
 """Caption windows the learner hid: how long each still listens
-(polyglotic-hq 335, decision 0128).
+(decision 0128).
 
 A hidden caption window's app is still captioned - its speech still goes
 to the server - so a window hidden and forgotten would load the server for
-ever (the user's feedback 18, 2026-11-13). Each window has its own timer:
+ever. Each window has its own timer:
 hidden for the learner's limit (`PAUSE_CHOICES`: 5, 15 or 60 minutes, or
 never), its listening pauses - nothing of its app is sent - until it's
 shown again, which starts it again by itself. A window that is shown is

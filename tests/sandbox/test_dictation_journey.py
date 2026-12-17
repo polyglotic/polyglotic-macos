@@ -1,12 +1,9 @@
-"""2404's floor journey (1663 U4: dictation and re-speaking retired): the
-real app, started by `main` offscreen on an old settings file holding
-every retired dictation and re-speaking key, still types microphone
-dictation, shows no retired control, and keeps the
-retired keys on disk through its save (`tests/sandbox/dictation_journey.py`
-does the driving, in a process of its own: `main` makes its own
-QApplication)."""
+"""Microphone dictation still works with legacy settings.
 
-import json
+Retired controls stay hidden and saves preserve their keys. The driver
+runs in a separate process because `main` creates its own QApplication.
+"""
+
 import os
 import subprocess
 import sys
@@ -24,6 +21,7 @@ from tests.sandbox.dictation_journey import (
     THEIRS_KEY,
     THEIRS_V2_KEY,
 )
+from tests.shell.probe import read_result
 
 STAND_IN = "Stand-in caption, finished. "
 """What `tests.fake_server.caption_for` answers a finished speech frame
@@ -43,7 +41,6 @@ def journey(
     tmp_path_factory: pytest.TempPathFactory, request: pytest.FixtureRequest
 ) -> dict[str, Any]:
     work = tmp_path_factory.mktemp("dictation_journey")
-    out = work / "journey.json"
     done = subprocess.run(
         [
             sys.executable,
@@ -51,8 +48,6 @@ def journey(
             "tests.sandbox.dictation_journey",
             "--work-dir",
             str(work / "run"),
-            "--out",
-            str(out),
             *(["--shared-key"] if request.param == "shared" else []),
         ],
         env=dict(os.environ, QT_QPA_PLATFORM="offscreen"),
@@ -61,11 +56,11 @@ def journey(
         timeout=180,
         check=False,
     )
-    assert done.returncode == 0 and out.exists(), (
+    assert done.returncode == 0, (
         f"the journey failed (exit {done.returncode}):\n"
         f"STDOUT:\n{done.stdout[-3000:]}\nSTDERR:\n{done.stderr[-3000:]}"
     )
-    found = dict(json.loads(out.read_text(encoding="utf-8")))
+    found = read_result(done.stdout)
     assert "error" not in found, found["error"]
     found["shared_key"] = request.param == "shared"
     return found

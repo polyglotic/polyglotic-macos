@@ -1,17 +1,4 @@
-"""Budget debts: the timed cases known to be over their budget on the
-reference PC, each named with what it measured, the milestone that pays it
-and a ceiling it may not pass (polyglotic-hq 933, ADR-015: the budgets
-stay; an over-budget case is a debt owed at a named milestone).
-
-`budget_judge.within` reads this list. A listed test whose last try is over
-its budget but within its ceiling passes as "known debt: over by X ms",
-named in the summary and as a warning on the run's page, never skipped; one
-over its ceiling - worse than when it was listed - fails as any other. A
-test that isn't listed is judged as before, so a debt is only ever added
-here, by a change someone reviews. Each entry goes once its test is within
-its budget on the reference PC (gpubox): the judge says so in the summary
-when a listed test passes.
-"""
+"""Budget debts name the affected cases and cap their allowed medians."""
 
 from __future__ import annotations
 

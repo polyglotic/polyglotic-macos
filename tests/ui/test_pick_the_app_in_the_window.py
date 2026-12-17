@@ -1,10 +1,4 @@
-"""A caption window's settings list the apps it can caption - the ones with
-sound, then browsers and the main apps before they play - and picking one
-captions it there, in the window's place (the user's rehearsal feedback
-F12, polyglotic-hq 249, 2026-11-08: "Allow you to select the app you want
-to caption in captioning window. Browsers should be a default app you can
-select to caption, it doesn't have to be playing sound first. ... "Don't
-see your app here? make sure there is audio playing from it"")."""
+"""Choose an app from a caption window using the available audio sources."""
 
 from collections.abc import Iterator
 from functools import partial
@@ -110,7 +104,7 @@ def built(qapp: QApplication) -> Iterator[tuple[DesktopApp, object]]:
     follow()
     apps = desktop.apps
     assert apps is not None
-    if not apps.playing_apps():  # the first look, on its thread (291)
+    if not apps.playing_apps():
         loop = QEventLoop()
         apps.found.connect(loop.quit)
         QTimer.singleShot(2000, loop.quit)
@@ -196,10 +190,7 @@ def test_a_click_on_the_strip_s_label_opens_the_apps(
 def test_settings_reopened_after_the_app_list_has_no_gaps(
     built: tuple[DesktopApp, object], qapp: QApplication
 ) -> None:
-    """A window's settings closed with the app list open, then opened again:
-    the list is shut, and the popover is as tall as its rows - not as tall
-    as it was with the list open, the extra spread as gaps between every
-    row (246's possible bug, seen by 269: 447 px, then 671)."""
+    """Reopening the popover must discard the extra height of the expanded app list."""
     _, interface = built
     window = interface.windows.windows["Web Browser"]  # type: ignore[attr-defined]
     window.show()

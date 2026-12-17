@@ -1,9 +1,6 @@
 """Each caption's delay, and the caption log's lines: where a caption's time went.
 
-polyglotic-hq 271 (the user, 2026-11-10: "Make there a way to measure /
-display how long each translation takes. Total MS from speech start/finish
-to server processing"; "Make sure the app has server / client logs that
-you can analyse"). Two uses of the same times:
+Two uses of the same times:
 
 - **A caption's delay** (`CaptionDelay`): from the start and from the end
   of its speech to the moment it's shown, and the server's share - what

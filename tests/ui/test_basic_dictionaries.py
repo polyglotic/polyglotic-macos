@@ -1,6 +1,5 @@
-"""The basic dictionaries (decisions 0035, 0122): `main` opens the packs
-it finds, and the learning tools look a row's words up in its language's
-pack - the learner's dictionary otherwise."""
+"""Look up each row in its language's basic pack, falling back to the learner's
+dictionary (decision 0035, decision 0122)."""
 
 import shutil
 import threading
@@ -20,30 +19,11 @@ from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE
 from polyglotic_desktop.ports.word_split import SplitWord
 from polyglotic_desktop.ui.learning import LearningTools
 
-OPENED: list[main.PackDelivery] = []
-
-
-def opened(folder: Path, meanings: str) -> dict[str, BasicDictionary]:
-    """The packs `main` opens for lookups at the start, from `folder`."""
-    basic: dict[str, BasicDictionary] = {}
-    reader = main.pack_reader(FROM_SOURCE)
-    packs = main.PackDelivery(folder, basic, meanings, reader, "http://127.0.0.1:9/")
-    packs.start()
-    OPENED.append(packs)
-    return basic
-
-
-def close_opened() -> None:
-    while OPENED:
-        OPENED.pop().close()
-
-
-BUILT: list[str] = []  # each pack the real `packs.build` built here, by name
-
 
 @pytest.fixture(scope="module", autouse=True)
-def count_builds() -> Iterator[None]:
-    """Each real `packs.build` in this module, counted in BUILT."""
+def count_builds() -> Iterator[list[str]]:
+    """Count each real packs.build for this module only."""
+    names: list[str] = []
     real = packs.build
 
     def build(
@@ -52,19 +32,17 @@ def count_builds() -> Iterator[None]:
         out: Path,
         reviews: Path | None = None,
     ) -> dict[str, object]:
-        BUILT.append(pack.name)
+        names.append(pack.name)
         return real(pack, paths, out, reviews)
 
     with MonkeyPatch.context() as patch:
         patch.setattr(packs, "build", build)
-        yield
+        yield names
 
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """Every pack, built once for the module from `sources`, as
-    tests/tools/test_packs.py's `built` (polyglotic-hq 1930). A test that
-    writes beside them takes `built_copy`."""
+    """Build each pack once for all lookup cases. Keep the files intact."""
     root = tmp_path_factory.mktemp("built")
     with MonkeyPatch.context() as patch:
         patch.setattr(packs, "REGISTRY", root / "registry")
@@ -77,68 +55,69 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
         yield out
 
 
-@pytest.fixture
-def built_copy(built: Path, tmp_path: Path, monkeypatch: MonkeyPatch) -> Path:
-    """The shared packs with their sources and registry, copied into this
-    test's tmp_path for a test that writes beside them."""
-    shutil.copytree(built.parent, tmp_path, dirs_exist_ok=True)
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    return tmp_path / "packs"
-
-
 def test_main_opens_each_basic_pack_by_its_language(
-    tmp_path: Path, monkeypatch: MonkeyPatch, qapp: object, built_copy: Path
+    qapp: object, built: Path, tmp_path: Path, request: pytest.FixtureRequest
 ) -> None:
-    out = built_copy
-    english = opened(out, "en")
+    def opened(folder: Path, meanings: str) -> dict[str, BasicDictionary]:
+        """The packs main opens at startup, each reader owned by this case."""
+        basic: dict[str, BasicDictionary] = {}
+        reader = main.pack_reader(FROM_SOURCE)
+        delivery = main.PackDelivery(
+            folder, basic, meanings, reader, "http://127.0.0.1:9/"
+        )
+        request.addfinalizer(delivery.close)
+        delivery.start()
+        return basic
+
+    english = opened(built, "en")
     assert sorted(english) == sorted(packs.PACKS)
-    assert {"de", "pt", "it", "id", "ar", "hi", "pl"} <= set(english)  # 380
+    assert {"de", "pt", "it", "id", "ar", "hi", "pl"} <= set(english)
     # French cuts an elided word from the one after it (decision 0133)
     assert english["fr"].words("L'homme") == [(0, 2), (2, 7)]
     assert [e.headword for e in english["fr"].lookup("hommes")] == ["homme"]
-    # "casa" is also casar's "he marries" since the Spanish forms (#255)
+    # Spanish forms also match casa as a form of casar.
     assert [e.meanings[0] for e in english["es"].lookup("casa")] == [
         "(noun) house",
         "(verb) to marry",
     ]
-    # A Japanese pack from before its separately delivered Sudachi dictionary
-    # remains usable for captions and exact lookups while that rider downloads.
-    # In particular, discovering every pack must not ask Sudachi to open a path
-    # which does not exist (the hosted Linux and Windows train regression).
+    # Pack discovery must work while the separate Sudachi dictionary is downloading.
     assert [e.headword for e in english["ja"].lookup("食べる")] == ["食べる"]
     assert english["ja"].lookup("食べ") == []
-    # Russian's word split is simplemma's, as Spanish's (polyglotic-hq 298)
+    # Russian uses simplemma.
     assert [e.headword for e in english["ru"].lookup("Руку")] == ["рука"]
-    # Vietnamese's by its pack's own words: "học sinh" is one (325)
+    # The Vietnamese pack treats học sinh as one word.
     assert english["vi"].words("Học sinh đi") == [(0, 8), (9, 11)]
-    # Thai's too, in a line without spaces (polyglotic-hq 389)
+    # Thai has no spaces between words.
     assert english["th"].words("หมาจะกินดี") == [(0, 3), (3, 5), (5, 8), (8, 10)]
-    chinese = opened(out, "zh")
+    chinese = opened(built, "zh")
     assert next(e.meanings[0] for e in chinese["es"].lookup("casa")) == "房子"
     # Vietnamese has English meanings only: English, not nothing
     assert chinese["vi"].lookup("học sinh")[0].meanings == ("(noun) pupil, student",)
     assert opened(tmp_path / "none", "en") == {}
-    # a cut-off pack is left out, not a reason the app can't start
-    close_opened()
-    whole = (out / "wiktes.sqlite").read_bytes()
-    (out / "wiktes.sqlite").write_bytes(whole[:4096])
-    (out / "wiktes-zh.sqlite").unlink()
-    assert sorted(opened(out, "en")) == sorted(set(packs.PACKS) - {"es"})
-    close_opened()
+    # Only Spanish needs a private, truncated file with no Chinese fallback.
+    # SqliteDictionary opens the other packs as immutable, read-only inputs.
+    for path in built.glob("*.sqlite"):
+        if path.name not in {"wiktes.sqlite", "wiktes-zh.sqlite"}:
+            target = tmp_path / path.name
+            try:
+                target.hardlink_to(path)
+            except (OSError, NotImplementedError):
+                # Pack discovery must also run on filesystems without hard links.
+                shutil.copyfile(path, target)
+    with (built / "wiktes.sqlite").open("rb") as spanish:
+        (tmp_path / "wiktes.sqlite").write_bytes(spanish.read(4096))
+    assert sorted(opened(tmp_path, "en")) == sorted(set(packs.PACKS) - {"es"})
 
 
 def test_every_app_reads_vietnamese_packs_with_no_library_added() -> None:
-    """Vietnamese's split is plain Python over the pack's own words
-    (decision 0121), so an installed app - no simplemma, no Sudachi
-    (decision 0123) - is offered Vietnamese's pack (polyglotic-hq 325)."""
+    """Vietnamese uses the pack's own words and needs no external word split library
+    (decision 0121, decision 0123)."""
     reader = main.pack_reader("0.1.5")
     assert {"spaced", "vietnamese"} <= reader.splits
 
 
 def test_this_app_reads_thai_packs_with_no_library_added() -> None:
-    """Thai's split is plain Python over the pack's own words, as
-    Vietnamese's (decision 0173): every app from this one has it, and the
-    list names it for Thai's pack (polyglotic-hq 389)."""
+    """Thai uses the pack's own words for the word split (decision 0173)."""
     from tools.package.publish_packs import SPLITS
 
     assert "thai" in main.pack_reader("0.1.5").splits
@@ -146,9 +125,8 @@ def test_this_app_reads_thai_packs_with_no_library_added() -> None:
 
 
 def test_this_app_reads_the_packs_whose_splits_keep_marks_and_clitics() -> None:
-    """Hindi's pack needs the split that keeps a word's vowel signs, and
-    Arabic's and Indonesian's the one that guesses their clitics off: an
-    app with them says so, and the list names them (polyglotic-hq 380)."""
+    """Hindi keeps vowel signs with the word. Arabic and Indonesian need clitic
+    handling."""
     from tools.package.publish_packs import SPLITS
 
     reader = main.pack_reader("0.1.6")
@@ -162,9 +140,7 @@ def test_this_app_reads_the_packs_whose_splits_keep_marks_and_clitics() -> None:
 
 
 def test_this_app_reads_the_packs_whose_split_guesses_turkish_suffixes() -> None:
-    """Turkish's pack needs its suffixes guessed off: an app from before
-    would find a fifth of its words in no dictionary, so the pack names a
-    split of its own (polyglotic-hq 388)."""
+    """Turkish needs a word split that handles suffixes."""
     from tools.package.publish_packs import SPLITS
 
     assert "turkish" in main.pack_reader("0.1.6").splits
@@ -173,11 +149,8 @@ def test_this_app_reads_the_packs_whose_split_guesses_turkish_suffixes() -> None
 
 
 def test_this_app_reads_the_packs_whose_splits_keep_joiners_and_guess_affixes() -> None:
-    """Persian's pack needs the split that keeps a word whole at its
-    zero-width non-joiner; Filipino's, Czech's and Greek's the one that
-    guesses their affixes - each was under the floor without (polyglotic-hq
-    387). Dutch, Swedish, Ukrainian, Romanian and Macedonian read as an
-    app from 0.1.5 reads them."""
+    """Persian keeps words intact across a zero-width non-joiner. Filipino, Czech and
+    Greek require affix handling."""
     from tools.package.publish_packs import SPLITS
 
     reader = main.pack_reader("0.1.6")
@@ -248,9 +221,8 @@ def test_a_basic_dictionarys_word_split_loads_off_the_interface_thread() -> None
 def test_an_installed_copys_packs_are_kept_with_its_data_not_the_app(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    """An update replaces the install folder whole, and the Store's can't
-    be written: packs there would be gone after the next update (decision
-    0089, polyglotic-hq 298)."""
+    """Updates replace the installation folder and Store installs are read-only
+    (decision 0089)."""
     install = tmp_path / "Local" / "Polyglotic" / "current"
     data = tmp_path / "Roaming" / "Polyglotic"
     monkeypatch.setattr(main.sys, "frozen", True, raising=False)
@@ -264,8 +236,6 @@ def test_an_installed_copys_packs_are_kept_with_its_data_not_the_app(
     assert main.packs_folder(built, data) == built / "packs"
 
 
-def test_the_basic_packs_are_built_once_for_the_file(built: Path) -> None:
-    """The packs `built` shares are built once for the module, one build
-    per pack, whichever tests use them (polyglotic-hq 1930). The last test
-    in the file, so the test that opens them has run."""
-    assert sorted(BUILT) == sorted(pack.name for pack in packs.PACKS.values())
+@pytest.mark.usefixtures("built")
+def test_the_basic_packs_are_built_once_for_the_file(count_builds: list[str]) -> None:
+    assert sorted(count_builds) == sorted(pack.name for pack in packs.PACKS.values())

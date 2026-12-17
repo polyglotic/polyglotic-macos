@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-07
-- **Decided by:** Claude, for polyglotic-hq project 156 (the user,
-  2026-11-07: "good internationalisation design in this app ... at least
-  language support for each of the languages that we are targetting";
-  DECISIONS.md #61 C: a Chinese interface for Chinese speakers learning
-  English). Reversible - a technical choice.
 
 ## Situation
 
@@ -20,8 +15,8 @@ at all. So:
   its context, not the wrapper's.
 - Qt's plural forms (`translate(..., n)` with `%n`) need a translation file
   even in English; without one the source's "(s)" shows, which is how "1
-  caption(s)" reached the screen (polyglotic-hq 133). 137 worked round it
-  by writing English's two forms by hand (`if count == 1`), which no other
+  caption(s)" reached the screen. The initial workaround was
+  writing English's two forms by hand (`if count == 1`), which no other
   language can follow (Russian has three forms, Chinese one).
 - Numbers were grouped by Python (`f"{n:,}"`) and lists joined with ", ",
   whatever the language.
@@ -46,7 +41,7 @@ at all. So:
   language, so a count a translator hasn't reached reads as English, not
   "(s)".
 - **The interface language** is a setting (`interface_language`; Settings,
-  Language): "Like this PC" ("Like Windows" until 2026-11-08, polyglotic-hq 179; the default - the first of Windows' display
+  Language): "Like this PC" ("Like Windows" until 2026-11-08; the default - the first of Windows' display
   languages that's offered, else English) or one offered language. It
   applies at the next start. Traditional Chinese Windows gets English
   until a Traditional interface exists, not Simplified unasked.
@@ -109,7 +104,7 @@ at all. So:
 
 ## Amendments
 
-### 2026-11-08: the `.qm` files are built, not committed (polyglotic-hq 179)
+### 2026-11-08: the `.qm` files are built, not committed
 
 - **Situation:** every pull request that changed interface text also
   changed the three committed `.qm` files, and two such pull requests

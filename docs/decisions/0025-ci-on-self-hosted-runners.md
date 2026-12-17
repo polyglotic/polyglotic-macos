@@ -1,42 +1,39 @@
-# 0025 Isolate development jobs on self-hosted runners
+# 0025 Use dedicated self-hosted runners for trusted jobs
 
-- **Status:** Runner isolation remains. [0045](0045-install-test-in-the-runners-own-account.md)
-  permits manual install tests and [0232](0232-checks-on-windows-run-on-any-runner-labelled-checks.md)
-  replaces single-PC routing.
+- **Status:** Accepted. [0045](0045-install-test-in-the-runners-own-account.md)
+  permits installation in a runner account. [0232](0232-checks-on-windows-run-on-any-runner-labelled-checks.md)
+  and [0311](0311-run-extra-checks-on-demand.md) replace the original
+  single-PC routing for Windows and Linux respectively.
 - **Date:** 2026-11-06
-- **Decided by:** the user, 2026-11-06 ("lets do the self-hosted runner",
-  polyglotic-hq DECISIONS.md, "Blocking", option A); set up by
-  polyglotic-hq project 069. This changed where builds ran.
-  [0309](0309-windows-packaging-on-tags.md) sets the Windows packaging
-  schedule.
 
 ## Situation
 
-The development repositories used a month's hosted allowance in about
-19 hours (project 055). Local checks restored coverage but left pull
-requests without automated results. The first Windows runner ran as the
-user, exposing their account to every job. Dependabot jobs were briefly
-excluded after project 074 flagged that risk.
+On 2026-11-05 the private repositories exhausted their free Actions
+minutes in about 19 hours. Paying for hosted runs at that rate would
+have cost about $11–12 a busy day. Manual checks left pull requests
+without results on GitHub.
 
 ## Decision
 
-Keep the Windows service in its own standard account. The move on
-2026-11-06 (decision #38) let dependency updates run without access to
-the user's profile. Run the [install check](../../.github/workflows/package.yml)
-on a hosted runner or explicitly in an approved runner account, then
-remove the local installation.
+Limit self-hosted runners to trusted work. The first Windows runner ran
+as the user, so a dependency update could execute code with their
+credentials and an install test could overwrite their app. The move to
+dedicated standard service accounts on 2026-11-06 ended the temporary
+Dependabot exclusion. Keep outside contributors' code off these runners.
 
-Keep untrusted pull requests off development build runners (project 066).
-The [Windows workflow](../../.github/workflows/windows.yml) checks the
-source repository. [Release](../../.github/workflows/release.yml) separates
-the Linux tag check from Windows publication. See [0310](0310-trunk-based-ci.md)
-for development checks and [local checks](../../AGENTS.md#checks) for this
-snapshot.
+[Windows CI](../../.github/workflows/windows.yml) checks the pull request's
+source repository. Keep [publication](../../.github/workflows/release.yml)
+on the designated Windows runner, separate from the [package rehearsal](0309-windows-packaging-on-tags.md).
+Install the .NET SDK in the runner's own tools folder to avoid requiring
+administrator access. Build releases without the uv cache.
+
+The original Linux jobs ran in a container without access to the host's
+folders or Docker socket. The [private Linux pool](0311-run-extra-checks-on-demand.md)
+now runs routine checks. Hosted runners remain available for
+[desktop integration](0312-focus-desktop-checks.md).
 
 ## When to revisit
 
-A change in contributor access (decision #33) requires another
-trust review. Move jobs to isolated hosted runners if account isolation
-or queue capacity no longer suffices. Recheck install permissions and
-the [machine-specific baselines](../../tools/ui_lab/machines.toml) before
-moving work.
+Reconsider hosted runners before accepting untrusted contributions, or
+if queue delays outweigh the cost savings. Check the runner labels,
+installer account guard and release permissions together when moving jobs.

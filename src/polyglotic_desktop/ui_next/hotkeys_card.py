@@ -1,8 +1,4 @@
-"""Settings > Hotkeys: every key the app answers, in one place (polyglotic-hq 567, decision 0273).
-
-The user, 2026-11-20: "Hotkey to jump to line (consider other power user
-shortcuts/features) ... customiseable ... global hotkeys customisation
-section". Three cards:
+"""Settings > Hotkeys: every key the app answers, in one place (decision 0273).
 
 - **Hotkeys** (`HotkeysCard`) - pressed anywhere, over a game, a call or a
   video: each one's name, its key in a box that listens for a new one when
@@ -17,9 +13,6 @@ section". Three cards:
   change it (Settings > Dictation, where it's set: `dictation_wanted`).
 - **In a window** - editable window bindings and a reference for Home, End,
   copying selected text and closing search or lookup (decision 0273).
-
-1801 (rows 51-54, 59): under the hotkeys, the window keys ("In a window")
-and the seven line keys under one switch ("On a line"), each a `LocalKeyLine`.
 
 No key is ever logged.
 """
@@ -296,11 +289,11 @@ class HotkeyLine(QWidget):
 
 class LocalKeyLine(HotkeyLine):
     """A window or line key: its scope reads "In Polyglotic's windows", no
-    choice (rows 53, 54); a clash offers a free key and Use it here instead."""
+    choice; a clash offers a free key and Use it here instead."""
 
     def __init__(self, name: str, title: str) -> None:
         super().__init__(name, title)
-        self.box.setMinimumWidth(0)  # never narrower than its key's words (row 59)
+        self.box.setMinimumWidth(0)  # never narrower than its key's words
         self._grid.setColumnMinimumWidth(1, 140)
         self.fixed = label(_tr("In Polyglotic's windows"), "Dim", wrap=True)
         self.fixed.setObjectName(f"hotkeys.{name}.scope")
@@ -423,7 +416,7 @@ class HotkeysCard(Card):
 
     def set_command(self, command: str) -> None:
         """How a desktop shortcut starts this app (`polyglotic` or the AppImage
-        path): named in the unavailable notice on GNOME Wayland (647)."""
+        path): named in the unavailable notice on GNOME Wayland."""
         self._command = command or "polyglotic"
         if self._unavailable:
             self._update_subtitle()
@@ -623,7 +616,7 @@ class HotkeysCard(Card):
 
     def _local_pressed(self, name: str, pressed: str) -> None:
         """As a hotkey's (`_pressed`); a clash also offers a free key and,
-        for another of the card's own, Use it here instead (row 52)."""
+        for another of the card's own, Use it here instead."""
         row, key = self.local[name], DictationKey.parse(pressed) if pressed else None
         if key is None:
             row.show_note(refusal_words(None))

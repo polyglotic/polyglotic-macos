@@ -1,0 +1,8 @@
+{
+  "by": 183,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 180834,
+  "prior_ceiling": 180651,
+  "reason": "Declare typed startup resources and explicit callbacks between the two startup stages and the event loop."
+}

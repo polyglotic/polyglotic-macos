@@ -2,15 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 337's brief - "with any set of
-  learned languages and any caption language, the card for a word comes
-  from that word's language's dictionary, every time" - after the user,
-  2026-11-15, on 0.1.5: "Chinese dictionary doesn't seem to work
-  simultaneously with english dictionary or is extremely flaky". Extended
-  by Claude, 2026-11-15 ~08:40, to every learned language whose script
-  tells it apart, after the user asked about "both english and chinese /
-  other installed dictionaries". It narrows decision 0095's routing (by the
-  row's language); 0095 stands otherwise.
 
 ## Situation
 
@@ -51,17 +42,14 @@ So the same Chinese word worked on one line and not on the next.
   a basic pack opened for a language learned (the tools' choices name
   every language learned). A pack on the PC for a language no longer
   learned isn't used; with Chinese alone, an English word in a Chinese row
-  is still "Chinese for it" (306).
+  is still "Chinese for it".
 - **Where it applies:** the hover's word split (`LearningTools.word_at`: a
   Chinese character in an English or Russian row is split by Chinese's, a
   Russian word in an English row by Russian's pack; a basic row keeps its
   own split for its own words and for Latin ones) and the card
   (`Lookup.show`): its dictionary, and for a full language the learning
   data a pin, save, Deck or Known goes to.
-- **Fallbacks, tried in turn until one has the word** (the user,
-  2026-11-15 ~08:40: "We can also use the various translate functions
-  either target or translation language / secondary as fallbacks, these
-  should always be fallback options"; `LearningTools.dictionaries_for`,
+- **Fallbacks, tried in turn until one has the word** (`LearningTools.dictionaries_for`,
   `found_in`):
   1. the word's own script's language, where that's learned (above);
   2. the row's language - what was said, or the translation's language on
@@ -82,10 +70,9 @@ So the same Chinese word worked on one line and not on the next.
   word's counterpart.
 - **Cost:** a query a dictionary, read ahead already: a word none has,
   through four dictionaries on the shipped files (CC-CEDICT, ECDICT, the
-  Russian and Vietnamese packs), took 0.18 ms (median; 337's report).
+  Russian and Vietnamese packs), took 0.18 ms (median).
 - **Not here:** Learning's marks and counting on a mixed row (each row's
-  word split is still its row's language's) - proposed as their own
-  project by 337.
+  word split still uses that row's language).
 
 ## Why
 

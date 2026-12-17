@@ -128,6 +128,7 @@ if TYPE_CHECKING:
 
 class SidePanel(QWidget):
     close_requested = Signal()
+    visibility_changed = Signal(object)
     popout_requested = Signal()
     width_changed = Signal(int)
     saved_word_count_changed = Signal(int)
@@ -178,7 +179,7 @@ class SidePanel(QWidget):
         layout.setContentsMargins(6, 6, 6, 6)
         layout.setSpacing(6)
         header = QHBoxLayout()
-        header.setSpacing(2)
+        header.setSpacing(4)
         layout.addLayout(header)
         tab_frame, self.tabs = build_tab_strip(
             self,
@@ -246,6 +247,16 @@ class SidePanel(QWidget):
             self.model, learner, you, self, look, saved, local_keys=self._local_keys
         )
         if learner is not None:
+            from polyglotic_desktop.ui_next.save_strip_hosts import (
+                open_side_panel_strip,
+            )
+
+            self.canvas.on_save_strip = lambda line: open_side_panel_strip(
+                self, line_key=line.key
+            )
+            self.canvas.on_drag_select = lambda a, b, c, d: open_side_panel_strip(
+                self, char_selection=(a, b, c, d)
+            )
             self.canvas.editing = TranscriptEditing(self)
             self.canvas.line_marker = self.canvas.editing.marker
         self.canvas.line_clicked.connect(self._select_line)
@@ -348,7 +359,7 @@ class SidePanel(QWidget):
         layout.addWidget(self.review_box)
 
         self._refresh = QTimer(self, singleShot=True)
-        self._refresh.timeout.connect(self.refresh)
+        self._refresh.timeout.connect(self._refresh_pending)
         self.resize_grip = PanelResizeGrip(self, host)
         self.resize_grip.resized.connect(self.width_changed.emit)
         self.select_tab("saved")
@@ -383,10 +394,10 @@ class SidePanel(QWidget):
         self.save_strip = None
 
     def _adjust_saved_line(self, line: Line) -> None:
-        """Open the Save Strip in Adjust mode for a SidePanel SavedCard (3055)."""
-        from polyglotic_desktop.ui_next.save_strip_hosts import adjust_side_panel_line
+        """Open the Save Strip in Adjust mode for a SidePanel SavedCard."""
+        from polyglotic_desktop.ui_next.save_strip_hosts import open_side_panel_strip
 
-        adjust_side_panel_line(self, line)
+        open_side_panel_strip(self, adjust=line)
 
     def reveal_saved_copy(self, line: Line) -> None:
         self.select_tab("saved")
@@ -464,6 +475,8 @@ class SidePanel(QWidget):
         self._sync_controls()
 
     def set_in_study(self, shown: bool) -> None:
+        if self._in_study == shown:
+            return
         self._in_study = shown
         self.close_button.setVisible(not shown)
         self.popout_button.setVisible(not shown)
@@ -482,15 +495,18 @@ class SidePanel(QWidget):
 
     def showEvent(self, event: QShowEvent) -> None:
         super().showEvent(event)
+        self.visibility_changed.emit(self._host)
         self.resize_grip.place()
         self._fit_live_pill()
         self._poll_recording()
 
     def hideEvent(self, event: QHideEvent) -> None:
+        self.close_save_strip()
         self._stop_listen()
         self._recording_poll.stop()
         self._clear_recording()
         super().hideEvent(event)
+        self.visibility_changed.emit(self._host)
 
     def _recording_key(self) -> tuple[tuple[SourceId, str], ...]:
         if self._tab != "transcript" or not self.isVisible():
@@ -715,6 +731,7 @@ class SidePanel(QWidget):
             speaker.stop_for(self.canvas)
 
     def _filter_lines(self, source: SourceId | None) -> None:
+        self.close_save_strip()
         self._stop_listen()
         self.model.select(source)
 
@@ -739,7 +756,8 @@ class SidePanel(QWidget):
         self._links.sync(look)
         with QSignalBlocker(self.links_button):
             self.links_button.setChecked(self._links.is_on)
-        self._apply_surface()
+        if self.docked_glass:
+            self._apply_surface()
         self.canvas.set_look(look)
         self.refresh()
 
@@ -752,7 +770,8 @@ class SidePanel(QWidget):
         if theme == self._theme:
             return
         self._theme = theme
-        self._apply_surface()
+        if not self.docked_glass:
+            self._apply_surface()
 
     def dictionary_ready(self) -> None:
         self.canvas.dictionary_ready()
@@ -779,6 +798,24 @@ class SidePanel(QWidget):
         if self.isVisible() and not self._refresh.isActive():
             self._refresh.start()
 
+    def _refresh_pending(self) -> None:
+        # Draft revisions only change the canvas. Keep the word index, saved
+        # cards and recording controls in step with finished lines.
+        before = self.model.session_lines
+        clean = (
+            self._words_revision == self.model.revision and not self._saved_words_dirty
+        )
+        if (
+            clean
+            and self.model.refresh()
+            and tuple(ln for ln in before if not ln.live)
+            == tuple(ln for ln in self.model.session_lines if not ln.live)
+        ):
+            self._words_revision = self.model.revision
+            self.canvas.update()
+            return
+        self.refresh()
+
     def refresh(self) -> None:
         self.model.refresh()
         if self._recording_key() != self._recording_sources:
@@ -799,8 +836,10 @@ class SidePanel(QWidget):
         self._sync_controls()
 
     def _newest(self) -> int:
-        lines = self.model.session_lines
-        return lines[-1].key if lines else -1
+        return next(
+            (line.key for line in reversed(self.model.session_lines) if not line.live),
+            -1,
+        )
 
     def review(self, caption_id: CaptionId | None) -> bool:
         """Become the ended session's review: Saved, at `caption_id`'s line
@@ -876,6 +915,8 @@ class SidePanel(QWidget):
         self._display_tab(tab)
 
     def _display_tab(self, tab: str) -> None:
+        if tab != self._tab:
+            self.close_save_strip()
         self._tab = tab
         if tab != "saved":
             self._saved_karaoke.stop()
@@ -922,6 +963,8 @@ class SidePanel(QWidget):
         lines: list[Line] = []
         seen: set[tuple[int, str]] = set()
         occurrences = self.canvas._saved_occurrences
+        if not occurrences:
+            return lines
         for line in self.model.all_lines:
             if not self.canvas.is_bookmarked(line):
                 continue

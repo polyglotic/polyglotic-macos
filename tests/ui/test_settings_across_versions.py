@@ -1,29 +1,16 @@
-"""Settings across versions (polyglotic-hq RELEASING.md section 5; project
-132): the build before the switch-over (`main` at #154, 2026-11-07) run
-after this one still reads the settings file and loses nothing - every
-key it knew is still there, with the value it reads back - and this one,
-run again after it, finds its windows' choices as they were.
-
-The older build's reader is the one here: `AppSettings.from_stored` and
-its checks didn't change at the switch-over (only `look()` and
-`target_languages` went), and saving keeps the keys a version doesn't know
-(G11). Made-up apps; settings in a temporary folder."""
+"""Check that settings saved by one version remain usable by the other."""
 
 import json
 import os
 import subprocess
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
-import pytest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from tools.settings_corpus.reopen import (
-    PROVISION_COMMAND,
     RELEASE_WRITERS,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
 )
 
 from polyglotic_desktop.adapters.json_settings import JsonSettingsStore
@@ -83,17 +70,11 @@ OWNED_BY_THE_OLDER_BUILD = (  # the new interface reads them, never writes them
 )
 PLAYER = SourceId("app-10")
 RETIRED = ("translate_live", "caption_timing")
-"""Keys this build no longer writes: live translation is always on (810), and
-the build before reads the key's default, True, so it loses nothing; and
-the caption timing, Instant only since 0.2.0 (polyglotic-hq DECISIONS #325)
-- a file that holds one keeps it as filed (`settings.RETIRED`), so the
-build before reads it back."""
+"""Preserve retired translation and timing settings for readers that still use them."""
 
 
 def older_keys(values: dict[str, object]) -> dict[str, object]:
-    """The keys the build before the switch-over knew. Its reader here is
-    this build's, which knows settings added since (`everything_else`,
-    polyglotic-hq 139); the older build keeps them as they are (G11)."""
+    """Limit the current reader to keys understood by the earlier build."""
     return {k: values[k] for k in BEFORE_THE_SWITCH if k not in RETIRED}
 
 
@@ -164,16 +145,6 @@ def test_the_build_before_the_switch_runs_after_this_one_and_loses_nothing(
     assert again.windows.stored.by_key["Video Player"].translate_into == "ko"
     again.close()
     reopened.close()
-
-
-def _extract_release_src(ref: str, dest: Path) -> Path:
-    """Extract `src/polyglotic_desktop` at git commit `ref` into `dest`."""
-    try:
-        return load_release_src(ref, dest)
-    except ReleaseSourceUnavailable as exc:
-        if release_writer_required():
-            pytest.fail(f"{exc} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(exc))
 
 
 _ROLLBACK_CHECK_SCRIPT = """
@@ -259,12 +230,12 @@ def _run_release_reader(
 
 
 def test_rollback_to_0_1_12_keeps_hotkeys_and_settings_and_round_trips(
-    tmp_path: Path,
+    tmp_path: Path, release_source: Callable[[str], Path]
 ) -> None:
     """0.1.12 (`c51062c4a`) reading a settings file written by 0.1.13 must
     accept every existing key without resetting `hotkeys` or hold keys, and
     saving an unrelated change in 0.1.12 must preserve every 0.1.13 choice."""
-    old_src = _extract_release_src(LAST_RELEASE_REF, tmp_path / "v0_1_12")
+    old_src = release_source(LAST_RELEASE_REF)
     legacy_hotkeys = {
         "lock": "ctrl+alt+l",
         "pause": "f9",

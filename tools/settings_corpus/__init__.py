@@ -1,12 +1,12 @@
-"""The settings net (933 unit shell-1): corpus, generator and last-release reopen check.
+"""The settings net: corpus, generator and last-release reopen check.
 
 Provides a deterministic corpus of real-shaped settings files (one per
-historical release format, plus edge cases and 977's 0.1.13 hotkey case),
+historical release format, plus edge cases and the 0.1.13 hotkey case),
 a seeded generator for synthetic valid/invalid/future-key documents, and an
 isolated subprocess runner that checks rollback safety against the last
 release's own settings code from git (the newest row of `RELEASE_WRITERS`).
 
-Every fixture uses made-up values only (RULES #26, #30).
+Every fixture uses made-up values only.
 """
 
 from tools.settings_corpus.corpus import (

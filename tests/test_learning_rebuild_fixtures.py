@@ -1,4 +1,4 @@
-"""The learning corpus for the Rust rebuild (HQ 825, 879, 933's learning-1):
+"""The learning corpus for the Rust rebuild:
 re-recorded from today's app it is what's checked in, two recordings at one
 commit are the same bytes, and it holds only the recorder's made-up text."""
 
@@ -49,7 +49,7 @@ def _strings(value: object) -> list[str]:
 
 
 def test_the_fixtures_hold_only_the_recorders_made_up_text() -> None:
-    """No learner's text can be in it (RULES #26, #30): every entry is the
+    """No learner's text can be in it: every entry is the
     recorder's own (`fixture:`), and every character outside ASCII is one
     the recorder's own sources or the app's interface wrote."""
     allowed = set("".join(path.read_text(encoding="utf-8") for path in RECORDERS))

@@ -30,7 +30,7 @@ def record_window(window: Any, action: str) -> None:
         (float(rect.bottom()) for _line, _opacity, rect in placed), default=0.0
     )
     # The newest caption's height stands for a line: the zones' own line
-    # measure went with Steady (polyglotic-hq DECISIONS #325).
+    # measure went with Steady.
     line_height = float(placed[-1][2].height()) if placed else 0.0
     record(
         window.index,

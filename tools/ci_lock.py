@@ -1,26 +1,19 @@
-"""CI's timing steps run alone on the PC both Windows runners share
-(polyglotic-hq 312, decision 0105).
+"""Isolate timed CI steps on shared Windows runners (decision 0105).
 
     python -m tools.ci_lock alone -- COMMAND...   # no other locked step meanwhile
     python -m tools.ci_lock shared -- COMMAND...  # beside other shared steps, never an alone one
     python -m tools.ci_lock shared --if-present -- COMMAND...  # off CI: only if CI's lock is here
     python -m tools.ci_lock shared --min-free-gb 5 --below-normal -- COMMAND...  # wait for RAM, run below-normal
 
-The two Windows runners are two services on the user's PC. A UI lab's
-timed steps (its budgets, the start) ran while the other runner ran its
-pytest or the other UI lab's four-at-a-time language walk, and the start
-went over its budget on load alone (312: 45-55 ms more for each 10 % of
-the PC in use). GitHub's `concurrency` can't say this: a group lets one
-job in it run at a time and the rest wait, so it would put every job in it
-in a line, not just keep the timing apart, and it covers one repository.
+Competing work on the same PC can add 45-55 ms to startup for each
+10 percentage points of CPU load. GitHub concurrency groups serialize
+entire jobs within one repository. The runners need to isolate only
+timed steps across all repositories on the PC.
 
-So a lock on one file on the PC, a reader-writer lock through Windows'
-`LockFileEx` on its first byte: the heavy steps hold it shared, so they
-run beside each other as before; a timing step holds it alone, waiting
-for the shared ones to finish and keeping new ones waiting until it ends.
-A timing step that's waiting already keeps new shared ones waiting
-(`WAITING`, the second byte, polyglotic-hq 344): it waits for the shared
-steps running when it came, not for every one that starts after it.
+Windows' `LockFileEx` lets heavy steps share the first byte of a local
+file. Timed steps lock it exclusively. A waiting timed step holds the
+second byte (`WAITING`) so new shared steps queue behind it while the
+current ones finish.
 
 - **Never left held:** a lock taken with `LockFileEx` belongs to the open
   file handle; Windows releases it when the handle closes, and closes every
@@ -33,10 +26,9 @@ steps running when it came, not for every one that starts after it.
 - **Never fails a step otherwise:** where the file can't be opened or
   locked, or off Windows, the command runs unlocked and the log says so.
   The step's own exit code is returned.
-- **Leaves nothing running:** the step's command, and everything it
-  starts, ends with this process (`ending_with_this_process`, polyglotic-hq
-  344): a cancelled job can't leave a process holding the runner's folder.
-- **Leaves room for live (polyglotic-hq 1023):** when `--min-free-gb` or
+- **Leaves nothing running:** `ending_with_this_process` stops the command
+  and its descendants on cancellation so they release the runner's folder.
+- **Leaves room for the server:** when `--min-free-gb` or
   `MIN_FREE_GB_VARIABLE` is set (the UI lab job's `ui_lab.min_free_gb`,
   default 3.5 GB, range 2-12), waits before locking until free physical memory
   is at least the floor (zero wait when already at or above it), logging
@@ -55,9 +47,8 @@ steps running when it came, not for every one that starts after it.
   agent's own UI lab run can keep out of CI's timed steps' way, and runs
   unlocked anywhere else.
 
-It orders the jobs and runs that take it: the user's own work and anything
-else on the PC still load it (the start test reads that load: decision
-0103).
+Only cooperating processes take the lock. The startup test also measures
+load from other work on the PC (decision 0103).
 """
 
 from __future__ import annotations
@@ -93,10 +84,8 @@ pytest runs, or the start test's longest (4 tries, each waiting up to a
 minute for a calm PC)."""
 
 MINUTES_VARIABLE = "POLYGLOTIC_CI_LOCK_MINUTES"
-"""A job's own wait, in minutes, instead of `MOST_MINUTES` for every step it
-locks (`--most-minutes` still wins): the UI lab's, which outlasts a whole
-Checks (Windows) run on the PC's other runner (windows.yml, polyglotic-hq
-999)."""
+"""Override `MOST_MINUTES` for the job unless `--most-minutes` is given.
+The UI lab allows time for a full Checks run on the other runner (windows.yml)."""
 
 POLL_SECONDS = 0.5
 
@@ -104,29 +93,23 @@ STEPS = 0
 """The byte the steps lock: shared, or alone."""
 
 WAITING = 1
-"""The byte an alone step locks first, alone, to say it's waiting - and a
-shared step passes through, shared, before it locks `STEPS`. Without it,
-`LockFileEx` keeps no queue: shared steps that started while an alone one
-waited took the lock beside the others, and the alone step could wait out
-its 10 minutes behind a chain of them (polyglotic-hq 344: the start with
-real windows, 2026-11-14 11:56-12:06 UTC, behind the other runner's 9-minute
-pytest and what started after it)."""
+"""An exclusive step locks this byte first. Shared steps briefly hold it
+in shared mode before locking `STEPS`. Otherwise `LockFileEx` can admit new
+shared steps until the waiting exclusive step times out."""
 
 GAVE_UP = "gave up"
 """The start of what `held` yields when the wait ran out."""
 
 GIB = 1024**3
 BELOW_NORMAL_PRIORITY_CLASS = 0x00004000
-"""Windows process priority class for below-normal scheduling (inherited by
-child processes on Windows, polyglotic-hq 1023)."""
+"""Child processes inherit this Windows priority class."""
 
 UI_LAB_PROCESS_GB = 1.5
-"""About what one UI lab pass or language worker holds (2026-11-28 and -29:
-1.2-1.6 GB each, memory-guard.log). Each floor below leaves at least
-`HEADROOM_GB` free after one starts."""
+"""One UI lab pass or language worker uses about 1.2-1.6 GB.
+The default thresholds also reserve `HEADROOM_GB`."""
 HEADROOM_GB = 2.0
-"""Free memory left for live and the user's PC after a UI lab process starts:
-live dropped sessions under 1 GB free (2026-11-28 02:24, 20:04, 20:14)."""
+"""Reserve memory for the server and other work on the PC.
+The server dropped sessions with less than 1 GB free."""
 
 MIN_FREE_GB = Tunable(
     "ui_lab.min_free_gb",
@@ -134,10 +117,8 @@ MIN_FREE_GB = Tunable(
     "GB",
     (2.0, 12.0),
     source=(
-        "polyglotic-hq 1023 (RULES #9, #40): before each UI lab pass, one"
-        " process (about 1.5 GB) plus 2 GB left for live. Was 5 GB: on"
-        " 2026-11-29 this PC sat at 4.0-4.9 GB free beside live for two 30-minute"
-        " waits, so the UI lab could never start (run 46158654669)"
+        "Allow about 1.5 GB for one UI lab pass and leave 2 GB for the server."
+        " A 5 GB threshold blocked runs even with 4 GB free."
     ),
     applies=Applies.RESTART,
 )
@@ -148,10 +129,8 @@ WORKER_MIN_FREE_GB = Tunable(
     "GB",
     (1.0, 8.0),
     source=(
-        "polyglotic-hq 1023 (RULES #9, #40): before each language worker, one"
-        " worker (about 1.5 GB) plus 2 GB left for live - the same rule as"
-        " `ui_lab.min_free_gb`. Was 2.5 GB: two workers passing it took this PC"
-        " to 1.06 GB free on 2026-11-29 03:32; four at once to 0.35 GB on 11-28"
+        "Allow about 1.5 GB per language worker and leave 2 GB for the server,"
+        " as for ui_lab.min_free_gb. A 2.5 GB threshold left barely 1 GB free."
     ),
     applies=Applies.RESTART,
 )
@@ -162,10 +141,8 @@ WORKER_SETTLE_SECONDS = Tunable(
     "s",
     (5.0, 60.0),
     source=(
-        "polyglotic-hq 1023 (RULES #9, #40): after a language worker starts,"
-        " the next worker's gate waits this long so the started worker's"
-        " roughly 1.5 GB shows in the next free-memory reading; two workers"
-        " passing a 2.5 GB gate together would leave about -0.5 GB"
+        "Wait after starting each language worker so the next memory check"
+        " accounts for the new worker's roughly 1.5 GB allocation."
     ),
     applies=Applies.RESTART,
 )
@@ -177,8 +154,8 @@ MEMORY_POLL_SECONDS = Tunable(
     "s",
     (1.0, 120.0),
     source=(
-        "polyglotic-hq 1023: check free physical memory every 15 s while a"
-        " UI lab pass waits for live and the PC to free memory"
+        "Recheck free physical memory every 15 s so a waiting UI lab pass"
+        " can start soon after memory becomes available."
     ),
     applies=Applies.RESTART,
 )
@@ -189,17 +166,16 @@ MEMORY_WAIT_MINUTES = Tunable(
     "min",
     (1.0, 60.0),
     source=(
-        "polyglotic-hq 1023: wait at most 30 min for free memory before"
-        " failing a UI lab pass, so low memory never hangs the job"
+        "Fail the UI lab pass after 30 min of low memory so the job cannot"
+        " wait indefinitely."
     ),
     applies=Applies.RESTART,
 )
 
 MIN_FREE_GB_VARIABLE = "POLYGLOTIC_CI_LOCK_MIN_FREE_GB"
-"""A job's own minimum free memory floor, in GB, checked before every step it
-locks (`--min-free-gb` still wins): set once on the UI lab job to
-`ui_lab.min_free_gb`'s default (windows.yml, polyglotic-hq 1023). Unset means
-no memory gate."""
+"""Minimum free memory in GB before locking a step. The UI lab job uses
+the `ui_lab.min_free_gb` default in windows.yml. Unset disables the check
+unless `--min-free-gb` overrides it."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -235,8 +211,8 @@ def checked_worker_min_free_gb(raw: object) -> float:
 
 
 def free_gb() -> float | None:
-    """This PC's available physical memory in GB (GiB, matching Task Manager
-    and HQ's memory_guard.py), or None off Windows / on error."""
+    """Available physical memory in GiB, as in Task Manager, or None on
+    error or outside Windows."""
     if sys.platform != "win32":
         return None
     import ctypes
@@ -479,20 +455,12 @@ closed by hand, only with this process."""
 
 
 def ending_with_this_process() -> str:
-    """Every process this one starts from now on - the step's command and
-    whatever that starts, at any depth, whenever it starts it - ends when
-    this process ends, however it ends: Windows' job object, "kill on job
-    close", with this process in it (polyglotic-hq 344). What the log
-    should say.
+    """Put this process in a Windows job object with kill-on-close.
 
-    A cancelled job left two Pythons behind on 2026-11-14 (started 20:47:57
-    UTC by the UI lab's language walk, which went on starting a language
-    for each one the cancel ended); they held the runner's work folder, and
-    every job on that runner failed at checkout from then on. The runner's
-    own cleanup ends the step's process tree and the orphans it finds, but
-    each from one look at what's running: a process started after the look
-    stays. A job object needs no look - membership is inherited from the
-    moment a process starts - and nothing is ended by a name or a path."""
+    A cancelled step can leave workers holding the runner's checkout open.
+    A process tree snapshot misses workers started during cleanup. Children
+    inherit job membership at creation, so closing the last handle stops
+    all descendants. Return a message for the log."""
     if sys.platform != "win32":
         return "not Windows"
     import ctypes

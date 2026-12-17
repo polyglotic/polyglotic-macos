@@ -1,16 +1,4 @@
-"""Everyday's look reads over a bright, busy video (polyglotic-hq 584; the
-user, 2026-11-21: "Default brightness / vibrance / contrast for everyday
-mode is not readable enough").
-
-The panel is see-through: what's behind it shows at 1 - its opacity. The
-worst scene for light text is a white one (snow, a bright kitchen, a
-white sign in a street). Over it, the new learner's look keeps what was
-said, its translation and the pinyin above them at 7:1 against the panel
-(WCAG 2.2's AAA for normal text, 1.4.6), and the fainter text - an
-older caption stepped back - at 4.5:1. Before
-584 (the panel at 72 %, the readings' grey 60 % of the way to the text,
-the words to come at 38 %): the translation 5.8:1, the pinyin 2.9:1, the
-words to come 2.6:1. Colours blend as Qt and Windows blend them, in sRGB."""
+"""Everyday captions must remain legible over bright video."""
 
 from PySide6.QtGui import QColor
 from tests.ui_next.colour_palettes import BY_KEY

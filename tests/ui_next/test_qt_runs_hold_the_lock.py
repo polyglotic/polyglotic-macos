@@ -1,7 +1,4 @@
-"""A Qt test on the user's PC runs holding the shared Qt lock, which the
-run took before its first test (`tests/conftest.py`, `tools/qt_lock.py`,
-polyglotic-hq 563): on 2026-11-20 two whole-suite runs started together,
-neither holding it, took the PC to 0.5 GB free beside the live server."""
+"""Qt tests share the lock acquired before the first test."""
 
 import os
 

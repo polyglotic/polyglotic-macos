@@ -1,9 +1,9 @@
 # Our Malay words
 
 The app's own terms in Malay (Bahasa Melayu as Malaysia writes it), said
-one way in every string. **Reviewed machine translation** (Polyglotic HQ 294 and 876, refreshed
-for 0.1.12 in 971). Update a term here first, then every string that uses it. The 20 least certain choices are recorded in
-`review/review-ms.md`.
+one way in every string. **Reviewed machine translation for 0.1.12.**
+Update a term here first, then every string that uses it. See the
+[20 choices for native review](review/review-ms.md).
 
 How the Malay is written: plain and polite, "anda" for you, the words
 Windows and phones use in Malay (Tetapan, Akaun, kemas kini); Polyglotic,

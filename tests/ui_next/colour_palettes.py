@@ -1,8 +1,4 @@
-"""The ten colour palettes the caption windows offered as colour presets
-until the Look editors went (polyglotic-hq 248's section 6; decision 0306)
-- kept here as cases for the contrast rules (`ui_next.views.contrast`) and
-the UI lab's scenes. Classic, the app's look, first. Made-up test data:
-no learner's choice."""
+"""Caption colour presets for compatibility tests (decision 0306)."""
 
 from dataclasses import dataclass
 
@@ -30,12 +26,6 @@ PRESETS: tuple[ColourPreset, ...] = (
     ColourPreset("high_contrast", "#ffffff", "#ffff00", "#000000", 1.0),
     ColourPreset("clear", "#ffffff", "#e69f00", "#000000", 1.0),
 )
-"""248's ten, in its order; Classic - today's look - first, the default.
-Ember's panel 85 -> 88 %, Paper's 94 -> 96 % and Quiet's 55 -> 85 % (284):
-the least that keeps every caption, older ones included, at 4.5:1 over a
-light video (#f3f5f7) and a black one. Quiet stays muted in its colours;
-its see-through panel couldn't (a white scene behind 55 % left its
-yellow at 2.1:1). Classic's 72 -> 88 % (584): the app's default look,
-its text and translation at 7:1 over a white scene (`ui.settings.OPACITY`)."""
+"""Classic is the default palette."""
 
 BY_KEY = {preset.key: preset for preset in PRESETS}

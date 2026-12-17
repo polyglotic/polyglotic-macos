@@ -1,6 +1,4 @@
-"""Performance and rendering regression tests for `ReadingSentenceLabel` and
-`Words -> Sentences` with mixed Mandarin (`zh`) and Cantonese (`yue`) readings
-(3197, follow-up to 3176's multi-second UI freeze in `_layout_for`)."""
+"""Mixed-language readings in the sentence list."""
 
 from __future__ import annotations
 
@@ -19,7 +17,7 @@ from PySide6.QtWidgets import QApplication
 from tests import budget_judge, linux_click
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import tools_for
-from tests.ui_next.test_words import settle, windows_deleted
+from tests.ui_next.test_words import settle
 from tests.ui_next.test_words_sentences import rows
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import reference
@@ -29,14 +27,12 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.core.lexicon.readings import Reading
 from polyglotic_desktop.perf.budgets import PAGE_SWITCH_COLD
 from polyglotic_desktop.ui.learning import LearningTools
-from polyglotic_desktop.ui_next import reading_lines, style
+from polyglotic_desktop.ui_next import reading_lines, saved_sentence_readings, style
 from polyglotic_desktop.ui_next.saved_sentence_readings import (
     ReadingAppearance,
     ReadingSentenceLabel,
 )
 from polyglotic_desktop.ui_next.words_page import WordsPage
-
-__all__ = ["windows_deleted"]
 
 _SAMPLE_ZH = (
     (
@@ -140,13 +136,18 @@ def _close_widget(widget: WordsPage | ReadingSentenceLabel) -> None:
 def test_words_sentences_40_mixed_zh_yue_layout_work_is_bounded(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Opening Words -> Sentences with 40 mixed zh/yue sentences must not
-    trigger O(N^2) ruby/placement rebuilds on mount or resize (3197)."""
+    """Opening Words -> Sentences with 40 mixed zh/yue sentences must not trigger
+    O(N^2) ruby/placement rebuilds on mount or resize."""
     counts: Counter[str] = Counter()
     ruby_by_label: Counter[int] = Counter()
     orig_ruby = reading_lines.ruby
     orig_placed = reading_lines.placed
     orig_layout_for = ReadingSentenceLabel._layout_for
+    orig_layout = saved_sentence_readings.QTextLayout
+
+    def counted_layout(*args, **kwargs):
+        counts["layouts"] += 1
+        return orig_layout(*args, **kwargs)
 
     def counted_ruby(text, readings, font, *args, **kwargs):
         counts["ruby"] += 1
@@ -164,6 +165,7 @@ def test_words_sentences_40_mixed_zh_yue_layout_work_is_bounded(
     monkeypatch.setattr(reading_lines, "ruby", counted_ruby)
     monkeypatch.setattr(reading_lines, "placed", counted_placed)
     monkeypatch.setattr(ReadingSentenceLabel, "_layout_for", counted_layout_for)
+    monkeypatch.setattr(saved_sentence_readings, "QTextLayout", counted_layout)
 
     page, _ = _make_mixed_words_page(count=40, shown=40)
     try:
@@ -200,6 +202,8 @@ def test_words_sentences_40_mixed_zh_yue_layout_work_is_bounded(
         assert counts["ruby"] == ruby_before_resize, (
             f"width resize rebuilt ruby metrics: {counts['ruby'] - ruby_before_resize}"
         )
+        # Width probes and paint reflow the same formatted text for each row.
+        assert counts["layouts"] == len(rendered)
         assert counts["placed"] <= 20, (
             f"expected <= 20 placed builds on resize+grab, got {counts['placed']}"
         )
@@ -215,8 +219,8 @@ def test_words_sentences_40_mixed_zh_yue_layout_work_is_bounded(
 def test_words_sentences_40_mixed_zh_yue_open_within_budget(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """ReadingSentenceLabel layout work for 40 mixed zh/yue sentences stays
-    within the 50 ms frame budget (previously 2-3.7 s stall in 3176)."""
+    """Layout for 40 mixed Mandarin and Cantonese sentences must fit the 50 ms frame
+    budget."""
     label_time_s = 0.0
     orig_hfw = ReadingSentenceLabel.heightForWidth
     orig_sh = ReadingSentenceLabel.sizeHint

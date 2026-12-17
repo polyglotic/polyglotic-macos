@@ -1,5 +1,4 @@
-r"""Every setting changed and put back, as a learner would, on GitHub's Mac
-(polyglotic-hq 523, from 515's sweep): the macOS job's `learner` part.
+r"""Change and restore each setting in the macOS learner job.
 The app from source as `tools.app_tour` runs it, with the Mac's own staying
 on top, keys and voices, signed in to the stand-in server and captioning
 the app's FLEURS sample; then each row of a caption window's settings
@@ -16,8 +15,7 @@ and `sweep-checks.json` (the verdict, in the parts' shape: each check's
 outcome and what it said). The job fails on a fail:
 - `every_part_ran`: each part ran without an error and every Settings
   group changed a preference and put it back;
-- `enough_changed`: at least `ENOUGH` changes were made (515's sweep made
-  254): fewer means the sweep lost its way, not that all was well;
+- `enough_changed` requires at least `ENOUGH` changes to detect incomplete runs.
 - `no_error`: no error box and nothing logged at ERROR during a change;
 - `put_back`: the settings file at the end holds what it held at the
   start, outside what a window's own use moves (`MOVES`) and what the
@@ -823,7 +821,7 @@ def write() -> None:
 
 PASS, FAIL, NOTE = "pass", "fail", "note"
 ENOUGH = 100
-"""Fewer changes than this and the sweep lost its way (515's made 254)."""
+"""Minimum number of changes for a complete sweep."""
 MOVES = (
     "geometry",
     "position",
@@ -1112,6 +1110,8 @@ def run_app(
     kit.seed_settings(data)
     from tests import fake_server
 
+    import polyglotic_desktop.main.boot as boot_module
+    import polyglotic_desktop.main.first_window as first_window_module
     from polyglotic_desktop import main as app
     from polyglotic_desktop.platform.replay import join, read_clip
     from polyglotic_desktop.platform.sample import sample_file
@@ -1127,7 +1127,7 @@ def run_app(
             super().__init__(qt_argv)
             driver.start()
 
-    real = app.os_adapters
+    real = boot_module.os_adapters
     swapped = kit.adapters(real, audio)
     os_adapters = _build_os_adapters(
         real,
@@ -1144,15 +1144,15 @@ def run_app(
         kit.STATE["interface"] = real_interface(*a, **k)
         return kit.STATE["interface"]
 
-    class Recorded(app.DesktopApp):
+    class Recorded(first_window_module.DesktopApp):
         def __init__(self, *a: Any, **k: Any) -> None:
             super().__init__(*a, **k)
             kit.STATE["desktop"] = self
 
-    app.os_adapters = os_adapters
-    app.QApplication = Driven  # type: ignore[misc, assignment]
+    boot_module.os_adapters = os_adapters
+    boot_module.QApplication = Driven  # type: ignore[misc, assignment]
     app.new_interface = new_interface
-    app.DesktopApp = Recorded  # type: ignore[misc]
+    first_window_module.DesktopApp = Recorded  # type: ignore[misc]
     try:
         app.main(
             [

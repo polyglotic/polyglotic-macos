@@ -44,8 +44,8 @@ if TYPE_CHECKING:
 class SegmentTabButton(QPushButton):
     """Segmented tab button whose sizeHint always reserves its DemiBold label width."""
 
-    _PAD_X = 10
-    """Matches horizontal padding (4 px * 2) plus 2 px glyph overhang safety margin."""
+    _PAD_X = 8
+    """Allow 3 px padding on each side and 2 px for glyph overhang."""
 
     def __init__(
         self, text: str, parent: QWidget | None = None, *, font_px: int = 12
@@ -60,19 +60,13 @@ class SegmentTabButton(QPushButton):
         bold.setWeight(QFont.Weight.DemiBold)
         return bold
 
-    def _needed_width(self) -> int:
-        text = self.text()
-        if not text:
-            return 0
-        fm = QFontMetrics(self._bold_font())
-        return max(fm.horizontalAdvance(text), fm.boundingRect(text).width())
-
     def sizeHint(self) -> QSize:
         base = super().sizeHint()
         fm = QFontMetrics(self._bold_font())
-        width = self._needed_width() + self._PAD_X
+        text = self.text()
+        width = max(fm.horizontalAdvance(text), fm.boundingRect(text).width())
         height = max(base.height(), fm.height() + 8)
-        return QSize(width, height)
+        return QSize(width + self._PAD_X, height)
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
@@ -87,7 +81,7 @@ def build_tab_strip(
     frame = QFrame(parent)
     frame.setProperty("segmented", True)
     tab_layout = QHBoxLayout(frame)
-    tab_layout.setContentsMargins(2, 2, 2, 2)
+    tab_layout.setContentsMargins(1, 2, 1, 2)
     tab_layout.setSpacing(1)
     group = QButtonGroup(parent)
     buttons: dict[str, QPushButton] = {}
@@ -186,6 +180,10 @@ def paint_glass_surface(
     painter.end()
 
 
+_CHIP_SHADE = 0.14
+"""Ink fraction (0.12 to 0.16) to distinguish wide chips from the panel and its dividers."""
+
+
 def panel_stylesheet(
     theme: style.Theme,
     *,
@@ -200,8 +198,9 @@ def panel_stylesheet(
     card_sel = g.tint(0.22, 0.18) if g else theme["SURFACE_2"]
     border = g.tint(0.22, 0.22) if g else theme["BORDER"]
     chip_on = g.tint(0.24, 0.20) if g else theme["SURFACE_3"]
+    chip_edge = border if g else style.rgba(theme["TEXT"], _CHIP_SHADE)
     footer_bg = g.tint(0.14, 0.11) if g else theme["SURFACE"]
-    footer_border = g.tint(0.30, 0.28) if g else theme["BORDER"]
+    footer_border = g.tint(0.30, 0.28) if g else "transparent"
     text = g.text if g else theme["TEXT"]
     dim = g.dim if g else theme["TEXT_DIM"]
     accent = g.accent if g else theme["ACCENT"]
@@ -221,16 +220,20 @@ def panel_stylesheet(
         scroll_hover = g.tint(0.48, 0.44)
         glass_extra = f"""
 QWidget[objectName="caption.side_panel"] {{ color: {g.text}; }}
+QMenu, QToolTip {{ background: {g.background}; color: {g.text}; border: 1px solid {border}; }}
+QMenu::item:selected {{ background: {card_sel}; color: {g.text}; }}
+QMenu::item:disabled {{ color: {g.faint}; }}
+QMenu::separator {{ background: {border}; }}
 QLabel {{ color: {g.text}; background: transparent; selection-background-color: {card_sel}; selection-color: {g.text}; }}
 QLabel[role="Dim"] {{ color: {g.dim}; }}
 QLabel[role="Faint"] {{ color: {g.faint}; font-size: {faint_px}px; }}
 QLabel[foot="true"] {{ color: {g.dim}; font-size: {tab_px}px; }}
 QLabel#side_panel\\.saved_card\\.translation {{ color: {g.translation}; }}
-QFrame[segmented="true"] {{ background: {g.tint(0.09, 0.08)}; border: 1px solid {border}; border-radius: 7px; }}
-QFrame[segmented="true"] QPushButton {{ background: transparent; color: {g.dim}; border: none; border-radius: 5px; padding: 3px 4px; font-size: {tab_px}px; }}
+QFrame[segmented="true"] {{ background: {g.tint(0.09, 0.08)}; border: none; border-radius: 8px; }}
+QFrame[segmented="true"] QPushButton {{ background: transparent; color: {g.dim}; border: none; border-radius: 8px; }}
 QFrame[segmented="true"] QPushButton:hover {{ color: {g.text}; background: {g.tint(0.08, 0.06)}; }}
 QFrame[segmented="true"] QPushButton:checked {{ background: {card_sel}; color: {g.text}; font-weight: 600; }}
-QPushButton, QToolButton {{ color: {g.text}; background: {card_bg}; border: 1px solid {border}; border-radius: 6px; padding: 3px 8px; }}
+QPushButton, QToolButton {{ color: {g.text}; background: {card_bg}; border: 1px solid {border}; border-radius: 8px; padding: 3px 8px; }}
 QPushButton:hover:enabled, QToolButton:hover:enabled {{ background: {card_hover}; }}
 QPushButton:pressed:enabled, QToolButton:pressed:enabled {{ background: {card_sel}; }}
 QPushButton:checked, QToolButton:checked {{ background: {chip_on}; color: {g.text}; border-color: {g.accent}; font-weight: 600; }}
@@ -243,13 +246,13 @@ QPushButton[kind="quiet"]:focus, QToolButton[kind="quiet"]:focus {{ border-color
 QPushButton[kind="primary"], QToolButton[kind="primary"] {{ background: {g.accent}; color: {g.accent_text}; border: 1px solid {g.accent}; font-weight: 600; }}
 QPushButton[kind="primary"]:hover:enabled, QToolButton[kind="primary"]:hover:enabled {{ background: {g.text}; color: {g.accent_text}; border-color: {g.text}; }}
 QPushButton[kind="primary"]:disabled, QToolButton[kind="primary"]:disabled {{ background: {card_bg}; color: {g.faint}; border-color: {border}; }}
-QToolButton[kind="icon"] {{ background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px; }}
+QToolButton[kind="icon"] {{ background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 2px; }}
 QToolButton[kind="icon"]:hover:enabled {{ background: {card_hover}; border-color: {border}; }}
 QToolButton[kind="icon"]:pressed:enabled {{ background: {card_sel}; border-color: {border}; }}
 QToolButton[kind="icon"]:checked {{ background: {card_sel}; border-color: {border}; }}
 QToolButton[kind="icon"]:checked:hover:enabled {{ background: {chip_on}; border-color: {g.accent}; }}
 QToolButton[kind="icon"]:focus {{ border-color: {g.focus}; }}
-QLineEdit {{ background: {g.tint(0.10, 0.08)}; color: {g.text}; border: 1px solid {border}; border-radius: 6px; padding: 4px 8px; placeholder-text-color: {g.dim}; selection-background-color: {card_sel}; selection-color: {g.text}; }}
+QLineEdit {{ background: {g.tint(0.10, 0.08)}; color: {g.text}; border: 1px solid {border}; border-radius: 8px; padding: 4px 8px; placeholder-text-color: {g.dim}; selection-background-color: {card_sel}; selection-color: {g.text}; }}
 QLineEdit:focus {{ border-color: {g.focus}; }}
 QCheckBox {{ color: {g.text}; }}
 QCheckBox::indicator {{ border: 1px solid {g.dim}; background: transparent; }}
@@ -261,9 +264,9 @@ QScrollBar::handle:vertical:hover {{ background: {scroll_hover}; }}
 QSlider::groove:horizontal {{ height: 4px; background: {g.track_color}; border-radius: 2px; }}
 QSlider::sub-page:horizontal {{ background: {g.accent}; border-radius: 2px; }}
 QSlider::handle:horizontal {{ width: 14px; height: 14px; margin: -5px 0; border-radius: 7px; background: {g.accent}; border: 1px solid {g.accent_text}; }}
-QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 9px; }}
+QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 12px; }}
 QWidget#SessionPlayback {{ background: transparent; border: none; }}
-QPushButton#SessionPlay {{ background: {g.accent}; color: {g.accent_text}; border: none; border-radius: 10px; min-width: 48px; min-height: {play_h}px; padding: 2px 12px; font-size: {play_px}px; font-weight: 600; }}
+QPushButton#SessionPlay {{ background: {g.accent}; color: {g.accent_text}; border: none; border-radius: 8px; min-width: 48px; min-height: {play_h}px; padding: 2px 12px; font-size: {play_px}px; font-weight: 600; }}
 QPushButton#SessionPlay:hover:enabled {{ background: {g.text}; color: {g.accent_text}; }}
 QPushButton#SessionPlay:pressed:enabled {{ background: {g.dim}; color: {g.accent_text}; }}
 QPushButton#SessionPlay:focus {{ border: 1px solid {g.focus}; }}
@@ -272,24 +275,24 @@ QPushButton#SessionPlay:focus {{ border: 1px solid {g.focus}; }}
         style.stylesheet(theme)
         + f"""
 QWidget[objectName="caption.side_panel"] {{ background: {bg}; }}
-QFrame[segmented="true"] QPushButton {{ padding: 3px 4px; font-size: {tab_px}px; }}
+QFrame[segmented="true"] QPushButton {{ padding: 4px 3px; font-size: {tab_px}px; }}
 QFrame[segmented="true"] QPushButton:checked {{ font-weight: 600; }}
-QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 9px; }}
+QFrame[panelFooter="true"] {{ background: {footer_bg}; border: 1px solid {footer_border}; border-radius: 12px; }}
 QWidget#SessionPlayback {{ background: transparent; border: none; }}
 QPushButton#SessionPlay {{ min-height: {play_h}px; padding: 2px 12px; font-size: {play_px}px; }}
 QScrollArea#caption\\.side_panel\\.saved_scroll, QWidget#caption\\.side_panel\\.saved_container {{ background: transparent; border: none; }}
 QListWidget#caption\\.side_panel\\.words {{ background: transparent; border: none; padding: 0px; }}
 QListWidget#caption\\.side_panel\\.words::item {{ padding: 0px; border-radius: 8px; }}
 QListWidget#caption\\.side_panel\\.words::item:hover, QListWidget#caption\\.side_panel\\.words::item:selected {{ background: transparent; }}
-QFrame[panelCard="true"] {{ background: {card_bg}; border: 1px solid {border}; border-radius: 8px; }}
+QFrame[panelCard="true"] {{ background: {card_bg}; border: 1px solid transparent; border-radius: 12px; }}
 QFrame[panelCard="true"]:hover {{ background: {card_hover}; }}
 QFrame[panelCard="true"][selected="true"] {{ background: {card_sel}; border: 1px solid {accent}; }}
 QFrame[panelCard="true"]:focus {{ border: 1px solid {focus}; }}
-QPushButton[sourceChip="true"] {{ background: {card_bg}; color: {dim}; border: 1px solid {border}; border-radius: 10px; padding: 2px 9px; }}
-QPushButton[sourceChip="true"]:hover {{ background: {card_hover}; color: {text}; }}
+QPushButton[sourceChip="true"] {{ background: {card_hover}; color: {dim}; border-top-color: {chip_edge}; border-radius: 8px; padding: 2px 9px; }}
+QPushButton[sourceChip="true"]:hover:enabled {{ background: {chip_on}; color: {text}; }}
 QPushButton[sourceChip="true"]:checked {{ background: {chip_on}; color: {text}; border-color: {accent}; font-weight: 600; }}
 QPushButton[sourceChip="true"]:focus {{ border-color: {focus}; }}
-QPushButton#side_panel\\.back_to_live {{ background: {accent}; border: none; border-radius: 10px; }}
+QPushButton#side_panel\\.back_to_live {{ background: {accent}; border: none; border-radius: 8px; }}
 QPushButton#side_panel\\.back_to_live QLabel#live_pill\\.words {{ color: {accent_text}; background: transparent; font-weight: 600; }}
 QPushButton#side_panel\\.back_to_live QLabel#live_pill\\.keycap {{ color: rgba({ink_rgb},{LivePill.KEY_INK_ALPHA}); background: rgba({ink_rgb},24); border: 1px solid rgba({ink_rgb},95); border-radius: {LivePill.KEY_RADIUS_PX}px; padding: 0px 4px; font-weight: 400; }}
 """

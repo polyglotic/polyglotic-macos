@@ -1,5 +1,5 @@
-"""The release check before a tag (polyglotic-hq RELEASING.md section 2,
-project 225): each item it can answer from git and GitHub passes or fails
+"""The release check before a tag: each item it can answer from git and GitHub passes
+or fails
 with its evidence, against stand-ins for both."""
 
 from datetime import date
@@ -123,7 +123,7 @@ def test_package_passed_before_a_notes_only_change() -> None:
         fake_runs([run(SHA)], [run(NEWER), run(OLDER, "cancelled"), run(OLDER)]),
     )
     assert item.passed, item.evidence
-    assert "Package passed on bbbbbbb" in item.evidence[1]
+    assert "Windows package passed on bbbbbbb" in item.evidence[1]
 
 
 @pytest.mark.parametrize(
@@ -152,9 +152,9 @@ def test_package_passed_before_a_notes_only_change() -> None:
             fake_git(),
             [run(SHA)],
             [run(SHA, "failure")],
-            "Package on ccccccc: failure",
+            "Windows package on ccccccc: failure",
         ),
-        (fake_git(), [run(SHA)], [run(NEWER)], "no Package run"),
+        (fake_git(), [run(SHA)], [run(NEWER)], "no Windows package run"),
     ],
 )
 def test_main_isnt_green(
@@ -167,7 +167,6 @@ def test_main_isnt_green(
 
 def test_only_a_full_dispatch_on_the_exact_main_commit_qualifies() -> None:
     partial = [
-        dict(run(SHA), event="schedule"),
         dict(run(SHA), event="push"),
         dict(run(SHA), event="pull_request"),
         dict(run(SHA), headBranch="feature"),
@@ -314,9 +313,6 @@ def test_real_addresses_and_a_server_that_takes_this_app() -> None:
 
 
 def test_the_addresses_are_read_at_0_1_12_and_in_the_build_identity() -> None:
-    """0.1.12 kept the addresses, keys and protocol in main.py and
-    protocol.py; from 1045 they're literals in `core/releases/identity.py`,
-    and main.py and protocol.py only read them. Both say the same."""
     from polyglotic_desktop.core.releases import identity
 
     new_layout = {
@@ -382,7 +378,7 @@ def test_no_feed_keys_is_said() -> None:
         SHA, "0.1.0", fake_git(app_files(main)), fake_git(server_files())
     )
     assert item.passed
-    assert "isn't checked (DECISIONS #13: before the beta)" in item.evidence[2]
+    assert "isn't checked (required before beta)" in item.evidence[2]
 
 
 def test_the_report_fails_on_any_item_and_reminds_of_the_live_server_and_the_tag() -> (

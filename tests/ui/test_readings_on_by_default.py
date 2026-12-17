@@ -1,9 +1,5 @@
-"""Reading lines on from the start (the user, 2026-11-18: "default
-pinyin/script assistance on for next release"; polyglotic-hq 511): every
-language with a reading line but the learner's own - the interface's
-language and the caption windows' translations - over every word
-(DECISIONS #206). Until the learner changes them they follow the app's
-default, as decision 0220's switches do; a change is kept."""
+"""Show readings for every word by default and preserve explicit choices (decision
+0220)."""
 
 from dataclasses import replace
 
@@ -27,7 +23,7 @@ def test_an_english_speaker_sees_pinyin_over_chinese_from_the_start() -> None:
     assert "zh" in look.reading_lines and "en" not in look.reading_lines
     # every other one too (yue, ja, ru, ko, hi): all but English, its own
     assert look.reading_lines == tuple(sorted(set(READING_LANGUAGES) - {"en"}))
-    assert not look.reading_past  # over every word (DECISIONS #206)
+    assert not look.reading_past
 
 
 def test_none_over_the_learners_own_language() -> None:
@@ -123,9 +119,8 @@ def test_retired_quiet_view_preserves_the_reading_choice(chosen_readings: bool) 
 
 
 def test_an_old_file_with_no_reading_lines_follows_the_default() -> None:
-    """0.1.7 saved every key and no record of what was chosen: `[]` is what
-    every untouched file holds - pinyin was never on by default - so it
-    follows the new default, the user's own install among them."""
+    """Older files saved an empty list by default without recording whether the learner
+    chose it."""
     old = {**AppSettings().to_stored(), "interface_language": "en"}
     del old["japanese_reading"]  # genuinely predates the replacement control
     del old["changed"]

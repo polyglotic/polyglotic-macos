@@ -2,15 +2,11 @@
 
 - **Status:** accepted; its steps (0.9, 1.0, 1.2, 1.45) and Normal's place replaced by [0244](0244-the-apps-text-is-larger-by-default.md) (2026-11-20)
 - **Date:** 2026-11-12
-- **Decided by:** the user asked for it ("yes make it a setting, just a
-  general remark", 2026-11-11 ~23:20, after testers said they couldn't
-  read the app's text and explanations); built in polyglotic-hq project
-  292
 
 ## Situation
 
 The new interface sizes all its text through one factor, `style.px()`,
-read from Windows' Text size (135's proposal A, decision 0031's
+read from Windows' Text size (decision 0031's
 per-window stylesheets). Testers found the app's own text - Settings'
 notes, a word's card's meanings and example, Help - too small to read,
 and most won't find or change Windows' Text size, which resizes every
@@ -69,7 +65,7 @@ surfaces at Smaller (built at it) and at Largest (switched while open).
   Windows, so Windows' Text size could no longer be read the way it is
   now, and every widget in the app would be restyled on a change - what
   decision 0031 moved away from.
-- Not a zoom per window, and not the font family: out of 292's scope.
+- Not a zoom per window, and not the font family.
 
 ## What would make us reverse it
 

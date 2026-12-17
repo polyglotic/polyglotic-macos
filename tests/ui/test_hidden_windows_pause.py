@@ -1,6 +1,4 @@
-"""A hidden caption window stops loading the server (polyglotic-hq 335):
-real caption windows offscreen, the app's Hide (Ctrl+Alt+H, the tray),
-Home and the tray's tooltip - on a made-up clock."""
+"""Pause capture for hidden caption windows and resume when they reappear."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -99,9 +97,7 @@ def test_hidden_15_minutes_its_listening_pauses_and_showing_starts_it(
 def test_homes_title_says_paused_while_every_window_is(
     hub: tuple[DesktopApp, CaptionWindows, Hub, Clock],
 ) -> None:
-    """336's Q2 (368): every window paused after being hidden, nothing is
-    sent - yet Home's title, and the tray's tip after it, said "Listening".
-    Now "Paused", saying how to go on; one window listening, "Listening"."""
+    """Show Paused only when all hidden sources have stopped sending speech."""
     desktop, windows, built, clock = hub
     desktop.set_connection(ConnectionState.LISTENING)
     state = built.home.state
@@ -221,10 +217,7 @@ def test_what_a_hidden_window_does_is_fixed_and_the_files_values_kept(
     hub: tuple[DesktopApp, CaptionWindows, Hub, Clock],
     profile_store: MemorySettingsStore,
 ) -> None:
-    """Behaviour's rows went with the flattened Settings (decision 0306): a
-    hidden window pauses after 15 minutes and comes back when its app
-    speaks, whatever the file holds - and a look saved writes neither, so
-    the learner's old values stay on disk."""
+    """Check the default pause delay for hidden windows (decision 0306)."""
     desktop, windows, built, _ = hub
     store = profile_store
     look = caption_look(desktop.settings.value)
@@ -252,11 +245,8 @@ def test_a_stored_limit_not_offered_is_the_default() -> None:
 def test_the_trays_tip_fits_windows_without_cutting_a_word(
     hub: tuple[DesktopApp, CaptionWindows, Hub, Clock],
 ) -> None:
-    """Windows keeps a tray icon's tip in 127 characters and Qt cuts the
-    rest there, mid-word: one window captioning while hidden ("VLC media
-    player", as Home names it) and another paused once exceeded the limit.
-    The "captioning" line goes first - Home's row says it too - and the full
-    instruction to resume stays whole (polyglotic-hq 336)."""
+    """Keep the resume instruction intact within the Windows tray tooltip's 127
+    characters."""
     desktop = hub[0]
     desktop.show_state_title("Listening")
     desktop.show_hidden(["VLC media player"], 15)

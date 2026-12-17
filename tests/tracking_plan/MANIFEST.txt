@@ -1,4 +1,4 @@
 # Written by tools/tracking_plan.py; don't edit the copy by hand.
 # From polyglotic/polyglotic-server docs/tracking-plan.yaml at
-# commit 33ba8ac49a7834a2017431019c0adaa4a8102801
-5245e44b3a69087e6614e11412a9784b62cb664db8efbc67bb8f53d1fab0666a  tracking-plan.yaml
+# commit 6106c7ad8fd13ded24c3e7b1f8a4f0881bc688a8
+2be5c665956512fff5f8831971f7e6da012e061f0e744566063d20eaca44695b  tracking-plan.yaml

@@ -1,18 +1,15 @@
 """About how many words do you know? - the one question a language asks
-when it's added, and what "Change your level" asks after (polyglotic-hq
-323; the user, 2026-11-14: "each dictionary a user adds should require
-them to configure ... number of words to set as known"). Plain Python:
+when it's added, and what "Change your level" asks after. Plain Python:
 the choices, the one a learner's line is nearest, and "not sure".
 
 A choice is a number of the most common words (`KnownLine.words`). For
 Chinese the numbers are HSK 3.0's levels, each named beside its number
 (the 2025 exam syllabus: a learner at HSK 3 knows about 1,000 words), so a
 level is another way to say the same line. For English they're round
-numbers. "Not sure" takes `NOT_SURE`: the middle level words were
-estimated at before 323 when none was set (HSK 3; the 3,000 most common
-English words).
+numbers. "Not sure" uses the middle estimate (HSK 3 or the 3,000 most
+common English words).
 
-A level kept from before 323 (`KnownLine.by_level`) is shown as the words
+A saved level (`KnownLine.by_level`) is shown as the words
 its level holds, and the picker opens on the nearest choice; choosing -
 even the same - makes it a line in words.
 """
@@ -36,9 +33,8 @@ NOT_SURE = {"zh": 1000, "en": 3000}
 """What "Not sure" takes, by language."""
 
 HSK_2021_WORDS = (500, 1239, 2190, 3157, 4209, 5327, 10896)
-"""The words up to each level of HSK 3.0's 2021 standard, as counted in
-the Chinese pack of 2026-09-27 (polyglotic-hq 323): only to show a level
-kept in that scheme as a number of words."""
+"""Cumulative Chinese pack counts for HSK 3.0 (2021 standard).
+Used only to display a saved level as a word count."""
 
 
 @dataclass(frozen=True)
@@ -97,7 +93,7 @@ def opens_on(offered: tuple[Choice, ...], line: KnownLine | None) -> int | None:
 
 def exactly(offered: tuple[Choice, ...], line: KnownLine | None) -> int | None:
     """The index of the choice that is `line` itself - ticked in a language
-    card's level list (polyglotic-hq 1032 §2); None with no line, or a line
+    card's level list; None with no line, or a line
     between two choices (2,500 words after "Mark the first 2,500"): no
     choice is ticked that the learner isn't at."""
     known = words_known(line) if line is not None else None

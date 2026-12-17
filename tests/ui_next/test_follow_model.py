@@ -1,9 +1,4 @@
-"""1277's learner-facing hunt for caption-window follow-state races.
-
-The model deliberately uses keys, wheels, the scrollbar, the pill, and the
-hotkey's public command rather than assigning ``Scroll.following``.  That keeps
-the contract useful whatever paints the captions.
-"""
+"""Exercise follow-state transitions through caption window controls."""
 
 import gc
 import os
@@ -61,8 +56,7 @@ def _new_count(window: CaptionWindow) -> int:
 
 
 def _finish_go_live(window: CaptionWindow) -> None:
-    """Back to live is at once in Instant: the cards' fade home (the veil)
-    went with Steady in 0.2.0 (polyglotic-hq DECISIONS #325)."""
+    """Back to live returns immediately in Instant mode."""
     del window
 
 
@@ -380,10 +374,8 @@ class FollowMachine(RuleBasedStateMachine):
     def each_column_has_a_consistent_visible_follow_state(self) -> None:
         _settle(self)
         for window in self.columns():
-            # (a), per separate window and per joined column. Instant's
-            # mouse hold (`_hold_view`) stands where it is, as scrolled
-            # back, with no pill until captions come past it (0.2.0: the
-            # cards' hold, which kept following, went with Steady).
+            # A mouse hold freezes each window or joined column until new captions
+            # pass it and the pill appears.
             held_quietly = window._mouse_anchor is not None and window.pill.isHidden()
             assert (
                 window.view.scroll.following
@@ -532,8 +524,7 @@ def _founder_path(
     joined: bool,
     after_join: Callable[[FollowMachine], None] = lambda _machine: None,
 ) -> None:
-    """The founder's steps: hold the second column on its words, let six
-    captions arrive, return with the hotkey, move again, six more."""
+    """Hold the second column through six arrivals, return by hotkey and repeat."""
     for _ in range(18):
         machine.add()
     if joined:
@@ -569,12 +560,8 @@ def test_founder_path_in_second_window_or_joined_column(
 
 
 def _park_real_cursor_off_the_joined_window(machine: FollowMachine) -> None:
-    """Leave the real cursor where an earlier test could - beside the joined
-    window - and let a slow runner's `STILL_OVER_MS` (250 ms) pass between
-    the founder's Back to live and their next move. Reading the real cursor,
-    the joined window's still-over check sees the mouse gone, lets its
-    columns go, and the founder's jitter holds again (1722 FINDINGS item 1:
-    `assert window.pill.isHidden()` in `add`)."""
+    """A delayed pointer check between Back to live and the next move must use the
+    simulated cursor."""
     joined = machine.windows.joined_window
     assert joined is not None
     beside = joined.geometry().topLeft() - QPoint(40, 50)
@@ -587,7 +574,7 @@ def _park_real_cursor_off_the_joined_window(machine: FollowMachine) -> None:
 
     def back_to_live_then_a_slow_step() -> None:
         back_to_live()
-        assert joined._still_over.isActive()  # the founder's mouse is over it
+        assert joined._still_over.isActive()  # Pointer over the column
         joined._still_over.timeout.emit()  # STILL_OVER_MS passes
         machine.qapp.processEvents()
 
@@ -597,7 +584,7 @@ def _park_real_cursor_off_the_joined_window(machine: FollowMachine) -> None:
 def test_founder_path_ignores_a_real_cursor_parked_in_the_joined_column(
     qapp: QApplication,
 ) -> None:
-    """The joined founder path reads the model's pointer, not the real one."""
+    """Joined windows read the simulated pointer."""
     FollowMachine.qapp = qapp
     machine = FollowMachine()
     before = QCursor.pos()

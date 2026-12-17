@@ -2,16 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** that statuses go to the server by entry ID, and that IDs
-  must survive dictionary updates: the user, 2026-11-04 (polyglotic-hq
-  MVP.md, "Known words"; DOMAIN.md, open question "Stable IDs for
-  dictionary entries"). This design was chosen by project 018 (D4) on
-  2026-11-04; Claude reviews it with the pull request.
 
 ## Situation
 
 Word statuses (new, learning, known, ignored), saved words and lookups go
-to the server as entry IDs, never as text (DOMAIN.md, "Data and privacy").
+to the server as entry IDs, never as text.
 The server keeps them for years; the dictionaries change under them.
 
 - **CC-CEDICT has no IDs.** An entry is its head line: traditional,
@@ -23,7 +18,7 @@ The server keeps them for years; the dictionaries change under them.
 - **ECDICT keys entries by the word**, which doesn't change; words come
   and go.
 - The server should store an entry ID as an opaque string with a length
-  limit (polyglotic-server, project 017), and never need the dictionary to
+  limit (polyglotic-server), and never need the dictionary to
   store one.
 
 ## Decision

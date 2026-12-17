@@ -1,8 +1,6 @@
-"""Names in Chinese captions stay names (polyglotic-hq 496, DECISIONS #214's
-note): a foreign name the dictionary hasn't got, cut into pieces by the
-word split (杜|瓦|尔, 米|勒), and a word a translation writes by its sound
-(万里 of 黄万里, "Huang Wanli") are names - neither coloured by how well
-they're known nor lit blue in the quiet view."""
+"""The word split and linked translations identify Chinese names, including
+foreign names split into pieces (杜|瓦|尔, 米|勒) and words a translation
+writes by sound (万里 of 黄万里, "Huang Wanli")."""
 
 from tests.lexicon.sample import chinese_sample
 
@@ -46,7 +44,7 @@ RANKS = {
     "高": 100,
     "几": 200,
 }
-"""The real pack's ranks (CC-CEDICT with jieba's, 2026-11-15)."""
+"""CC-CEDICT entries with jieba ranks."""
 
 
 def dictionary() -> ChineseDictionary:
@@ -62,7 +60,7 @@ def names(text: str) -> list[str]:
 
 
 def test_a_foreign_name_cut_into_pieces_is_a_name_in_each() -> None:
-    # 杜瓦尔 (Duval) and 米勒 (Miller), as 489's FLEURS caption cut them
+    # 杜瓦尔 (Duval) and 米勒 (Miller) as split in the FLEURS caption
     assert names("杜瓦尔已婚") == ["杜", "瓦", "尔"]
     assert names("米勒留下") == ["米", "勒"]
 

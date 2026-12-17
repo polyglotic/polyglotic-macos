@@ -1,6 +1,6 @@
 """`tools/qt_lock.py`: a Qt run on the user's PC waits for the shared
-`qt.lock` and 3.0 GB free, holds the lock as the agents' wrappers write it,
-keeps it fresh, and deletes only its own (polyglotic-hq 563). Each test
+`qt.lock` and 3.0 GB free, holds the lock,
+keeps it fresh, and deletes only its own. Each test
 has its own lock file, memory and clock: none waits, and none touches the
 PC's real lock."""
 
@@ -277,9 +277,9 @@ def test_whose_run_is_the_worktrees_project_or_the_checkouts_name() -> None:
     assert qt_lock.project(Path("polyglotic-desktop")) == "polyglotic-desktop"
 
 
-# The queue (polyglotic-hq 569): runs waiting take numbered tickets beside
+# Waiting processes take numbered tickets beside
 # the lock, and the lock goes to the oldest live one, whatever their poll
-# rates. polyglotic-hq's qtlock.py keeps the same format.
+# rates. All callers share the same ticket format.
 
 WAITER = """
 import sys, time
@@ -324,7 +324,7 @@ def test_three_runs_that_look_at_different_rates_get_it_in_the_order_they_came(
     env = {k: v for k, v in os.environ.items() if k != qt_lock.HELD_ENV}
     waiters: list[subprocess.Popen[bytes]] = []
     try:
-        # the slowest looker came first: before 569 the quickest took it
+        # The first waiter has priority even when it polls more slowly.
         for count, (name, poll) in enumerate(
             (("slow", 1.5), ("mid", 0.4), ("fast", 0.02)), 1
         ):
@@ -333,6 +333,7 @@ def test_three_runs_that_look_at_different_rates_get_it_in_the_order_they_came(
                     [
                         sys.executable,
                         "-I",
+                        "-B",
                         "-c",
                         WAITER,
                         str(qt_lock.ROOT),
@@ -408,7 +409,6 @@ def test_tickets_are_numbered_past_the_highest_and_a_lost_one_keeps_its_place(
 
 
 def test_the_old_one_line_lock_is_still_held(run: Run) -> None:
-    """polyglotic-hq's qtlock.py before 569 and the wrappers write no pid."""
     old = "553 2026-11-20 21:40:00"
     written(run.lock, old, minutes_ago=14)
     run.on_sleep = [None, run.lock.unlink]

@@ -2,15 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 323 (the user, 2026-11-14: "didn't
-  want basic words to be linked ... estimate 3000 words known = linkage
-  only occurs on 3000+ or 2000+ ... probably make it configurable again").
 
 ## Situation
 
 The server links every word of a clause to its translation, in every
-language. A tester watching Vietnamese (2026-11-14): "the colour lines are
-too much ... I don't need it highlight words I already know well". The
+language. Highlighting familiar words adds clutter. The
 only control was the Look's "Key words / Most words", the same for every
 language and blind to the learner.
 

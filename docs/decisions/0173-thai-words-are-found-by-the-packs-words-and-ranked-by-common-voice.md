@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 389 (the user,
-  2026-11-16: "feel free to parallelise more dictionary work"). A
-  technical choice, reversible. Which frequency source may ship rests on
-  389's licence reading (its report; the user decides). The pack reaches
-  testers only once it is published in the signed list (decision 0122).
 
 ## Situation
 
@@ -14,12 +9,12 @@ Thai writes a sentence's words without spaces ("ฉันกินข้าว",
 a space ends a phrase or a sentence. Before any lookup, rank or link, a
 caption must be cut into words, and the installed app may not gain a
 library for it (decision 0123: no simplemma, and none of PyThaiNLP's
-models). Qt has no Thai line breaker on Windows (polyglotic-hq 294).
+models). Qt has no Thai line breaker on Windows.
 
-wordfreq has no Thai. polyglotic-hq 374 measured two licensed lists: the
+wordfreq has no Thai. Tests compared two licensed lists: the
 Thai National Corpus's word counts as PyThaiNLP ships them (`tnc_freq.txt`,
 which PyThaiNLP releases as CC0) and Common Voice's Thai sentences (CC0).
-389 read TNC's own position: Chulalongkorn University built the corpus
+According to TNC, Chulalongkorn University built the corpus
 from texts whose copyright holders each signed a permission form for it,
 it is offered only through a web concordance, and the university's own
 frequency lists are "all rights reserved". PyThaiNLP's CC0 covers what
@@ -45,7 +40,7 @@ PyThaiNLP made; it can't give rights it doesn't hold in TNC's counts.
   which would take a phrase for one word, is never offered the pack.
 - **The pack** (`tools.dictionaries.packs`, `wiktth`): Wiktionary's Thai
   words with English meanings and Paiboon romanization (what learners
-  read; polyglotic-hq 370), in one English file. Not Wiktionary's letters'
+  read), in one English file. Not Wiktionary's letters'
   own entries, symbols or affixes; no one-letter written form but ณ
   ("at") - the others are archaic, an ordinal or texting's spellings, and
   they let the split take any lone consonant for a word. A Thai entry's
@@ -65,7 +60,7 @@ PyThaiNLP made; it can't give rights it doesn't hold in TNC's counts.
 
 ## Why
 
-389 measured each choice (its report has the detail):
+Measurements for each choice
 
 - **The split**, against UD Thai's hand-segmented sentences (UD_Thai-PUD,
   CC BY-SA 3.0; UD_Thai-TUD, CC BY-SA 4.0): word F1 74.2 % on PUD and
@@ -78,8 +73,8 @@ PyThaiNLP made; it can't give rights it doesn't hold in TNC's counts.
   line, and 0.9 ms with every word's lookup.
 - **The ranks:** a learner who knows the pack's top 1,000 words knows
   72.9 % of FLEURS's running Thai words and 81.0 % of Tatoeba's (top
-  3,000: 87.2 % and 93.7 %). Ranked by TNC + Common Voice instead, as
-  374 proposed, the same pack gives 72.9 / 79.8 % (87.5 / 93.0 %); by TNC
+  3,000: 87.2 % and 93.7 %). Ranked by TNC + Common Voice instead,
+  the same pack gives 72.9 / 79.8 % (87.5 / 93.0 %); by TNC
   alone 73.6 / 77.4 % (85.9 / 87.5 %). Common Voice alone costs nothing a
   learner would notice; 1,538 fewer words have a rank (13,485 against
   15,023), and they are rare ones.
@@ -94,7 +89,7 @@ PyThaiNLP made; it can't give rights it doesn't hold in TNC's counts.
 ## What would make us reverse it
 
 - Chulalongkorn University (or TNC's maintainers) grants the use of TNC's
-  counts and a learner measure shows them better (389 found none).
+  counts and a learner measure shows them better.
 - A native reader finds the split wrong often on real captions: a
   dictionary-led split is only as good as the pack's words, and names it
   hasn't got can be cut into short words it has.

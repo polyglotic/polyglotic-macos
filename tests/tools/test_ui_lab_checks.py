@@ -1,4 +1,4 @@
-"""The UI lab's code checks (project 119): each finds what it should and
+"""The UI lab's code checks: each finds what it should and
 nothing else, a caption surface's words are never written down, and a
 finding on a new part fails the gate - unless waived, with a reason."""
 
@@ -10,6 +10,7 @@ from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
+from unittest.mock import ANY, Mock
 
 import pytest
 from PySide6.QtCore import QPointF, QRectF, Qt
@@ -107,7 +108,7 @@ def test_the_lab_finds_an_unshaped_text_button(page: QWidget) -> None:
 def test_the_lab_enforces_plain_clickable_content_and_real_action_faces(
     page: QWidget,
 ) -> None:
-    """2934: real actions must keep a visible face, while plain clickable
+    """Real actions must keep a visible face, while plain clickable
     content (links, chips, list rows, headings) must stay plain at rest."""
     rows = QVBoxLayout(page)
     page.setStyleSheet("background: #ffffff;")
@@ -142,7 +143,7 @@ def test_the_lab_enforces_plain_clickable_content_and_real_action_faces(
 
 
 def test_the_lab_requires_caption_bar_icons_to_be_plain(page: QWidget) -> None:
-    """2937: every icon on the caption bar and joined window bar stays plain at rest."""
+    """Every icon on the caption bar and joined window bar stays plain at rest."""
     rows = QVBoxLayout(page)
     page.setStyleSheet("background: #ffffff;")
 
@@ -399,30 +400,11 @@ def test_a_caption_surfaces_words_are_never_written_down(
         assert text.strip(" ,.。，") not in written
 
 
-@pytest.fixture
-def compiled_translations(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> list[Path]:
-    """Start cold even when CI or pytest already built the app. Count real
-    compilations across approval and three gate runs (project 1930)."""
-    monkeypatch.setattr(i18n, "STAMP", tmp_path / "translations.sha256")
-    compile_qm = i18n.compile_qm
-    compiled: list[Path] = []
-
-    def record(source: Path, target: Path) -> None:
-        compile_qm(source, target)
-        compiled.append(source)
-
-    monkeypatch.setattr(i18n, "compile_qm", record)
-    return compiled
-
-
 @pytest.mark.usefixtures("lab_load")
 def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
     qapp: QApplication,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
-    compiled_translations: list[Path],
 ) -> None:
     def unnamed(lab_: lab.Lab) -> QWidget:
         shown = QWidget()
@@ -433,6 +415,16 @@ def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
         row.addWidget(QToolButton(shown))  # no name at all
         shown.show()
         return shown
+
+    # lrelease needs paths. Use the small English plurals source and a private
+    # cold cache even when CI built every language (covered in test_translations).
+    monkeypatch.setattr(i18n, "LANGUAGES", {"en": True})
+    monkeypatch.setattr(i18n, "QM_DIR", tmp_path)
+    monkeypatch.setattr(i18n, "STAMP", tmp_path / "translations.sha256")
+    ensure = Mock(wraps=i18n.ensure_built)
+    compile_qm = Mock(wraps=i18n.compile_qm)
+    monkeypatch.setattr(i18n, "ensure_built", ensure)
+    monkeypatch.setattr(i18n, "compile_qm", compile_qm)
 
     monkeypatch.delenv("GITHUB_STEP_SUMMARY", raising=False)
     monkeypatch.setattr(goldens, "GOLDENS", tmp_path / "goldens")
@@ -445,6 +437,8 @@ def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
         cli.main(["approve", "--reason", "a test", "--out", str(tmp_path / "approve")])
         == 0
     )
+    ensure.assert_called_once_with()
+    compile_qm.assert_called_once_with(i18n.ts_path("en"), ANY)
     for gated, waivers, fails in (
         (True, (), 1),
         (False, (), 0),
@@ -461,7 +455,11 @@ def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
         monkeypatch.setattr(new_parts, "STATES", [lab.State(name, unnamed, gated)])
         monkeypatch.setattr(checks, "WAIVERS", waivers)
         out = tmp_path / f"{gated}{len(waivers)}"
+        ensure.reset_mock()
+        compile_qm.reset_mock()
         assert cli.main(["--gate", "--out", str(out)]) == fails
+        ensure.assert_called_once_with()
+        compile_qm.assert_not_called()
         written = json.loads((out / f"{name}.json").read_text(encoding="utf-8"))
         assert {finding["check"] for finding in written["findings"]} == {
             "accessible_name",
@@ -471,9 +469,6 @@ def test_a_finding_on_a_new_part_fails_the_gate_unless_waived(
             ("waived" in finding) == bool(waivers) for finding in written["findings"]
         )
         assert "## Code checks" in (out / "summary.md").read_text(encoding="utf-8")
-    assert sorted(compiled_translations) == sorted(
-        i18n.ts_path(language) for language in i18n.LANGUAGES
-    )
 
 
 def test_main_window_with_no_visible_page_text_fails_empty_content(qapp) -> None:
@@ -586,7 +581,7 @@ def test_caption_glyph_run_placeholder_counts_as_readable_content(
 def test_caption_draw_glyph_run_counts_as_readable_content(
     page: QWidget, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """2977: Qt 6.12 delivers empty QTextItem metadata for QPainter.drawGlyphRun;
+    """Qt 6.12 delivers empty QTextItem metadata for QPainter.drawGlyphRun;
     caption surfaces painted with drawGlyphRun (e.g. w1_selected) are not empty."""
 
     class GlyphContent(QWidget):
@@ -711,17 +706,7 @@ class _Painted(QWidget):
 
 @contextmanager
 def _windows_fonts() -> Iterator[None]:
-    """Windows' fonts, as the lab has them (`QT_QPA_FONTDIR` and
-    `lab.use_windows_fonts`) - whichever test runs first - and behind a
-    list with no Chinese face, what Windows finds (MS UI Gothic) while the
-    test runs: the interface's Chinese faces, which a lab run puts behind
-    every font as the app does (`style.use_chinese_behind_every_font`,
-    215), are taken away for the checks' own tests. Set up late in a long
-    run, after many other tests have drawn text (`pytest tests/ui_next
-    tests/tools`), Qt doesn't take Windows' fonts (198): skipped then. In
-    CI's order the lab's tests come first, and
-    `test_the_lab_draws_in_windows_fonts` checks them in a process of its
-    own."""
+    """Exercise font fallback with selected fonts removed."""
     lab.application()
     if not {"Segoe UI", "Segoe UI Symbol", "Microsoft YaHei UI"} <= set(
         QFontDatabase.families()
@@ -763,10 +748,6 @@ def test_a_character_no_font_has_is_found_as_a_box(page: QWidget) -> None:
 
 
 def test_a_symbol_after_chinese_is_checked_with_the_chinese(page: QWidget) -> None:
-    """170: "收藏到 ▾" drew a box. Drawn, it comes in two pieces, one per
-    font; "▾" alone found a font that has it, after Chinese it didn't. In
-    Windows' fonts (198) "▾" after Chinese comes from MS UI Gothic, as on
-    Windows; "⏷" still doesn't. The painted text isn't written down."""
     with _windows_fonts():
         saved = QFont.substitutes("Segoe UI")
         QFont.removeSubstitutions("Segoe UI")  # as before style.use_symbols
@@ -787,7 +768,7 @@ def test_a_symbol_after_chinese_is_checked_with_the_chinese(page: QWidget) -> No
 def test_the_interfaces_symbols_come_from_segoe_ui_symbol_after_any_text(
     qapp: QApplication,
 ) -> None:
-    """176: Segoe UI Symbol behind every font the interface names, so a
+    """Segoe UI Symbol behind every font the interface names, so a
     symbol after Chinese is never a box - the lookup card's Latin fonts,
     the interface's list and its Chinese fonts alike."""
     with _windows_fonts():
@@ -815,10 +796,6 @@ def _font(families: list[str]) -> QFont:
 
 
 def test_chinese_in_a_japanese_face_is_found(page: QWidget) -> None:
-    """176, 198: Chinese a font list has no face for is drawn in MS UI
-    Gothic on Windows in an English locale - Japan's glyph shapes - and in
-    the lab. A list with a Chinese face, Japanese text (kana) and a list
-    that names a Japanese face itself are fine."""
     with _windows_fonts():
         for n, (text, families) in enumerate(
             (
@@ -845,7 +822,7 @@ def test_chinese_in_a_japanese_face_is_found(page: QWidget) -> None:
 
 
 def test_japanese_in_a_chinese_face_is_found(page: QWidget) -> None:
-    """215: Japanese (it has kana) whose kanji are drawn in a Chinese face
+    """Japanese (it has kana) whose kanji are drawn in a Chinese face
     - in a list that names YaHei, as the interface's own list does - is
     found; Japanese in a Japanese face, Chinese in a Chinese face and kana
     alone aren't."""
@@ -873,7 +850,7 @@ def test_japanese_in_a_chinese_face_is_found(page: QWidget) -> None:
 
 
 def test_a_chinese_example_in_japanese_has_no_japanese_shape(page: QWidget) -> None:
-    """294: a Japanese interface explains Chinese with Chinese examples
+    """A Japanese interface explains Chinese with Chinese examples
     ("代名詞、是、这个"); a Simplified-only character (这) has no Japanese
     shape, so a Chinese face drawing it isn't a fault - kanji Japanese has
     in a Chinese face still are."""
@@ -891,7 +868,7 @@ def test_a_chinese_example_in_japanese_has_no_japanese_shape(page: QWidget) -> N
 def test_a_chinese_sentence_after_a_japanese_label_is_not_japanese_misdrawn(
     page: QWidget,
 ) -> None:
-    """472: Saved words' "Heard in" line in a Japanese interface - its
+    """Saved words' "Heard in" line in a Japanese interface - its
     label, then a Chinese sentence - draws only the Simplified-only 风 in
     YaHei; the kanji Japanese has are in Yu Gothic. Qt's run named 风 as
     文, and the check found Japanese in a Chinese face."""
@@ -909,7 +886,7 @@ def test_a_chinese_sentence_after_a_japanese_label_is_not_japanese_misdrawn(
 def test_a_japanese_interfaces_own_kanji_are_japanese(
     page: QWidget, qapp: QApplication
 ) -> None:
-    """294: in a Japanese interface, its own words with no kana (設定, 終了)
+    """In a Japanese interface, its own words with no kana (設定, 終了)
     are Japanese: drawn in a Japanese face, they aren't Chinese in the
     wrong face."""
     with _windows_fonts():
@@ -960,7 +937,7 @@ print("ok")
 
 
 def test_the_lab_draws_in_windows_fonts() -> None:
-    """198: offscreen, what names no font is in Segoe UI 9 pt (not Qt's "Sans
+    """Offscreen, what names no font is in Segoe UI 9 pt (not Qt's "Sans
     Serif", Agency FB); Windows' font collections are there (Microsoft
     YaHei UI...); Chinese a list has no face for is in MS UI Gothic. In a
     process of its own: the lab sets its fonts up first, as it starts."""
@@ -999,7 +976,7 @@ print("ok")
 
 
 def test_a_page_title_is_in_the_heading_face_whatever_ran_before() -> None:
-    """polyglotic-hq 1004: the app loads the default theme's heading face
+    """The app loads the default theme's heading face
     as it starts, so every page title (Report a problem, Sign in...) is in
     it. The lab loaded it only for the main window's states, once per
     process, so a dialog state's title was in it or in Windows' font by
@@ -1040,8 +1017,8 @@ def _box(
 
 def test_whats_behind_text_is_never_its_own_colour_while_another_shows() -> None:
     """A short run of bold, dense script covers more of its box than what's
-    behind it: Hindi at the app's Normal (1.3) read "#e9ecf1 on #e9ecf1"
-    (polyglotic-hq 524). What's behind is the most of the rest; text on
+    behind it: Hindi at the app's Normal (1.3) read "#e9ecf1 on #e9ecf1". What's
+    behind is the most of the rest; text on
     its own colour still shows only that."""
     from PySide6.QtGui import QColor
 

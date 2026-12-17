@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 179002,
   "prior_ceiling": 178928,
-  "reason": "3448 guards Windows History relocation and SQLite open with a destination mutex shared across Direct and Store launches."
+  "reason": "guards Windows History relocation and SQLite open with a destination mutex shared across Direct and Store launches."
 }

@@ -1,4 +1,4 @@
-"""Apply human-reviewed 746 drafts to exact senses in a pinned pack and build."""
+"""Apply human-reviewed drafts to exact senses in a pinned pack and build."""
 
 import hashlib
 import json

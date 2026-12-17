@@ -1,17 +1,11 @@
-"""The patch guard (859's S3): a patch on a facade that its code no longer reads fails.
+"""Reject patches on facades that never read the patched name.
 
-`monkeypatch.setattr(main, "X", fake)` works today because `main`'s own code
-looks `X` up in `main`'s globals. Once the code that reads `X` moves to
-another module, the patch still "succeeds" but changes nothing, and the test
-goes on passing without testing anything. So on every app module
-(`polyglotic_desktop` and below; 859 began with the fourteen split modules,
-`tools.facades.SPLITS`), a patch fails when the module's own source never
-reads the name and the value belongs to another module (defined there, or
-imported from there); the failure names the owner to patch instead.
+Moving a function to another module can leave a patch on the old module
+silently ineffective. If the module never reads the name and the value
+belongs to another module, the guard identifies the owner to patch.
 
-The patches that did this when the guard widened (1722 F4) are listed in
-`patch_baseline.json` with the tests that make them, and pass; the list
-only shrinks. Rewrite it after fixing one:
+`patch_baseline.json` lists existing exceptions and the tests that use
+them. The list can only shrink. Regenerate it after fixing a patch.
 
     uv run python -m tests.facades.patch_guard
 """

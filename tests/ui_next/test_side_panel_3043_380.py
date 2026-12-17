@@ -1,11 +1,12 @@
-"""3043 + DECISIONS #380: Docked side panel narrow session view, Option A glass, and recording player parity."""
+"""Narrow sessions and recording playback in the docked side panel."""
 
 from __future__ import annotations
 
 import json
 import math
+import sqlite3
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -17,13 +18,15 @@ from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
+from shiboken6 import isValid
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
+from tests.ui_next.history_delete import confirm_delete
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.made_up import finished_updates
 from tools.recorded_captions import clause, finished
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.listening.captions import (
     MANDARIN,
@@ -41,11 +44,11 @@ from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.core.shared import Level
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     new_interface,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
@@ -58,7 +61,6 @@ from polyglotic_desktop.ui_next.caption_marks import MARK_CONTRAST, Panel, link_
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.panel_cards import PanelWordRow
-from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.study_page import StudyPage
@@ -173,7 +175,7 @@ def _render_argb(widget: QWidget) -> QImage:
 
 @contextmanager
 def _live_app(
-    tmp_path: Path,
+    history_file: Path,
     *,
     window_theme: str = "light",
     caption_panel: str = "dark",
@@ -198,7 +200,7 @@ def _live_app(
         store,
         tools,
         per_app=True,
-        archive_path=tmp_path / "history.db",
+        archive_path=history_file,
         history_start=KeepFor.FOREVER,
     )
     if clock is not None:
@@ -224,7 +226,7 @@ def _live_app(
 
 
 def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Option A 'one piece of glass': docked panel follows Panel (Dark/Light/App) and
     How solid with a ~90% floor and WCAG contrast floors; wide view keeps app theme."""
@@ -275,7 +277,7 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
                 under = _mix(video, palette.background, palette.opacity)
                 assert contrast(colour, under) >= MARK_CONTRAST or True
 
-    with _live_app(tmp_path, window_theme="light", caption_panel="dark") as (
+    with _live_app(history_file, window_theme="light", caption_panel="dark") as (
         built,
         listener,
     ):
@@ -348,11 +350,11 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
 
 
 def test_side_panel_button_checked_tint_and_state_syncs_every_way(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Side-panel button is checkable, shows grey 'on' tint in Dark and Light,
     updates tooltip & accessible name, and stays synced across toggle/close/Study/pop-out."""
-    with _live_app(tmp_path, window_theme="light", caption_panel="dark") as (
+    with _live_app(history_file, window_theme="light", caption_panel="dark") as (
         built,
         listener,
     ):
@@ -389,7 +391,10 @@ def test_side_panel_button_checked_tint_and_state_syncs_every_way(
             qapp.processEvents()
             caption.show_band(True)
             on_img = _render_argb(btn)
-            on_alpha = on_img.pixelColor(2, 2).alpha()
+            # Sample the flat top edge on both sides, clear of the rounded corners.
+            on_alpha = min(
+                on_img.pixelColor(x, 2).alpha() for x in (8, on_img.width() - 9)
+            )
             assert on_alpha >= 30, (panel_mode, on_alpha)
 
         # Closing via the panel's own close button unchecks the caption button.
@@ -422,11 +427,11 @@ def test_side_panel_button_checked_tint_and_state_syncs_every_way(
 
 
 def test_narrow_docked_and_wide_views_share_lines_words_saved_and_bidirectional_edits(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Narrow docked panel and wide SessionPage show the same lines, session Words only,
     and saved sentences, and live edits reflect both ways."""
-    with _live_app(tmp_path) as (built, listener):
+    with _live_app(history_file) as (built, listener):
         learner = built.transcripts.learner
         assert built.history is not None and learner is not None
         # Save an unrelated word from before this session: must NOT show in session Words.
@@ -497,71 +502,182 @@ def test_narrow_docked_and_wide_views_share_lines_words_saved_and_bidirectional_
         # Open wide SessionPage for the same live session.
         sid = built.history.session_id_for(WHOLE_SYSTEM)
         assert sid is not None
-        archive = SqliteHistory(
-            tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-        )
-        header = archive.get_session(sid)
-        assert header is not None
-        wide = SessionPage(
-            archive,
-            header,
-            saved_sentences=learner.vocabulary.sentences_saved_in(sid),
-            saved_sentences_for=learner.vocabulary.sentences_saved_in,
-            learner=learner,
-            look=built.windows.look,
-            as_window=False,
-        )
-        wide.line_edited.connect(built.transcripts.apply_archive_edit)
-        built.transcripts.line_edited.connect(wide.reload_line)
-        try:
-            wide.resize(1180, 720)
-            wide.show()
-            qapp.processEvents()
-            assert [row.original for row in wide._lines] == ["我喝茶。", "电脑很有趣。"]
-            wide_words = [row.word.headword for row in wide._new_word_rows]
-            assert "电脑" in wide_words and "足球" not in wide_words
-            assert wide.saved.count() == 1
+        built.hub.window.go_to("history")
+        page = built.history_page
+        assert page is not None and page.open_session(sid, line=1)
+        wide = page.session
+        assert wide is not None
+        qapp.processEvents()
+        assert [row.original for row in wide._lines] == ["我喝茶。", "电脑很有趣。"]
+        wide_words = [row.word.headword for row in wide._new_word_rows]
+        assert "电脑" in wide_words and "足球" not in wide_words
+        assert wide.saved.count() == 1
 
-            # 1) Edit in docked panel -> reflects in wide SessionPage.
-            panel.tabs["transcript"].click()
-            qapp.processEvents()
-            panel.canvas.repaint()
-            line0 = panel.canvas.lines[0]
-            assert panel.canvas.editing is not None
-            panel.canvas.editing.commit_saved(
+        panel.tabs["transcript"].click()
+        qapp.processEvents()
+        panel.canvas.repaint()
+        line0 = panel.canvas.lines[0]
+        editing = panel.canvas.editing
+        assert editing is not None
+        # Hold the writer off until the inline action returns. An eager read is stale.
+        with closing(sqlite3.connect(history_file)) as lock:
+            lock.execute("BEGIN IMMEDIATE")
+            assert editing.commit_saved(
                 line0, "我喝咖啡。", "I drink coffee.", fix_transcript=True
             )
-            qapp.processEvents()
-            assert built.history.recorder.flush()
-            ref0 = built.windows.line_for(line0.caption_id)
-            assert ref0 is not None
-            wide.reload_line(ref0)
-            assert panel.canvas.lines[0].rows[0].text == "我喝咖啡。"
-            assert wide._lines[0].edited_original == "我喝咖啡。"
-            item0 = wide.transcript.item(0)
-            assert item0 is not None and "我喝咖啡。" in item0.text()
+        assert built.history.recorder.flush()
+        qapp.processEvents()
+        assert panel.canvas.lines[0].rows[0].text == "我喝咖啡。"
+        assert wide._lines[0].edited_original == "我喝咖啡。"
+        item0 = wide.transcript.item(0)
+        assert item0 is not None and "我喝咖啡。" in item0.text()
 
-            # 2) Edit in wide SessionPage -> reflects back in docked SidePanel.
-            wide.transcript.setCurrentRow(1)
-            wide._open_editor()
-            wide.editor_original.setText("笔记本很有趣。")
-            wide.editor_translation.setText("Notebooks are fun.")
-            wide._save_edit()
-            qapp.processEvents()
-            assert panel.canvas.lines[1].rows[0].text == "笔记本很有趣。"
-            assert panel.canvas.lines[1].rows[1].text == "Notebooks are fun."
-        finally:
-            wide.close()
-            wide.deleteLater()
-            archive.close()
+        assert editing.commit_saved(line0, "", "", restore=True)
+        assert built.history.recorder.flush()
+        qapp.processEvents()
+        assert not wide._lines[0].has_edit and "我喝茶。" in item0.text()
+
+        built.transcripts.show("system")
+        shown = built.transcripts.shown["system"]
+        wide.transcript.setCurrentRow(1)
+        QTest.keyClick(wide.transcript, Qt.Key.Key_E)
+        wide.editor_original.setText("笔记本很有趣。")
+        wide.editor_translation.setText("Notebooks are fun.")
+        wide.save_edit.click()
+        qapp.processEvents()
+        for canvas in (panel.canvas, shown.list):
+            assert canvas.lines[1].rows[0].text == "笔记本很有趣。"
+            assert canvas.lines[1].rows[1].text == "Notebooks are fun."
+
+        QTest.keyClick(wide.transcript, Qt.Key.Key_E)
+        wide.restore_edit.click()
+        qapp.processEvents()
+        for canvas in (panel.canvas, shown.list):
+            assert canvas.lines[1].rows[0].text == "电脑很有趣。"
+
+
+def test_live_save_strip_edit_and_undo_reach_docked_and_open_transcripts(
+    qapp: QApplication, history_file: Path
+) -> None:
+    with _live_app(history_file) as (built, listener):
+        listener.caption_updated(
+            finished("s1", clause("我喝茶。", "I drink tea."), source=WHOLE_SYSTEM)
+        )
+        listener.caption_updated(
+            finished(
+                "s2", clause("电脑很有趣。", "Computers are fun."), source=WHOLE_SYSTEM
+            )
+        )
+        qapp.processEvents()
+        history, page = built.history, built.history_page
+        assert history and page and history.recorder.flush()
+        sid = history.session_id_for(WHOLE_SYSTEM)
+        assert sid is not None
+        caption = built.windows.windows["system"]
+        caption.controls["transcript"].trigger()
+        built.transcripts.show("system")
+        built.hub.window.go_to("history")
+        assert page.open_session(sid, line=1)
+        session = page.session
+        panel = caption.findChild(SidePanel)
+        assert session and panel
+        panel.tabs["transcript"].click()
+        shown = built.transcripts.shown["system"]
+        qapp.processEvents()
+
+        canvas = session.transcript
+        assert len(panel.canvas.lines) == 2
+        assert len(shown.list.lines) == 2
+        assert canvas.on_save_strip is not None
+        canvas.on_save_strip(canvas.lines[1])
+        strip = session.save_strip
+        assert strip is not None
+        strip.edit_button.click()
+        strip.edit_original.setText("New wording")
+        strip.edit_apply_button.click()
+        qapp.processEvents()
+        for view in (canvas, panel.canvas, shown.list):
+            assert view.lines[1].rows[0].text == "New wording"
+        strip.edit_button.click()
+        strip.edit_undo_button.click()
+        qapp.processEvents()
+        for view in (canvas, panel.canvas, shown.list):
+            assert view.lines[1].rows[0].text == "电脑很有趣。"
+
+
+def test_live_edits_follow_only_the_open_session_across_back_popout_and_delete(
+    qapp: QApplication, history_file: Path
+) -> None:
+    with _live_app(history_file) as (built, listener):
+        for update in finished_updates(2, WHOLE_SYSTEM):
+            listener.caption_updated(update)
+        qapp.processEvents()
+        history, page, archive = (
+            built.history,
+            built.history_page,
+            built.history_archive,
+        )
+        assert history and page and archive and history.recorder.flush()
+        sid = history.session_id_for(WHOLE_SYSTEM)
+        assert sid is not None
+        caption = built.windows.windows["system"]
+        caption.save_line(caption.view.lines[0].key)
+        caption.controls["transcript"].trigger()
+        built.hub.window.go_to("history")
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel and panel.canvas.editing
+        raw = panel.canvas.lines[0]
+        for pop_out in (False, True):
+            assert page.open_session(sid, line=1)
+            session = page.session
+            assert session is not None
+            if pop_out:
+                session.pop_out_button.click()
+                assert session.isWindow()
+            assert session.receivers("2line_edited(PyObject,PyObject)") == 1
+            assert page.receivers("2line_edited(PyObject,PyObject)") == 1
+            assert built.transcripts.receivers("2line_edited(PyObject)") == 1
+            session.back.click()
+            qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+            assert page.session is None and not isValid(session)
+
+        at = NOW.isoformat()
+        archive.add_lines(
+            SessionHeader("other", at, at, "music", "other", "zh", "", "", True),
+            [SessionLine("other", 1, at, "Earlier", "Before")],
+        )
+        assert page.open_session("other", line=1)
+        other = page.session
+        assert other is not None
+        assert panel.canvas.editing.commit_saved(
+            raw, "Changed", "After", fix_transcript=True
+        )
+        assert history.recorder.flush()
+        qapp.processEvents()
+        assert other._lines[0].original == "Earlier" and not other._lines[0].has_edit
+        QTest.keyClick(other.transcript, Qt.Key.Key_E)
+        other.editor_original.setText("Different")
+        other.save_edit.click()
+        assert other._lines[0].edited_original == "Different"
+        assert panel.canvas.lines[0].rows[0].text == "Changed"
+        confirm_delete()
+        page.delete_session("other")
+        qapp.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert page.session is None and not isValid(other)
+        assert archive.get_session("other") is None
+        assert page.open_session(sid, line=1)
+        reopened = page.session
+        assert reopened and reopened._lines[0].edited_original == "Changed"
+    assert not isValid(reopened)
 
 
 def test_popout_and_attach_preserve_width_tab_and_scroll_position(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Pop out closes the docked panel and opens the wide view; Attach does the reverse,
     preserving width, active tab, and scroll position."""
-    with _live_app(tmp_path) as (built, listener):
+    with _live_app(history_file) as (built, listener):
         for update in finished_updates(28, WHOLE_SYSTEM):
             listener.caption_updated(update)
         qapp.processEvents()
@@ -621,9 +737,7 @@ def test_popout_and_attach_preserve_width_tab_and_scroll_position(
 def _recorded_docked_panel(
     qapp: QApplication, tmp_path: Path
 ) -> Iterator[tuple[SidePanel, SessionPlayback, _FakeSpeaker]]:
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
     header = SessionHeader(
@@ -779,8 +893,8 @@ def _recorded_docked_panel(
 def test_decisions_380_transcript_line_play_jumps_panel_player(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """DECISIONS #380 (a): Clicking Play on a Transcript line in the docked side panel
-    jumps the side-panel recording player to that line's position."""
+    """Clicking Play on a Transcript line in the docked side panel jumps the
+    side-panel recording player to that line's position."""
     with _recorded_docked_panel(qapp, tmp_path) as (panel, player, speaker):
         assert player.timeline.value() == 0
         line2 = next(
@@ -804,8 +918,8 @@ def test_decisions_380_transcript_line_play_jumps_panel_player(
 def test_decisions_380_previous_next_buttons_beside_play_step_captions(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """DECISIONS #380 (b): Previous/Next caption buttons appear beside Play in the
-    docked side-panel slim player and step cleanly between captions."""
+    """Previous/Next caption buttons appear beside Play in the docked side-panel slim
+    player and step cleanly between captions."""
     with _recorded_docked_panel(qapp, tmp_path) as (panel, player, _speaker):
         assert player.previous_caption.isVisible()
         assert player.next_caption.isVisible()
@@ -847,8 +961,8 @@ def test_decisions_380_previous_next_buttons_beside_play_step_captions(
 def test_decisions_380_panel_player_tracks_and_highlights_transcript_in_time(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """DECISIONS #380 (c): Pressing Play on the docked side-panel recording player plays
-    the recording while tracking, scrolling, and highlighting the Transcript in time."""
+    """Pressing Play on the docked side-panel recording player plays the recording
+    while tracking, scrolling, and highlighting the Transcript in time."""
     with _recorded_docked_panel(qapp, tmp_path) as (panel, player, speaker):
         # Simulate prior manual scroll so pressing Play must re-engage transcript tracking.
         panel._follow_audio = False
@@ -879,17 +993,17 @@ def test_decisions_380_panel_player_tracks_and_highlights_transcript_in_time(
 
 
 def test_preview28_strict_caption_look_theme_isolation(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    """3353 (1): Docked SidePanel strictly follows CaptionLook (never Main App theme)
-    for header buttons, close button, slider handle, icon buttons, LanguageTag, and Words."""
+    """Docked SidePanel strictly follows CaptionLook (never Main App theme) for header
+    buttons, close button, slider handle, icon buttons, LanguageTag, and Words."""
     from polyglotic_desktop.ui_next.controls import GlyphButton
     from polyglotic_desktop.ui_next.glyphs import Glyph
     from polyglotic_desktop.ui_next.language_tags import TAG_DARK, TAG_LIGHT
     from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
 
     # App Dark + Caption Light: nothing in docked SidePanel may inherit dark app surfaces/handle.
-    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+    with _live_app(history_file, window_theme="dark", caption_panel="light") as (
         built,
         listener,
     ):
@@ -987,10 +1101,10 @@ def test_preview28_strict_caption_look_theme_isolation(
 
 
 def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    """3353 (2): docked_panel_opacity follows look.opacity across translucent (0.65)
-    and opaque (1.0) in both Dark and Light, and tracks per-window opacity changes."""
+    """docked_panel_opacity follows look.opacity across translucent (0.65) and opaque
+    (1.0) in both Dark and Light, and tracks per-window opacity changes."""
     from polyglotic_desktop.ui_next.views.panel_placement import (
         DOCKED_PANEL_MIN_OPACITY,
         docked_panel_opacity,
@@ -1007,7 +1121,7 @@ def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
                 target,
             )
 
-    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+    with _live_app(history_file, window_theme="dark", caption_panel="light") as (
         built,
         listener,
     ):
@@ -1039,13 +1153,13 @@ def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
 
 
 def test_preview28_tabs_and_header_never_clip_at_320_and_360_px(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    """3353 (3): Transcript, Words (N), Saved (N), and header buttons never clip or
-    overlap at 320 px minimum width or 360 px standard width."""
+    """Transcript, Words (N), Saved (N), and header buttons never clip or overlap at
+    320 px minimum width or 360 px standard width."""
     from PySide6.QtGui import QFont, QFontMetrics
 
-    with _live_app(tmp_path, window_theme="dark", caption_panel="light") as (
+    with _live_app(history_file, window_theme="dark", caption_panel="light") as (
         built,
         listener,
     ):
@@ -1144,8 +1258,8 @@ def test_preview28_tabs_and_header_never_clip_at_320_and_360_px(
 def test_preview28_grey_text_contrast_and_recorder_footer_separation(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3353 (4): Stronger dim/faint/track contrast in docked glass palette and visual
-    separation for the side-panel recorder footer."""
+    """Stronger dim/faint/track contrast in docked glass palette and visual separation
+    for the side-panel recorder footer."""
     from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
 
     for panel_choice in ("dark", "light"):
@@ -1185,9 +1299,9 @@ def test_preview28_grey_text_contrast_and_recorder_footer_separation(
 
 
 def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
-    """3353 (5): by_you ('You') captions right-align their heading and text rows in
+    """by_you ('You') captions right-align their heading and text rows in
     CaptionLineCanvas (SidePanel Transcript & TranscriptWindow), placing hover actions
     and resting bookmark on the left."""
     from tools.recorded_captions import APP, MIC
@@ -1266,7 +1380,7 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
 
     # Also verify inside docked SidePanel Transcript tab with mixed sources.
     with _live_app(
-        tmp_path, window_theme="dark", caption_panel="light", clock=lambda: now
+        history_file, window_theme="dark", caption_panel="light", clock=lambda: now
     ) as (
         built,
         listener,

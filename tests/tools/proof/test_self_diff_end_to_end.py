@@ -1,6 +1,5 @@
 """The difference harness end to end: a commit diffed against itself, with
-the replay and the pictures, inside the budget (HQ 1016: within 10 minutes
-on GitHub's Windows machine).
+the replay and the pictures, inside the budget.
 
 Slow, so it runs only with PROOF_E2E=1. Run it directly
 (`python tests/tools/proof/test_self_diff_end_to_end.py`), which sets that
@@ -19,9 +18,6 @@ from pathlib import Path
 import pytest
 
 SELF_DIFF_BUDGET_S = 600.0
-"""Seconds for the whole self-diff (replay and pictures, every fixture) on
-GitHub's Windows machine: the budget in 933's PLAN for platform-4. Range:
-the budget itself; a slower machine only reports."""
 
 ROOT = Path(__file__).resolve().parents[3]
 

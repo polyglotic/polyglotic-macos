@@ -1,7 +1,4 @@
-"""The desktop's own file dialogs on Linux, through its portal
-(`platform/linux/file_dialogs`, polyglotic-hq 574, decision 0280). The
-dialogs themselves open on GitHub's runners, from the packed AppImage
-(`.github/workflows/linux-release.yml`)."""
+"""Linux desktop dialogs and portal integration."""
 
 import os
 

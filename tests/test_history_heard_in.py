@@ -1,5 +1,5 @@
-"""Words' "Heard in": History links saved words to kept lines (2874,
-DECISIONS #348). Driven from the caption archive the app feeds, through
+"""Words' "Heard in": History links saved words to kept lines. Driven from the caption
+archive the app feeds, through
 History's worker, to the file; the captions are invented."""
 
 from __future__ import annotations
@@ -75,7 +75,7 @@ def open_live(
     store_rules: Retention | None = None,
 ) -> CaptionArchiveSubscription:
     live = caption_archive(
-        lambda: SqliteHistory(path, rules=store_rules or Retention(), now=clock()),
+        lambda: SqliteHistory(path, rules=store_rules or Retention()),
         rules=archive_rules or Retention(),
         now=clock,
         enabled=True,
@@ -92,7 +92,7 @@ def say(live: CaptionArchiveSubscription, clock: Clock, *texts: str) -> None:
 
 
 def heard(path: Path, word: str) -> list[str]:
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(path, rules=Retention())
     try:
         return [item.line.original for item in archive.heard_in(word)]
     finally:
@@ -100,39 +100,34 @@ def heard(path: Path, word: str) -> list[str]:
 
 
 def test_a_finished_caption_links_its_saved_words_to_the_kept_line(
-    tmp_path: Path,
+    history_file: Path,
 ) -> None:
-    path = tmp_path / "history.db"
     clock = Clock()
-    live = open_live(path, clock, SavedWords())
+    live = open_live(history_file, clock, SavedWords())
     say(live, clock, "el gato duerme", "nada aquí", "el perro y el gato")
     live.close()
-    assert heard(path, "gato") == ["el perro y el gato", "el gato duerme"]
-    assert heard(path, "perro") == ["el perro y el gato"]
-    assert heard(path, "nada") == []
+    assert heard(history_file, "gato") == ["el perro y el gato", "el gato duerme"]
+    assert heard(history_file, "perro") == ["el perro y el gato"]
+    assert heard(history_file, "nada") == []
 
 
-def test_saved_words_are_found_and_written_on_historys_worker_only(
-    tmp_path: Path,
-) -> None:
-    path = tmp_path / "history.db"
+def test_saved_words_are_found_and_written_on_historys_worker_only() -> None:
     clock = Clock()
     saved_words = SavedWords()
-    live = open_live(path, clock, saved_words)
+    live = open_live(Path(":memory:"), clock, saved_words)
     say(live, clock, "el gato duerme", "el perro corre")
     live.close()
     assert saved_words.threads == ["history-store", "history-store"]
     assert threading.current_thread().name not in saved_words.threads
 
 
-def test_a_word_keeps_only_its_newest_heard_in_lines(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_a_word_keeps_only_its_newest_heard_in_lines(history_file: Path) -> None:
     clock = Clock()
-    live = open_live(path, clock, SavedWords())
+    live = open_live(history_file, clock, SavedWords())
     say(live, clock, *(f"gato {n}" for n in range(HEARD_IN_MOST + 2)))
     live.close()
     assert HEARD_IN_MOST == 10
-    assert heard(path, "gato") == [f"gato {n}" for n in range(11, 1, -1)]
+    assert heard(history_file, "gato") == [f"gato {n}" for n in range(11, 1, -1)]
 
 
 def test_nothing_is_linked_when_history_keeps_nothing(tmp_path: Path) -> None:
@@ -146,15 +141,16 @@ def test_nothing_is_linked_when_history_keeps_nothing(tmp_path: Path) -> None:
     assert not path.exists() or heard(path, "gato") == []
 
 
-def test_no_link_when_the_store_refuses_the_line(tmp_path: Path) -> None:
+def test_no_link_when_the_store_refuses_the_line(history_file: Path) -> None:
     """History was switched to keep nothing after the caption was queued:
     the store refuses the line, and its links go with it."""
-    path = tmp_path / "history.db"
     clock = Clock()
-    live = open_live(path, clock, SavedWords(), store_rules=Retention(KeepFor.NEVER))
+    live = open_live(
+        history_file, clock, SavedWords(), store_rules=Retention(KeepFor.NEVER)
+    )
     say(live, clock, "el gato duerme")
     live.close()
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(history_file, rules=Retention())
     try:
         assert archive._db.execute("SELECT count(*) FROM lines").fetchone() == (0,)
         assert archive._db.execute("SELECT count(*) FROM heard_in").fetchone() == (0,)
@@ -162,13 +158,12 @@ def test_no_link_when_the_store_refuses_the_line(tmp_path: Path) -> None:
         archive.close()
 
 
-def test_deleting_the_session_deletes_its_heard_in_links(tmp_path: Path) -> None:
-    path = tmp_path / "history.db"
+def test_deleting_the_session_deletes_its_heard_in_links(history_file: Path) -> None:
     clock = Clock()
-    live = open_live(path, clock, SavedWords())
+    live = open_live(history_file, clock, SavedWords())
     say(live, clock, "el gato duerme", "el perro corre")
     live.close()
-    archive = SqliteHistory(path, rules=Retention(), now=START)
+    archive = SqliteHistory(history_file, rules=Retention())
     try:
         (session,) = archive.list_sessions()
         assert len(archive.heard_in("gato")) == 1
@@ -193,7 +188,7 @@ def test_heard_in_links_add_little_to_a_batch_write(tmp_path: Path) -> None:
         ]
 
     def cost(path: Path, links: int) -> float:
-        archive = SqliteHistory(path, rules=Retention(), now=START)
+        archive = SqliteHistory(path, rules=Retention())
         took = []
         try:
             archive.add_session(header)

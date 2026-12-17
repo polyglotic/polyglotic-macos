@@ -1,4 +1,4 @@
-"""The frame budget on the shared Linux PR runner (Polyglotic HQ 711)."""
+"""The frame budget on the shared Linux PR runner."""
 
 import os
 from pathlib import Path

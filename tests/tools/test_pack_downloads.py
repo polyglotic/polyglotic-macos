@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
 import hashlib
 import io
 import time
 import urllib.request
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from dataclasses import replace
 from pathlib import Path
 from typing import ClassVar
@@ -14,16 +15,14 @@ from unittest.mock import patch
 
 import pytest
 from tests.http_server import LocalHTTPServer, QuietHandler
-from tests.tools.test_packs import sources as fixtures
+from tests.tools.test_packs import BATCH, FREQ, wordfreq_wheel
 from tools.dictionaries import packs, sources
 
 
 class Italian:
     def __init__(self, root: Path, url: str, monkeypatch: pytest.MonkeyPatch):
-        upstream = fixtures(root / "fixtures")
-        self.body = upstream["kaikki-it"].read_bytes()
+        self.body = gzip.compress("\n".join(BATCH["it"]).encode())
         self.cache = root / "sources"
-        self.cache.mkdir()
         self.path = self.cache / "it.gz"
         self.args = ["it", "--sources", str(self.cache), "--out", str(root / "out")]
         pack = packs.PACKS["it"]
@@ -33,16 +32,12 @@ class Italian:
             sha256=hashlib.sha256(self.body).hexdigest(),
             filename=self.path.name,
         )
-        wheel = upstream["wordfreq"].read_bytes()
-        freq = replace(pack.sources[1], sha256=hashlib.sha256(wheel).hexdigest())
-        (self.cache / freq.filename).write_bytes(wheel)
+        freq = replace(pack.sources[1], url=url + "/wordfreq")
         monkeypatch.setitem(packs.PACKS, "it", replace(pack, sources=(pin, freq)))
-        registry = root / "registry"
-        registry.mkdir()
-        monkeypatch.setattr(packs, "REGISTRY", registry)
+        monkeypatch.setattr(packs, "REGISTRY", root)
         self.timeouts: list[float | None] = []
         self.requests: list[str | None] = []
-        self.before: list[str] = []
+        self.on_stall: Callable[[], None] | None = None
         self.replies = ["stall", "stall"]
         self.sent: list[int] = []
         self.ranges: list[str | None] = []
@@ -50,7 +45,16 @@ class Italian:
         self.bytes_per_second = 0
         self.received = 0
 
-    def pace(self, seconds: int, rate: int = 4096) -> None:
+    def cache_wordfreq(self) -> None:
+        # Only a successful download reaches the second source and pack build.
+        pack = packs.PACKS["it"]
+        wheel = wordfreq_wheel({"it": FREQ["it"]})
+        freq = replace(pack.sources[1], sha256=hashlib.sha256(wheel).hexdigest())
+        self.cache.mkdir()
+        (self.cache / freq.filename).write_bytes(wheel)
+        packs.PACKS["it"] = replace(pack, sources=(pack.sources[0], freq))
+
+    def pace(self, seconds: int, *, rate: int) -> None:
         # Gzip permits trailing zero padding. Keep a valid, pinned pack input.
         self.body = self.body.ljust(seconds * rate, b"\0")
         pack = packs.PACKS["it"]
@@ -64,7 +68,8 @@ class Italian:
 
 @pytest.fixture
 def italian(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capfd: pytest.CaptureFixture[str]
+    disposable_store_dir: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> Iterator[Italian]:
     class Handler(QuietHandler):
         def do_GET(self) -> None:
@@ -102,7 +107,8 @@ def italian(
                 self.wfile.write(b"wrong")
             elif reply == "stall":
                 self.wfile.write(b"partial" * 1024)
-                job.before.append(capfd.readouterr().out)
+                if job.on_stall is not None:
+                    job.on_stall()
                 # Wait for the client to give up. Even unbounded clients see EOF.
                 self.connection.settimeout(3)
                 self.connection.recv(1)
@@ -118,11 +124,16 @@ def italian(
 
     with LocalHTTPServer(Handler, poll_interval=0.02, join_timeout=3) as server:
         url = f"{server.url}/source"
-        job = Italian(tmp_path, url, monkeypatch)
+        # Resume, verification, quarantine and cleanup reopen the real cache files.
+        job = Italian(disposable_store_dir, url, monkeypatch)
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
+        unexpected: list[str] = []
+
         def local(request: urllib.request.Request, *, timeout: float | None = None):
-            assert request.full_url == url + "?private=query"
+            if request.full_url != url + "?private=query":
+                unexpected.append(request.full_url)
+                raise AssertionError("unexpected source request")
             job.timeouts.append(timeout)
             assert len(job.timeouts) <= 2
             response = opener.open(request, timeout=0.4)
@@ -141,14 +152,19 @@ def italian(
 
         monkeypatch.setattr(urllib.request, "urlopen", local)
         yield job
+        # fetch translates exceptions from its reader thread into OSError.
+        assert not unexpected
 
 
 def test_slow_steady_download_finishes(italian: Italian) -> None:
-    italian.pace(480)
+    italian.cache_wordfreq()
+    # Cross the default 1 MiB checksum block and verify a short final block.
+    rate = 2200
+    italian.pace(480, rate=rate)
     italian.replies = ["ok"]
     with patch.object(sources, "monotonic", italian.clock):
         packs.main(italian.args)
-    assert italian.received == 480 * 4096
+    assert italian.received == 480 * rate
     assert italian.path.read_bytes() == italian.body
     assert italian.requests == ["polyglotic-build"]
 
@@ -163,15 +179,16 @@ def test_download_stall_names_reason(
         pytest.raises(TimeoutError) as failure,
     ):
         packs.main(italian.args)
-    log = capfd.readouterr().out + str(failure.value)
+    log = "".join(capfd.readouterr()) + str(failure.value)
     assert "stall" in str(failure.value).lower()
     assert "private" not in log and "http://" not in log
     assert len(italian.requests) == 2
     assert 120 <= italian.clock() <= 144
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
 
 def test_cut_download_resumes_verified_bytes(italian: Italian) -> None:
+    italian.cache_wordfreq()
     italian.path.with_suffix(".gz.part").write_bytes(b"stale")
     italian.replies = ["cut", "resume"]
     packs.main(italian.args)
@@ -183,6 +200,7 @@ def test_cut_download_resumes_verified_bytes(italian: Italian) -> None:
 
 
 def test_ignored_range_restarts_cleanly(italian: Italian) -> None:
+    italian.cache_wordfreq()
     italian.replies = ["cut", "ok"]
     packs.main(italian.args)
     assert italian.ranges == [None, f"bytes={italian.cut}-"]
@@ -191,8 +209,11 @@ def test_ignored_range_restarts_cleanly(italian: Italian) -> None:
 
 
 def test_source_budget_spans_retries(italian: Italian) -> None:
-    italian.pace(1280)
-    italian.cut = 1180 * 4096
+    # Even with a four-second read crossing the 64 KiB checkpoint, progress
+    # takes under 59 seconds regardless of how the socket splits reads.
+    rate = 1200
+    italian.pace(1280, rate=rate)
+    italian.cut = 1180 * rate
     italian.replies = ["cut", "resume"]
     with (
         patch.object(sources, "monotonic", italian.clock),
@@ -201,7 +222,7 @@ def test_source_budget_spans_retries(italian: Italian) -> None:
         packs.main(italian.args)
     assert italian.ranges == [None, f"bytes={italian.cut}-"]
     assert 1200 <= italian.clock() <= 1212
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
 
 def test_wrong_resume_offset_is_rejected(italian: Italian) -> None:
@@ -209,7 +230,7 @@ def test_wrong_resume_offset_is_rejected(italian: Italian) -> None:
     with pytest.raises(OSError, match="kaikki-it"):
         packs.main(italian.args)
     assert italian.ranges == [None, f"bytes={italian.cut}-"]
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
 
 def test_corrupt_resume_quarantines_the_whole_file(italian: Italian) -> None:
@@ -225,17 +246,21 @@ def test_corrupt_resume_quarantines_the_whole_file(italian: Italian) -> None:
 def test_stalled_source_stops_after_bounded_attempts(
     italian: Italian, capfd: pytest.CaptureFixture[str]
 ) -> None:
+    before: list[tuple[str, str]] = []
+    italian.on_stall = lambda: before.append(capfd.readouterr())
     with pytest.raises(TimeoutError) as failure:
         packs.main(italian.args)
     assert italian.timeouts == [30, 30]
     assert italian.requests == ["polyglotic-build"] * 2
-    assert "kaikki-it attempt 1/2" in italian.before[0]
-    assert "kaikki-it attempt 2/2" in italian.before[1]
-    log = "".join(italian.before) + capfd.readouterr().out
+    assert "kaikki-it attempt 1/2" in before[0][0]
+    assert "kaikki-it attempt 2/2" in before[1][0]
+    out, err = capfd.readouterr()
+    log = "".join(stdout for stdout, _ in before) + out
     assert log.count("failed after ") == 2
-    assert "private" not in log + str(failure.value)
+    errors = "".join(stderr for _, stderr in before) + err
+    assert "private" not in log + errors + str(failure.value)
     assert "kaikki-it" in str(failure.value) and "2" in str(failure.value)
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
 
 def test_trickling_source_cannot_hold_a_read_forever(italian: Italian) -> None:
@@ -268,7 +293,7 @@ def test_trickling_source_cannot_hold_a_read_forever(italian: Italian) -> None:
     ):
         packs.main(italian.args)
     assert reads == [3, 3]
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
     # On a real socket a filling read never returns before this server's EOF.
     italian.replies = ["drip", "drip"]
@@ -279,12 +304,13 @@ def test_trickling_source_cannot_hold_a_read_forever(italian: Italian) -> None:
         packs.main(italian.args)
     assert len(italian.sent) == 2
     assert all(1 < count < 100 for count in italian.sent)
-    assert not list(italian.cache.glob("it.gz*"))
+    assert list(italian.cache.iterdir()) == []
 
 
 def test_retry_restarts_the_source_cleanly(
     italian: Italian, capfd: pytest.CaptureFixture[str]
 ) -> None:
+    italian.cache_wordfreq()
     italian.replies = ["stall", "ok"]
     packs.main(italian.args)
     assert italian.path.read_bytes() == italian.body
@@ -320,4 +346,4 @@ def test_permanent_failure_stops_immediately(
     with pytest.raises(OSError, match="kaikki-it.*404") as failure:
         packs.main(italian.args)
     assert len(italian.timeouts) == 1
-    assert "private" not in capfd.readouterr().out + str(failure.value)
+    assert "private" not in "".join(capfd.readouterr()) + str(failure.value)

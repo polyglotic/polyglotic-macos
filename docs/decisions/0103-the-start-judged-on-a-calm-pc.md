@@ -2,7 +2,6 @@
 
 - **Status:** accepted (reversible; adds to decision 0040 for the start, and to every budget test's verdict)
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq project 312 (brief: "make the test judge fairly without hiding a real regression ... say why that isn't enough and what would be"); Claude asked for a named outcome for a failure on a busy PC (2026-11-14). Claude reviews it with the pull request. No budget changes: `START_FROM_SOURCE` stays 400 ms (the user's, decision 0031).
 
 ## Situation
 
@@ -10,7 +9,7 @@ From 2026-11-13 14:16 UTC the start gate (`tests/ui/test_start_with_a_big_learne
 decision 0046) failed on main `b61fef4e` and on most pull requests at
 419-565 ms against 400 ms. On green runs that morning it had been 341-400 ms.
 
-312 measured why, on this PC (Ryzen 7 9850X3D, 8 cores, 16 threads):
+Measurements on the test PC (Ryzen 7 9850X3D, 8 cores, 16 threads):
 - **Not the code since 0.1.4.** 9fb2c0c (0.1.4), c4644161, 7a3bb264 and b61fef4e were started in turn, in a shuffled order, 122 starts. Allowing for load, the four were within about 15 ms of each other.
 - **The PC's load.** Each start read how busy the rest of the PC was meanwhile. The start took about 45 ms more for each 10 % of the PC in use, and went over 400 ms from about 44 % busy (the start's own CPU included). At 26 % it was 353 ms.
   - From about 14:00 UTC the PC was 35-87 % busy: five agents, two Windows runners, and once the user's own browser on 8.6 of its 16 threads.
@@ -32,12 +31,12 @@ Why decision 0040's extra tries weren't enough for the start:
 
 ## Why
 
-- **Fair on a calm PC, honest on a busy one.** A start within its budget passes when the PC is calm. A slower start is slow in calm moments too, so it fails every try as before, and "over" with a calm reading says it's the code. When the PC never calms, the test can't tell a regression from the load (304's first wheel guard, a real +200 ms, read 565 ms under load, the same as load alone gives). So it still fails, but under its own name, and a reviewer knows to look at the PC first.
-- **The margin is the code's to restore.** The window build grew by about 85 ms between 2026-11-08 and 2026-11-12: the Settings page is built whole at start. The imports thread's GIL use during the build costs about 90 ms more. Both are proposed in polyglotic-hq 312, not done here. The judge only stops a busy PC passing for a slow start, and the reverse.
+- **Fair on a calm PC, honest on a busy one.** A start within its budget passes when the PC is calm. A slower start is slow in calm moments too, so it fails every try as before, and "over" with a calm reading says it's the code. When the PC never calms, the test can't tell a regression from the load (the first wheel guard, a real +200 ms, read 565 ms under load, the same as load alone gives). So it still fails, but under its own name, and a reviewer knows to look at the PC first.
+- **The margin is the code's to restore.** The window build grew by about 85 ms between 2026-11-08 and 2026-11-12: the Settings page is built whole at start. The imports thread's GIL use during the build costs about 90 ms more. The judge only stops a busy PC passing for a slow start, and the reverse.
 - **Alternatives not taken:**
-  - **A load-scaled budget,** the start "in calm-PC milliseconds" from a fitted slope. On the busy hour 312 measured, the PC was under 30 % busy for 2 % of starts, so the slope can't be fitted where it matters. It would also move a number that is the user's.
+  - **A load-scaled budget,** the start "in calm-PC milliseconds" from a fitted slope. On the busy hour measured, the PC was under 30 % busy for 2 % of starts, so the slope can't be fitted where it matters. It would also move a number that is the user's.
   - **The fastest starts of a try:** this loosens the calm gate by 30-50 ms.
-  - **"Not judged" (a skip) on a busy PC:** that is green while hiding a regression. Claude asked for a named failure instead.
+  - **"Not judged" (a skip) on a busy PC:** that is green while hiding a regression.
   - **A raised priority for the timed start:** measured, no difference (372-376 ms against 381 ms). The slowdown is cores shared with other work, which priority doesn't win back.
   - **Serialising the two Windows runners:** that halves CI's throughput, and the load is mostly not CI's.
 

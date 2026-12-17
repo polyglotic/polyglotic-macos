@@ -15,11 +15,11 @@ last `RECENT_CAPTIONS` captions and counts only the difference.
 Each entry also keeps the UTC day it was first heard from what the PC
 played (`first_heard`, for "new in the last 7 days"): set when its count
 goes from 0 to 1, cleared if a withdrawal takes it back to 0, and unknown
-(None) for a word heard before the app kept it (polyglotic-hq 163).
+(None) for a word heard before the app kept it.
 
 And the separate days it was heard on from what the PC played
 (`days_heard`) and the last of them (`last_heard`) - the learner's own
-days, the PC's, as our curriculum's (polyglotic-hq 489: how well a word
+days, the PC's, as our curriculum's (how well a word
 is known rises with the days it was heard on, `knowing`). A day
 counts when its first caption with the word finishes; a withdrawal that
 takes the count back to 0 clears both, and any other leaves them (the
@@ -61,13 +61,13 @@ class RecentCaptionCounter[T]:
 class ExposureCount(NamedTuple):
     """One entry's counts. A named tuple: there's one for every word met,
     all made at start, and a frozen dataclass takes about three times as
-    long to make (polyglotic-hq 314)."""
+    long to make."""
 
     heard: int = 0  # captions from what the PC played
     heard_by_you: int = 0  # captions from the user's own mic
     heard_in_deck: int = 0  # from what the PC played, since it went into the deck
     first_heard: date | None = None  # UTC day; None: not heard, or before it was kept
-    days_heard: int = 0  # separate days heard from what the PC played (489)
+    days_heard: int = 0  # separate days heard from what the PC played
     last_heard: date | None = None  # the last of them, the learner's day
 
 
@@ -141,7 +141,7 @@ def in_learned_language(caption_language: str | None, learning: str) -> bool:
     `zh-hant` is Chinese but `yue` (Cantonese) isn't Mandarin. Only those
     count as heard: the learner's dictionary finds its own words in other
     languages too (the English one claims 38 % of a Spanish line's words -
-    de, el, que; polyglotic-hq 174). An unknown language counts for nothing."""
+    de, el, que). An unknown language counts for nothing."""
     if not caption_language:
         return False
     return primary(caption_language) == learning

@@ -1,8 +1,4 @@
-"""The surviving caption speech action reads the caption's whole original
-(every original row, in reading order - 1519), never its translation.
-
-Selection-card speech was retired by project 1454; selection now only copies.
-"""
+"""Read the entire original caption in row order. Selection only supports copying."""
 
 from PySide6.QtWidgets import QApplication
 from tests.ui_next import test_lookup_card as cards

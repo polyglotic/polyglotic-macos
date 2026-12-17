@@ -24,10 +24,6 @@ def manifest(channel: str) -> str:
 def package(
     path: Path, channel: str, flavour: str = "release", /, **changes: bytes
 ) -> Path:
-    """A full package as `vpk pack` lays it out, for `channel`, built as
-    `flavour` (1045's stamp names it unless it's a release). `changes` are
-    files under `lib/app/` by name, so the flavour is positional: no file
-    name can be taken for it."""
     files = {
         "Polyglotic.nuspec": manifest(channel).encode(),
         "lib/app/Polyglotic.exe": b"the app",

@@ -1,4 +1,4 @@
-"The level picker: about how many words do you know? - asked once when a\nlanguage is added on Learning, and by \"Change your level\" any time after\n(polyglotic-hq 323; before it, an HSK level or an English frequency band).\n\nOne question, a few choices in plain words with the number\n(the new interface's `views.known_words`, handed over by `main`: `ui`\ndoesn't import it): for Chinese each number is an HSK 3.0 level\ntoo, named beside it; \"Not sure\" takes a middle one. The most common\nwords up to the choice count as known (`Vocabulary.set_known_words`); the\nlearner's own statuses are kept. Cancel leaves the level as it was.\n\nOn a screen too short for it all - at Windows' 150 % text and the app's\nNormal (1.3 since decision 0244) on a 150 % laptop - the choices scroll\nand OK stays in view, as the first screen's do (`ConsentDialog`).\n"
+"The level picker: about how many words do you know? - asked once when a\nlanguage is added on Learning, and by \"Change your level\" any time after.\n\nOne question, a few choices in plain words with the number\n(the new interface's `views.known_words`, handed over by `main`: `ui`\ndoesn't import it): for Chinese each number is an HSK 3.0 level\ntoo, named beside it; \"Not sure\" takes a middle one. The most common\nwords up to the choice count as known (`Vocabulary.set_known_words`); the\nlearner's own statuses are kept. Cancel leaves the level as it was.\n\nOn a screen too short for it all - at Windows' 150 % text and the app's\nNormal (1.3 since decision 0244) on a 150 % laptop - the choices scroll\nand OK stays in view, as the first screen's do (`ConsentDialog`).\n"
 
 from collections.abc import Sequence
 from typing import Protocol
@@ -46,7 +46,7 @@ def _tr(text: str) -> str:
 
 def choice_text(choice: Choice) -> str:
     """A choice in words, the same in the picker and in a language card's
-    level list (polyglotic-hq 1032 §2)."""
+    level list."""
     if choice.known == 0:
         return _tr("I'm just starting")
     count = QLocale().toString(choice.known)
@@ -146,7 +146,7 @@ class LevelPicker(TextDialog):
         self._fit()
 
     def _fit(self) -> None:
-        'The choices as tall as they need - or, on a screen too short for\n        the whole picker, as tall as its work area leaves room for,\n        scrolling, with OK below in view (polyglotic-hq 524: 709 px tall\n        with 632 px for it). A scroll bar only then: shown "as needed" it\n        flashed over the first screen\'s text (`ConsentDialog._fit`).'
+        'The choices as tall as they need - or, on a screen too short for\n the whole picker, as tall as its work area leaves room for,\n scrolling, with OK below in view. A scroll bar only then: shown "as needed" it\n flashed over the first screen\'s text (`ConsentDialog._fit`).'
         screen = self.screen()
         layout = self.layout()
         holder = self.choices.widget()

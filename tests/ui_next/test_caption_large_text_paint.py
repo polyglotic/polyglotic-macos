@@ -1,11 +1,5 @@
-"""Large-text caption paint budget and visual fidelity (polyglotic-hq 2907).
-
-At 4.0x text (84 physical px at 1.0 DPR, 168 physical px at 2.0 DPR), Qt 6's
-raster paint engine stops caching glyphs above 64 physical px and rasterizes
-every glyph from vector outlines on every frame. The large-glyph pixmap cache
-(`ui_next.caption.large_glyphs`) restores glyph caching while preserving pixel
-fidelity and keeping the maximised 1440p frame within `perf.budgets.FRAME`.
-"""
+"""Large caption text must stay sharp and within the paint budget at both device
+scales."""
 
 from __future__ import annotations
 
@@ -66,7 +60,7 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 from polyglotic_desktop.ui_next.views.captions import Line
 from polyglotic_desktop.ui_next.views.placement import Rect
 
-# Realistic size and text scale declared once (RULES #40); budget is `budgets.FRAME`.
+# Realistic size and text scale declared once; budget is `budgets.FRAME`.
 LARGE_TEXT_WINDOW = (2560, 1400)
 LARGE_TEXT_SIZE = 4.0
 LARGE_TEXT_FRAMES = 30
@@ -208,8 +202,7 @@ def test_large_text_maximised_paint_within_frame_budget(qapp: QApplication) -> N
 def test_large_text_maximised_paint_with_live_saved_words_within_frame_budget(
     qapp: QApplication,
 ) -> None:
-    """2945: maximised 1440p at 4.0x with saved words on finished linked and
-    changing live captions stays on the large-glyph cache and within FRAME."""
+    """Check paint cost in a maximised window with large text and saved words."""
     tools = chinese_tools()
     for word in ("电脑", "游戏"):
         entry = tools.lookup(word)[0]

@@ -1,5 +1,5 @@
-"""Settings' search by other words, in the app's language, and settings that
-live elsewhere said where (2890; PARITY rows 61 and 62)."""
+"""Settings' search by other words, in the app's language, and settings that live
+elsewhere said where."""
 
 import os
 import subprocess
@@ -93,8 +93,8 @@ def test_every_setting_s_other_words_find_it(qapp: QApplication) -> None:
 
 @pytest.mark.row(61)
 def test_the_other_words_are_the_app_language_s(qapp: QApplication) -> None:
-    """Row 61: a language's own word for readings finds them - the words go
-    through the translation, as every string does."""
+    """A language's own word for readings finds them - the words go through the
+    translation, as every string does."""
     translator = _Readings()
     QApplication.installTranslator(translator)
     try:
@@ -126,7 +126,7 @@ def test_the_other_words_are_the_app_language_s(qapp: QApplication) -> None:
 def test_a_setting_kept_elsewhere_says_where(
     qapp: QApplication, typed: str, key: str, where: str
 ) -> None:
-    """Row 62: the caption bar's chip and Languages, found here."""
+    """The caption bar's chip and Languages, found here."""
     _window, page = window_with(qapp)
     search(page, typed)
     found = result(page, key)

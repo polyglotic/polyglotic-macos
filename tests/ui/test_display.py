@@ -1,7 +1,4 @@
-"""The display the learner's own (polyglotic-hq project 054), as the
-settings keep it: the captions' font and colours, the panel's colour, and
-today's overlays' place and width (kept for the settings migration and an
-older app - polyglotic-hq RELEASING.md section 5) - read leniently."""
+"""Read saved display settings, falling back to defaults for invalid values."""
 
 from polyglotic_desktop.ui.settings import AppSettings
 
@@ -27,6 +24,6 @@ def test_display_settings_are_read_leniently() -> None:
         }
     )
     assert (bad.overlay_position, bad.overlay_width) == ("bottom_centre", None)
-    # overlays an older version saved where they were dragged stay there
+    # Older versions saved dragged positions as window geometry.
     moved = AppSettings.from_stored({"overlay_geometry": {"en": [1, 2, 400, 200]}})
     assert moved.overlay_position == "custom"

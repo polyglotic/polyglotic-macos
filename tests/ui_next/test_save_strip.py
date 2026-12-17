@@ -1,8 +1,4 @@
-"""Failing-first tests for 3055: The Save Strip (save & edit across captions).
-
-Covers all 12 core behaviors from projects/3055-save-strip/BRIEF.md plus the
-exact-selection translation capability note and 3062 owned-clip integrity.
-"""
+"""Saving and editing across captions, including translations and owned clips."""
 
 from __future__ import annotations
 
@@ -10,20 +6,23 @@ import io
 import json
 import sqlite3
 from collections.abc import Callable, Iterator
+from contextlib import closing, contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
 
 import numpy as np
+import pytest
 import soundfile as sf
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt, QTimeZone
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QPushButton, QScrollArea
+from tools.recorded_captions import MIC
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
 from polyglotic_desktop.core.history.retention import KeepFor, Retention
-from polyglotic_desktop.core.learning.sentences import SentencePart
+from polyglotic_desktop.core.learning.sentences import SavedSentence, SentencePart
 from polyglotic_desktop.core.learning.vocabulary import Vocabulary
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -34,18 +33,27 @@ from polyglotic_desktop.core.listening.captions import (
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main.sentence_audio import OwnedSentenceClips
+from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
-from polyglotic_desktop.platform.clip_store import ClipStore
+from polyglotic_desktop.platform.clip_store import ClipStore, flac
 from polyglotic_desktop.platform.session_audio import SessionAudio
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.ports.clips import ClipMode, Recording
+from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
 from polyglotic_desktop.ports.learning import StoredSentence, StoredSentencePart
-from polyglotic_desktop.ports.speaker import Voice
+from polyglotic_desktop.ports.speaker import Ended, LocalPlayback, Sounding, Voice
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
+from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
-from polyglotic_desktop.ui_next.save_strip import SaveStripWidget
+from polyglotic_desktop.ui_next.save_strip import SaveStripWidget, commit_strip_save
+from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
 from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
+from polyglotic_desktop.ui_next.session_page import SessionPage
+from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
+from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
+from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
+from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.save_strip import (
     SENTENCE_PAUSE_GAP_MS,
     SaveStripState,
@@ -53,11 +61,17 @@ from polyglotic_desktop.ui_next.views.save_strip import (
     build_strip_lines_from_session,
     sentence_bounds,
 )
+from polyglotic_desktop.ui_next.views.sentence_playback import (
+    PlaybackTarget,
+    RecordingSlice,
+)
+from polyglotic_desktop.ui_next.views.sentences import saved_key
 from polyglotic_desktop.ui_next.views.transcript import (
     Transcript,
     TranscriptChoices,
     TranscriptEdit,
 )
+from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 AT = datetime(2026, 12, 15, 4, 0, 0, tzinfo=UTC)
 APP = SourceId("app")
@@ -69,18 +83,17 @@ class _FakeSpeaker:
     def __init__(self) -> None:
         self.spoken: list[tuple[str, str]] = []
         self.clips_played: list[int] = []
-        self.stopped = 0
 
-    def voices(self) -> list[Voice]:
-        return [Voice("ko-voice", "Korean", "ko"), Voice("en-voice", "English", "en")]
+    def voices(self) -> tuple[Voice, ...]:
+        return (Voice("ko-voice", "Korean", "ko"), Voice("en-voice", "English", "en"))
 
     def say(
         self,
         text: str,
         voice: Voice,
         rate: float,
-        sounding: Callable[[float, float], None],
-        ended: Callable[[bool], None],
+        sounding: Sounding,
+        ended: Ended,
     ) -> None:
         self.spoken.append((text, voice.language))
         sounding(0.0, 0.5)
@@ -88,12 +101,12 @@ class _FakeSpeaker:
 
     def play_clip(
         self,
-        blocks: Callable[[], Iterator[tuple[bytes, int]]],
-        sounding: Callable[[float, float], None],
-        ended: Callable[[bool], None],
+        load: LocalPlayback,
+        sounding: Sounding,
+        ended: Ended,
         fallback: tuple[str, Voice] | None = None,
     ) -> None:
-        chunks = list(blocks())
+        chunks = list(load())
         if chunks:
             total_ms = round(sum(len(pcm) / (2 * rate) for pcm, rate in chunks) * 1000)
             self.clips_played.append(total_ms)
@@ -105,15 +118,16 @@ class _FakeSpeaker:
             ended(False)
 
     def stop(self) -> None:
-        self.stopped += 1
+        """Playback completes synchronously in these tests."""
 
 
 class _MemoryLearning:
     """Minimal Learner wrapper backed by a real SqliteLearningStore."""
 
-    def __init__(self, *, language: str) -> None:
+    language = "en"
+
+    def __init__(self) -> None:
         self.store = SqliteLearningStore(":memory:")
-        self.language = language
         self.vocabulary = Vocabulary(
             self.store,
             lambda _eid, _scheme: None,
@@ -134,11 +148,7 @@ class _MemoryLearning:
 
     def words_in(
         self, _text: str, _language: str | None = None, *, said: object = None
-    ) -> tuple[Any, ...]:
-        del said
-        return ()
-
-    def lookup(self, _text: str, _language: str | None) -> tuple[Any, ...]:
+    ) -> tuple[()]:
         return ()
 
     def has_dictionary(self, _language: object = None) -> bool:
@@ -146,6 +156,15 @@ class _MemoryLearning:
 
     def word_at(self, _text: str, _index: int, _language: object = None) -> object:
         return None
+
+    def use_owned_clips(
+        self, recorder: ClipRecorder, history: SqliteHistory | None
+    ) -> None:
+        self.vocabulary.sentence_clips = OwnedSentenceClips(
+            recorder,
+            lambda: history,
+            lambda: (self,),  # type: ignore[arg-type, return-value]
+        )
 
     def close(self) -> None:
         self.store.close()
@@ -156,11 +175,8 @@ def _make_caption_update(
     original: str,
     translation: str,
     *,
-    at: datetime,
-    language: str = "ko",
-    target: str = "en",
+    language: str = "en",
 ) -> CaptionUpdate:
-    del at
     return CaptionUpdate(
         source_id=APP,
         caption_id=CaptionId(cid),
@@ -168,7 +184,7 @@ def _make_caption_update(
         clauses=(
             Clause(
                 original=original,
-                translations={Language(target): translation},
+                translations={Language("en"): translation},
             ),
         ),
         language=Language(language),
@@ -176,7 +192,7 @@ def _make_caption_update(
 
 
 def _sample_session_lines(session_id: str = "sess-1") -> list[SessionLine]:
-    """Four captions matching save-strip.html: line 2 + line 3 form one sentence."""
+    """Lines 2 and 3 form one sentence with a whole caption on either side."""
     return [
         SessionLine(
             session_id=session_id,
@@ -264,7 +280,7 @@ def _make_caption_window(
     qapp: QApplication,
     learner: _MemoryLearning,
     *,
-    lines_spec: list[tuple[str, str, int]],
+    lines_spec: list[tuple[str, str]],
 ) -> CaptionWindow:
     win = CaptionWindow(
         "app",
@@ -274,17 +290,8 @@ def _make_caption_window(
         CaptionLook(),
         learner=learner,  # type: ignore[arg-type]
     )
-    for idx, (orig, trans, sec) in enumerate(lines_spec, start=1):
-        win._into_view(
-            _make_caption_update(
-                f"c-{idx}",
-                orig,
-                trans,
-                at=AT + timedelta(seconds=sec),
-                language="en",
-                target="en",
-            )
-        )
+    for idx, (orig, trans) in enumerate(lines_spec, start=1):
+        win._into_view(_make_caption_update(f"c-{idx}", orig, trans))
     win.apply_changed(new_caption=True)
     win.resize(640, 420)
     win.show()
@@ -292,25 +299,83 @@ def _make_caption_window(
     return win
 
 
-# -- 1. Save on line 2 of a sentence split across lines 2 and 3 saves both lines ----
+def _session_header(sid: str) -> SessionHeader:
+    return SessionHeader(
+        id=sid,
+        started_at=AT.isoformat(),
+        ended_at=(AT + timedelta(minutes=2)).isoformat(),
+        app_category="video",
+        source_id="app",
+        languages="en",
+        title="Video",
+        notes="",
+        keep=True,
+    )
+
+
+def _live_history(sid: str, lines: list[SessionLine]) -> SqliteHistory:
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = replace(
+        _session_header(sid), ended_at=None, clock_origin_at=AT.isoformat()
+    )
+    history.add_lines(header, lines)
+    return history
+
+
+def _save_second_line(vocabulary: Vocabulary, session_id: str) -> SavedSentence:
+    text = "Yesterday at a cafe by chance"
+    return vocabulary.save_sentence(
+        (SentencePart(text, text),),
+        text,
+        text,
+        "en",
+        session_id=session_id,
+        line_number=2,
+        spoken_language="en",
+        start_line_id="2",
+        start_word_index=0,
+        end_line_id="2",
+        end_word_index=5,
+        clip_start_ms=1200,
+        clip_end_ms=2800,
+    )
+
+
+def _show_session_page(
+    qapp: QApplication,
+    history: SqliteHistory,
+    header: SessionHeader,
+    learner: _MemoryLearning,
+    saved: SavedSentence,
+) -> SessionPage:
+    page = SessionPage(
+        history,
+        header,
+        saved_sentences=(saved,),
+        learner=learner,  # type: ignore[arg-type]
+        zone=QTimeZone(b"UTC"),
+    )
+    page.resize(900, 600)
+    page.show()
+    qapp.processEvents()
+    return page
 
 
 def test_01_save_on_line_2_of_split_sentence_saves_both_lines(
     qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         win = _make_caption_window(
             qapp,
             learner,
             lines_spec=[
-                ("Wait, listen up.", "Wait, listen.", 0),
-                ("Yesterday at a cafe by chance", "Yesterday at a cafe", 2),
-                ("I ran into my ex.", "I ran into my ex.", 3),
-                ("But he said hi first.", "But he said hi.", 6),
+                ("Wait, listen up.", "Wait, listen."),
+                ("Yesterday at a cafe by chance", "Yesterday at a cafe"),
+                ("I ran into my ex.", "I ran into my ex."),
+                ("But he said hi first.", "But he said hi."),
             ],
         )
-        try:
+        with closing(win):
             finished = win._finished_lines()
             assert len(finished) == 4
             line2 = finished[1]
@@ -322,6 +387,7 @@ def test_01_save_on_line_2_of_split_sentence_saves_both_lines(
 
             strip = win.save_strip
             assert strip is not None and strip.isVisible()
+            assert win.focusWidget() is strip
             assert not strip.isModal()
             assert strip.state.caption_count == 2
             assert "Whole sentence" in strip.note_label.text()
@@ -341,10 +407,6 @@ def test_01_save_on_line_2_of_split_sentence_saves_both_lines(
             assert saved.start_word_index == 0
             assert saved.end_line_id == "c-3"
             assert saved.end_word_index == 4
-        finally:
-            win.close()
-    finally:
-        learner.close()
 
 
 def test_01b_unpunctuated_sentence_growth_respects_tunable_pause_gap() -> None:
@@ -369,9 +431,6 @@ def test_01b_unpunctuated_sentence_growth_respects_tunable_pause_gap() -> None:
     state = SaveStripState(lines, a, b)
     assert state.caption_count == 2
     assert state.selected_original() == "hello world this continues"
-
-
-# -- 2. Handles trim start/end by words and extend into next caption ----------------
 
 
 def test_02_handles_trim_start_and_end_by_words_and_extend_into_next_caption(
@@ -410,9 +469,6 @@ def test_02_handles_trim_start_and_end_by_words_and_extend_into_next_caption(
         strip.close()
 
 
-# -- 3. "+ line" works on both sides ------------------------------------------------
-
-
 def test_03_plus_line_buttons_extend_both_sides(qapp: QApplication) -> None:
     lines = build_strip_lines_from_session(_sample_session_lines())
     a, b = sentence_bounds(lines, anchor_line_index=1)
@@ -437,51 +493,22 @@ def test_03_plus_line_buttons_extend_both_sides(qapp: QApplication) -> None:
         strip.close()
 
 
-# -- 4. Clip start/end equal selected words' times & 3062 owned clip reflects range -
-
-
 def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_range(
     tmp_path: Path,
 ) -> None:
     session_id = "sess-rec-4"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     sample_lines = _sample_session_lines(session_id)
-    history.add_lines(
-        SessionHeader(
-            id=session_id,
-            started_at=AT.isoformat(),
-            ended_at=None,
-            app_category="video",
-            source_id="app",
-            languages="en",
-            title="Video",
-            notes="",
-            keep=True,
-            clock_origin_at=AT.isoformat(),
-        ),
-        sample_lines,
-    )
+    history = _live_history(session_id, sample_lines)
 
-    # Write 9 seconds of real audio into SessionAudio for sess-rec-4.
     session_audio = SessionAudio(tmp_path / "session-audio")
-    rate = 16_000
-    pcm = (np.sin(2 * np.pi * 440.0 * np.arange(rate * 9) / rate) * 0.25).astype(
-        np.float32
-    )
     stretch = session_audio.open(session_id, "app", "Video", start_ms=0)
-    stretch.write(pcm)
+    stretch.write(_sine_pcm(9.0))
     stretch.close()
 
     clip_store = ClipStore(tmp_path / "clips.sqlite")
     recorder = ClipRecorder(clip_store, session_audio=session_audio)
-    learner = _MemoryLearning(language="en")
-    owned = OwnedSentenceClips(
-        recorder,
-        lambda: history,
-        lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
-    learner.vocabulary.sentence_clips = owned
+    learner = _MemoryLearning()
+    learner.use_owned_clips(recorder, history)
     try:
         strip_lines = build_strip_lines_from_session(sample_lines)
         # Select words "cafe by chance" on line 2 (start_ms=1950, end_ms=2800).
@@ -489,24 +516,7 @@ def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_ra
         state = SaveStripState(strip_lines, line2_words[3].index, line2_words[5].index)
         assert state.clip_span() == (1950, 2800)
 
-        payload = state.build_save_payload()
-        saved = learner.vocabulary.save_sentence(
-            payload.parts,
-            payload.original,
-            payload.translation,
-            payload.translation_language,
-            payload.session_id,
-            payload.line_number,
-            payload.language,
-            start_line_id=payload.start_line_id,
-            start_word_index=payload.start_word_index,
-            end_line_id=payload.end_line_id,
-            end_word_index=payload.end_word_index,
-            clip_start_ms=payload.clip_start_ms,
-            clip_end_ms=payload.clip_end_ms,
-            edited_text=payload.edited_text,
-            captions=payload.captions,
-        )
+        saved = commit_strip_save(learner.vocabulary, state.build_save_payload())
         recorder.drain()
 
         assert saved.clip_start_ms == 1950
@@ -548,16 +558,13 @@ def test_04_clip_start_end_equal_selected_words_times_and_owned_clip_reflects_ra
         dur_ms_2 = round(len(decoded_2) / sr_2 * 1000)
         assert abs(dur_ms_2 - (4500 - 1950)) <= 40
 
-        # Owned clip survives session audio disposal (3062 boundary).
+        # Owned clip survives session audio disposal.
         session_audio.delete(session_id)
         assert recorder.has(saved.id)
     finally:
         recorder.close()
         learner.close()
         history.close()
-
-
-# -- 5. Unrecorded session uses read-aloud of exact text ----------------------------
 
 
 def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
@@ -589,7 +596,7 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
     )
     fake_speaker = _FakeSpeaker()
     line_speaker = LineSpeaker(
-        fake_speaker,  # type: ignore[arg-type]
+        fake_speaker,
         lambda lang: Voice("en-voice", "English", lang or "en"),
         pc_voice_noticed=True,
     )
@@ -610,48 +617,59 @@ def test_05_unrecorded_session_uses_read_aloud_of_exact_text(
         strip.close()
 
 
-# -- 6. Drag-select across two lines opens strip; plain click still opens LookupCard -
+def _show_transcript(
+    transcript: Transcript, learner: _MemoryLearning
+) -> TranscriptWindow:
+    tw = TranscriptWindow(
+        "app",
+        transcript,
+        SourceLabel("Video", "#4dd0e1"),
+        TranscriptChoices(),
+        learner=learner,  # type: ignore[arg-type]
+    )
+    tw.resize(640, 420)
+    tw.show()
+    return tw
 
 
 def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
     qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         transcript = Transcript(APP, Language("en"))
         transcript.apply(
-            _make_caption_update(
-                "d-1",
-                "Yesterday at a cafe",
-                "Yesterday at a cafe",
-                at=AT,
-                language="en",
-            )
+            _make_caption_update("d-1", "Yesterday at a cafe", "Yesterday at a cafe")
         )
-        transcript.apply(
-            _make_caption_update(
-                "d-2",
-                "I met my friend.",
-                "I met my friend.",
-                at=AT + timedelta(seconds=1),
-                language="en",
-            )
-        )
-        tw = TranscriptWindow(
-            "app",
-            transcript,
-            SourceLabel("Video", "#4dd0e1"),
-            TranscriptChoices(),
-            learner=learner,  # type: ignore[arg-type]
-        )
-        tw.resize(640, 420)
-        tw.show()
-        tw.list.repaint()
-        qapp.processEvents()
-        try:
+        last = _make_caption_update("d-2", "I met my friend.", "I met my friend.")
+        transcript.apply(replace(last, kind=CaptionKind.LIVE))
+        first, draft = transcript.all_lines
+        assert not first.live and draft.live and transcript.kept == 1
+        with closing(_show_transcript(transcript, learner)) as tw:
+
+            def drag_across_rows() -> None:
+                start = tw.list.placed[0][1].topLeft() + QPointF(80, 14)
+                end = tw.list.placed[1][1].topLeft() + QPointF(80, 14)
+                QTest.mousePress(
+                    tw.list, Qt.MouseButton.LeftButton, pos=start.toPoint()
+                )
+                QTest.mouseMove(tw.list, end.toPoint())
+                QTest.mouseRelease(
+                    tw.list, Qt.MouseButton.LeftButton, pos=end.toPoint()
+                )
+                qapp.processEvents()
+
+            qapp.processEvents()
+            drag_across_rows()
+            assert tw.list.hasSelectedText()
+            assert tw.save_strip is None
+            transcript.apply(last)
+            tw.refresh()
+            tw.list.repaint()
+            qapp.processEvents()
             assert len(tw.list.placed) >= 2
             line1, rect1 = tw.list.placed[0]
-            line2, rect2 = tw.list.placed[1]
+            line2, _ = tw.list.placed[1]
+            assert line2.key == draft.key and not line2.live
             # Plain click on line 1 should NOT open Save Strip.
             QTest.mouseClick(
                 tw.list, Qt.MouseButton.LeftButton, pos=rect1.center().toPoint()
@@ -660,12 +678,7 @@ def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
             assert tw.save_strip is None or not tw.save_strip.isVisible()
 
             # Drag across line 1 -> line 2 opens Save Strip with that selection.
-            start_pt = QPointF(rect1.left() + 80.0, rect1.top() + 14.0)
-            end_pt = QPointF(rect2.left() + 80.0, rect2.top() + 14.0)
-            QTest.mousePress(tw.list, Qt.MouseButton.LeftButton, pos=start_pt.toPoint())
-            QTest.mouseMove(tw.list, end_pt.toPoint())
-            QTest.mouseRelease(tw.list, Qt.MouseButton.LeftButton, pos=end_pt.toPoint())
-            qapp.processEvents()
+            drag_across_rows()
 
             assert tw.save_strip is not None and tw.save_strip.isVisible()
             assert tw.save_strip.state.caption_count == 2
@@ -677,54 +690,29 @@ def test_06_drag_select_across_two_lines_opens_strip_and_plain_click_looks_up(
                 tw.save_strip.state.words[tw.save_strip.state.end].line_key == line2.key
             )
             assert tw.list.hasSelectedText()  # Ctrl+C copy still preserved
-        finally:
-            tw.close()
-    finally:
-        learner.close()
-
-
-# -- 7. Adjust updates in place with no duplicate -----------------------------------
+            strip = tw.save_strip
+            transcript.apply(
+                _make_caption_update("d-3", "Later.", "Later.", language="ko")
+            )
+            tw.refresh()
+            qapp.processEvents()
+            assert tw.save_strip is strip and strip.isVisible()
+            QTest.mouseClick(strip.save_button, Qt.MouseButton.LeftButton)
+            (saved,) = learner.vocabulary.sentences
+            assert (saved.start_line_id, saved.end_line_id) == ("d-1", "d-2")
+            assert len(saved.parts) == 2
 
 
 def test_07_adjust_updates_in_place_with_no_duplicate(qapp: QApplication) -> None:
     session_id = "sess-adj-7"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     history.add_lines(
-        SessionHeader(
-            id=session_id,
-            started_at=AT.isoformat(),
-            ended_at=None,
-            app_category="video",
-            source_id="app",
-            languages="en",
-            title="Video",
-            notes="",
-            keep=True,
-        ),
+        replace(_session_header(session_id), ended_at=None),
         _sample_session_lines(session_id),
     )
 
-    learner = _MemoryLearning(language="en")
-    saved = learner.vocabulary.save_sentence(
-        (
-            SentencePart(
-                "Yesterday at a cafe by chance", "Yesterday at a cafe by chance"
-            ),
-        ),
-        "Yesterday at a cafe by chance",
-        "Yesterday at a cafe by chance",
-        "en",
-        session_id=session_id,
-        line_number=2,
-        spoken_language="en",
-        start_line_id="2",
-        start_word_index=0,
-        end_line_id="2",
-        end_word_index=5,
-        clip_start_ms=1200,
-        clip_end_ms=2800,
-    )
+    learner = _MemoryLearning()
+    saved = _save_second_line(learner.vocabulary, session_id)
     page = SavedSentences(lambda: learner.vocabulary, language="en")
     page.history_lines = history
     page.refresh()
@@ -759,35 +747,16 @@ def test_07_adjust_updates_in_place_with_no_duplicate(qapp: QApplication) -> Non
         history.close()
 
 
-# -- 8. Edit in strip propagates to caption/transcript line edit and reverse --------
-
-
 def test_08_edit_in_strip_propagates_to_transcript_and_reverse(
     qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         transcript = Transcript(APP, Language("en"))
         transcript.apply(
-            _make_caption_update(
-                "e-1",
-                "Yesterday at a calf",
-                "Yesterday at a cafe",
-                at=AT,
-                language="en",
-            )
+            _make_caption_update("e-1", "Yesterday at a calf", "Yesterday at a cafe")
         )
-        tw = TranscriptWindow(
-            "app",
-            transcript,
-            SourceLabel("Video", "#4dd0e1"),
-            TranscriptChoices(),
-            learner=learner,  # type: ignore[arg-type]
-        )
-        tw.resize(640, 420)
-        tw.show()
-        qapp.processEvents()
-        try:
+        with closing(_show_transcript(transcript, learner)) as tw:
+            qapp.processEvents()
             line1 = transcript.all_lines[0]
             tw.open_save_strip_for_line(line1)
             qapp.processEvents()
@@ -830,13 +799,31 @@ def test_08_edit_in_strip_propagates_to_transcript_and_reverse(
             assert (
                 tw.save_strip.state.selected_original() == "Yesterday at a coffee shop"
             )
-        finally:
-            tw.close()
-    finally:
-        learner.close()
 
 
-# -- 9. Added word gets sensible time span ------------------------------------------
+def test_save_strip_keeps_text_order_when_playback_times_are_reversed() -> None:
+    from polyglotic_desktop.ui_next.views.karaoke import saved_sentence_timings
+
+    text = "One, two three!"
+    raw = json.dumps(
+        [
+            {"original": [0, 3], "start_ms": False, "end_ms": 10},
+            {"original": [5, 8], "start_ms": 100, "end_ms": 200},
+            {"original": [0, 3], "start_ms": 200, "end_ms": 300},
+            {"original": [9, 14], "start_ms": 0, "end_ms": 100},
+        ]
+    )
+    row = SessionLine("s", 1, AT.isoformat(), text, "", words_json=raw)
+    (line,) = build_strip_lines_from_session([row])
+    assert line.heard_words == (
+        ("One,", 200, 300),
+        ("two", 100, 200),
+        ("three!", 0, 100),
+    )
+    played = saved_sentence_timings(
+        text, words_json=raw, start_ms=0, end_ms=300, clip_duration_ms=300
+    )
+    assert [word.span for word in played.words] == [(9, 14), (5, 8), (0, 3)]
 
 
 def test_09_added_word_gets_sensible_time_span() -> None:
@@ -874,9 +861,6 @@ def test_09_added_word_gets_sensible_time_span() -> None:
     assert 1000 <= s2 < e2 <= 2000
 
 
-# -- 10. Old saved sentences load unchanged after add-only SQLite migration ---------
-
-
 def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
     tmp_path: Path,
 ) -> None:
@@ -897,13 +881,13 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
     store.close()
 
     # Downgrade DB back to v15 (drop v16 side table, set user_version = 15).
-    db = sqlite3.connect(path)
+    db = sqlite3.connect(path, autocommit=False)
     db.execute("DROP TABLE saved_sentence_spans")
     db.execute("PRAGMA user_version = 15")
     db.commit()
     db.close()
 
-    # Reopen with v16 store: migrates add-only, legacy sentence loads unchanged!
+    # A v15 sentence must survive migration even though it has no span.
     migrated = SqliteLearningStore(path)
     assert VERSION >= 16
     assert migrated.saved_sentences() == [legacy]
@@ -942,22 +926,18 @@ def test_10_old_saved_sentences_load_unchanged_after_v16_migration(
     assert [s.id for s in reopened.saved_sentences()] == ["legacy-1"]
     reopened.close()
 
-    # Scrubbed from SQLite file on delete.
+    # Check the bytes too, since the UI cannot detect residual text on disk.
     assert b"Fixed sentence." not in path.read_bytes()
 
 
-# -- 11. Esc cancels with nothing saved ---------------------------------------------
-
-
 def test_11_esc_cancels_with_nothing_saved(qapp: QApplication) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         win = _make_caption_window(
             qapp,
             learner,
-            lines_spec=[("Hello there", "Hello there", 0)],
+            lines_spec=[("Hello there", "Hello there")],
         )
-        try:
+        with closing(win):
             line1 = win._finished_lines()[0]
             win._set_hovered_line(line1.key)
             qapp.processEvents()
@@ -970,29 +950,21 @@ def test_11_esc_cancels_with_nothing_saved(qapp: QApplication) -> None:
 
             assert win.save_strip is None
             assert learner.vocabulary.sentences == []
-        finally:
-            win.close()
-    finally:
-        learner.close()
-
-
-# -- 12. Following pauses while open and resumes after strip closes -----------------
 
 
 def test_12_following_pauses_while_open_and_resumes_after_close(
     qapp: QApplication,
 ) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         win = _make_caption_window(
             qapp,
             learner,
             lines_spec=[
-                ("First caption.", "First caption.", 0),
-                ("Second caption.", "Second caption.", 2),
+                ("First caption.", "First caption."),
+                ("Second caption.", "Second caption."),
             ],
         )
-        try:
+        with closing(win):
             assert win.view.scroll.following is True
             line2 = win._finished_lines()[-1]
             win._set_hovered_line(line2.key)
@@ -1010,13 +982,6 @@ def test_12_following_pauses_while_open_and_resumes_after_close(
 
             assert win.save_strip is None
             assert win.view.scroll.following is True
-        finally:
-            win.close()
-    finally:
-        learner.close()
-
-
-# -- 13. Exact-selection translation note & server capability hook ------------------
 
 
 def test_13_exact_selection_translation_note_and_capability_hook(
@@ -1063,50 +1028,49 @@ def test_13_exact_selection_translation_note_and_capability_hook(
         strip2.close()
 
 
-# -- 14. SidePanel and SessionPage Adjust update in place with no duplicate ---------
+@contextmanager
+def _caption_hosts(
+    learner: _MemoryLearning,
+) -> Iterator[tuple[CaptionWindows, Transcripts]]:
+    area = Rect(0, 0, 1920, 1040)
+    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
+    with closing(windows):
+        transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
+        with closing(transcripts):
+            yield windows, transcripts
+
+
+def _open_side_panel(qapp: QApplication, cap_win: CaptionWindow) -> SidePanel:
+    cap_win._show_band(True)
+    QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    host = cap_win.host or cap_win
+    panel = host.findChild(SidePanel)
+    assert panel is not None
+    return panel
+
+
+def _select_saved_tab(qapp: QApplication, panel: SidePanel) -> None:
+    panel.select_tab("saved")
+    panel.refresh()
+    qapp.processEvents()
 
 
 def test_14_side_panel_and_session_page_adjust_update_in_place(
     qapp: QApplication,
 ) -> None:
-    from PySide6.QtCore import QTimeZone
-    from PySide6.QtWidgets import QPushButton
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.session_page import SessionPage
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-
-    # Part A: SidePanel Saved tab Adjust button.
-    learner = _MemoryLearning(language="en")
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
-    try:
+    with (
+        closing(_MemoryLearning()) as learner,
+        _caption_hosts(learner) as (windows, transcripts),
+    ):
         windows.set_captioned([("app", APP)])
-        u1 = _make_caption_update(
-            "sp-1", "Yesterday at a cafe", "Yesterday at a cafe", at=AT, language="en"
-        )
-        u2 = _make_caption_update(
-            "sp-2",
-            "I ran into my ex.",
-            "I ran into my ex.",
-            at=AT + timedelta(seconds=1),
-            language="en",
-        )
+        u1 = _make_caption_update("sp-1", "Yesterday at a cafe", "Yesterday at a cafe")
+        u2 = _make_caption_update("sp-2", "I ran into my ex.", "I ran into my ex.")
         for upd in (u1, u2):
             windows.apply(upd)
             transcripts.apply(upd)
-        cap_win = windows.windows["app"]
-        cap_win._show_band(True)
-        QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        host = cap_win.host or cap_win
-        panel = host.findChild(SidePanel)
-        assert panel is not None and panel.isVisible()
+        panel = _open_side_panel(qapp, windows.windows["app"])
+        assert panel.isVisible()
 
         line1 = panel.model.all_lines[0]
         saved = learner.vocabulary.save_sentence(
@@ -1124,9 +1088,7 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
             learner.vocabulary,
             saved.id,
         )
-        panel.select_tab("saved")
-        panel.refresh()
-        qapp.processEvents()
+        _select_saved_tab(qapp, panel)
 
         adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
         assert adj_btn is not None and adj_btn.isVisible()
@@ -1143,57 +1105,14 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
         (updated,) = learner.vocabulary.sentences
         assert updated.id == saved.id
         assert updated.original == "Yesterday at a cafe I ran into my ex."
-    finally:
-        transcripts.close()
-        windows.close()
-        learner.close()
 
-    # Part B: SessionPage Adjust button.
     session_id = "sess-page-adj"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
-    header = SessionHeader(
-        id=session_id,
-        started_at=AT.isoformat(),
-        ended_at=(AT + timedelta(minutes=2)).isoformat(),
-        app_category="video",
-        source_id="app",
-        languages="en",
-        title="Video",
-        notes="",
-        keep=True,
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(session_id)
     history.add_lines(header, _sample_session_lines(session_id))
-    sp_learner = _MemoryLearning(language="en")
-    saved_sp = sp_learner.vocabulary.save_sentence(
-        (
-            SentencePart(
-                "Yesterday at a cafe by chance", "Yesterday at a cafe by chance"
-            ),
-        ),
-        "Yesterday at a cafe by chance",
-        "Yesterday at a cafe by chance",
-        "en",
-        session_id=session_id,
-        line_number=2,
-        spoken_language="en",
-        start_line_id="2",
-        start_word_index=0,
-        end_line_id="2",
-        end_word_index=5,
-        clip_start_ms=1200,
-        clip_end_ms=2800,
-    )
-    page = SessionPage(
-        history,
-        header,
-        saved_sentences=(saved_sp,),
-        learner=sp_learner,  # type: ignore[arg-type]
-        zone=QTimeZone(b"UTC"),
-    )
-    page.resize(900, 600)
-    page.show()
-    qapp.processEvents()
+    sp_learner = _MemoryLearning()
+    saved_sp = _save_second_line(sp_learner.vocabulary, session_id)
+    page = _show_session_page(qapp, history, header, sp_learner, saved_sp)
     try:
         assert page.open_at_line(2)
         qapp.processEvents()
@@ -1218,23 +1137,22 @@ def test_14_side_panel_and_session_page_adjust_update_in_place(
         history.close()
 
 
-# -- 15. CaptionWindow drag-select opens strip while keeping Ctrl+C selection -------
-
-
+@pytest.mark.parametrize(
+    "key", [Qt.Key.Key_Enter, Qt.Key.Key_Return, Qt.Key.Key_Escape]
+)
 def test_15_caption_window_drag_select_opens_strip_and_plain_click_keeps_lookup(
-    qapp: QApplication,
+    qapp: QApplication, key: Qt.Key
 ) -> None:
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         win = _make_caption_window(
             qapp,
             learner,
             lines_spec=[
-                ("Yesterday at a cafe", "Yesterday at a cafe", 0),
-                ("I ran into my ex.", "I ran into my ex.", 1),
+                ("Yesterday at a cafe", "At a cafe yesterday"),
+                ("I ran into my ex.", "I ran into my ex."),
             ],
         )
-        try:
+        with closing(win):
             win.canvas.repaint()
             qapp.processEvents()
             assert len(win.canvas.placed) >= 2
@@ -1254,21 +1172,356 @@ def test_15_caption_window_drag_select_opens_strip_and_plain_click_keeps_lookup(
             assert win.save_strip is None or not win.save_strip.isVisible()
 
             # Drag across line 1 -> line 2 opens Save Strip AND preserves held selection.
-            drag(win, point(win, line1.key, SAID, 0), point(win, line2.key, SAID, 6))
+            drag(win, point(win, line1.key, SAID, 0), point(win, line2.key, SAID, 4))
             qapp.processEvents()
 
             assert win.save_strip is not None and win.save_strip.isVisible()
-            assert win.save_strip.state.caption_count == 2
-            assert win.save_strip.state.start_word.line_key == line1.key
-            assert win.save_strip.state.end_word.line_key == line2.key
+            state = win.save_strip.state
+            assert state.caption_count == 2
+            assert state.start_word.line_key == line1.key
+            assert state.end_word.line_key == line2.key
             assert win.held.selection is not None
-        finally:
-            win.close()
+            assert win.hasFocus()
+
+            qapp.clipboard().clear()
+            QTest.keyClick(win, Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier)
+            assert (
+                qapp.clipboard().text()
+                == "Yesterday at a cafe\nAt a cafe yesterday\nI ran"
+            )
+
+            QTest.keyClick(win, Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier)
+            assert state.selected_original() == "Yesterday at a cafe I ran into"
+            QTest.keyClick(win, Qt.Key.Key_Left, Qt.KeyboardModifier.ShiftModifier)
+            assert state.selected_original() == "Yesterday at a cafe I ran"
+            QTest.keyClick(win, key)
+            qapp.processEvents()
+            assert win.save_strip is None
+            if key == Qt.Key.Key_Escape:
+                assert learner.vocabulary.sentences == []
+            else:
+                (saved,) = learner.vocabulary.sentences
+                assert saved.original == "Yesterday at a cafe I ran"
+
+
+def _assert_strip_controls(win: CaptionWindow, strip: SaveStripWidget) -> None:
+    for button in (
+        strip.prev_line_button,
+        strip.play_button,
+        strip.next_line_button,
+        strip.edit_button,
+        strip.cancel_button,
+        strip.save_button,
+    ):
+        assert win.childAt(button.mapTo(win, button.rect().center())) is button
+    assert not win.line_actions.isVisible()
+    overlap = strip.geometry().intersected(win.pill.geometry())
+    if win.pill.isVisible() and not overlap.isEmpty():
+        hit = win.childAt(overlap.center())
+        assert hit is not None and (hit is strip or strip.isAncestorOf(hit))
+
+
+@pytest.mark.parametrize("latest", ["finished", "finishes_during_drag", "live"])
+def test_latest_caption_drag_survives_hover_release_and_arrivals(
+    qapp: QApplication, latest: str
+) -> None:
+    from tests.sandbox.test_caption_selection_journeys import SAID, point
+
+    learner = _MemoryLearning()
+    win = _make_caption_window(
+        qapp, learner, lines_spec=[("One short line", "One short line")]
+    )
+    try:
+        last = _make_caption_update("c-2", "Two more words.", "Two more words.")
+        win._into_view(
+            last if latest == "finished" else replace(last, kind=CaptionKind.LIVE)
+        )
+        win.apply_changed(new_caption=True)
+        win.canvas.repaint()
+        qapp.processEvents()
+        first, second = [line for line, _, _ in win.canvas.placed][-2:]
+        assert second.live == (latest != "finished")
+        start = point(win, first.key, SAID, 0).toPoint()
+        end = point(win, second.key, SAID, 6).toPoint()
+        QTest.mousePress(win, Qt.MouseButton.LeftButton, pos=start)
+        QTest.mouseMove(win, end)
+        if latest == "finishes_during_drag":
+            win._into_view(last)
+            win.apply_changed(new_caption=True)
+        qapp.sendEvent(win, QEvent(QEvent.Type.Leave))
+        timer = win._hold_timer
+        assert timer.isActive() and timer.isSingleShot()
+        assert timer.interval() == round(VIEW_GRACE_SEC.value * 1000)
+        QTest.mouseRelease(win, Qt.MouseButton.LeftButton, pos=end)
+        qapp.processEvents()
+        strip = win.save_strip
+        assert strip is not None and strip.isVisible()
+        _assert_strip_controls(win, strip)
+        disarmed = not timer.isActive()
+        QTest.mouseMove(strip.note_label, QPoint(5, 5))
+        qapp.sendEvent(win, QEvent(QEvent.Type.Leave))
+        timer.timeout.emit()
+        win.let_in()
+        assert win.save_strip is strip and not win.view.scroll.following
+        if latest == "live":
+            win._into_view(_make_caption_update("c-2", "Revised.", "Revised."))
+        win._into_view(_make_caption_update("c-3", "Later.", "Later."))
+        win.apply_changed(new_caption=True)
+        qapp.processEvents()
+        assert win.save_strip is strip and strip.isVisible()
+        assert disarmed and not timer.isActive() and not win.view.scroll.following
+        _assert_strip_controls(win, strip)
+        assert strip.geometry().isValid() and win.caption_rect().contains(
+            strip.geometry()
+        )
+        assert win.focusWidget() is win
+        QTest.mouseClick(strip.note_label, Qt.MouseButton.LeftButton)
+        assert win.save_strip is strip and strip.isVisible()
+        QTest.mouseClick(strip.save_button, Qt.MouseButton.LeftButton)
+        assert win.save_strip is None and win.view.scroll.following
+        (saved,) = learner.vocabulary.sentences
+        assert (saved.start_line_id, saved.end_line_id) == ("c-1", "c-2")
+        assert [part.original for part in saved.parts] == ["One short line", "Two more"]
     finally:
+        win.close()
         learner.close()
 
 
-# -- 16. Mouse drag on WordStripBar handles crosses caption breaks ------------------
+def test_compact_caption_strip_keeps_handles_and_controls_in_the_window(
+    qapp: QApplication,
+) -> None:
+    learner = _MemoryLearning()
+    win = _make_caption_window(
+        qapp,
+        learner,
+        lines_spec=[("First caption sentence.", "Translation.") for _ in range(12)],
+    )
+    try:
+        win.resize(360, 120)
+        win._set_hovered_line(win._finished_lines()[-1].key)
+        qapp.processEvents()
+        win.line_save_button.click()
+        qapp.processEvents()
+        strip = win.save_strip
+        assert strip is not None and win.caption_rect().contains(strip.geometry())
+        _assert_strip_controls(win, strip)
+        win._into_view(_make_caption_update("c-13", "Later.", "Later."))
+        win.apply_changed(new_caption=True)
+        qapp.processEvents()
+        _assert_strip_controls(win, strip)
+        win.resize(370, 120)
+        qapp.processEvents()
+        _assert_strip_controls(win, strip)
+        bar = strip.word_bar
+        viewport = bar.parentWidget()
+        assert viewport is not None
+        height = viewport.height()
+        assert viewport.rect().contains(
+            bar._end_handle.toAlignedRect().translated(bar.pos())
+        )
+        for _ in range(8):
+            QTest.mouseClick(strip.prev_line_button, Qt.MouseButton.LeftButton)
+            qapp.processEvents()
+            assert viewport.height() == height
+            assert viewport.rect().contains(
+                bar._start_handle.toAlignedRect().translated(bar.pos())
+            )
+        assert strip.state.start_word.line_index == 3
+        _assert_strip_controls(win, strip)
+        QTest.mouseClick(strip.cancel_button, Qt.MouseButton.LeftButton)
+        assert win.save_strip is None and win.view.scroll.following
+    finally:
+        win.close()
+        learner.close()
+
+
+@pytest.mark.parametrize("action", ["lock", "go_live", "pill", "end", "ctrl_end"])
+def test_explicit_live_return_closes_caption_strip(
+    qapp: QApplication, action: str
+) -> None:
+    learner = _MemoryLearning()
+    win = _make_caption_window(
+        qapp, learner, lines_spec=[("First.", "First.") for _ in range(10)]
+    )
+    try:
+        if action == "ctrl_end":
+            win.go_to_oldest()
+            assert not win.view.scroll.following
+        win._set_hovered_line(
+            win._finished_lines()[0 if action == "ctrl_end" else -1].key
+        )
+        win.line_save_button.click()
+        strip = win.save_strip
+        assert strip is not None and strip.isVisible()
+        for i in range(11, 21):
+            win._into_view(_make_caption_update(f"c-{i}", "Later.", "Later."))
+            win.apply_changed(new_caption=True)
+        qapp.processEvents()
+        assert win.pill.isVisible() and not win.view.scroll.following
+        if action == "lock":
+            win.set_locked(True)
+        elif action == "pill":
+            win.pill.click()
+        elif action == "end":
+            QTest.keyClick(strip, Qt.Key.Key_End)
+        elif action == "ctrl_end":
+            QTest.keyClick(strip, Qt.Key.Key_End, Qt.KeyboardModifier.ControlModifier)
+        else:
+            win.go_live()
+        assert win.save_strip is None
+        assert win.view.scroll.following
+        assert not learner.vocabulary.sentences
+    finally:
+        win.close()
+        learner.close()
+
+
+def test_caption_strip_ignores_vocabulary_after_window_deletion(
+    qapp: QApplication,
+) -> None:
+    with closing(_MemoryLearning()) as learner:
+        win = _make_caption_window(qapp, learner, lines_spec=[("First.", "First.")])
+        pending: list[Callable[[Vocabulary | None], None]] = []
+        win.sentence_vocabulary = lambda language, done: pending.append(done)
+        try:
+            win._set_hovered_line(win._finished_lines()[-1].key)
+            win.line_save_button.click()
+            strip = win.save_strip
+            assert strip is not None
+            strip.save_button.click()
+            assert win.save_strip is None
+        finally:
+            win.close()
+            win.deleteLater()
+            qapp.sendPostedEvents(win, QEvent.Type.DeferredDelete)
+        (complete,) = pending
+        complete(learner.vocabulary)
+        assert not learner.vocabulary.sentences
+
+
+def test_exact_translation_after_strip_deletion_is_ignored(qapp: QApplication) -> None:
+    lines = build_strip_lines_from_session(_sample_session_lines())
+    state = SaveStripState(lines, lines[1].words[1].index, lines[2].words[-1].index)
+    pending: list[Callable[[str | None], None]] = []
+    strip = SaveStripWidget(
+        state, exact_translator=lambda text, src, tgt, done: pending.append(done)
+    )
+    before = state.translation_display()
+    strip.deleteLater()
+    qapp.sendPostedEvents(strip, QEvent.Type.DeferredDelete)
+    (complete,) = pending
+    complete("Late translation")
+    assert state.translation_display() == before
+
+
+def _long_strip() -> SaveStripWidget:
+    sample = replace(
+        _sample_session_lines()[1],
+        original="Yesterday at a cafe by chance I met my old friend for the first time in years.",
+        words_json="",
+    )
+    lines = build_strip_lines_from_session(
+        [replace(sample, number=n) for n in range(1, 16)]
+    )
+    strip = SaveStripWidget(
+        SaveStripState(lines, lines[6].words[0].index, lines[6].words[-1].index)
+    )
+    strip.resize(560, strip.sizeHint().height())
+    strip.show()
+    QApplication.processEvents()
+    return strip
+
+
+@pytest.mark.parametrize("touch", [False, True])
+def test_left_handle_drag_keeps_the_original_context_until_release(
+    qapp: QApplication, touch: bool
+) -> None:
+    strip = _long_strip()
+    try:
+        bar = strip.word_bar
+        state = strip.state
+        frozen = (state.lines[5].words[0].index, state.lines[7].words[-1].index)
+        start = bar._start_handle.center().toPoint()
+        target = bar._word_rects[0][1].center().toPoint()
+        viewport = bar.parentWidget()
+        assert viewport is not None
+        scroll = viewport.parentWidget()
+        assert isinstance(scroll, QScrollArea)
+        scroll.verticalScrollBar().setValue(0)
+        assert viewport.rect().contains(start + bar.pos())
+        assert viewport.rect().contains(target + bar.pos())
+        assert target.y() < start.y()
+        device = QTest.createTouchDevice() if touch else None
+        if device:
+            QTest.touchEvent(bar, device).press(0, start, bar).commit()
+        else:
+            QTest.mousePress(bar, Qt.MouseButton.LeftButton, pos=start)
+        for dx in range(6, -1, -1):
+            pos = target + QPoint(dx, 0)
+            if device:
+                QTest.touchEvent(bar, device).move(0, pos, bar).commit()
+            else:
+                QTest.mouseMove(bar, pos)
+            qapp.processEvents()
+            assert state.start_word.line_index == 5
+            assert bar._word_rects[0][0].line_index == 5
+            assert bar._drag_context_range == frozen
+        if device:
+            QTest.touchEvent(bar, device).release(0, target, bar).commit()
+        else:
+            QTest.mouseRelease(bar, Qt.MouseButton.LeftButton, pos=target)
+        qapp.processEvents()
+        assert bar._drag_context_range is None
+        assert state.start_word.line_index == 5
+        assert bar._word_rects[0][0].line_index == 4
+        assert bar._word_rects[-1][0].line_index == 7
+    finally:
+        strip.close()
+
+
+def test_steps_keep_the_active_handle_in_a_stable_viewport(qapp: QApplication) -> None:
+    strip = _long_strip()
+    try:
+        bar = strip.word_bar
+        viewport = bar.parentWidget()
+        assert viewport is not None
+        height = viewport.height()
+        assert 0 < height <= 3 * (bar._start_handle.height() + 12)
+
+        def check(first: int, last: int, *, start: bool) -> None:
+            qapp.processEvents()
+            assert (
+                strip.state.start_word.line_index,
+                strip.state.end_word.line_index,
+            ) == (first, last)
+            assert bar._word_rects[0][0].line_index == max(0, first - 1)
+            assert bar._word_rects[-1][0].line_index == min(14, last + 1)
+            assert viewport.height() == height
+            handle = bar._start_handle if start else bar._end_handle
+            assert viewport.rect().contains(
+                handle.toAlignedRect().translated(bar.pos())
+            )
+
+        check(6, 6, start=True)
+        check(6, 6, start=False)
+        for last in range(7, 14):
+            QTest.mouseClick(strip.next_line_button, Qt.MouseButton.LeftButton)
+            check(6, last, start=False)
+        for first in range(5, 0, -1):
+            QTest.mouseClick(strip.prev_line_button, Qt.MouseButton.LeftButton)
+            check(first, 13, start=True)
+        shift = Qt.KeyboardModifier.ShiftModifier
+        alt_shift = shift | Qt.KeyboardModifier.AltModifier
+        QTest.keyClick(strip, Qt.Key.Key_Right, shift)
+        check(1, 14, start=False)
+        QTest.keyClick(strip, Qt.Key.Key_Left, shift)
+        check(1, 13, start=False)
+        QTest.keyClick(strip, Qt.Key.Key_Left, alt_shift)
+        check(0, 13, start=True)
+        QTest.keyClick(strip, Qt.Key.Key_Right, alt_shift)
+        check(1, 13, start=True)
+    finally:
+        strip.close()
 
 
 def test_16_word_strip_bar_mouse_drag_handles_move_across_caption_breaks(
@@ -1319,25 +1572,20 @@ def test_16_word_strip_bar_mouse_drag_handles_move_across_caption_breaks(
         strip.close()
 
 
-# -- 17. Session deletion follows 3051 choice and preserves span on Undo ------------
-
-
 def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    from PySide6.QtCore import QTimer, QTimeZone
+    from PySide6.QtCore import QTimer
     from PySide6.QtWidgets import QCheckBox, QMessageBox
 
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
     from polyglotic_desktop.ui_next.history_page import HistoryPage
     from polyglotic_desktop.ui_next.toast import hide_toast
 
     rules = Retention(KeepFor.FOREVER)
-    archive = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
+    archive = SqliteHistory(Path(":memory:"), rules=rules)
     clip_store = ClipStore(tmp_path / "del-clips.sqlite")
     clips = ClipRecorder(clip_store, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(language="en")
+    learner = _MemoryLearning()
     learner.vocabulary.sentence_clips = clips
     pcm = np.zeros(1600, dtype=np.int16)
 
@@ -1481,9 +1729,6 @@ def test_17_session_delete_follows_3051_choice_and_restores_span_on_undo(
         archive.close()
 
 
-# -- 18. Sentence bounds stop at language switch ------------------------------------
-
-
 def test_18_sentence_bounds_stops_at_language_change() -> None:
     lines = build_strip_lines_from_session(
         [
@@ -1514,33 +1759,86 @@ def test_18_sentence_bounds_stops_at_language_change() -> None:
     assert end == lines[1].words[-1].index
 
 
-# -- 19–25. 3217/3220/3218 boundary-probe regression tests (H1–H4, M1–M4, L1–L2) ----
-
-
 def _sine_pcm(seconds: float, rate: int = 16_000) -> np.ndarray:
     n = round(seconds * rate)
     return (np.sin(2 * np.pi * 440.0 * np.arange(n) / rate) * 0.25).astype(np.float32)
 
 
+def _start_session_recording(rec: ClipRecorder, sid: str) -> None:
+    rec.start("app", "Video", session_id=sid, session_origin=0.0)
+    for sec in range(6):
+        rec.frame("app", float(sec), _sine_pcm(1.0))
+    rec.drain()
+
+
+def _save_with_owned_clip(
+    learner: _MemoryLearning, cs: ClipStore, sid: str
+) -> tuple[SavedSentence, bytes]:
+    saved = learner.vocabulary.save_sentence(
+        (
+            SentencePart("cafe by chance", "Yesterday at a cafe by chance"),
+            SentencePart("I ran", "I ran into my ex."),
+        ),
+        "cafe by chance I ran",
+        "Yesterday at a cafe by chance I ran into my ex.",
+        "en",
+        session_id=sid,
+        line_number=2,
+        spoken_language="en",
+        start_line_id="2",
+        start_word_index=3,
+        end_line_id="3",
+        end_word_index=1,
+        clip_start_ms=1950,
+        clip_end_ms=3500,
+    )
+    orig_flac = flac((_sine_pcm(1.55) * 32767).astype(np.int16))
+    cs.replace_recording(
+        Recording(saved.id, sid, 1.0, ClipMode.SENTENCE, "Video", 0),
+        [(0, orig_flac)],
+    )
+    return saved, orig_flac
+
+
+def _recorded_playback(
+    learner: _MemoryLearning,
+    rec: ClipRecorder,
+    sa: SessionAudio,
+    history: SqliteHistory | None,
+) -> tuple[_FakeSpeaker, LineSpeaker, Callable[[str], bool]]:
+    speaker = _FakeSpeaker()
+    line_speaker = LineSpeaker(
+        speaker,
+        lambda _l: Voice("en-voice", "English", "en"),
+        pc_voice_noticed=True,
+    )
+    has_clip = wire_sentence_playback(
+        line_speaker=line_speaker,
+        local_speaker=speaker,
+        word_speech=WordSpeech(speaker),
+        hush=lambda _a, _s: None,
+        clips=rec,
+        session_audio=sa,
+        archive=history,
+        every_learner=lambda: (learner,),  # type: ignore[arg-type, return-value]
+    )
+    return speaker, line_speaker, has_clip
+
+
 def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """H1 (3217/3220 Probe 3): multi-caption Unsave/Undo never destroys owned clip & overlapping save commits."""
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-
     cs = ClipStore(tmp_path / "p3_clips.sqlite")
     rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(language="en")
+    learner = _MemoryLearning()
     learner.vocabulary.sentence_clips = rec
 
     win = _make_caption_window(
         qapp,
         learner,
         lines_spec=[
-            ("Yesterday at a cafe", "Yesterday at a cafe", 0),
-            ("I ran into my ex. How are you?", "I ran into my ex. How are you?", 1),
+            ("Yesterday at a cafe", "Yesterday at a cafe"),
+            ("I ran into my ex. How are you?", "I ran into my ex. How are you?"),
         ],
     )
     try:
@@ -1596,7 +1894,6 @@ def test_19_multicaption_unsave_undo_preserves_owned_clip_and_allows_overlap(
 
 
 def test_20_corrupt_optional_span_column_degrades_gracefully(tmp_path: Path) -> None:
-    """M2 (3217/3220 Probe 1): corrupt optional saved_sentence_spans column never hides the saved sentence."""
     path = tmp_path / "p1_corrupt.sqlite"
     store = SqliteLearningStore(path)
     sent = StoredSentence(
@@ -1642,49 +1939,19 @@ def test_20_corrupt_optional_span_column_degrades_gracefully(tmp_path: Path) -> 
 
 
 def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -> None:
-    """M1 (3217/3220 Probe 2): _pending_spans honors replace=True & ClipMode.SENTENCE Adjust replaces without IntegrityError."""
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
-
-    # Part A: live open ClipMode.SESSION pending-span replacement.
+    # Adjust replaces a pending span before session recording stops.
     sid = "sess-live-21a"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
     sample = _sample_session_lines(sid)
-    history.add_lines(
-        SessionHeader(
-            sid,
-            AT.isoformat(),
-            None,
-            "video",
-            "app",
-            "en",
-            "Video",
-            "",
-            True,
-            clock_origin_at=AT.isoformat(),
-        ),
-        sample,
-    )
+    history = _live_history(sid, sample)
     sa = SessionAudio(tmp_path / "p21a_audio")
     cs = ClipStore(tmp_path / "p21a_clips.sqlite")
     recorder = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(language="en")
-    owned = OwnedSentenceClips(
-        recorder,
-        lambda: history,
-        lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
-    learner.vocabulary.sentence_clips = owned
+    learner = _MemoryLearning()
+    learner.use_owned_clips(recorder, history)
     try:
-        recorder.start(
-            "app", "Video", ClipMode.SESSION, session_id=sid, session_origin=0.0
-        )
-        for sec in range(6):
-            recorder.frame("app", float(sec), _sine_pcm(1.0))
-        recorder.drain()
+        _start_session_recording(recorder, sid)
 
         saved = learner.vocabulary.save_sentence(
             (SentencePart("cafe by chance", "cafe by chance"),),
@@ -1740,20 +2007,13 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
         learner.close()
         history.close()
 
-    # Part B: ClipMode.SENTENCE (no SessionAudio) Adjust replaces existing owned clip.
+    # With Clipping, Adjust must replace a clip that already exists.
     cs2 = ClipStore(tmp_path / "p21b_clips.sqlite")
-    rec2 = ClipRecorder(
-        cs2, session_audio=None, clock=lambda: 0.0, label_of=lambda _: "Video"
-    )
-    learner2 = _MemoryLearning(language="en")
-    owned2 = OwnedSentenceClips(
-        rec2,
-        lambda: None,
-        lambda: (learner2,),  # type: ignore[arg-type, return-value]
-    )
-    learner2.vocabulary.sentence_clips = owned2
+    rec2 = ClipRecorder(cs2, label_of=lambda _: "Video")
+    learner2 = _MemoryLearning()
+    learner2.use_owned_clips(rec2, None)
     try:
-        rec2.start("app", "Video", ClipMode.SENTENCE, session_id="sess-21b")
+        rec2.set_clipping(True)
         for sec in range(5):
             rec2.frame("app", float(sec), _sine_pcm(1.0))
         rec2.mark("app", "c-1", 0.5, 1.5)
@@ -1801,73 +2061,22 @@ def test_21_live_pending_span_replace_and_sentence_mode_adjust(tmp_path: Path) -
 def test_22_deleted_session_adjust_preserves_text_clip_bounds_and_plays_owned_clip(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """H3 & M3a (3217/3220 Probe 5): deleted-session Adjust keeps full text, clip bounds, and plays owned clip."""
-    from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
-    from polyglotic_desktop.ui_next.save_strip import commit_strip_save
-    from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
-    from polyglotic_desktop.ui_next.word_speech import WordSpeech
-
     sid = "sess-p22"
     cs = ClipStore(tmp_path / "p22_clips.sqlite")
     sa = SessionAudio(tmp_path / "p22_audio")
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(language="en")
-    owned = OwnedSentenceClips(
-        rec,
-        lambda: None,
-        lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
-    learner.vocabulary.sentence_clips = owned
-    saved = learner.vocabulary.save_sentence(
-        (
-            SentencePart("cafe by chance", "Yesterday at a cafe by chance"),
-            SentencePart("I ran", "I ran into my ex."),
-        ),
-        "cafe by chance I ran",
-        "Yesterday at a cafe by chance I ran into my ex.",
-        "en",
-        session_id=sid,
-        line_number=2,
-        spoken_language="en",
-        start_line_id="2",
-        start_word_index=3,
-        end_line_id="3",
-        end_word_index=1,
-        clip_start_ms=1950,
-        clip_end_ms=3500,
-    )
-    orig_flac = flac((_sine_pcm(1.55) * 32767).astype(np.int16))
-    cs.replace_recording(
-        Recording(saved.id, sid, 1.0, ClipMode.SENTENCE, "Video", 0),
-        [(0, orig_flac)],
-    )
+    learner = _MemoryLearning()
+    learner.use_owned_clips(rec, None)
+    saved, orig_flac = _save_with_owned_clip(learner, cs, sid)
 
     strip_lines = session_context_lines(saved, None)
     state = SaveStripState.from_saved_sentence(strip_lines, saved)
     assert state.selected_original() == "cafe by chance I ran"
     assert state.clip_span() == (1950, 3500)
 
-    speaker = _FakeSpeaker()
-    word_speech = WordSpeech(speaker)  # type: ignore[arg-type]
-    line_speaker = LineSpeaker(
-        speaker,  # type: ignore[arg-type]
-        lambda _l: Voice("en-voice", "English", "en"),
-        pc_voice_noticed=True,
-    )
-    wire_sentence_playback(
-        line_speaker=line_speaker,
-        local_speaker=speaker,
-        word_speech=word_speech,
-        hush=lambda _a, _s: None,
-        clips=rec,
-        session_audio=sa,
-        archive=None,
-        every_learner=lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
+    speaker, line_speaker, _ = _recorded_playback(learner, rec, sa, None)
     strip = SaveStripWidget(state, line_speaker=line_speaker)
     strip.show()
     qapp.processEvents()
@@ -1888,57 +2097,33 @@ def test_22_deleted_session_adjust_preserves_text_clip_bounds_and_plays_owned_cl
         learner.close()
 
 
-def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
-    qapp: QApplication, tmp_path: Path
+def _wire_archive_rows(
+    host: CaptionWindow | CaptionWindows, history: SqliteHistory, sid: str
 ) -> None:
-    """H4 & M3b (3217/3220 Probe 4 & 6b): archive_row_for preserves exact bounds & pending live playback uses clip_start/end_ms."""
-    from PySide6.QtWidgets import QPushButton
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
-    from polyglotic_desktop.ports.clips import ClipMode
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentence_playback import PlaybackTarget
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-    from polyglotic_desktop.ui_next.word_speech import WordSpeech
-
-    sid = "sess-p23"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
-    sample = _sample_session_lines(sid)[:3]
-    history.add_lines(
-        SessionHeader(
-            sid,
-            AT.isoformat(),
-            None,
-            "video",
-            "app",
-            "en",
-            "Video",
-            "",
-            True,
-            clock_origin_at=AT.isoformat(),
-        ),
-        sample,
-    )
-    learner = _MemoryLearning(language="en")
+    line_map = {"c-1": LineRef(sid, 1), "c-2": LineRef(sid, 2), "c-3": LineRef(sid, 3)}
 
     def lookup_row(ref: LineRef) -> SessionLine | None:
         rows = history.open_at(ref.session_id, ref.line_number, limit=1)
         return rows[0] if rows and rows[0].number == ref.line_number else None
 
+    host.line_for = lambda cid: line_map.get(str(cid))
+    host.archive_row_for = lookup_row
+
+
+def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
+    qapp: QApplication, tmp_path: Path
+) -> None:
+    sid = "sess-p23"
+    sample = _sample_session_lines(sid)[:3]
+    history = _live_history(sid, sample)
+    learner = _MemoryLearning()
+
     win = _make_caption_window(
         qapp,
         learner,
-        lines_spec=[(sl.original, sl.translation, i) for i, sl in enumerate(sample)],
+        lines_spec=[(sl.original, sl.translation) for sl in sample],
     )
-    line_map = {"c-1": LineRef(sid, 1), "c-2": LineRef(sid, 2), "c-3": LineRef(sid, 3)}
-    win.line_for = lambda cid: line_map.get(str(cid))
-    win.archive_row_for = lookup_row
+    _wire_archive_rows(win, history, sid)
     try:
         finished = win._finished_lines()
         win._set_hovered_line(finished[1].key)
@@ -1954,60 +2139,27 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
     finally:
         win.close()
 
-    # SidePanel Adjust preserves exact clip bounds when panel.recordings is set.
-    learner2 = _MemoryLearning(language="en")
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner2)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner2)  # type: ignore[arg-type]
-    try:
+    # With recordings attached directly to the side panel, Adjust also needs exact word times.
+    with (
+        closing(_MemoryLearning()) as learner2,
+        _caption_hosts(learner2) as (windows, transcripts),
+    ):
         windows.set_captioned([("app", APP)])
         for i, sl in enumerate(sample[1:], start=2):
-            upd = _make_caption_update(
-                f"sp-{i}",
-                sl.original,
-                sl.translation,
-                at=AT + timedelta(seconds=i),
-                language="en",
-            )
+            upd = _make_caption_update(f"sp-{i}", sl.original, sl.translation)
             windows.apply(upd)
             transcripts.apply(upd)
-        cap_win = windows.windows["app"]
-        cap_win._show_band(True)
-        QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        host = cap_win.host or cap_win
-        panel = host.findChild(SidePanel)
-        assert panel is not None
+        panel = _open_side_panel(qapp, windows.windows["app"])
         panel.recordings = history
         sp_map = {"sp-2": LineRef(sid, 2), "sp-3": LineRef(sid, 3)}
         panel.canvas.line_for = lambda cid: sp_map.get(str(cid))
         line2 = panel.model.all_lines[0]
-        saved_exact = learner2.vocabulary.save_sentence(
-            (
-                SentencePart(
-                    "Yesterday at a cafe by chance", "Yesterday at a cafe by chance"
-                ),
-            ),
-            "Yesterday at a cafe by chance",
-            "Yesterday at a cafe by chance",
-            "en",
-            session_id=sid,
-            line_number=2,
-            spoken_language="en",
-            start_line_id="2",
-            start_word_index=0,
-            end_line_id="2",
-            end_word_index=5,
-            clip_start_ms=1200,
-            clip_end_ms=2800,
-        )
+        saved_exact = _save_second_line(learner2.vocabulary, sid)
         panel.canvas._saved_occurrences[saved_key(line2)] = (
             learner2.vocabulary,
             saved_exact.id,
         )
-        panel.select_tab("saved")
-        panel.refresh()
-        qapp.processEvents()
+        _select_saved_tab(qapp, panel)
         adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
         assert adj_btn is not None
         adj_btn.click()
@@ -2018,29 +2170,17 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         after = learner2.vocabulary.sentence(saved_exact.id)
         assert after is not None
         assert (after.clip_start_ms, after.clip_end_ms) == (1200, 2800)
-    finally:
-        transcripts.close()
-        windows.close()
-        learner2.close()
 
-    # Pending live span playback uses sentence.clip_start_ms/end_ms.
+    # Until recording stops, playback must use the live span.
     sa = SessionAudio(tmp_path / "p23_audio")
     cs = ClipStore(tmp_path / "p23_clips.sqlite")
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner3 = _MemoryLearning(language="en")
-    owned3 = OwnedSentenceClips(
-        rec,
-        lambda: history,
-        lambda: (learner3,),  # type: ignore[arg-type, return-value]
-    )
-    learner3.vocabulary.sentence_clips = owned3
+    learner3 = _MemoryLearning()
+    learner3.use_owned_clips(rec, history)
     try:
-        rec.start("app", "Video", ClipMode.SESSION, session_id=sid, session_origin=0.0)
-        for sec in range(6):
-            rec.frame("app", float(sec), _sine_pcm(1.0))
-        rec.drain()
+        _start_session_recording(rec, sid)
         pending = learner3.vocabulary.save_sentence(
             (
                 SentencePart("cafe by chance", "cafe by chance"),
@@ -2062,23 +2202,7 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
         rec.drain()
         assert not rec.has(pending.id)
 
-        speaker = _FakeSpeaker()
-        word_speech = WordSpeech(speaker)  # type: ignore[arg-type]
-        line_speaker = LineSpeaker(
-            speaker,  # type: ignore[arg-type]
-            lambda _l: Voice("en-voice", "English", "en"),
-            pc_voice_noticed=True,
-        )
-        wire_sentence_playback(
-            line_speaker=line_speaker,
-            local_speaker=speaker,
-            word_speech=word_speech,
-            hush=lambda _a, _s: None,
-            clips=rec,
-            session_audio=sa,
-            archive=history,
-            every_learner=lambda: (learner3,),  # type: ignore[arg-type, return-value]
-        )
+        _, line_speaker, _ = _recorded_playback(learner3, rec, sa, history)
         target = PlaybackTarget(
             text=pending.original, language="en", sentence_id=pending.id
         )
@@ -2096,65 +2220,13 @@ def test_23_live_and_sidepanel_archive_row_for_and_pending_playback(
 def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
     qapp: QApplication,
 ) -> None:
-    """M4 & L2 (3217/3220): SessionPage and SidePanel Adjust propagate inline edits and update _saved_sentence_lines."""
-    from PySide6.QtCore import QTimeZone
-    from PySide6.QtWidgets import QPushButton
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.session_page import SessionPage
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-
-    # Part A: SessionPage Adjust inline edit propagates to archive + transcript, and prev_line updates _saved_sentence_lines.
     sid = "sess-p24"
-    rules = Retention(KeepFor.FOREVER)
-    history = SqliteHistory(Path(":memory:"), rules=rules, now=AT)
-    header = SessionHeader(
-        id=sid,
-        started_at=AT.isoformat(),
-        ended_at=(AT + timedelta(minutes=2)).isoformat(),
-        app_category="video",
-        source_id="app",
-        languages="en",
-        title="Video",
-        notes="",
-        keep=True,
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(sid)
     history.add_lines(header, _sample_session_lines(sid))
-    learner = _MemoryLearning(language="en")
-    saved_sp = learner.vocabulary.save_sentence(
-        (
-            SentencePart(
-                "Yesterday at a cafe by chance", "Yesterday at a cafe by chance"
-            ),
-        ),
-        "Yesterday at a cafe by chance",
-        "Yesterday at a cafe by chance",
-        "en",
-        session_id=sid,
-        line_number=2,
-        spoken_language="en",
-        start_line_id="2",
-        start_word_index=0,
-        end_line_id="2",
-        end_word_index=5,
-        clip_start_ms=1200,
-        clip_end_ms=2800,
-    )
-    page = SessionPage(
-        history,
-        header,
-        saved_sentences=(saved_sp,),
-        learner=learner,  # type: ignore[arg-type]
-        zone=QTimeZone(b"UTC"),
-    )
-    page.resize(900, 600)
-    page.show()
-    qapp.processEvents()
+    learner = _MemoryLearning()
+    saved_sp = _save_second_line(learner.vocabulary, sid)
+    page = _show_session_page(qapp, history, header, learner, saved_sp)
     try:
         assert page.open_at_line(2)
         qapp.processEvents()
@@ -2166,18 +2238,18 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         page.save_strip.edit_apply_button.click()
         qapp.processEvents()
 
-        # Archive and SessionPage row updated immediately.
+        # History should see the correction before the strip is saved.
         (archived_row,) = history.lines_for_refs([LineRef(sid, 2)])
         assert archived_row.edited_original == "Yesterday at a coffee shop"
 
-        # Expand start to line 1 and save -> _saved_sentence_lines updated to include 1 (not stale 2).
+        # Moving the start must move the bookmark too.
         page.save_strip.prev_line_button.click()
         page.save_strip.save_button.click()
         qapp.processEvents()
         assert 1 in page._saved_sentence_lines
         assert 2 not in page._saved_sentence_lines
 
-        # Cancelling Adjust with Esc reverts uncommitted inline edits to the archive (L2).
+        # Esc must also undo the write to History.
         assert page.open_at_line(1)
         qapp.processEvents()
         page.adjust_line.click()
@@ -2194,30 +2266,19 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
     finally:
         page.close()
         learner.close()
+        history.close()
 
-    # Part B: SidePanel Adjust inline edit propagates to SidePanel transcript model.
-    learner2 = _MemoryLearning(language="en")
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner2)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner2)  # type: ignore[arg-type]
-    try:
+    with (
+        closing(_MemoryLearning()) as learner2,
+        _caption_hosts(learner2) as (windows, transcripts),
+    ):
         windows.set_captioned([("app", APP)])
         upd = _make_caption_update(
-            "sp-edit-1",
-            "Yesterday at a calf",
-            "Yesterday at a cafe",
-            at=AT,
-            language="en",
+            "sp-edit-1", "Yesterday at a calf", "Yesterday at a cafe"
         )
         windows.apply(upd)
         transcripts.apply(upd)
-        cap_win = windows.windows["app"]
-        cap_win._show_band(True)
-        QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        host = cap_win.host or cap_win
-        panel = host.findChild(SidePanel)
-        assert panel is not None
+        panel = _open_side_panel(qapp, windows.windows["app"])
         line1 = panel.model.all_lines[0]
         saved_p = learner2.vocabulary.save_sentence(
             (SentencePart("Yesterday at a calf", "Yesterday at a cafe"),),
@@ -2234,9 +2295,7 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
             learner2.vocabulary,
             saved_p.id,
         )
-        panel.select_tab("saved")
-        panel.refresh()
-        qapp.processEvents()
+        _select_saved_tab(qapp, panel)
         adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
         assert adj_btn is not None
         adj_btn.click()
@@ -2251,22 +2310,16 @@ def test_24_session_page_and_sidepanel_adjust_propagate_inline_edits(
         raw_heard = panel.model.raw_line(panel.model.lines[0].key)
         assert raw_heard is not None
         assert raw_heard.rows[0].text == "Yesterday at a calf"
-    finally:
-        transcripts.close()
-        windows.close()
-        learner2.close()
-        history.close()
 
 
-def test_25_strip_line_preserves_heard_translation_for_restore_as_heard() -> None:
-    """L1 (3217/3220): inline translation edits preserve heard_translation so restore_as_heard() restores both sides."""
+def _translated_selection(session_id: str, original: str) -> SaveStripState:
     lines = build_strip_lines_from_session(
         [
             SessionLine(
-                "s-l1",
+                session_id,
                 1,
                 "",
-                "Yesterday at a calf",
+                original,
                 "Heard translation",
                 spoken_language="en",
                 start_ms=0,
@@ -2275,14 +2328,15 @@ def test_25_strip_line_preserves_heard_translation_for_restore_as_heard() -> Non
         ],
         translation_language="en",
     )
-    state = SaveStripState(lines, 0, len(lines[0].words) - 1)
+    return SaveStripState(lines, 0, len(lines[0].words) - 1)
+
+
+def test_25_strip_line_preserves_heard_translation_for_restore_as_heard() -> None:
+    state = _translated_selection("s-l1", "Yesterday at a calf")
     state.apply_selection_edit("Yesterday at a cafe", "Edited translation")
     payload = state.build_save_payload()
 
-    learner = _MemoryLearning(language="en")
-    try:
-        from polyglotic_desktop.ui_next.save_strip import commit_strip_save
-
+    with closing(_MemoryLearning()) as learner:
         saved = commit_strip_save(learner.vocabulary, payload)
         assert saved.original == "Yesterday at a cafe"
         assert saved.translation == "Edited translation"
@@ -2292,22 +2346,12 @@ def test_25_strip_line_preserves_heard_translation_for_restore_as_heard() -> Non
         restored = learner.vocabulary.restore_as_heard(saved.id)
         assert restored.original == "Yesterday at a calf"
         assert restored.translation == "Heard translation"
-    finally:
-        learner.close()
-
-
-# -- 26–29. 3219/3240 re-review regression tests (M1, M2, L1, L2) -------------------
 
 
 def test_26_deleted_session_adjust_preserves_edited_multipart_sentence_and_reset() -> (
     None
 ):
-    """M1 (3219 Probe 3b): deleted-session Adjust on an edited 2-part sentence preserves edits & Reset restores heard."""
-    from polyglotic_desktop.ui_next.save_strip import commit_strip_save
-    from polyglotic_desktop.ui_next.save_strip_hosts import session_context_lines
-
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         saved = learner.vocabulary.save_sentence(
             (
                 SentencePart(
@@ -2366,34 +2410,16 @@ def test_26_deleted_session_adjust_preserves_edited_multipart_sentence_and_reset
         assert restored.translation == "Yesterday at a cafe by chance I ran into my ex."
         assert restored.edited_text is None
         assert not restored.edited
-    finally:
-        learner.close()
 
 
 def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
     qapp: QApplication,
 ) -> None:
-    """M2 (3219 Probe 5): Esc cancel in Adjust reverts ALL edited lines even after handles move off a line."""
-    from PySide6.QtCore import QTimeZone
-
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.session_page import SessionPage
-
     sid = "sess-p27"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
-    header = SessionHeader(
-        id=sid,
-        started_at=AT.isoformat(),
-        ended_at=(AT + timedelta(minutes=2)).isoformat(),
-        app_category="video",
-        source_id="app",
-        languages="en",
-        title="Video",
-        notes="",
-        keep=True,
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(sid)
     history.add_lines(header, _sample_session_lines(sid))
-    learner = _MemoryLearning(language="en")
+    learner = _MemoryLearning()
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart(
@@ -2414,16 +2440,7 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
         clip_start_ms=1200,
         clip_end_ms=4500,
     )
-    page = SessionPage(
-        history,
-        header,
-        saved_sentences=(saved,),
-        learner=learner,  # type: ignore[arg-type]
-        zone=QTimeZone(b"UTC"),
-    )
-    page.resize(900, 600)
-    page.show()
-    qapp.processEvents()
+    page = _show_session_page(qapp, history, header, learner, saved)
     try:
         assert page.open_at_line(2)
         qapp.processEvents()
@@ -2469,24 +2486,15 @@ def test_27_esc_cancel_adjust_reverts_all_edited_lines_after_handle_move(
 def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """L1 & L2 (3219 Probe 2b/2c): TranscriptWindow Unsave/Undo and overlapping Save Strip prune _undo_keys."""
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-
     cs = ClipStore(tmp_path / "p28_clips.sqlite")
     rec = ClipRecorder(cs, clock=lambda: 0.0, label_of=lambda _: "Video")
-    learner = _MemoryLearning(language="en")
+    learner = _MemoryLearning()
     learner.vocabulary.sentence_clips = rec
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
-    try:
+    with (
+        closing(learner),
+        closing(rec),
+        _caption_hosts(learner) as (windows, transcripts),
+    ):
         windows.set_captioned([("app", APP)])
         for i, text in enumerate(
             (
@@ -2496,9 +2504,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
             ),
             start=1,
         ):
-            upd = _make_caption_update(
-                f"tw28-{i}", text, text, at=AT + timedelta(seconds=i), language="en"
-            )
+            upd = _make_caption_update(f"tw28-{i}", text, text)
             windows.apply(upd)
             transcripts.apply(upd)
         transcripts.toggle("app")
@@ -2534,7 +2540,7 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         assert saved_key(t1) in tw.list._saved_occurrences
         assert saved_key(t2) in tw.list._saved_occurrences
 
-        # L1: Unsave A [t1, t2], save overlapping B [t2, t3], then immediately click t2 -> unsaves B, not Undo A.
+        # After B overlaps unsaved A, clicking the shared line must unsave B.
         assert tw.list.save_line(t1)
         qapp.processEvents()
         rec.drain()
@@ -2554,92 +2560,39 @@ def test_28_transcript_window_overlapping_unsave_undo_and_pruned_undo_keys(
         rec.drain()
         assert learner.vocabulary.sentence(s_b.id) is None
         assert learner.vocabulary.sentence(s_a.id) is None
-    finally:
-        transcripts.close()
-        windows.close()
-        rec.close()
-        learner.close()
 
 
 def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """L2 (3219 Probe 4): real CaptionWindows/SidePanels/Transcripts archive_row_for wiring preserves clip bounds."""
-    from PySide6.QtWidgets import QPushButton
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.ports.clips import ClipMode
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-
     sid = "sess-p29"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
     sample = _sample_session_lines(sid)[:3]
-    history.add_lines(
-        SessionHeader(
-            sid,
-            AT.isoformat(),
-            None,
-            "video",
-            "app",
-            "en",
-            "Video",
-            "",
-            True,
-            clock_origin_at=AT.isoformat(),
-        ),
-        sample,
-    )
+    history = _live_history(sid, sample)
     sa = SessionAudio(tmp_path / "p29_audio")
     cs = ClipStore(tmp_path / "p29_clips.sqlite")
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(language="en")
-    owned = OwnedSentenceClips(
-        rec,
-        lambda: history,
-        lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
-    learner.vocabulary.sentence_clips = owned
+    learner = _MemoryLearning()
+    learner.use_owned_clips(rec, history)
 
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
-
-    # Wire only top-level CaptionWindows callbacks (matching main/__init__.py) — no hand-mocked win/panel attributes.
-    line_map = {"c-1": LineRef(sid, 1), "c-2": LineRef(sid, 2), "c-3": LineRef(sid, 3)}
-    windows.line_for = lambda cid: line_map.get(str(cid))
-
-    def _archive_row_for(ref: LineRef) -> SessionLine | None:
-        rows = history.open_at(ref.session_id, ref.line_number, limit=1)
-        return rows[0] if rows and rows[0].number == ref.line_number else None
-
-    windows.archive_row_for = _archive_row_for
-
-    try:
-        rec.start("app", "Video", ClipMode.SESSION, session_id=sid, session_origin=0.0)
-        for sec in range(6):
-            rec.frame("app", float(sec), _sine_pcm(1.0))
-        rec.drain()
+    with (
+        closing(history),
+        closing(learner),
+        closing(rec),
+        _caption_hosts(learner) as (windows, transcripts),
+    ):
+        # Only wire the top-level callbacks, as in main. Child hosts must inherit both.
+        _wire_archive_rows(windows, history, sid)
+        _start_session_recording(rec, sid)
 
         windows.set_captioned([("app", APP)])
         for i, sl in enumerate(sample, start=1):
-            upd = _make_caption_update(
-                f"c-{i}",
-                sl.original,
-                sl.translation,
-                at=AT + timedelta(seconds=i),
-                language="en",
-            )
+            upd = _make_caption_update(f"c-{i}", sl.original, sl.translation)
             windows.apply(upd)
             transcripts.apply(upd)
         qapp.processEvents()
 
-        # 1. CaptionWindow live multi-caption save via visible Save button.
         cap_win = windows.windows["app"]
         finished = cap_win._finished_lines()
         cap_win._set_hovered_line(finished[1].key)
@@ -2652,17 +2605,10 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
         saved = learner.vocabulary.sentences[0]
         assert (saved.clip_start_ms, saved.clip_end_ms) == (1200, 4500)
 
-        # 2. Real SidePanels wiring without hand-setting panel.recordings.
-        cap_win._show_band(True)
-        QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        host = cap_win.host or cap_win
-        panel = host.findChild(SidePanel)
-        assert panel is not None
+        # The child panel must get its clip bounds through the archive callbacks.
+        panel = _open_side_panel(qapp, cap_win)
         assert panel.recordings is None
-        panel.select_tab("saved")
-        panel.refresh()
-        qapp.processEvents()
+        _select_saved_tab(qapp, panel)
         adj_btn = panel.findChild(QPushButton, "side_panel.saved_card.adjust")
         assert adj_btn is not None
         adj_btn.click()
@@ -2683,7 +2629,6 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
         dur_ms = round(len(decoded) / sr * 1000)
         assert abs(dur_ms - (4500 - 1200)) <= 60
 
-        # 3. Real Transcripts -> TranscriptWindow archive_row_for wiring.
         transcripts.toggle("app")
         tw = transcripts.shown["app"]
         assert tw is not None
@@ -2694,44 +2639,14 @@ def test_29_real_sidepanels_and_transcripts_archive_row_for_wiring(
         assert tw_strip.state.clip_span() == (1200, 4500)
         tw_strip.cancel()
         qapp.processEvents()
-    finally:
-        transcripts.close()
-        windows.close()
-        rec.close()
-        learner.close()
-        history.close()
-
-
-# -- 30–32. 3242/3243 Carbon re-review regression tests (H1, M1, L1) ---------------
 
 
 def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """H1 (3242): real SqliteHistory deletion + complete_audio_deletion must not crash SavedSentences.refresh() or Adjust Play."""
-    from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
-    from polyglotic_desktop.platform.clip_store import flac
-    from polyglotic_desktop.ports.clips import ClipMode, Recording
-    from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
-    from polyglotic_desktop.ui_next.views.sentence_playback import (
-        PlaybackTarget,
-        RecordingSlice,
-    )
-    from polyglotic_desktop.ui_next.word_speech import WordSpeech
-
     sid = "sess-deleted-30"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
-    header = SessionHeader(
-        id=sid,
-        started_at=AT.isoformat(),
-        ended_at=(AT + timedelta(minutes=2)).isoformat(),
-        app_category="video",
-        source_id="app",
-        languages="en",
-        title="Video",
-        notes="",
-        keep=True,
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(sid)
     history.add_lines(header, _sample_session_lines(sid))
 
     sa = SessionAudio(tmp_path / "p30_audio")
@@ -2739,54 +2654,16 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     rec = ClipRecorder(
         cs, session_audio=sa, clock=lambda: 0.0, label_of=lambda _: "Video"
     )
-    learner = _MemoryLearning(language="en")
-    saved = learner.vocabulary.save_sentence(
-        (
-            SentencePart("cafe by chance", "Yesterday at a cafe by chance"),
-            SentencePart("I ran", "I ran into my ex."),
-        ),
-        "cafe by chance I ran",
-        "Yesterday at a cafe by chance I ran into my ex.",
-        "en",
-        session_id=sid,
-        line_number=2,
-        spoken_language="en",
-        start_line_id="2",
-        start_word_index=3,
-        end_line_id="3",
-        end_word_index=1,
-        clip_start_ms=1950,
-        clip_end_ms=3500,
-    )
-    orig_flac = flac((_sine_pcm(1.55) * 32767).astype(np.int16))
-    cs.replace_recording(
-        Recording(saved.id, sid, 1.0, ClipMode.SENTENCE, "Video", 0),
-        [(0, orig_flac)],
-    )
+    learner = _MemoryLearning()
+    _save_with_owned_clip(learner, cs, sid)
 
-    # Delete session through the real 3051 path and expire Undo audio deletion.
+    # Delete a session and let the undo period expire before checking the recording.
     deleted = history.delete_session_for_undo(sid)
     assert deleted is not None
     history.complete_audio_deletion(sid)
     assert not history.audio_deletion_pending(sid)
 
-    speaker = _FakeSpeaker()
-    word_speech = WordSpeech(speaker)  # type: ignore[arg-type]
-    line_speaker = LineSpeaker(
-        speaker,  # type: ignore[arg-type]
-        lambda _l: Voice("en-voice", "English", "en"),
-        pc_voice_noticed=True,
-    )
-    has_clip = wire_sentence_playback(
-        line_speaker=line_speaker,
-        local_speaker=speaker,
-        word_speech=word_speech,
-        hush=lambda _a, _s: None,
-        clips=rec,
-        session_audio=sa,
-        archive=history,
-        every_learner=lambda: (learner,),  # type: ignore[arg-type, return-value]
-    )
+    speaker, line_speaker, has_clip = _recorded_playback(learner, rec, sa, history)
     seen_targets: list[PlaybackTarget] = []
     real_resolver = line_speaker.recording_resolver
     assert real_resolver is not None
@@ -2803,21 +2680,21 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
     panel.show()
     qapp.processEvents()
     try:
-        # 1. SavedSentences.refresh() must not crash with HistoryIntegrityError and must detect the owned clip.
+        # SavedSentences.refresh() must not crash with HistoryIntegrityError and must detect the owned clip.
         panel.refresh()
         qapp.processEvents()
         assert len(panel._row_list) == 1
         row = panel._row_list[0]
         assert row.has_clip
 
-        # 2. Row Play plays the owned clip without raising HistoryIntegrityError.
+        # Row Play plays the owned clip without raising HistoryIntegrityError.
         row.play.click()
         qapp.processEvents()
         assert len(speaker.clips_played) == 1
         assert speaker.spoken == []
         line_speaker.stop()
 
-        # 3. Adjust Play on initial selection plays owned clip and omits fallback LineRef.
+        # Adjust Play on initial selection plays owned clip and omits fallback LineRef.
         row.adjust.click()
         qapp.processEvents()
         strip = panel.save_strip
@@ -2831,7 +2708,7 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
         assert speaker.spoken == []
         line_speaker.stop()
 
-        # 4. Adjust Play after trimming falls back cleanly to TTS and omits fallback LineRef.
+        # Adjust Play after trimming falls back cleanly to TTS and omits fallback LineRef.
         assert strip.state.move_start(1)
         seen_targets.clear()
         strip.play_button.click()
@@ -2850,21 +2727,10 @@ def test_30_deleted_session_real_sqlite_history_refresh_and_playback(
 def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
     qapp: QApplication,
 ) -> None:
-    """M1 (3242): SidePanel renders one SavedCard per distinct saved sentence and syncs _saved_occurrences on Adjust."""
-    from PySide6.QtWidgets import QPushButton
-    from tools.recorded_captions import MIC
-
-    from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
-    from polyglotic_desktop.ui_next.side_panel import SidePanel
-    from polyglotic_desktop.ui_next.transcripts import Transcripts
-    from polyglotic_desktop.ui_next.views.placement import Rect
-    from polyglotic_desktop.ui_next.views.sentences import saved_key
-
-    learner = _MemoryLearning(language="en")
-    area = Rect(0, 0, 1920, 1040)
-    windows = CaptionWindows(None, MIC, lambda: [area], learner=learner)  # type: ignore[arg-type]
-    transcripts = Transcripts(windows, None, learner=learner)  # type: ignore[arg-type]
-    try:
+    with (
+        closing(_MemoryLearning()) as learner,
+        _caption_hosts(learner) as (windows, transcripts),
+    ):
         windows.set_captioned([("app", APP)])
         captions = (
             ("c-1", "Hello everyone."),
@@ -2872,10 +2738,8 @@ def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
             ("c-3", "I ran into my ex."),
             ("c-4", "Then we talked for hours."),
         )
-        for idx, (cid, text) in enumerate(captions, start=1):
-            upd = _make_caption_update(
-                cid, text, text, at=AT + timedelta(seconds=idx), language="en"
-            )
+        for cid, text in captions:
+            upd = _make_caption_update(cid, text, text)
             windows.apply(upd)
             transcripts.apply(upd)
         qapp.processEvents()
@@ -2907,15 +2771,8 @@ def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
         )
 
         # Open SidePanel -> Saved tab: 2 distinct sentences must render 2 SavedCards and "Saved (2)".
-        cap_win._show_band(True)
-        QTest.mouseClick(cap_win.buttons["transcript"], Qt.MouseButton.LeftButton)
-        qapp.processEvents()
-        host = cap_win.host or cap_win
-        panel = host.findChild(SidePanel)
-        assert panel is not None
-        panel.select_tab("saved")
-        panel.refresh()
-        qapp.processEvents()
+        panel = _open_side_panel(qapp, cap_win)
+        _select_saved_tab(qapp, panel)
 
         panel_lines = [ln for ln in panel.model.all_lines if not ln.live]
         assert len(panel_lines) == 4
@@ -2978,40 +2835,17 @@ def test_31_side_panel_deduplicates_saved_cards_and_syncs_occurrences_on_adjust(
         )
         assert len(panel.saved_cards) == 2
         assert panel.tabs["saved"].text() == "Saved (2)"
-    finally:
-        transcripts.close()
-        windows.close()
-        learner.close()
 
 
 def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset() -> None:
-    """L1 (3242): translation-only Save Strip edits keep edited_text=None while preserving translation and Reset."""
-    from polyglotic_desktop.ui_next.save_strip import commit_strip_save
-
-    lines = build_strip_lines_from_session(
-        [
-            SessionLine(
-                "s-l1-3242",
-                1,
-                "",
-                "Yesterday at a cafe",
-                "Heard translation",
-                spoken_language="en",
-                start_ms=0,
-                end_ms=1000,
-            )
-        ],
-        translation_language="en",
-    )
-    state = SaveStripState(lines, 0, len(lines[0].words) - 1)
+    state = _translated_selection("s-l1-3242", "Yesterday at a cafe")
     state.apply_selection_edit("Yesterday at a cafe", "Better translation")
     payload = state.build_save_payload()
     assert payload.original == "Yesterday at a cafe"
     assert payload.translation == "Better translation"
     assert payload.edited_text is None
 
-    learner = _MemoryLearning(language="en")
-    try:
+    with closing(_MemoryLearning()) as learner:
         saved = commit_strip_save(learner.vocabulary, payload)
         assert saved.edited_text is None
         assert saved.edited
@@ -3028,32 +2862,14 @@ def test_32_translation_only_edit_leaves_edited_text_none_and_keeps_reset() -> N
         state.apply_selection_edit("Yesterday at a coffee shop", "Better translation")
         orig_payload = state.build_save_payload()
         assert orig_payload.edited_text == "Yesterday at a coffee shop"
-    finally:
-        learner.close()
 
 
 def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
     qapp: QApplication,
 ) -> None:
-    """M1 (3244): multi-caption inline Edit -> Apply preserves per-line translations and handles custom/reset/Esc."""
-    from PySide6.QtCore import QTimeZone
-
-    from polyglotic_desktop.ports.history import LineRef
-    from polyglotic_desktop.ui_next.session_page import SessionPage
-
     sid = "sess-p33-m1"
-    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=AT)
-    header = SessionHeader(
-        id=sid,
-        started_at=AT.isoformat(),
-        ended_at=(AT + timedelta(minutes=2)).isoformat(),
-        app_category="video",
-        source_id="app",
-        languages="en",
-        title="Video",
-        notes="",
-        keep=True,
-    )
+    history = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
+    header = _session_header(sid)
     session_lines = [
         SessionLine(
             session_id=sid,
@@ -3079,7 +2895,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         ),
     ]
     history.add_lines(header, session_lines)
-    learner = _MemoryLearning(language="en")
+    learner = _MemoryLearning()
     saved = learner.vocabulary.save_sentence(
         (
             SentencePart("Yesterday at a calf", "T1"),
@@ -3098,18 +2914,9 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         clip_start_ms=0,
         clip_end_ms=3000,
     )
-    page = SessionPage(
-        history,
-        header,
-        saved_sentences=(saved,),
-        learner=learner,  # type: ignore[arg-type]
-        zone=QTimeZone(b"UTC"),
-    )
-    page.resize(900, 600)
-    page.show()
-    qapp.processEvents()
+    page = _show_session_page(qapp, history, header, learner, saved)
     try:
-        # 1. Original-only typo fix (untouched edit_translation) across 2 captions.
+        # Original-only typo fix (untouched edit_translation) across 2 captions.
         assert page.open_at_line(1)
         qapp.processEvents()
         page.adjust_line.click()
@@ -3136,7 +2943,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         assert rows_typo[2].corrected_translation == "T2"
         assert not rows_typo[2].has_edit
 
-        # Cancel case 1 via Esc so SqliteHistory returns cleanly to heard state.
+        # Esc must restore the heard state in History.
         QTest.keyClick(page.save_strip, Qt.Key.Key_Escape)
         qapp.processEvents()
         rows_clean = {
@@ -3146,7 +2953,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         assert not rows_clean[1].has_edit
         assert not rows_clean[2].has_edit
 
-        # 2. Custom translation edit without changing original -> Esc reverts both lines.
+        # Custom translation edit without changing original -> Esc reverts both lines.
         page.adjust_line.click()
         qapp.processEvents()
         assert page.save_strip is not None
@@ -3180,7 +2987,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         assert rows_reverted[1].corrected_translation == "T1"
         assert rows_reverted[2].corrected_translation == "T2"
 
-        # 3. Commit custom translation edit via Save -> verify edited_text=None & Reset restores "T1 T2".
+        # Commit custom translation edit via Save -> verify edited_text=None & Reset restores "T1 T2".
         page.adjust_line.click()
         qapp.processEvents()
         assert page.save_strip is not None
@@ -3204,7 +3011,7 @@ def test_33_multicaption_inline_edit_preserves_and_replaces_translations(
         assert restored.edited_text is None
         assert not restored.edited
 
-        # 4. Explicit newline-split translation distributes per touched line.
+        # Explicit newline-split translation distributes per touched line.
         strip_lines = build_strip_lines_from_session(
             session_lines, translation_language="en"
         )

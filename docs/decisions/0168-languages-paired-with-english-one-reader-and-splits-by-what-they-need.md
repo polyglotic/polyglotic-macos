@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 380 (DECISIONS #175:
-  "pair everything to english to start", then by popularity). Reversible.
 
 ## Situation
 

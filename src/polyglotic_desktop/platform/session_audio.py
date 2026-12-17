@@ -83,7 +83,7 @@ class SessionAudio:
                 continue  # can't be opened now: kept, tried again next start
             if info is None or info.frames == 0:
                 # Ended before its first packet: nothing to play, so nothing
-                # is kept (2058, DECISIONS #299).
+                # is kept.
                 with suppress(OSError):  # held open: left for the next start
                     self._remove_empty(audio, sidecar)
                 continue
@@ -193,7 +193,7 @@ class SessionAudio:
         *,
         allow_pending_deletion: bool = False,
     ) -> np.ndarray | None:
-        """Extract one unambiguous, bounded int16 span for `source_id` (3062)."""
+        """Extract one unambiguous, bounded int16 span for `source_id`."""
         span = end_frame - start_frame
         folder = self._folder(session)
         if (

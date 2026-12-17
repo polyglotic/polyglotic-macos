@@ -2,13 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** the user, 2026-11-11 (polyglotic-hq DECISIONS #115):
-  "reinstallation / updating should just reuse the first invite code. I
-  shouldn't need new invite codes when using the same machine", and "can
-  you just make the invite code work unlimited times on the same machine
-  somehow? or make updates not require resigning in". Where the id is kept
-  and the per-server entry are polyglotic-hq project 288's; Claude reviews
-  them with the pull request.
 
 ## Situation
 
@@ -51,13 +44,13 @@ asked for a code.
 
 ## Why
 
-- It is what lets the user's "the same code on the same machine" work
+- The same code on the same machine keeps working
   after signing out, a refused token or a reinstall.
 - **Credential Manager rather than a file in the data folder:** the entry
   is there already, outlives the data folder being deleted, and isn't
   roamed to another PC with a roaming profile, where a file in
   `%APPDATA%` would be (the same id on two PCs would be "one PC" to the
-  server). One entry, not a second one for the id: an app before 288
+  server). One entry, not a second one for the id: an older app
   reads an empty secret as signed out, so nothing breaks either way.
 - **Not a hardware id** (MachineGuid, a disk or network serial): the
   privacy notice promises a random id. The cost: a second Windows user on

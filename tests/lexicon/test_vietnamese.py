@@ -1,4 +1,4 @@
-"""Vietnamese's word split (polyglotic-hq 325, decision 0121): a caption's
+"""Vietnamese's word split: a caption's
 syllables joined into the dictionary's words - fewest, then commonest."""
 
 from collections.abc import Iterable, Mapping
@@ -57,9 +57,6 @@ def test_a_word_never_crosses_punctuation_or_a_line() -> None:
 
 
 def test_among_as_few_words_the_commoner_win() -> None:
-    """ "chỉ thực hiện" is two words either way; "thực hiện" (to carry
-    out) is far commoner than "chỉ thực". Without ranks the longer first
-    word would win - the miss 325 found on its hand-checked lines."""
     assert said("chỉ thực hiện", VietnameseSplit(vietnamese(WORDS))) == [
         "chỉ",
         "thực hiện",

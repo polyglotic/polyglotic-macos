@@ -2,19 +2,16 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** the user, 2026-11-18 (polyglotic-hq DECISIONS #228; project 518)
 
 ## Situation
 
 Since decision 0077 a second press of a word's speaker said it slower
 (0.7). Where the word was recorded (decision 0133) a recording slowed
 would drop in pitch, so the slower press went to the OS's voice instead.
-On a Mac that is often the compact Tingting: on 2026-11-18 the user heard
-every second press switch from the recording to "robotic and unnatural"
-speech, and asked for "just the normal version only". They also asked
-for a notice "everytime you play something that is not the ideal voice
-pack available until you select a don't show again checkbox, then the
-dismiss".
+On a Mac that is often the compact Tingting voice. Alternating between
+a recording and a synthetic voice makes every other press sound different.
+If the preferred voice pack is missing, the learner needs a notice with
+an option to suppress future reminders.
 
 ## Decision
 

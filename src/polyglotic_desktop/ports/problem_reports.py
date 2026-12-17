@@ -1,4 +1,4 @@
-"""Problem reports: "Report a problem" for alpha testers (polyglotic-hq 275; decision 0067).
+"""Problem reports: "Report a problem" for alpha testers (decision 0067).
 
 A `ProblemReport` is feedback with everything attached that the tester
 left ticked (protocol.md, Problem reports): their words, the app's log, its

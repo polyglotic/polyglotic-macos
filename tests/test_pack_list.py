@@ -137,31 +137,33 @@ def test_a_changed_kept_list_isnt_used(tmp_path: Path) -> None:
     assert packs.kept() is None
 
 
-def test_nothing_kept_is_none(tmp_path: Path) -> None:
-    assert pack_list(tmp_path, Storage(None)).kept() is None
+def test_nothing_kept_is_none(test_profile: Path) -> None:
+    assert pack_list(test_profile / "missing-pack-list", Storage(None)).kept() is None
 
 
-def test_a_list_too_big_is_refused(tmp_path: Path) -> None:
+def test_a_list_too_big_is_refused(test_profile: Path) -> None:
     big = LIST + b" " * 4_000_000
     with pytest.raises(PackListNotTrusted, match="too big"):
-        pack_list(tmp_path, Storage(signed(big))).fetch()
+        pack_list(test_profile / "missing-pack-list", Storage(signed(big))).fetch()
 
 
-def test_a_signed_list_of_another_format_is_refused(tmp_path: Path) -> None:
+def test_a_signed_list_of_another_format_is_refused(test_profile: Path) -> None:
     other = json.dumps({"list": 2, "serial": 1, "packs": []}).encode()
     with pytest.raises(PackListNotTrusted, match="another format"):
-        pack_list(tmp_path, Storage(signed(other))).fetch()
+        pack_list(test_profile / "missing-pack-list", Storage(signed(other))).fetch()
 
 
-def test_a_signed_list_without_a_serial_is_refused(tmp_path: Path) -> None:
+def test_a_signed_list_without_a_serial_is_refused(test_profile: Path) -> None:
     unnumbered = json.dumps({"list": 1, "packs": [asdict(OFFER)]}).encode()
     with pytest.raises(PackListNotTrusted, match="serial"):
-        pack_list(tmp_path, Storage(signed(unnumbered))).fetch()
+        pack_list(
+            test_profile / "missing-pack-list", Storage(signed(unnumbered))
+        ).fetch()
 
 
-def test_a_list_cant_be_fetched_raises_its_oserror(tmp_path: Path) -> None:
+def test_a_list_cant_be_fetched_raises_its_oserror(test_profile: Path) -> None:
     with pytest.raises(OSError):
-        pack_list(tmp_path, Storage(None)).fetch()
+        pack_list(test_profile / "missing-pack-list", Storage(None)).fetch()
 
 
 def test_no_keys_is_a_mistake() -> None:

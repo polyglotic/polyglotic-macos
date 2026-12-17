@@ -1,4 +1,4 @@
-"""Saved words no longer have a category colour picker (2884)."""
+"""Saved words no longer have a category colour picker."""
 
 from collections.abc import Iterator
 
@@ -12,8 +12,7 @@ from polyglotic_desktop.core.lexicon.chinese import ChineseDictionary
 from polyglotic_desktop.ui_next import words_page
 
 MADE: list[QWidget] = []
-"""Widgets a test made, deleted at its end, not at the interpreter's exit
-(261)."""
+"""Widgets a test made, deleted at its end, not at the interpreter's exit."""
 
 
 @pytest.fixture(autouse=True)

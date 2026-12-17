@@ -1,5 +1,5 @@
-"""The app's own menu entry and icon on Linux (polyglotic-hq 546 section 1.7,
-561) - the `TaskbarIdentity` port: Velopack's AppImage installs nothing,
+"""The app's own menu entry and icon on Linux - the `TaskbarIdentity` port:
+Velopack's AppImage installs nothing,
 so at each start the app writes them itself, for this user:
 
 - `$XDG_DATA_HOME/applications/<id>.desktop` (`~/.local/share/...`): the

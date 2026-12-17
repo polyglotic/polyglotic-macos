@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146133,
   "prior_ceiling": 146102,
-  "reason": "Project 2861 preserves History row Undo, the Never capture boundary and shared end-card state."
+  "reason": "preserves History row Undo, the Never capture boundary and shared end-card state."
 }

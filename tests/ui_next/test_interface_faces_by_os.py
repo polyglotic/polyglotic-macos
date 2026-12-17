@@ -1,7 +1,7 @@
-"""An interface in Japanese, Korean, Thai or Hindi draws its own script in
-its own faces on every OS, not only Windows (polyglotic-hq 571): on Linux a
-Japanese interface's kanji were in the Chinese face its list named next,
-Noto Sans CJK SC - China's shapes for Japan's characters."""
+"""An interface in Japanese, Korean, Thai or Hindi draws its own script in its own
+faces on every OS, not only Windows: on Linux a Japanese interface's kanji were in the
+Chinese face its list named next, Noto Sans CJK SC - China's shapes for Japan's
+characters."""
 
 import sys
 

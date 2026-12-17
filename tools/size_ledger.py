@@ -1,13 +1,13 @@
 """The size ledger holds: a file's ceiling in `tools/size_baseline.json` rises
-only with a logged raise for it (desk 1865 F1): an entry in the older
-`tools/size_raises.json`, or a file of its own in `tools/size_raises/`
-(2062's per-raise form). The chain below is the older log's only.
+only with a logged raise for it: an entry in the older
+`tools/size_raises.json`, or a file of its own in `tools/size_raises/`. The chain
+below is the older log's only.
 
 `size_ratchet.py` reads one tree, so a ceiling raised by hand there looks
 like any other; this compares a pull request's base with its head. A file
 the base has no ceiling for is new (`--update` sets it), not a raise.
 
-It also checks the raise log's chain (desk 1865 F2): for each file or
+It also checks the raise log's chain: for each file or
 total dimension, in log order, a raise's `prior_ceiling` is the
 `new_ceiling` of the entry before it. Breaks already in the base's log are
 not the pull request's: only the ones it adds fail.
@@ -88,7 +88,7 @@ def _at_base(root: Path, base: str, path: str) -> Any:
 
 
 def _raise_files(root: Path) -> list[Any]:
-    """The per-raise files (2062). Each records its own raise, measured on
+    """The per-raise files. Each records its own raise, measured on
     its own branch, so they form no chain: only the older log is chained."""
     return [
         json.loads(path.read_text(encoding="utf-8"))

@@ -14,7 +14,7 @@ import logging
 import re
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from typing import Any, Self
 
 import pytest
@@ -152,13 +152,6 @@ class Speech:
     def take(self) -> tuple[Decision, bytes | None] | None:
         with self._lock:
             return self.waiting.pop(0) if self.waiting else None
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 class Harness:
@@ -304,10 +297,6 @@ def test_live_translation_matches_the_last_live_original_on_an_opted_in_connecti
 
 
 def test_the_session_names_the_app_in_its_handshake(server: FakeServer) -> None:
-    """287: the listening session's websocket said "Python/3.12 websockets/17.4"
-    while every other request said the app's name (#479) - through a front
-    that refuses Python's names, as Cloudflare's Browser Integrity Check
-    refused urllib's on 2026-11-11, sign-in would pass and listening fail."""
     with Harness(server) as app:
         wait_until(app.listener.listening)
     assert server.user_agents and set(server.user_agents) == {USER_AGENT}
@@ -339,7 +328,7 @@ def test_the_account_welcome_names_goes_to_the_listener(server: FakeServer) -> N
 
 
 def test_the_cohort_welcome_names_goes_to_the_listener(server: FakeServer) -> None:
-    # polyglotic-hq 275: alpha testers get "Report a problem" with everything
+    # Alpha testers get "Report a problem" with everything
     server.welcome = welcome_message(cohort="beta")
     with Harness(server) as app:
         wait_until(app.listener.listening)
@@ -373,7 +362,7 @@ def test_minutes_notices_and_errors(server: FakeServer) -> None:
 def test_the_plan_in_welcome_and_when_it_changes_reaches_the_listener(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 185 (178's protocol): `welcome.plan`, then a `plan`
+    """`welcome.plan`, then a `plan`
     message whenever the plan record changes."""
     server.welcome = server.welcome | {"plan": example("welcome.plan")["plan"]}
     with Harness(server) as app:
@@ -388,7 +377,7 @@ def test_the_plan_in_welcome_and_when_it_changes_reaches_the_listener(
 def test_the_listening_status_names_the_tier_the_session_holds(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 237: the session keeps its `welcome`'s tier until it
+    """The session keeps its `welcome`'s tier until it
     ends, whatever a `plan` says meanwhile (protocol.md) - so its status
     says which, for the plan line."""
     server.welcome = server.welcome | {"plan": example("welcome.plan")["plan"]}
@@ -464,7 +453,7 @@ def test_a_restarting_server_is_rejoined_after_a_second(server: FakeServer) -> N
             SessionState.WAITING,
             retry_in=1.0,
             close_code=1001,
-            unreachable=Unreachable.RESTARTING,  # said as one (polyglotic-hq 251)
+            unreachable=Unreachable.RESTARTING,  # said as one
         )
     ]
     assert "server_restarting" in app.listener.notices
@@ -480,8 +469,6 @@ def test_update_required_stops(server: FakeServer) -> None:
 
 
 def test_plus_ended_at_hello_stops_and_shows_the_plan(server: FakeServer) -> None:
-    """polyglotic-hq 193 and 185: `limit_reached` in place of `welcome`, then
-    4009. Before, the app read it as no answer and kept trying to connect."""
     server.script = [refuse(example("limit_reached"), 4009)]
     with Harness(server) as app:
         wait_until(lambda: app.listener.last().state is SessionState.STOPPED)
@@ -494,7 +481,7 @@ def test_plus_ended_at_hello_stops_and_shows_the_plan(server: FakeServer) -> Non
 def test_update_required_asks_again_and_listens_once_the_version_is_taken(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 133: refused for its version with nothing to update
+    """Refused for its version with nothing to update
     to, the app stayed stopped until restarted - even once the server took
     its version again. It asks again now (every 5 minutes; 0.3 s here)."""
     server.script = [
@@ -513,7 +500,7 @@ def test_update_required_asks_again_and_listens_once_the_version_is_taken(
 def test_plus_ended_asks_again_and_listens_once_the_account_has_plus(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 203: closed 4009 (Plus ended), the session stopped and
+    """Closed 4009 (Plus ended), the session stopped and
     never connected again - a renewal or a code redeemed on the site never
     reached the app, though Help and Home say captions "start again by
     themselves". It asks again now (every 5 minutes; 0.3 s here)."""
@@ -577,7 +564,7 @@ def test_beta_refusal_at_hello_preserves_the_device_credentials(
 
 
 def test_listening_moved_stops_without_reconnecting(server: FakeServer) -> None:
-    # Close 4011: the account listens on another device now (project 095).
+    # Close 4011: the account listens on another device now.
     with Harness(server) as app:
         wait_until(app.listener.listening)
         server.close_all(4011)
@@ -597,7 +584,7 @@ def test_a_refused_token_is_forgotten_and_the_app_stops(server: FakeServer) -> N
         SessionState.STOPPED, stopped=StopReason.SIGN_IN_NEEDED, close_code=4003
     )
     assert app.store.saved is None and server.connections == 1
-    # the install id stays: the same code signs this PC in again (288)
+    # the install id stays: the same code signs this PC in again
     assert app.store.install_id() == SIGNED_IN.install_id
 
 
@@ -607,7 +594,7 @@ def test_server_busy_waits_retry_after_then_listens(server: FakeServer) -> None:
         wait_until(lambda: app.listener.listening(), timeout=5)
     (waiting,) = [s for s in app.listener.statuses if s.state is SessionState.WAITING]
     assert waiting.retry_in == pytest.approx(1.1) and waiting.close_code == 4013
-    assert waiting.server_busy  # the server's, not the learner's connection (208)
+    assert waiting.server_busy  # the server's, not the learner's connection
 
 
 def test_not_signed_in(server: FakeServer) -> None:
@@ -624,7 +611,7 @@ def test_no_server_backs_off_and_stop_still_works(server: FakeServer) -> None:
     first = waiting[0]
     assert (first.retry_in, first.close_code) == (1.0, None)
     # refused - or no answer, when Windows takes longer than the open timeout
-    # to say it's refused (about 2 s here) - polyglotic-hq 251
+    # to say it's refused (about 2 s here)
     assert first.unreachable in (Unreachable.DOWN, Unreachable.NO_ANSWER)
     assert app.listener.last().state is SessionState.STOPPED
 
@@ -703,7 +690,7 @@ def live(caption: str, start: float = 10.0) -> TranscriptionRequest:
 
 def record_closes_late(monkeypatch: pytest.MonkeyPatch) -> None:
     """The fake server's record of each close made 0.2 s late, as a busy
-    runner's thread can make it (229): after the app's `stop()` returned."""
+    runner's thread can make it: after the app's `stop()` returned."""
     real = ServerConnection.wait_closed
 
     async def late(self: ServerConnection) -> None:
@@ -717,10 +704,6 @@ def record_closes_late(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_stopping_sends_finished_speech_still_waiting_and_awaits_it(
     server: FakeServer, monkeypatch: pytest.MonkeyPatch, record: str
 ) -> None:
-    """Project 031: stop() closed at once, and the last finished caption
-    waiting in the pipeline was never sent. The close is read when the
-    server has recorded it, which can be after stop() returns (229: on a
-    busy runner this read `[]`); "late" makes it so every time."""
     if record == "late":
         record_closes_late(monkeypatch)
     app = Harness(server)
@@ -729,13 +712,10 @@ def test_stopping_sends_finished_speech_still_waiting_and_awaits_it(
         app.speech.put(live("last"), b"OggS live")  # not woken: still waiting
         app.speech.put(finished("last"), b"OggS finished")
     # What stop() owes is the finished speech, sent last. A busy runner can
-    # wake the sender between the two puts, so the live update may go first
-    # (2026-11-08, main cb8a6ff: [('last', 'live'), ('last', 'finished')]),
-    # which is how a live update is meant to behave.
+    # wake the sender between the two puts, so the live update may go first.
     sent = [(h.caption_id, h.kind) for h, _ in server.speech]
     assert sent in ([("last", "finished")], [("last", "live"), ("last", "finished")])
-    # and the app shows what it was answered: the live caption too, if it went
-    # (#363's first run: ['last', 'last']), the finished one last
+    # Show any live reply before the finished caption.
     shown = [(c.caption_id, c.kind) for c in app.listener.captions]
     assert shown in ([("last", "finished")], [("last", "live"), ("last", "finished")])
     assert len(app.session.unanswered) == 0 and server.closes() == [1000]
@@ -757,7 +737,7 @@ def test_stopping_waits_for_answers_only_a_little(server: FakeServer) -> None:
 
 
 # -- an error naming a caption: its finished speech's answer, or a live update's
-# (project 127: under server decision 0036 live updates are refused first)
+# The server refuses live updates first.
 
 Answer = Callable[[protocol.SpeechHeader], list[dict[str, Any]]]
 
@@ -850,7 +830,7 @@ def test_a_live_updates_error_before_its_finished_speech_went_changes_nothing(
 def test_refused_live_updates_are_told_once_and_logged_once_not_each(
     server: FakeServer, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """polyglotic-hq 300: three apps in Live updates had 75 live updates
+    """Three apps in Live updates had 75 live updates
     refused in two minutes - a WARNING each, and the learner told nothing."""
 
     def answer(header: protocol.SpeechHeader) -> list[dict[str, Any]]:
@@ -938,7 +918,7 @@ async def _hold_finished_speech(
 def test_finished_speech_unanswered_too_long_is_a_stall_until_answered(
     server: FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 165: a 30-second outage never closed the connection -
+    """A 30-second outage never closed the connection -
     "Listening" the whole time. The session says it stalled, and when it's over."""
     from polyglotic_desktop.core.listening import unstable
 
@@ -957,10 +937,6 @@ def test_finished_speech_unanswered_too_long_is_a_stall_until_answered(
 def test_a_caption_the_server_never_answers_doesnt_hold_the_stall_for_good(
     server: FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The user's live testing, 2026-11-09 (polyglotic-hq 271): one finished
-    caption lost on the server (dropped over the message rate) and
-    "Connection unstable" never came off, on a local server answering
-    everything after it. Later speech answered shows it was lost, not late."""
     from polyglotic_desktop.core.listening import unstable
 
     monkeypatch.setattr(unstable, "STALL_SEC", 0.5)
@@ -981,15 +957,14 @@ def test_a_caption_the_server_never_answers_doesnt_hold_the_stall_for_good(
     ended = app.session.ended()
     assert ended is not None
     assert (ended.captions, ended.dropped) == (1, 1)
-    # its live caption ends with what it shows, not provisional for good (557)
+    # its live caption ends with what it shows, not provisional for good
     assert app.listener.dropped == ["lost"]
 
 
 def test_finished_speech_the_server_says_it_refused_is_answered(
     server: FakeServer,
 ) -> None:
-    """A server since 2026-11-11 says which speech an error refused
-    (`kind`, its decision 0052): refused finished speech isn't waited for."""
+    """A refused finished utterance must stop waiting for its caption."""
 
     def refused(header: protocol.SpeechHeader) -> list[dict[str, Any]]:
         return [error_for(header) | {"kind": header.kind}, example("notice")]
@@ -1007,7 +982,7 @@ def test_finished_speech_the_server_says_it_refused_is_answered(
     ended = app.session.ended()
     assert ended is not None
     assert (ended.captions, ended.dropped) == (0, 1)
-    assert app.listener.dropped == ["c1"]  # its live caption ends (557)
+    assert app.listener.dropped == ["c1"]  # its live caption ends
 
 
 def test_a_withdrawn_captions_finished_speech_isnt_waited_for(
@@ -1052,11 +1027,6 @@ def _answer_speech_after(hold: float, then_close: bool) -> Behaviour:
 def test_speech_sent_again_after_a_reconnect_isnt_a_stall_at_once(
     server: FakeServer, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Unanswered speech keeps when it was first sent; on a new connection
-    it waits from the connection's start, or the notice would come back the
-    moment the line does (165's 30-second outage: on, off, on again). Here
-    it waits 1.2 s on the first connection and 1.0 s on the second: never
-    1.5 s on one."""
     from polyglotic_desktop.core.listening import unstable
 
     monkeypatch.setattr(unstable, "STALL_SEC", 1.5)
@@ -1086,8 +1056,8 @@ def test_processing_failed_answers_the_finished_speech(server: FakeServer) -> No
         wait_until(lambda: server.types().count("settings") == 2)
     assert [(h.caption_id, h.kind) for h, _ in server.speech] == [("c1", "finished")]
     assert len(app.session.unanswered) == 0
-    assert app.listener.failed == 1  # told: several in a row are said (145)
-    assert app.listener.dropped == ["c1"]  # its live caption ends (557)
+    assert app.listener.failed == 1  # told: several in a row are said
+    assert app.listener.dropped == ["c1"]  # its live caption ends
     ended = app.session.ended()
     assert ended is not None
     assert (ended.captions, ended.dropped) == (0, 1)
@@ -1145,9 +1115,6 @@ def test_the_channel_the_server_names_comes_with_the_listening_status(
         wait_until(app.listener.listening)
     listening = [s for s in app.listener.statuses if s.state is SessionState.LISTENING]
     assert [s.channel for s in listening] == ["win-x64-beta"]
-
-
-# --- "Looks wrong?" (project 101) ------------------------------------------------
 
 
 def test_a_recheck_goes_out_on_the_listening_session_and_its_answer_comes_back(
@@ -1232,9 +1199,7 @@ def test_a_sync_session_never_asks_to_resume(server: FakeServer) -> None:
 def test_the_log_says_how_long_each_drop_kept_the_learner_away(
     server: FakeServer, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """302: a tester's log had a session end and resume about 140 times in
-    two days, but not how long each session had lasted or how long the
-    learner waited for captions - which the server's own log can't say."""
+    """Measure both session duration and time spent waiting for captions."""
     caplog.set_level(logging.INFO)
     a = "11111111-1111-4111-8111-111111111111"
 
@@ -1258,7 +1223,7 @@ def test_the_log_says_how_long_each_drop_kept_the_learner_away(
 def test_the_log_says_how_long_a_failed_open_took(
     server: FakeServer, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """A reset at once and no answer for 10 s read alike (302)."""
+    """A reset at once and no answer for 10 s read alike."""
     caplog.set_level(logging.INFO)
     with Harness(server, url="http://127.0.0.1:9", jitter=1.0) as app:
         wait_until(lambda: SessionState.WAITING in app.listener.states(), timeout=5)

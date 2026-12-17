@@ -1,17 +1,16 @@
-"""Opened kept sessions show the 1017 header: date · time range · app · length."""
+"""A saved session header shows its date, time range, app and duration."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 from PySide6.QtCore import QByteArray, QDate, QLocale, QPoint, Qt, QTime, QTimeZone
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.history_seed import history_archive
 from tools.ui_lab.design import record
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui_next.history_page import HistoryPage
 
@@ -62,15 +61,13 @@ def _keep_session(
 
 
 def test_opened_session_header_shows_locale_date_time_range_app_and_length(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     now = datetime(2026, 12, 11, 1, tzinfo=UTC)
     zone = QTimeZone(QByteArray(b"Australia/Melbourne"))
     assert zone.isValid()
 
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = history_archive()
     # 2026-12-10 21:02-21:51 AEDT (+11:00) -> 49 min
     _keep_session(
         archive,

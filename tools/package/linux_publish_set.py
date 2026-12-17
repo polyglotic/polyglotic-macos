@@ -1,4 +1,4 @@
-"""What a Linux release publishes, set apart and checked (polyglotic-hq 592).
+"""What a Linux release publishes, set apart and checked.
 
 Linux's release check (`.github/workflows/linux-release.yml`) packs the
 release's AppImage into a folder of its own, beside the channel's published
@@ -13,7 +13,7 @@ names the host serves, and nothing else:
   feed on the PC that holds the key, never here);
 - the AppImage under the channel's name, `Polyglotic-CHANNEL.AppImage`: one
   name per channel, so a beta or stable publish never overwrites the
-  alpha's download (polyglotic-hq 580), as Windows' installer and the Mac's
+  alpha's download, as Windows' installer and the Mac's
   zip are named. The learner's saved file is still `Polyglotic.AppImage`
   (decision 0259): the host serves it with that file name.
 

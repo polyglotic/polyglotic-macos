@@ -1,17 +1,13 @@
-"""Captions sharp over a video (polyglotic-hq 584; the user, 2026-11-21:
-"Big fonts are blurry during video mode, especially when greyed").
-
-Video's subtitles have no panel: the letters are outlined, and the window
-is see-through around them. The outline was the text drawn again eight
-times round it, each copy at 85 % of the text's ink and moved by a
-fraction of a pixel at Video's size (3.1 px at 63 px text): wherever one
-copy reached and its neighbour didn't, a grey fringe; under faint text
-(the words still to come, an older caption stepped back) every copy was
-as faint, and the video showed through the letters and their outline -
-smeared. Now each copy is moved by whole pixels of the screen and drawn
-solid, one under the letters themselves, so faint text is a solid grey on
-solid black. Offscreen, a made-up caption drawn as Video's window draws
-it: onto nothing, at the screen's scale."""
+"""Captions sharp over a video. Video's subtitles have no panel: the letters are
+outlined, and the window is see-through around them. The outline was the text drawn
+again eight times round it, each copy at 85 % of the text's ink and moved by a
+fraction of a pixel at Video's size (3.1 px at 63 px text): wherever one copy reached
+and its neighbour didn't, a grey fringe; under faint text (the words still to come, an
+older caption stepped back) every copy was as faint, and the video showed through the
+letters and their outline - smeared. Now each copy is moved by whole pixels of the
+screen and drawn solid, one under the letters themselves, so faint text is a solid
+grey on solid black. Offscreen, a made-up caption drawn as Video's window draws it:
+onto nothing, at the screen's scale."""
 
 import pytest
 from PySide6.QtCore import QPointF
@@ -71,19 +67,15 @@ def _solid_share(image: QImage) -> float:
 def test_outlined_text_is_solid_however_faint(
     qapp: QApplication, ink: float, ratio: float
 ) -> None:
-    """At full ink, an older caption's (0.72) and the words still to come
-    (0.5): most of what's drawn is solid - only the outline's own edge
-    isn't. On preview 2 (before 584) this failed at every ink, at 100 %
-    and at 150 %."""
+    """Only the outline edge should be translucent, even on older and upcoming
+    words."""
     share = _solid_share(_drawn(ink, ratio))
     assert share >= 0.75, share
 
 
 def test_faint_text_is_its_own_grey_on_black(qapp: QApplication) -> None:
-    """Faint text is drawn in a grey of its own over solid black: the
-    brightest of its pixels is the grey, as solid as the white's (what
-    the words still to come look like; it held before 584 too, where the
-    copies under a letter's middle happened to cover it)."""
+    """Faint text uses a solid grey over black so overlapping strokes stay the same
+    shade."""
     full, faint = _drawn(1.0, 1.0), _drawn(0.5, 1.0)
 
     def brightest(image: QImage) -> QColor:

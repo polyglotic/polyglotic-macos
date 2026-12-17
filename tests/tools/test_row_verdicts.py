@@ -1,8 +1,5 @@
-"""Per-row verdicts on one SHA (1802): `tools.row_verdicts` joins the
-`@pytest.mark.row(N)` marks in a `tests/` tree with JUnit reports from one
-commit, and (given 1206's evidence) the picture half, into one verdict per
-row. Each test drives `main(argv)` on a tmp tree and synthetic reports and
-reads only stdout, stderr and the exit code."""
+"""Combine marked tests, JUnit results and UI evidence from one commit into a verdict
+for each row."""
 
 from __future__ import annotations
 
@@ -15,6 +12,7 @@ from pathlib import Path
 from xml.sax.saxutils import quoteattr
 
 import pytest
+from tests.tools.git_repo import commit_base, git
 from tests.tools.test_parity_evidence import SHA as EVIDENCE_SHA
 from tests.tools.test_parity_evidence import write_case, write_index
 
@@ -390,7 +388,7 @@ def test_every_row_prints_once_and_withdrawn_rows_say_withdrawn(
             """
         },
     )
-    rows = write_rows(tmp_path, [1, 2, 3, 4], {"2": "DECISIONS #999 (test)"})
+    rows = write_rows(tmp_path, [1, 2, 3, 4], {"2": "decision 0999 (test)"})
     report = write_junit(
         tmp_path / "r.xml",
         [
@@ -408,7 +406,7 @@ def test_every_row_prints_once_and_withdrawn_rows_say_withdrawn(
         "row 3",
         "row 4",
     ]
-    assert lines[1] == "row 2: WITHDRAWN | DECISIONS #999 (test)"
+    assert lines[1] == "row 2: WITHDRAWN | decision 0999 (test)"
     assert lines[0].startswith("row 1: FAIL")
     assert lines[2].startswith("row 3: FAIL")
     assert lines[3] == "row 4: NO-EVIDENCE | no marked test"
@@ -553,17 +551,12 @@ def test_a_row_with_passing_tests_but_missing_pictures_is_not_pass(
 
 
 def test_a_checkout_at_another_sha_is_refused(
-    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     repo = tmp_path / "checkout"
     tests = write_tests(repo, {"test_a.py": TWO_ROW_5})
-    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t"]
-    subprocess.run([*git[:3], "init", "-q"], check=True)
-    subprocess.run([*git, "add", "."], check=True)
-    subprocess.run([*git, "commit", "-q", "-m", "t"], check=True)
-    head = subprocess.run(
-        [*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-    ).stdout.strip()
+    commit_base(repo, monkeypatch, "tests")
+    head = git(repo, "rev-parse", "HEAD")
     rows = write_rows(tmp_path, [5])
 
     def scan(commit: str) -> tuple[int, str, str]:
@@ -595,16 +588,14 @@ def test_a_checkout_at_another_sha_is_refused(
 def test_retired_rows_are_reported_retired_never_pass_or_missing(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Crosswalk 1787 (signed 2026-12-04) retired Settings rows 43, 46 and 58:
+    # Settings rows 43, 46 and 58 are retired.
     # no evidence is owed, and a passing marked test cannot make one PASS.
     retired = (43, 46, 58)
     matrix, evidence, index = write_case(
         tmp_path,
         [(3, "Save a sentence"), *((row, f"Retired row {row}") for row in retired)],
+        unmapped_rows=retired,
     )
-    for row in retired:
-        del index["rows"][str(row)]
-    index["evidence"] = [r for r in index["evidence"] if r["row"] not in retired]
     write_index(evidence, index)
     tests = write_tests(
         tmp_path,
@@ -663,7 +654,7 @@ def test_retired_rows_are_reported_retired_never_pass_or_missing(
 def test_rows_60_to_63_are_active_and_pass_when_marked_tests_pass(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
-    # Settings search is live (DECISIONS #353, #2088): rows 60-63 are active
+    # Settings search is live, so rows 60-63 are active
     # and PASS when their marked tests pass, while 43, 46, 58 remain RETIRED.
     from tools import parity_evidence
 
@@ -736,8 +727,8 @@ def test_retired_rows_never_mask_active_row_marks_in_tests() -> None:
     assert search_rows <= set(marked), sorted(search_rows - set(marked))
 
 
-# Lab states crosswalk 1787 (signed 2026-12-04) replaced for rows 55 and 60-63;
-# row 66's live UI lab states remain under the `w4_learning_pack_` family (2954).
+# Lab states changed for rows 55 and 60-63.
+# row 66's live UI lab states remain under the `w4_learning_pack_` family.
 REPLACED_STATES = {
     "w4_settings_links",
     "w4_settings_readings",
@@ -817,9 +808,8 @@ def test_a_parametrized_case_missing_from_every_report_is_not_pass(
 def test_collect_only_ignores_real_profile_mtime_bump_while_normal_run_fails(
     tmp_path: Path,
 ) -> None:
-    """`--collect-only` (used by `tools.row_verdicts`) runs zero tests and must
-    not fail if a live Polyglotic app writes to a real profile folder during
-    collection, while normal runs (`collectonly=False`) still enforce RULES #30."""
+    """Collection alone must tolerate writes from a running app. Normal test runs still
+    check the real profile folders."""
     real_home = tmp_path / "learner"
     live_folder = real_home / ".local" / "share" / "Polyglotic-Preview Data"
     live_folder.mkdir(parents=True)
@@ -891,7 +881,7 @@ def test_collect_only_ignores_real_profile_mtime_bump_while_normal_run_fails(
     assert probe.read_bytes() == initial_bytes
     assert probe.stat().st_mtime_ns > mtime_before_collect, collect_said
     assert collected.returncode == 0, collect_said
-    assert "RULES #30" not in collect_said
+    assert "private learner-data policy" not in collect_said
 
     mtime_before_run = probe.stat().st_mtime_ns
     executed = invoke(probe)
@@ -902,5 +892,5 @@ def test_collect_only_ignores_real_profile_mtime_bump_while_normal_run_fails(
     assert probe.stat().st_mtime_ns > mtime_before_run, run_said
     assert "1 passed" in run_said, run_said
     assert executed.returncode == pytest.ExitCode.TESTS_FAILED, run_said
-    assert "RULES #30" in run_said
+    assert "private learner-data policy" in run_said
     assert str(live_folder) in run_said

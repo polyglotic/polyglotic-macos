@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Linux updating itself, rehearsed on GitHub's Ubuntu runner (polyglotic-hq
-# 550; desktop decision 0259), as macos_update_rehearsal.sh rehearses a
+# Linux updating itself, rehearsed on GitHub's Ubuntu runner (desktop decision 0259), as macos_update_rehearsal.sh rehearses a
 # Mac's: the AppImage of OLD put in ~/Applications as a learner would (copy,
 # make it executable, run it), with no libfuse2 on the machine; the copy
 # finds NEW in a feed in a folder and downloads it (`--check-install
 # --updates`) into this user's own cache, never Velopack's shared
 # /var/tmp/velopack; as that run exits the update is applied - the file
 # replaced in place - and the next start is NEW. Then a second user of the
-# same machine updates their own copy (547: Velopack's shared folder blocked
+# same machine updates their own copy (Velopack's shared folder blocked
 # them), and a copy in a folder the user can't change refuses the download
 # and says why, keeping the version it has.
 #
@@ -105,7 +104,7 @@ DISPLAY=:93 QT_QPA_PLATFORM=xcb "$app" --data "$shown" --server http://127.0.0.1
 started=$!
 sleep 25
 check "it is still running 25 s after it started" "kill -0 $started 2> /dev/null"
-# 561: PyInstaller's loader started the app again with its own folder on the
+# PyInstaller's loader started the app again with its own folder on the
 # library path (the process's environment as it began) - which a link's
 # browser inherited until the start put the outside one back
 apps_running="" loader_path=""
@@ -125,7 +124,7 @@ kill "$xvfb" 2> /dev/null
 cp "$shown/logs/polyglotic.log" "$out/started-polyglotic.log" 2> /dev/null
 check "its log says it started, on Linux's channel" "grep -q -E 'Polyglotic [0-9.]+ \(linux-x64-alpha\)' '$out/started-polyglotic.log'"
 check "and no crash" "! grep -q -E 'Traceback|crashed' '$out/started-polyglotic.log' '$out/started.log'"
-# its own menu entry and icon, written at the start (561): Velopack makes none
+# its own menu entry and icon, written at the start: Velopack makes none
 entry="${XDG_DATA_HOME:-$HOME/.local/share}/applications/io.polyglotic.Polyglotic.desktop"
 cp "$entry" "$out/" 2> /dev/null
 check "its menu entry is written, starting this AppImage" "grep -qx 'Exec=$app' '$entry' && grep -qx 'TryExec=$app' '$entry'"

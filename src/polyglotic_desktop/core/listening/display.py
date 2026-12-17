@@ -11,8 +11,7 @@ From the proof of concept's `ui/overlay.py` (`caption_lines`,
   language - or, for a clause already in it, into the overlay's **second
   language**. A live caption's last row trails off. The server keeps a
   second-language line under its target (`translation_shown`), so the row
-  says the language it is written in, for its font and reading line
-  (polyglotic-hq 427).
+  says the language it is written in, for its font and reading line.
 - **Word links** are drawn only on settled clauses, never on a live
   caption's last (its words are still changing). The link number tracks
   a counterpart for hover and arrows; each end has its own word class;
@@ -20,10 +19,10 @@ From the proof of concept's `ui/overlay.py` (`caption_lines`,
   key links first; numbered in reading order **across the whole
   caption** - each clause's after the ones before it - so no two links
   of a caption share a number, whichever of its clauses share a line
-  (polyglotic-hq 340, decision 0132: numbered from 0 in each clause, two
+  (numbered from 0 in each clause, two
   clauses on one line of a caption that fills the width shared a colour).
   A clause that comes later renumbers none before it.
-- **A word's counterpart** (polyglotic-hq 328): the words of the other
+- **A word's counterpart**: the words of the other
   row its links join it to, for the lookup card's "Here:" line - from
   every link, drawn or not; finished captions only.
 - **Crossfade from the first rewritten row:** rows above it are unchanged
@@ -31,19 +30,17 @@ From the proof of concept's `ui/overlay.py` (`caption_lines`,
 - **One-way layout:** following the live end, no placed caption moves
   down. A caption shrinking leaves space at the bottom; growth uses it
   first; a live caption that has to push leaves headroom to grow into.
-- **Quick preview's line** (polyglotic-hq project 064; 049's wireframes,
-  3.2): with the preview on, a live caption is provisional - what was
-  said, with its translation under it once the server sends one
-  (polyglotic-hq 268, DECISIONS.md #101), but no word links (the overlay
+- **Quick preview's line**: with the preview on, a live caption is provisional - what was
+  said, with its translation under it once the server sends one, but no word links (the overlay
   also draws it dim and italic, with no marks) - until its finished
   caption replaces it.
-- **Established text** (polyglotic-hq 494, decision 0228;
+- **Established text** (decision 0228;
   `core.listening.established`): a live caption's rows say how much of
   their start is established - drawn as a finished caption's, the rest as
   text still being spoken; a translation row only when its clause is
   established to its end. A row also says which of its words a quiet
   correction recolours (`CaptionRow.corrected`).
-- **The listening mark** (every caption timing: polyglotic-hq 260):
+- **The listening mark** (every caption timing):
   shown from the moment a source's speech is under way until its
   finished caption arrives - a live update, Quick preview's line among
   them, doesn't end it (`ListeningMark`).
@@ -113,8 +110,7 @@ class LinkDetail(StrEnum):
 
 
 class LinkLine(StrEnum):
-    """How thick a word link's underline is (a setting; the user's
-    rehearsal feedback F14, polyglotic-hq 249)."""
+    """How thick a word link's underline is."""
 
     THIN = "thin"
     MEDIUM = "medium"
@@ -131,18 +127,14 @@ class LinkGap(StrEnum):
 
 
 class ReadingSize(StrEnum):
-    """How big a reading line's text is beside the text it reads - pinyin
-    above Chinese (a setting; polyglotic-hq 369, decision 0155)."""
+    """Reading scale relative to its row. The app fixes this at Small (0306)."""
 
     SMALL = "small"
     MEDIUM = "medium"
 
 
 class ReadingColour(StrEnum):
-    """What colour a reading line is drawn in (a setting; polyglotic-hq
-    395, the user's preview-1 feedback, 2026-11-16: "pinyin should have
-    the option of matching the word link colour ... There should be option
-    to customise pinyin colour")."""
+    """What colour a reading line is drawn in (a setting)."""
 
     SAME = "same"
     """Its line's: what was said's colour, or the translation's."""
@@ -150,16 +142,13 @@ class ReadingColour(StrEnum):
     """Its word's link colour, where a link joins it; elsewhere its line's."""
     GREY = "grey"
     """A muted grey, under its text; its word's link colour where a link
-    joins it - the default (polyglotic-hq 532, the user, 2026-11-19: "the
-    default pinyin/alternate reading font colour on quiet mode (maybe even
-    arrowlink default) should be greyish")."""
+    joins it by default."""
     CUSTOM = "custom"
     """One colour the learner picks."""
 
 
 class ReadingSystem(StrEnum):
-    """How a Chinese reading line is written (a setting; polyglotic-hq 395:
-    Taiwan's readers learn zhuyin, not pinyin). Cantonese's is Jyutping
+    """How a Chinese reading line is written (a setting). Cantonese's is Jyutping
     whichever is chosen."""
 
     PINYIN = "pinyin"
@@ -181,10 +170,8 @@ READING_LANGUAGES = tuple(
 )
 """The languages a reading line can be put over (decision 0155), each by
 the table's row with a reading line (`language_rules.ReadingLine`): Chinese,
-read in pinyin (or zhuyin), Cantonese, read in Jyutping (decision 0160;
-the user, 2026-11-17: "the same level as pinyin and zhuyin"), Japanese,
-in furigana, English, respelled as it sounds (KAY-oss; polyglotic-hq
-511, DECISIONS #200), Russian, its stress marked (молоко́), Korean, in
+read in pinyin (or zhuyin), Cantonese, read in Jyutping (decision 0160), Japanese,
+in furigana, English, respelled as it sounds (KAY-oss), Russian, its stress marked (молоко́), Korean, in
 Revised Romanization (hangugeo), and Hindi, in Latin letters (kitāb; all
 511)."""
 
@@ -201,7 +188,7 @@ class DisplayOptions:
     trail: bool = True
     """A live caption's last row trails off (`LIVE_TRAIL`). Off in the
     paced modes: their words come one by one, and the next is always on
-    its way (polyglotic-hq 526)."""
+    its way."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -261,8 +248,7 @@ def translation_shown(
     caption said in `said_in` - None for none. A clause already in the
     target is translated into its `second` language, kept under the target
     - so its language is the second's (`line_language`: the server says
-    which, clause by clause; polyglotic-hq 427 and 497: read as English, a
-    Chinese line had no pinyin over it). A line kept under the second
+    which, clause by clause). A line kept under the second
     language itself (a second target too) is shown where the target has
     none. With no target, each clause shows its original alone."""
     if target is None:
@@ -464,8 +450,7 @@ def counterpart(
     """The counterpart of the words at `span` in `rows[index]` (`caption`'s
     rows, as `caption_rows` gave them): the words of the other row of their
     clause - the translation shown with it, or, for a translation row, what
-    was said - that the clause's word links join to them (polyglotic-hq
-    328, from 326's design).
+    was said - that the clause's word links join to them.
 
     Every link counts, key or minor, drawn or not: the Look's settings and
     which links the learner sees change only what's drawn. Several pieces
@@ -630,11 +615,8 @@ class _Heard:
 class ListeningMark:
     """When the overlays show the listening mark - the quiet sign that
     speech is being heard, so the wait for a finished caption (in Steady
-    a median ~3.6s from the first word) reads as "coming", not "broken"
-    (polyglotic-hq project 049's wireframes, 3.2). It never shows text.
-    In every caption timing, for the mic's speech as for an app's (260,
-    the user's F33: "a loading bar whilst there is speech being recorded
-    / processed either through my own mic or others").
+    a median ~3.6s from the first word) reads as "coming", not "broken". It never shows text.
+    In every caption timing, for the mic's speech as for an app's.
 
     Shown from the moment a source's speech is under way until a finished
     caption from that source arrives after the speech stopped, or
@@ -677,7 +659,7 @@ class ListeningMark:
     def speaking(self) -> bool:
         """Whether any source's speech is under way - heard, and not seen to
         stop since: a caption arriving now has another on its way (the
-        caption window's arrival slides quicker; polyglotic-hq 267)."""
+        caption window's arrival slides quicker)."""
         return any(found.stopped is None for found in self._heard.values())
 
     def showing(self, at: float) -> bool:

@@ -1,7 +1,7 @@
 """An install's milestones, as usage statistics: installed, updated, first caption shown.
 
 polyglotic-server's tracking plan (`app_installed`, `app_updated`,
-`first_caption_shown`; polyglotic-hq project 134): what activation,
+`first_caption_shown`): what activation,
 retention and version adoption are worked out from. The rules only -
 what this PC remembers between runs is `Kept`, which the connection
 stores and sends from, and only with consent to usage statistics. An

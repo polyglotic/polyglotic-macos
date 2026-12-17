@@ -28,9 +28,6 @@ def test_check_names_a_fixture_changed_by_one_byte(tmp_path: Path) -> None:
 
 
 def test_a_windows_checkout_with_crlf_endings_passes(tmp_path: Path) -> None:
-    """Review lead 2 (1046): Git writes text fixtures with CRLF on Windows
-    (`* text=auto`); the bytes Git stores are LF, and so is the manifest.
-    A binary fixture (a NUL byte) is hashed as it is."""
     copy_family(tmp_path)
     for path in (tmp_path / "fixtures" / "rebuild").rglob("*.json"):
         lf = path.read_bytes().replace(b"\r\n", b"\n")
@@ -72,9 +69,6 @@ def test_manifest_commit_fields_are_full_git_commits() -> None:
 
 
 def test_an_update_with_no_fixture_changed_rewrites_nothing(tmp_path: Path) -> None:
-    """Claude's review of 1046 rework 2: clones see different merge histories
-    (Codex Cloud's is shallow), so an unchanged fixture keeps its recorded
-    commit and git isn't asked. The copy here isn't a git repository at all."""
     from tools.proof.replay.fixtures import update_manifest
 
     copy_family(tmp_path)

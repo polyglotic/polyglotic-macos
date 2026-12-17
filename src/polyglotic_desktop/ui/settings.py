@@ -1,21 +1,8 @@
-"""The settings the interface offers, remembered through the `SettingsStore`
-port.
+"""Desktop settings persisted through `SettingsStore`.
 
-`AppSettings` lists every setting with its default - the proof of
-concept's `settings.py` catalogue, without its model, translator,
-assistant and Discord keys - and reads stored values leniently: a value
-missing, of the wrong type or out of range falls back to its default, so
-an old or hand-edited file never stops the app. `Settings` holds the
-current ones, saves every change and says so (`changed`).
-
-What reaches the server (spoken language, targets, second languages,
-live translation) is `main`'s to turn into the connection's
-`ListeningSettings`, and the caption windows' look (`main.caption_look`);
-capture reads the source choice. Keys only today's overlays used
-(`targets`, `text_scale`, `overlay_geometry`, `overlay_position`,
-`overlay_width`) stay: the new interface's settings migration reads them
-once, and an older app run afterwards still finds them (polyglotic-hq
-RELEASING.md section 5). Holds no caption text.
+`AppSettings` falls back to defaults for missing or invalid values.
+`Settings` saves changes and emits `changed`. Keep legacy overlay keys
+for migration and rollback. Settings contain no caption text.
 """
 
 import re
@@ -91,7 +78,7 @@ TEXT_SCALES = (0.7, 2.0)
 MAX_SOURCE_NAME = 40  # characters in a source's label
 SOURCE_KEY_SYSTEM, SOURCE_KEY_MIC = "system", "mic"  # beside apps' names
 SOURCE_KEY_EVERYTHING_ELSE = "everything_else"  # beside the one app picked
-SOURCE_KEY_SAMPLE = "sample"  # Home's sample, while it's on (polyglotic-hq 176)
+SOURCE_KEY_SAMPLE = "sample"  # Home's sample, while it's on
 _COLOR = re.compile("#[0-9a-f]{6}")
 _LANGUAGE_CODE = re.compile("[a-z]{2,3}(_[A-Z]{2})?")  # an interface language
 _LEARNED_CODE = re.compile("[a-z]{2,3}")  # a language learned (`learned_code`)
@@ -100,34 +87,22 @@ ORIGINAL_COLOR = "#ffffff"  # white is what was said, in its own language
 TRANSLATION_COLOR = "#ffd76e"  # yellow is always a translation
 BACKGROUND_COLOR = "#0a0c10"  # the panel behind the text, near black
 OPACITY = 0.88
-"""How solid the panel is by default: the least at which what was said
-and its translation reach 7:1 against it over a white scene behind it,
-and the pinyin above them too (polyglotic-hq 584; the user, 2026-11-21:
-"Default brightness / vibrance / contrast for everyday mode is not
-readable enough"). At 0.72, until then, the translation was at 5.8:1."""
+"""Minimum opacity for 7:1 contrast over white for both rows and pinyin."""
 OLD_OPACITY = 0.72
-"""The panel's default before 584: a file without the record of changes
-holding it can't say it was chosen (`_at_old_default`)."""
+"""Legacy default for files without a change record. See `_at_old_default`."""
 # today's overlays' places: presets, or where the learner put them
 # ("custom"); and their width, as a share of the screen's
 POSITIONS = ("bottom_left", "bottom_centre", "top_centre", "custom")
 # how a new caption arrives in the new interface's caption windows (its
 # `views.arrivals.Arrival`'s values, which ui can't import)
 ARRIVALS = ("step_and_slide", "step")
-# the app's own text size, Settings > App (the new interface's
-# `style.APP_TEXT_SIZES`' keys, which ui can't import; decisions 0084, 0244)
+# Mirror the keys in ui_next.style.APP_TEXT_SIZES without importing it.
 APP_TEXT_SIZES = ("smaller", "normal", "larger", "largest")
 OLD_TEXT_SIZE = "app_text_size"
-"""Where 0.1.9 and before kept the app's text size, on their steps (0.9,
-1.0, 1.2, 1.45): read once, never written, so a version before them still
-finds its own after a rollback (`interface_text_size`; decision 0244)."""
+"""Read the text size key used through 0.1.9. Leave it intact for rollback."""
 OLD_TEXT_SIZES = {"smaller": "smaller", "larger": "normal", "largest": "larger"}
-"""A text size 0.1.9 or before kept, chosen, as the nearest of today's
-steps by its size on screen (decision 0244): its Smaller (0.9) is today's
-Smaller (1.0), its Larger (1.2) today's Normal (1.3) and its Largest
-(1.45) today's Larger (1.45). Its Normal (1.0) isn't here: every file
-held it, chosen or not, so it follows today's default (polyglotic-hq
-524)."""
+"""Map older choices to the nearest display size. Every old file stored
+Normal by default, so let it follow the current default."""
 MANDARIN_SCRIPTS = ("simplified", "traditional")
 """How Mandarin's captions are written (`mandarin_script`)."""
 TRANSCRIPT_LENGTHS = ("newest", "three_hours", "session")
@@ -136,12 +111,11 @@ SIDE_PANEL_TABS = ("saved", "words", "transcript")
 """Which tab the caption side panel opens on (default: "saved"; 3 tabs)."""
 FIRST_RUN_STEPS = ("consent", "done")
 """Where first-run set-up resumes after step 1's language relaunch, or done
-once set-up finishes (polyglotic-hq 658)."""
+once set-up finishes."""
 WIDTH_SHARES = (0.2, 1.0)
 OLD_LIVE_DEFAULT = 1.5  # the interval before there were caption modes
-# Add-only keys for bindings 0.1.12 rejects (polyglotic-hq 977; RULES #8):
-# legacy keys keep only values 0.1.12 accepts so rolling back never resets
-# `hotkeys` or hold keys.
+# Keep new bindings separate. A single unsupported binding can make
+# 0.1.12 reject the entire hotkey map or reset a hold key.
 HOTKEYS_V2 = "hotkeys_v2"
 DICTATION_V2 = "dictation_key_v2"
 _STORED_ONLY_KEYS = frozenset(
@@ -162,17 +136,17 @@ RETIRED_VIDEO_KEYS = frozenset(
         "video_timing_explained",
     }
 )
-"""The retired Video mode's settings (polyglotic-hq 2401), among `RETIRED`."""
+"""The retired Video mode's settings, among `RETIRED`."""
 DORMANT_RETIRED_KEYS = frozenset(
     {
         "caption_arrival",
         # Live translation follows the visible rows. Keep the old switch for rollback.
         "translate_live",
-        # Old recognition-only hints stay for rollback and are never sent (1871).
+        # Old recognition-only hints stay for rollback and are never sent.
         "spelling_hints",
         # The caption and Transcript renderers use the fixed technical values.
         "link_detail",
-        "link_line",  # underline thickness (F14)
+        "link_line",  # underline thickness
         "link_gap",  # space below the text
         "reading_size",
         "show_hidden_on_speech",
@@ -188,14 +162,11 @@ DORMANT_RETIRED_KEYS = frozenset(
         "original_color",
         "translation_color",
         "background_color",
-        # The spoken word's class was used for both ends of each link.
-        # Off for new and existing settings until the taggers agreed (799).
         "colour_links_by_word_class",
-        # 0.1.7's previews had one switch for both rows (395, 431). The
-        # rollback reader keeps off as off even when both default on (446).
+        # Older previews used one switch for both rows.
         "link_words_coloured",
-        "said_in_link_colours",  # what was said's linked words (431, 446)
-        "translation_in_link_colours",  # the translation's (431, 446)
+        "said_in_link_colours",
+        "translation_in_link_colours",
         "caption_font",
         "caption_faces",
         "common_words_only",
@@ -218,7 +189,6 @@ DORMANT_RETIRED_KEYS = frozenset(
 """Inactive 0.1.x keys kept byte-equivalently as raw settings for rollback."""
 RETIRED = frozenset(
     {
-        # the presets (polyglotic-hq 556, 587, 638)
         "preset",
         "preset_values",
         "preset_names",
@@ -236,27 +206,17 @@ RETIRED = frozenset(
         "steady_words_ahead",
         "caption_path",
         "translation_after",
-        # the recording-mode chooser, replaced by Clipping and Record (2875):
-        # every older file opens with Clipping on (#350)
+        # Older settings open with Clipping enabled.
         "audio_clip_mode",
         *RETIRED_VIDEO_KEYS,
         *DORMANT_RETIRED_KEYS,
     }
 )
-"""Settings 0.2.0 retired with the presets, every timing but Instant and
-Video (polyglotic-hq DECISIONS #325, 2401; 1663's rule, its map's section
-1): never removed from the file and never checked. Each is a key
-`AppSettings` doesn't know, so `Settings` keeps it as filed - the presets'
-maps whole - and writes it back on every save, for a rollback. Only a file
-on another preset than Everyday is read, for Everyday's values as saved
-(`_on_everyday`)."""
+"""Preserve retired values and complete preset maps on save for rollback.
+`_on_everyday` reads saved Everyday choices when switching from another preset."""
 EVERYDAY = "everyday"
-"""The one setup 0.2.0 keeps: 0.1.x's Everyday preset, on Instant (the
-founder, 2026-12-06: "Basically just want everyday mode left over on
-instant")."""
 OTHER_BUILT_INS = frozenset({"conversation", "learning", "video"})
-"""0.1.x's other built-in presets (Video until 2401); the learner's own,
-Custom among them, are in the file's `own_presets`."""
+"""Other built-in presets from 0.1.x. Custom presets live in `own_presets`."""
 PRESET_HELD = (
     "show_original",
     "show_translation",
@@ -286,7 +246,7 @@ release then reads the file as one of its own, the flat values Everyday's
 as edited - never as one from before the presets, which it would move into
 a Custom preset with its older defaults (a fade after 4 s for "never").
 A file's own `built_ins` is kept as filed; its preset is always saved as
-Everyday (`saved_file`; polyglotic-hq 2301)."""
+Everyday (`saved_file`)."""
 _LEGACY_KEYS = frozenset((*LETTERS, *DIGITS, *FUNCTION_KEYS, *EDITING, *OTHER_KEYS))
 """Non-modifier keys 0.1.12's `DictationKey.parse` knew (before punctuation
 and media keys were added in 0.1.13)."""
@@ -305,23 +265,8 @@ FOLLOW_DEFAULT = (
     "reading_colour",
     "opacity",
 )
-"""The settings that follow the app's default until changed on this PC
-(`AppSettings.changed`) - turned on for a new learner by polyglotic-hq 478
-(the user, 2026-11-18: "Default all functional features as on") and 484
-(everything the PC plays: "Make the first time launch easier, everything
-the PC plays should be [the default]"); the live-update interval, 1.0 s
-since polyglotic-hq 494 (DECISIONS.md #211; 1.5 before:
-`OLD_LIVE_DEFAULT`, never counted as changed); and the reading lines, on
-over every language but the learner's own (the user, 2026-11-18: "default
-pinyin/script assistance on for next release"; polyglotic-hq 511) - in a
-file from before the record too, where none were on (`[]`, what an
-untouched file holds; `from_stored`); the app's text size, larger by
-default since polyglotic-hq 524 (decision 0244: one chosen before keeps
-its size, `OLD_TEXT_SIZES`); and the readings' colour, grey since
-polyglotic-hq 532 (its word link's before); and how solid the panel is,
-0.88 since polyglotic-hq 584 (0.72 before: `OLD_OPACITY`, never counted
-as changed). Another setting is kept as stored, as before. A name added here later follows its new default
-only where the record began before it was changed."""
+"""These settings follow the running version's defaults until changed
+on this PC. `from_stored` handles files that predate `AppSettings.changed`."""
 
 
 @dataclass(frozen=True)
@@ -335,46 +280,29 @@ class AppSettings:
     # Which tab the caption window's side panel opens on first (SIDE_PANEL_TABS;
     # UI preference only, never changes what data is kept).
     side_panel_tab: str = "saved"
-    # Open the kept session page when a caption window closes (3041; RULES #58).
     open_transcript_on_close: bool = True
-    # Clipping (#349, #350): a live Save keeps that sentence's clip. Record,
-    # which keeps the session's audio in History, is separate.
+    # Clipping saves individual sentences. Record keeps session audio in History.
     audio_clipping: bool = CLIPPING_DEFAULT.value == "on"
     audio_clip_notice_seen: bool = False
-    # the language being learned, whose learning data runs: "zh" or "en"
-    # (core.learning.languages' FULL); None until chosen on Learning - the
-    # first run asks none (polyglotic-hq 293) - and a change applies from
-    # the next start. With it,
-    # on Learning, the others learned too, in the order added (any caption
-    # language's code), and those a lookup asked about once and was told
-    # "Not now" (core.learning.languages.LearningLanguages)
+    # The primary learning language takes effect on restart. Preserve the
+    # order of additional languages and remember declined lookup prompts.
     learning: str | None = None
     also_learning: tuple[str, ...] = ()
     not_now_learning: tuple[str, ...] = ()
-    # the interface's own language ("en", "zh_CN"; ui.interface_language) -
-    # None: Windows'. Chosen as first-run step 1 or in Settings (decision 0034, 658)
+    # None follows the system display language.
     interface_language: str | None = None
-    # first-run progress kept across the language relaunch (polyglotic-hq 658):
-    # "consent" resumes at step 2; "done" once first run finished; None before
+    # Resume at consent after restarting in the chosen interface language.
     first_run_step: str | None = None
     # languages
     targets: tuple[str, ...] = ("en",)  # an overlay each
-    # each target's second language as chosen (target -> second); one not
-    # chosen is English's, but English's own (`SECOND_BY_DEFAULT`), and
-    # the targets chosen to have none where that would be English
-    # (`second_language_of`; polyglotic-hq 555)
+    # Distinguish an explicit opt-out from an unset second language.
     second_languages: dict[str, str] = field(default_factory=dict)
     no_second_language: tuple[str, ...] = ()
     spoken_language: str | None = None  # None: detect
-    # Mandarin's captions in "simplified" or "traditional" characters,
-    # converted on this PC (polyglotic-hq 375); None: like this PC -
-    # Traditional on a Taiwan or Hong Kong Windows (`shows_traditional`)
+    # Convert locally. None follows the script selected by `shows_traditional`.
     mandarin_script: str | None = None
-    # the Lyrics switch (polyglotic-hq 595, DECISIONS.md #248; decision
-    # 0287): a known music player heard on Detect is heard in songs mode -
-    # singing sent even where speech detection hears only music
-    # (`core.listening.songs`). Off by default: music or singing alone gives
-    # no captions until the learner turns it on
+    # With Detect, known music players can send singing for captioning
+    # even when speech detection identifies only music.
     lyrics: bool = False
     preset_languages: dict[str, dict[str, str]] = field(default_factory=dict)
     """Each window's language choices by its key, as the windows' language
@@ -384,183 +312,103 @@ class AppSettings:
     """Second languages by translation language. An empty string leaves the line as is."""
     # captions: how the overlays look and when they update
     show_original: bool = True
-    # on for a new learner (polyglotic-hq 478): the links with their lines,
-    # as a caption window's word links button turns them on (446)
     word_links: str = WordLinks.ARROWS.value
     colour_original_links: bool = True
     colour_translation_links: bool = True
-    # readings (pinyin, furigana) in their word link's colour: on, as they
-    # were before the switch, so a file without it reads as on (2866)
+    # Older files always coloured linked readings. Preserve that default.
     colour_reading_links: bool = True
     word_link_coverage: str = LinkChoice.EVERY.value
     text_scale: float = 1.0
     opacity: float = OPACITY  # the panel's: follows the default until changed
     show_language: bool = True
     language_label: str = LanguageLabel.ON_CHANGE.value
-    fade_after: float | None = None  # seconds of quiet; None: never (the default, F15)
-    # how a new caption arrives: "step_and_slide" (the default) or "step"
-    # (ui_next.views.arrivals; polyglotic-hq DECISIONS.md #104)
-    # a hidden caption window: minutes it still listens (None: always), and
-    # whether it comes back when its app's speech starts (polyglotic-hq 335)
+    fade_after: float | None = None  # seconds of quiet, None disables fading
+    # Minutes to keep listening while hidden. None keeps listening indefinitely.
     pause_hidden_after: int | None = PAUSE_AFTER_MIN
-    # the languages with a reading line over their text ("zh": pinyin above
-    # Chinese), and its size (core.listening.display; polyglotic-hq 369).
-    # Until changed (`FOLLOW_DEFAULT`) every language with one but the
-    # learner's own (`main.readings_by_default`; polyglotic-hq 511): () here
-    # is "not chosen", not "none"
+    # Until explicitly changed, () lets `main.readings_by_default` enable
+    # readings for every supported language except the learner's own.
     reading_lines: tuple[str, ...] = ()
-    # only over the words past what the learner knows: off - readings over
-    # every word, as the user's picture shows (2026-11-18, DECISIONS #206)
+    # Limit readings to words beyond the learner’s level.
     reading_past: bool = False
-    # English's respelling only over the words past what the learner knows:
-    # its own choice, on at first (polyglotic-hq 511, DECISIONS #200)
+    # English respelling has an independent threshold switch.
     respelling_past: bool = True
-    # the reading line's colour: its line's, its word link's or one picked
-    # (`reading_custom_color`); and linked words in their link's colour (395)
-    reading_system: str = ReadingSystem.PINYIN.value  # or zhuyin (395)
+    reading_system: str = ReadingSystem.PINYIN.value  # or zhuyin
     japanese_reading: str = JapaneseReading.BOTH.value
-    # grey, its word link's where one joins it (532; the link's, else its
-    # line's, since 446); follows the default until changed (`FOLLOW_DEFAULT`)
     reading_colour: str = ReadingColour.GREY.value
-    # how strongly captions stand out, soft to crisp, and how vivid their
-    # colours are, muted to vivid: -100 to 100 each, 0 the look as it was
-    # (ui_next.views.tone; polyglotic-hq 481)
     caption_panel: str = "dark"
     caption_contrast: int = 0
     long_lines: str = LongLines.GROUPED.value
-    # seconds, with Instant; follows the default until changed
-    # (`FOLLOW_DEFAULT`; 1.5 until polyglotic-hq 494)
+    # Seconds between live updates in Instant mode.
     live_update_interval: float = LIVE_UPDATE_INTERVAL_SEC
-    # the longest wait for text, in every caption mode: speech never runs
-    # longer than this many seconds without a line on screen (2 to 6;
-    # core.listening.timing's `max_wait`, polyglotic-hq 277)
+    # Maximum wait for text in any caption mode, in seconds (2 to 6).
     max_wait_for_text: float = MAX_WAIT_FOR_TEXT_SEC
-    # how long shown text may still change, in seconds (0 to 3; 0: never
-    # once shown - core.listening.settling's `SETTLE_RANGE`, polyglotic-hq
-    # 309, decision 0099)
+    # Seconds shown text may still change (0 to 3). Zero freezes it immediately.
     text_settles_after: float = SETTLE_AFTER_SEC
-    # Retired word-introduction modes. Kept as raw keys, so editing and saving
-    # an old file does not rewrite the learner's choice.
-    # Off by default. Both keys follow the default only until explicitly changed,
-    # preserving a learner's 0.1.13 choice (`FOLLOW_DEFAULT`).
-    # what the learner chose for each language they learn, by its code
-    # (core.learning.levels.LanguageChoices, read leniently): the learning
-    # window's size. Only languages with a choice; {} none (polyglotic-hq 323)
+    # Only languages with an explicit choice have entries.
     language_choices: dict[str, dict[str, object]] = field(default_factory=dict)
     # Older versions without this marker wrote Past known automatically
     # for added languages. Keep the legacy map for rollback, but only use
     # explicit choices when migrating global coverage.
     language_links_chosen: bool = True
-    # the learning load's rules for each language learned, by its code, as
-    # versions before 0.2.0 kept them: the load went with Learning's card
-    # (1872, DECISIONS #301), and what a file has here stays, unread
-    # where each language learned goes back to on Learning's Reset after
-    # "Mark the first N words known" (core.learning.first_known.Before, read
-    # leniently): its known line before the first quick mark; {} none was
-    # set. Only languages with a Reset offered (polyglotic-hq 342)
+    # Reset restores the known level before the first quick mark, per language.
     known_reset: dict[str, dict[str, object]] = field(default_factory=dict)
     locked: bool = False
-    # Linux on a Wayland desktop: a locked caption window's corner keeps taking
-    # the mouse, so resting on its lock offers Unlock over another app's
-    # window (`UnlockSpot.catch`; polyglotic-hq 570, DECISIONS #243 item 6).
-    # Not in Settings: a switch to take it out again if it gets in the way
+    # On Wayland the corner of a locked caption window can still receive
+    # pointer events so the learner can unlock it over another app.
     unlock_spot: bool = True
-    # Linux: the first lock said at length how to unlock again (polyglotic-hq
-    # 570; `main.tell_how_to_unlock`)
+    # Explain how to unlock only on the first lock on Linux.
     unlock_told: bool = False
     overlay_geometry: dict[str, list[int]] = field(default_factory=dict)
-    # the display: the captions' font and colours, the panel behind them,
-    # where the overlays go and how wide (project 054)
-    # each captioned language's face, by its code: a family, "" its default;
-    # a language not named takes `caption_font` (polyglotic-hq 482). Absent
-    # or "" entries follow the current default (so upgrading to 952 moves
-    # untouched Chinese defaults to the platform's plain CJK UI face), while
-    # explicit family names (e.g. brush/kai choices or Quiet/Paper looks) stay.
     overlay_position: str = "bottom_centre"  # a preset, or "custom": dragged
     overlay_width: float | None = None  # a share of the screen; None: half
-    # the main window (Settings, Appearance): its theme - "margin", "glaze" or
-    # "signal" (project 098) - and light or dark: "system", "light" or "dark"
     theme: str = DEFAULT_THEME
     window_theme: str = "light"
-    # the app's own text size (Settings > App), on top of Windows' Text size:
-    # "smaller", "normal", "larger" or "largest" - every window of the app
-    # but the captions, which keep their own (polyglotic-hq 292). On the
-    # steps of decision 0244, larger than 0.1.9's (`OLD_TEXT_SIZE`, their
-    # key): follows the default until changed (`FOLLOW_DEFAULT`)
+    # Scales the interface on top of OS text sizing. Captions scale separately.
     interface_text_size: str = "normal"
-    # how far back each transcript window's list goes (Settings > App): the
-    # newest 1,000 lines, the last three hours or the whole session -
-    # `ui_next.views.transcript.TranscriptLength`'s values (polyglotic-hq 334)
-    # Quit asks to save a transcript of more than 300 lines that isn't saved,
-    # with three hours or the whole session kept; "Don't ask again" turns it
-    # off, Settings > App > Transcripts back on (polyglotic-hq 334)
-    # Say it reads a selection's translation first, not what was said: the
-    # side used last, remembered app-wide (polyglotic-hq 495)
+    # Say it remembers the last side used across all windows.
     say_it_translation_first: bool = False
     # languages whose "a better voice can be added" notice was ticked
-    # "Don't show again" (polyglotic-hq 518)
+    # "Don't show again"
     better_voice_quiet: tuple[str, ...] = ()
-    # the tray said once that closing the main window keeps the app running
-    # there (polyglotic-hq 135, finding 10): never again on this PC
+    # Explain closing to the tray once per PC.
     tray_note_shown: bool = False
     # the main window's size (width, height) as the learner left it, opened
-    # at again - kept to the screen and its minimum (polyglotic-hq 586);
+    # at again - kept to the screen and its minimum;
     # None: the usual first size
     main_window_size: tuple[int, int] | None = None
     # "Start Polyglotic with Windows?" was asked, after a good session -
-    # once only, whatever the answer (polyglotic-hq 176)
+    # once only, whatever the answer
     start_with_windows_asked: bool = False
-    # on a Mac, "Move Polyglotic to Applications?" was asked, the app run
-    # from macOS's temporary copy - once only, whatever the answer
-    # (polyglotic-hq 433, decision 0205)
+    # Offer to move the translocated macOS app only once, even if declined.
     applications_offered: bool = False
-    # Home's line asking for the level (the first run doesn't: polyglotic-hq
-    # 293) was answered Not now - never again; setting the level ends it too
+    # Dismiss the level prompt after either setting a level or choosing Not now.
     level_line_dismissed: bool = False
-    # Home's notice of the alpha's end was dismissed for this end date (as
-    # the server wrote it): hidden until then; a new date is a new notice
-    # (polyglotic-hq 1353, 2064)
+    # A new alpha end date triggers a new notice.
     alpha_notice_dismissed_until: str | None = None
-    # the version whose release notes the learner has seen: Home's What's
-    # new card shows each newer version's after an update, until it's
-    # closed; a fresh install starts at its own (polyglotic-hq 345,
-    # `core.releases.notes`). None: kept by no version yet (0.1.5 and before)
+    # A fresh install starts at its own version. Older files may omit this key.
     whats_new_seen: str | None = None
     # the account's test group, as the server last said (`welcome.cohort`);
     # None signed out or not yet known. The alpha's testers get "Report a
-    # problem" with everything attached (polyglotic-hq 275)
+    # problem" with everything attached
     cohort: str | None = None
     # the planned maintenance window the server last told of (its times and
     # how far this PC's clock was ahead of the server's: core.listening.
     # maintenance's `stored`), so the app still says it after a restart while
-    # the server can't be reached; empty: none (polyglotic-hq 319)
+    # the server can't be reached; empty: none
     maintenance: dict[str, object] = field(default_factory=dict)
-    # audio: what's listened to - everything the PC plays for a new learner,
-    # from the first launch until they pick apps (polyglotic-hq 484, the
-    # user, 2026-11-18; it was nothing until they picked, DECISIONS.md #25,
-    # until then). Follows the default until changed (`FOLLOW_DEFAULT`), so
-    # a learner from 0.1.7 or before keeps what they had
-    whole_system: bool = True  # everything the PC plays, not chosen apps
+    whole_system: bool = True  # Capture all playback until the learner picks apps.
     # the apps picked, by name (they stay on this PC): each captioned at once,
     # as a source of its own
     apps: tuple[str, ...] = ()
-    # Call apps whose first-capture notice was shown, kept on this PC.
-    # everything else the PC plays too, in a window of its own - with one
-    # app picked only (`captions_everything_else`; DECISIONS.md #59)
+    # Windows can exclude only one selected app from system capture.
     everything_else: bool = False
     caption_mic: bool = False  # the user's own speech, captioned "You"
-    # which speakers everything the PC plays is heard from, and which mic
-    # is captioned (and dictation's): the OS's id for each, kept on this PC
-    # only (polyglotic-hq 372) - None: Windows' default, also used while
-    # the one chosen isn't plugged in
+    # Device IDs stay on this PC. Use the OS default when the selection is
+    # missing or the device is disconnected.
     speaker_device: str | None = None
     mic_device: str | None = None
-    # capturing apps one by one failed on this PC, where Windows doesn't
-    # promise it (Windows 10 version 2004 to 22H2; decision 0076): the
-    # Windows build and app version it failed with ("windows", "app") and
-    # why ("why": Windows' code, "no answer" or "silent") - content-free.
-    # Empty: it didn't, or it's tried again (a Windows or app update, or
-    # Home's "Try apps again")
+    # Keep only the Windows build, app version and failure code when
+    # per-app capture fails. Retry after an update or on explicit request.
     app_capture_fell_back: dict[str, str] = field(default_factory=dict)
     # each source's label, on this PC only - by key: an app's name, or
     # "system" (everything the PC plays), "everything_else" (beside one
@@ -569,36 +417,17 @@ class AppSettings:
     source_names: dict[str, str] = field(default_factory=dict)
     source_colors: dict[str, str] = field(default_factory=dict)
     show_source: bool = True  # each caption's source above it, in its colour
-    # each caption's delay on the line above it: from its speech's start and
-    # end to shown, and the server's share (polyglotic-hq 271; the tray's
-    # "Show each caption's delay"). For finding out why captions come late.
+    # Show the delay from speech to display and the server’s share.
     show_delay: bool = False
-    # dictation (polyglotic-hq 283, decision 0073): on for a new learner
-    # (478; off until turned on before) - the mic is sent only while
-    # `dictation_key` (a DictationKey as kept:
-    # "right_ctrl", "ctrl+alt+d", 283's "insert"...; polyglotic-hq 289) is
-    # held; heard as `dictation_language` - None: whatever language is
-    # detected, each hold; else that one, forced (one of the speech model's,
-    # DICTATION_LANGUAGES); English in Australian spelling if
-    # `dictation_australian`
+    # Enabling dictation arms the hold key. It does not start recording.
     dictation: bool = True
     dictation_key: str = str(DEFAULT_KEY)
-    # each hotkey's key (polyglotic-hq 567, 966; decision 0273), by its name
-    # (`core.listening.hotkeys.Hotkey`: "lock", "live"...): a DictationKey as
-    # kept ("ctrl+alt+l", "f9", "space"), or "" for none; a hotkey not in it
-    # has its default (Ctrl+Alt+L, P, H and Space for live; the rest none)
+    # A missing hotkey uses its default. An empty string disables it.
     hotkeys: dict[str, str] = field(default_factory=dict)
-    # each hotkey's scope (polyglotic-hq 966), by its name: "app" (In
-    # Polyglotic's windows) or "everywhere"; missing uses `default_scope(key)`
+    # Missing scopes use `default_scope(key)`.
     hotkey_scopes: dict[str, str] = field(default_factory=dict)
-    # 0.2.0's keys, kept apart from `hotkeys` so 0.1.x (which refuses that
-    # whole map for one name it doesn't know) never meets them, and carries
-    # them unchanged as keys it doesn't know (1801 DEEP-3, decision 3; RULES
-    # #8). Each window key by its window action's name
-    # (`core.listening.window_actions.WindowAction`: "find", "side_panel",
-    # "open"...), each line key by its name (`core.listening.line_keys.
-    # LineKey`: "save", "copy"...): a DictationKey as kept, or "" for none; a
-    # name not in them has its default. `line_keys_on`: the Line keys switch.
+    # Keep window and line bindings separate because 0.1.x rejects the
+    # whole hotkey map for one unknown name. It preserves unknown top-level keys.
     window_keys: dict[str, str] = field(default_factory=dict)
     line_keys: dict[str, str] = field(default_factory=dict)
     line_keys_on: bool = True
@@ -607,17 +436,14 @@ class AppSettings:
     # every window (True), in none (False) or as each window has it (None)
     show_translation: bool = True
     my_speech: bool | None = None
-    # the settings changed on this PC since this record began (0.1.8), by
-    # name - by the learner, or by the app for them: a switch that follows
-    # the app's default (`FOLLOW_DEFAULT`) and isn't here takes the default
-    # of the version running. Settings from before the record count as all
-    # changed: they can't say which were (polyglotic-hq 478, decision 0220)
+    # Settings changed since tracking began in 0.1.8. Unmarked entries
+    # in FOLLOW_DEFAULT take the running version's default.
     changed: tuple[str, ...] = ()
 
     def second_language_of(self, target: str) -> str | None:
         """The language `target`'s lines already in it are translated into
         (its second language): the learner's choice, else English - but
-        for English itself, or where none was chosen (polyglotic-hq 555)."""
+        for English itself, or where none was chosen."""
         if target in self.preset_second_languages:
             second = self.preset_second_languages[target]
             return second if second and second != target else None
@@ -662,7 +488,7 @@ class AppSettings:
 
     def reset_point(self, code: str) -> Before | None:
         """Where Reset takes the language `code`'s known line back to after
-        a quick mark; None: no Reset is offered (polyglotic-hq 342)."""
+        a quick mark; None: no Reset is offered."""
         stored = self.known_reset.get(code)
         return Before.from_stored(stored) if stored is not None else None
 
@@ -676,7 +502,7 @@ class AppSettings:
         for name in _LIST_FIELDS:
             values[name] = list(getattr(self, name))
         # Keep legacy key fields strictly 0.1.12-valid so a rollback never makes
-        # 0.1.12 reject the whole `hotkeys` map or reset hold keys (977).
+        # 0.1.12 reject the whole `hotkeys` map or reset hold keys.
         legacy: dict[str, str] = {}
         add_only: dict[str, str] = {}
         for name, key in self.hotkeys.items():
@@ -729,7 +555,7 @@ class AppSettings:
             # A different valid retention value can be a choice from 0.1.x.
             if found["history_keep_for"] == KeepFor.NEVER.value:
                 found["history_keep_for"] = KeepFor.ASK.value
-        # Overlay 0.1.13's add-only key fields over the legacy ones (977).
+        # Overlay 0.1.13's add-only key fields over the legacy ones.
         hotkeys_v2 = stored.get(HOTKEYS_V2)
         if _hotkeys(hotkeys_v2):
             assert isinstance(hotkeys_v2, dict)
@@ -738,16 +564,14 @@ class AppSettings:
         dictation_v2 = stored.get(DICTATION_V2)
         if _hold_key(dictation_v2, typing_in_app=True):
             found["dictation_key"] = dictation_v2
-        # 0.2.0's keys are read entry by entry: one read wrong loses only
-        # itself (1801 DEEP-3), unlike `hotkeys`
+        # Skip invalid bindings individually, unlike the legacy hotkey map.
         for name, known in (
             ("window_keys", _WINDOW_KEY_NAMES),
             ("line_keys", _LINE_KEY_NAMES),
         ):
             if name in found:
                 found[name] = _kept_keys(found[name], known)
-        # Languages that were offered once and aren't now (DECISIONS.md #40):
-        # off the choices, and the default if that leaves none
+        # Fall back to the default if every saved target is unavailable.
         if removed_targets(stored):
             kept = tuple(t for t in found["targets"] if t not in NOT_OFFERED)
             found["targets"] = kept or defaults.targets
@@ -761,9 +585,9 @@ class AppSettings:
             "language_choices"
         ):
             found["language_links_chosen"] = False
-        # Unchanged settings follow today's defaults (478). Without a valid
+        # Unchanged settings follow today's defaults. Without a valid
         # record (including 0.1.7 and earlier), count each valid field as
-        # chosen except empty reading lines, the old default (511).
+        # chosen except empty reading lines, the old default.
         # Preserve retired and future change markers on unrelated saves.
         changed = found.get("changed")
         if changed is None:
@@ -791,11 +615,11 @@ class AppSettings:
         for name in FOLLOW_DEFAULT:
             if name not in changed:
                 found.pop(name, None)
-        # Picked apps override the whole-system default (484).
+        # Picked apps override the whole-system default.
         apps = found.get("apps", ())
         if apps and "whole_system" not in changed:
             found["whole_system"] = False
-        # An empty key means the primary live session (#2123). Dropping it
+        # An empty key means the primary live session. Dropping it
         # must never widen capture, even after saving and reopening.
         if "" in apps:
             found["apps"] = tuple(key for key in apps if key)
@@ -803,8 +627,7 @@ class AppSettings:
                 found["changed"] = (*changed, "whole_system")
             if len(found["apps"]) == 1:
                 found["everything_else"] = False
-        # a text size 0.1.9 or before kept on its steps, chosen: the nearest
-        # of today's, and a choice (decision 0244; its Normal follows today's)
+        # Preserve explicit text sizes from 0.1.9 and earlier at the nearest size.
         old_size = _old_text_size(as_filed)
         if old_size is not None:
             found["interface_text_size"] = old_size
@@ -848,12 +671,8 @@ class AppSettings:
 
     @property
     def captions_everything_else(self) -> bool:
-        """Everything else the PC plays is captioned, in a window of its
-        own beside the one app picked: Windows leaves only one app out of a
-        capture, so only with one app (polyglotic-hq DECISIONS.md #59). Not
-        with everything the PC plays, nor where apps can't be captioned on
-        their own (older Windows 10, or where trying it failed: decision
-        0076) - `main` checks that."""
+        """Windows can exclude only one app from system capture.
+        `main` checks whether per-app capture is available on this PC."""
         return self.everything_else and not self.whole_system and len(self.apps) == 1
 
     def source_colors_for(self, others: Iterable[str] = ()) -> dict[str, str]:
@@ -870,11 +689,7 @@ class AppSettings:
 
 
 SECOND_BY_DEFAULT = "en"
-"""Every target's second language until the learner chooses, but
-English's own (polyglotic-hq 555; the user, 2026-11-20: "Default secondary
-language caption to english once their language has been selected"): a
-learner reading Japanese captions sees what is already said in Japanese
-translated into English, and one reading English sees no second line."""
+"""English is the default second language except for English itself."""
 
 
 def default_second(target: str) -> str | None:
@@ -985,12 +800,8 @@ def _before_built_ins_7(stored: Mapping[str, object]) -> bool:
 
 
 def _at_old_default(name: str, as_filed: Mapping[str, object]) -> bool:
-    """A setting a file without the record of changes holds at a default
-    that can't have been a choice: the live-update interval at 1.5 s, which
-    every version before the record saved, chosen or not - so it follows
-    today's (1.0 s, polyglotic-hq
-    494); and the panel at 72 %, saved by every version before 584 - so
-    it follows today's 88 %."""
+    """Recognise defaults written automatically before change tracking.
+    Those values can follow current defaults without overriding a choice."""
     if name == "opacity":
         return as_filed.get(name) == OLD_OPACITY
     if name in ("max_wait_for_text", "text_settles_after"):
@@ -1021,14 +832,11 @@ def _migrated(stored: Mapping[str, object]) -> Mapping[str, object]:
 
 
 def _on_everyday(found: dict[str, object]) -> None:
-    """A file on another preset than Everyday - a built-in or one of the
-    learner's own - lands on Everyday's values as last saved: its own
-    changes (`preset_values["everyday"]`, only read) over the app's
-    defaults, the record of changes naming the ones it saved and no other
-    preset setting that follows the default, as 0.1.x's `chosen` did. A
-    preset the file doesn't have reads as Everyday with the flat values, as
-    0.1.x's `from_flat` read it. The presets' maps stay as filed (`RETIRED`;
-    polyglotic-hq 2301, the founder, 2026-12-06)."""
+    """Restore saved Everyday overrides when leaving another 0.1.x preset.
+
+    Only saved overrides count as choices. Fall back to the flat settings
+    for unknown presets and preserve the original maps for rollback.
+    """
     preset = found.get("preset")
     own = found.get("own_presets")
     if not isinstance(preset, str) or preset == EVERYDAY:
@@ -1154,7 +962,7 @@ def _is_legacy_hotkey(name: str, text: str) -> bool:
 
 
 def _hotkeys(value: object) -> bool:
-    """Hotkeys' keys by their names (polyglotic-hq 567): each a hotkey's,
+    """Hotkeys' keys by their names: each a hotkey's,
     to a key one can be or "" (none). One read wrong makes them all their
     defaults - a file edited by hand."""
     if not isinstance(value, dict):
@@ -1173,7 +981,7 @@ def _hotkeys(value: object) -> bool:
 
 
 def _hotkey_scopes(value: object) -> bool:
-    """Hotkeys' scopes by their names (polyglotic-hq 966): each a hotkey's,
+    """Hotkeys' scopes by their names: each a hotkey's,
     to "app" or "everywhere"."""
     if not isinstance(value, dict):
         return False
@@ -1330,8 +1138,7 @@ _CHECKS: dict[str, Callable[[object], bool]] = {
 
 
 def with_changed(before: AppSettings, after: AppSettings) -> AppSettings:
-    """`after`, with every setting that differs from `before` named in its
-    record of changes (`AppSettings.changed`; 478)."""
+    """Record each differing setting in `after.changed`."""
     moved = [
         f.name
         for f in fields(AppSettings)
@@ -1396,10 +1203,7 @@ class Settings(QObject):
             return
         self.value = new
 
-        # keys this version doesn't know - a newer version's, after a
-        # rollback, or a retired setting's (`RETIRED`: the presets' maps
-        # among them, whole) - are kept on every save, so going back and
-        # forth loses nothing (polyglotic-hq project 107, 104's G11; 1663)
+        # Preserve unknown keys, including complete preset maps, across rollback.
         def encode(stored: Mapping[str, object]) -> dict[str, object]:
             written = saved_file(stored, new)
             return confirm_history_choice(written) if confirm_history else written

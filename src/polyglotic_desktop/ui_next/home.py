@@ -1,40 +1,39 @@
-"""Home, in the new main window (polyglotic-hq project 109's structure,
-sections 5 and 7; wireframes 3 and 6).
+"""Home, in the new main window.
 
 Top to bottom, with supporting panels paired where there is room:
-1. **The state line** (today's hero card): the banner - the notice the
+1. **The state line**: the banner - the notice the
    caption windows show on their notice line, in the same words (a server
-   notice, a busy time, today's free minutes used; 087 section 5.5), or
+   notice, a busy time, today's free minutes used), or
    the learner's dictionary being out, with how to fix it, or their
-   learning data set aside at the start (polyglotic-hq 206) - then
+   learning data set aside at the start - then
    the dot and the state, its details, this month's minutes, and Pause
    captions / Resume, or Sign in while signed out; "Listening moved to
    another device" with Listen here; the "ran into an error last time"
    offer; until the learner sets their level or says Not now, one
-   quiet line asking for it - the first run doesn't (polyglotic-hq 293);
+   quiet line asking for it - the first run doesn't;
    and, once an update has downloaded, a quiet card saying so - "Version X
    is ready", what's new in two lines, Restart now and Later
-   (`show_update`; polyglotic-hq 299) - on a metered connection, "Version
-   X is available", its size and Download anyway instead (345): never a
+   (`show_update`) - on a metered connection, "Version
+   X is available", its size and Download anyway instead: never a
    window over what the learner is doing. What's new after an update is in
    Help (Home's card went with the flattened Settings, decision 0306).
 2. **Caption** - the app picker (`PickerCard`): a row per captioned app
    (at most 3) with its colour and name (click either to change it), what
    it's doing, its window's language (or Original only), the my-speech
    mark, Captions, Transcript and x; once an app is added, "Also caption
-   everything else the PC plays" (a row of its own when on; off, saying
-   why, with 2 or 3 apps - DECISIONS.md #59); the apps with sound that
+   everything else the PC plays" (a row of its own when on; off, saying why, with 2 or
+   3 apps); the apps with sound that
    could be added - greyed at 3 of 3, or beside everything else, with the
    reason; Everything the PC plays instead; and the "My speech" line.
    The active rows and connection status share the main card. Available apps
-   and own speech sit below it, followed by **Sound** (`sound_card`,
-   polyglotic-hq 372) for speakers, microphone and level.
+   and own speech sit below it, followed by **Sound** (`sound_card`) for speakers,
+   microphone and level.
 3. **Caption windows**: Lock all, Hide all, Join windows / Separate
    windows (with 2 apps or more), Reset positions.
 4. The feedback line.
 
-The Languages and Timing panels moved to Settings > Captions (248's
-section 2.1; 261): Timing keeps its one-line shortcut on each caption
+The Languages and Timing panels moved to Settings > Captions: Timing keeps its
+one-line shortcut on each caption
 window. What it shows comes from its views (`views.home`); what the
 learner does goes back to them. Apps' names stay on this PC.
 """
@@ -164,28 +163,28 @@ from polyglotic_desktop.ui_next.views.home import (
 from polyglotic_desktop.ui_next.views.sound import SoundView
 
 COLUMN = 720
-"""The content column's width at most (109's 10.5)."""
+"""The content column's width at most."""
 MARGIN = 24
 """Around a page's column."""
 PANEL_GAP = 12
-"""Gap in logical px between the Home panels, matching design 1032."""
+"""Gap in logical pixels between Home panels."""
 HOME_PAIR_WIDTH = 610
 """Min logical px for two Home panels, scaled with the app's text size."""
 REFRESH_MS = 3000
 """The apps with sound are looked for again this often while Home shows
 (off the interface thread)."""
 NOTICE_ON_HOME_MS = 120_000
-"""A brief notice (a server's, a busy time) stays on Home this long (today's)."""
+"""A brief notice (a server's, a busy time) stays on Home this long."""
 TICK_MS = 1000
 """While reconnecting, the seconds to the next try count down this often."""
 MAINTENANCE_CHECK_MS = 30_000
 """While a planned maintenance window is held, its line is looked at again
 this often: it comes a day ahead, changes at the start, and goes at the end."""
 MAX_LABEL = 40
-"""Characters in an app's label (today's `MAX_SOURCE_NAME`)."""
+"""Characters in an app's label."""
 NAME_LEAST = 96
 """An app's name on its row is never narrower (at 100 % text size): its
-buttons go under it first (polyglotic-hq 354)."""
+buttons go under it first."""
 
 
 def _tr(text: str) -> str:
@@ -194,7 +193,7 @@ def _tr(text: str) -> str:
 
 def not_writable_notice() -> str:
     """Home's and Settings > Updates' notice when an AppImage sits in a folder
-    the learner can't change: one string, so both say the same (polyglotic-hq 640)."""
+    the learner can't change: one string, so both say the same."""
     return _tr(
         "Polyglotic can't update itself in this folder. Move it to your "
         "Applications folder (~/Applications) and start it from there."
@@ -208,20 +207,20 @@ def open_folder_label() -> str:
 
 def update_ready_linux() -> str:
     """Home's and Settings > Updates' "update ready" line on Linux, where an
-    AppImage update applies when the app quits (polyglotic-hq 640)."""
+    AppImage update applies when the app quits."""
     return _tr(
         "Version {version} is ready. Quit and start Polyglotic again to finish updating."
     )
 
 
 def quit_now_label() -> str:
-    """Button beside the update-ready line on Linux (polyglotic-hq 640)."""
+    """Button beside the update-ready line on Linux."""
     return _tr("Quit now")
 
 
 def learning_set_aside_notice(aside: SetAsideLearningData) -> str:
-    """Home's words for learning data set aside at the start
-    (polyglotic-hq 206): what happened, the file's name - for a report -
+    """Home's words for learning data set aside at the start: what happened, the
+    file's name - for a report -
     and that the words come back."""
     return pc_or_mac(
         _tr(
@@ -236,8 +235,8 @@ def learning_set_aside_notice(aside: SetAsideLearningData) -> str:
 
 
 def learning_unsaved_notice() -> str:
-    """Home's words for learning data found damaged since the start
-    (polyglotic-hq 206): nothing more is kept until a restart, which brings
+    """Home's words for learning data found damaged since the start: nothing more is
+    kept until a restart, which brings
     the words back."""
     return pc_or_mac(
         _tr(
@@ -263,11 +262,10 @@ class OneClick(QObject):
     """The picker's + (or its x): the second click of a double-click is let
     go - one within the double-click time and distance of the last. Adding
     or stopping an app moves the rows, and a double-click's second click
-    landed on the next app's - two captioned, or two stopped (polyglotic-hq
-    133). A quick click somewhere else is the learner's next choice, and
-    counts (141: a second app's + clicked half a second after the first did
-    nothing). A press by the keyboard always counts: a keyboard has no
-    double-click, and the mouse hasn't moved between two presses (158) -
+    landed on the next app's - two captioned, or two stopped. A quick click somewhere
+    else is the learner's next choice, and
+    counts. A press by the keyboard always counts: a keyboard has no
+    double-click, and the mouse hasn't moved between two presses -
     for the buttons it `watch`es."""
 
     def __init__(
@@ -343,7 +341,7 @@ class Page(QScrollArea):
         self.content.addWidget(label(title, "PageTitle"))
         self.setWidget(inner)
         # the wheel scrolls the page, never a list or slider it passes over
-        # (polyglotic-hq 304, decision 0092)
+        # (decision 0092)
         wheel.guard(self)
         self.verticalScrollBar().rangeChanged.connect(self._keep_gutter)
         self._keep_gutter()
@@ -352,8 +350,7 @@ class Page(QScrollArea):
         """The scroll bar's room kept at the right while there's no bar: a
         page short enough to need none had its column 5 px further right
         than a long one's, so the title and Settings' sections stepped
-        sideways under the mouse from one section to the next (polyglotic-hq
-        376; 109's "nothing moves")."""
+        sideways under the mouse from one section to the next."""
         bar = self.verticalScrollBar()
         spare = 0 if bar.maximum() > bar.minimum() else bar.sizeHint().width()
         margins = self._row.contentsMargins()
@@ -394,15 +391,15 @@ def _wrap_button(text: str, kind: str | None = None) -> WrapButton:
 def hotkey_works(action: QAction) -> bool:
     """`action`'s hotkey (Ctrl+Alt+ a letter) works on this PC: one another
     app has, or that was never registered, is cleared from it
-    (`DesktopApp.hotkeys_not_working`, polyglotic-hq 398) - and then
-    nothing on Home or Help names it (400)."""
+    (`DesktopApp.hotkeys_not_working`) - and then
+    nothing on Home or Help names it."""
     return not action.shortcut().isEmpty()
 
 
 def own_hotkey(action: QAction, letter: str) -> bool:
     """`action`'s hotkey works and is still the app's own Ctrl+Alt+`letter`
     (the platform's: ⌃⌘ on a Mac): the words that name it say that one, so a key the
-    learner chose instead leaves them unsaid (polyglotic-hq 567)."""
+    learner chose instead leaves them unsaid."""
     qt = {"ctrl": "Ctrl", "alt": "Alt", "shift": "Shift", "win": "Meta"}
     held = [qt[m.value] for m in OWN_MODIFIERS[platform()]]
     own = QKeySequence("+".join([*held, letter]))  # Qt reads them in any order
@@ -422,8 +419,8 @@ def _bound(text: str, action: QAction) -> QPushButton:
 # -- the state line --------------------------------------------------------------------
 
 
-class StateCard(Card):
-    """Home's first card: the banner, what's happening, and Pause captions /
+class StateCard(QWidget):
+    """Home's status row: the banner, what's happening, and Pause captions /
     Resume - or Sign in; and Server status while the server can't be
     reached and the problem may be ours."""
 
@@ -435,9 +432,11 @@ class StateCard(Card):
     ) -> None:
         """`clock`: what the countdown to the next try reads (the
         connection's `retry_at` is on it); `wall_clock`: this PC's time, a
-        planned maintenance window is placed against (319)."""
+        planned maintenance window is placed against."""
         super().__init__()
-        self.setObjectName("Card")
+        column = QVBoxLayout(self)
+        column.setContentsMargins(0, 0, 0, 0)
+        column.setSpacing(10)
         self._clock = clock
         self._wall_clock = wall_clock
         self._state = HomeState()
@@ -448,7 +447,7 @@ class StateCard(Card):
         learner's dictionary being out, else their learning data set aside
         (`_show_banner`)."""
         self.notice.hide()
-        self.add(self.notice)
+        column.addWidget(self.notice)
         self.capture_problem = label("", "Banner", wrap=True)
         self.capture_settings = page_button(
             QApplication.translate("Settings", "Open System Settings"),
@@ -458,8 +457,8 @@ class StateCard(Card):
         self.capture_settings.setToolTip(
             QApplication.translate("Settings", "Open System Settings")
         )
-        self.add(self.capture_problem)
-        self.add(self.capture_settings)
+        column.addWidget(self.capture_problem)
+        column.addWidget(self.capture_settings)
         self.capture_problem.hide()
         self.capture_settings.hide()
         self._brief: str | None = None
@@ -467,7 +466,7 @@ class StateCard(Card):
         self._failing = False
         self._unstable = False
         self._clock_off: str | None = None
-        """This PC's clock looks wrong (313): on the banner, captions working."""
+        """This PC's clock looks wrong: on the banner, captions working."""
         self._email_sign_in = True
         self._transcripts_kept = True
         self._pause_key = True
@@ -477,19 +476,19 @@ class StateCard(Card):
         self._maintenance: Maintenance | None = None
         self._maintenance_check = QTimer(self, interval=MAINTENANCE_CHECK_MS)
         self._maintenance_check.timeout.connect(self._show_banner)
-        # its button under its words where they don't fit beside (354)
+        # its button under its words where they don't fit beside
         row = Flow(spacing=14)
         self.dot = StatusDot(size=14)
         row.addWidget(self.dot)
         words = QVBoxLayout()
         words.setSpacing(2)
-        self.title_label = label("", "StateTitle", wrap=True)  # never wider (354)
+        self.title_label = label("", "StateTitle", wrap=True)  # never wider
         self.title_label.setObjectName("StateTitle")
         self.detail = label("", "Dim", wrap=True)
         self.minutes = label("", "Faint", wrap=True)
         self.minutes.hide()
         self.plan = label("", "Faint", wrap=True)
-        """The account's plan in one line (`views.plan`; polyglotic-hq 185)."""
+        """The account's plan in one line (`views.plan`)."""
         self.plan.setObjectName("home.plan")
         self.plan.hide()
         self._plus_ended = False  # the title says it: the plan line would repeat it
@@ -499,13 +498,13 @@ class StateCard(Card):
             server_status_text(), STATUS_PAGE, "home.status_page"
         )
         """While the server can't be reached and the problem may be ours:
-        the site's status page (polyglotic-hq 540, 563)."""
+        the site's status page."""
         self.status_page.setProperty("kind", "ghost")
         self.status_page.hide()
         row.add_layout(words, 1)
         self.pause = QToolButton()
         self.pause.setDefaultAction(pause)
-        self.pause.setProperty("kind", "primary")
+        self.pause.setProperty("kind", "quiet")
         self.pause.setCursor(Qt.CursorShape.PointingHandCursor)
         self.pause.setMinimumWidth(style.px(110))
         self.pause.hide()
@@ -530,7 +529,7 @@ class StateCard(Card):
         row.addWidget(self.review_consent)
         # after the state's own button: where they don't fit, it goes under
         row.addWidget(self.status_page)
-        self.add(row)
+        column.addLayout(row)
         self._notice_timer = QTimer(self, singleShot=True, interval=NOTICE_ON_HOME_MS)
         self._notice_timer.timeout.connect(lambda: self.set_notice(None))
         self._tick = QTimer(self, interval=TICK_MS)
@@ -546,7 +545,7 @@ class StateCard(Card):
 
     def show_pause_key(self, works: bool) -> None:
         """Ctrl+Alt+P works here: the paused line names it; else it says
-        to resume here or from the tray (polyglotic-hq 400)."""
+        to resume here or from the tray."""
         if works != self._pause_key:
             self._pause_key = works
             self.tick()
@@ -565,7 +564,7 @@ class StateCard(Card):
         line = state_line(replace(self._state, failing=self._failing), self._clock())
         self.dot.set_token(line.tone.value)
         self.dot.set_pulsing(line.pulse)
-        if line.title is Title.MAINTENANCE:  # until when (319)
+        if line.title is Title.MAINTENANCE:  # until when
             title = maintenance.state_title(self._maintenance, self._wall_clock())
         else:
             title = _TITLES[line.title]()
@@ -611,19 +610,19 @@ class StateCard(Card):
     def _show_banner(self) -> None:
         """Captions failing first - it's what is happening now, and a brief
         notice lasts two minutes here: the server's warm-up said "starting"
-        while every window said failing (184's QA, 176) - then a brief
+        while every window said failing - then a brief
         notice, then today's minutes used, then an unstable connection, then
-        this PC's clock looking wrong (313: captions work - set it), then
+        this PC's clock looking wrong, then
         the learner's dictionary being out: it's for lookups only, and it
-        stays until it's repaired (polyglotic-hq 199) - then the learning
+        stays until it's repaired - then the learning
         data set aside at the start: nothing to do, so last; it stays while
-        the app runs (polyglotic-hq 206). The unstable connection isn't said
+        the app runs. The unstable connection isn't said
         while the state line says why the server can't be reached: "Connection
         unstable" beside "the problem is ours" left it unclear whose it was
-        (polyglotic-hq 251) - the caption windows don't say it beside a state
+         - the caption windows don't say it beside a state
         either. A planned maintenance window comes after the unstable
         connection: a day ahead, and during it while the state line doesn't
-        say it (polyglotic-hq 319)."""
+        say it."""
         text = self._brief
         if self._failing:
             from polyglotic_desktop.ui_next.caption_window import notice_text
@@ -651,7 +650,7 @@ class StateCard(Card):
     def set_maintenance(self, window: Maintenance | None) -> None:
         """The planned maintenance window the app holds (None: none): a
         quiet line on the banner from a day before, and until when while
-        it's on - unless the state line says it (polyglotic-hq 319)."""
+        it's on - unless the state line says it."""
         self._maintenance = window
         if window is None:
             self._maintenance_check.stop()
@@ -697,7 +696,7 @@ class StateCard(Card):
     ) -> None:
         """The learner's dictionary is out (None: it isn't): what's wrong
         and how to fix it, in the lookup card's words, on the banner until
-        it's repaired (polyglotic-hq 199)."""
+        it's repaired."""
         if problem is None:
             self._dictionary = None
         else:
@@ -708,7 +707,7 @@ class StateCard(Card):
 
     def set_clock_looks_wrong(self, wrong: bool) -> None:
         """A session opened with its certificate let through on this PC's
-        clock (connection.tls; 313): on the banner while it stays so, with
+        clock (connection.tls): on the banner while it stays so, with
         what the clock said then - captions work, nothing stops."""
         self._clock_off = clock_looks_wrong_notice() if wrong else None
         self._show_banner()
@@ -718,8 +717,7 @@ class StateCard(Card):
     ) -> None:
         """The learner's learning data was set aside at the start (None: it
         wasn't), or `unsaved` - found damaged since, so nothing is kept until
-        a restart: on the banner, last, while the app runs (polyglotic-hq
-        206)."""
+        a restart: on the banner, last, while the app runs."""
         if unsaved:
             self._learning = learning_unsaved_notice()
         else:
@@ -734,7 +732,7 @@ _TITLES: dict[Title, Callable[[], str]] = {
     Title.CONNECTING: lambda: _tr("Connecting"),
     Title.LISTENING: lambda: _tr("Listening"),
     Title.RECONNECTING: lambda: _tr("Reconnecting"),
-    # full, not the learner's connection (208): "trying again in 24 s" after it
+    # full, not the learner's connection: "trying again in 24 s" after it
     Title.SERVER_BUSY: lambda: _tr("Polyglotic is busy - trying again soon"),
     Title.NOT_SIGNED_IN: lambda: _tr("Not signed in"),
     Title.UPDATE_NEEDED: lambda: _tr("Update needed"),
@@ -745,7 +743,7 @@ _TITLES: dict[Title, Callable[[], str]] = {
         "Consent is needed to start listening"
     ),
     Title.STOPPED: lambda: _tr("Stopped"),
-    # waiting to try again: why the server can't be reached (251)
+    # waiting to try again: why the server can't be reached
     Title.CANT_REACH: lambda: _tr("Can't connect to Polyglotic"),
     Title.SERVER_RESTARTING: lambda: _tr("Polyglotic's server is restarting"),
     Title.SERVER_PROBLEM: lambda: _tr("Polyglotic's server reported an error"),
@@ -772,7 +770,7 @@ def server_status_text() -> str:
 def unreachable_words(why: Unreachable) -> tuple[str, str]:
     """What's wrong and what to do when the server can't be reached, in
     Home's words, as Help's check says them: the title, and the detail as
-    a sentence (polyglotic-hq 251)."""
+    a sentence."""
     title, detail = unreachable_line(why)
     text = _UNREACHABLE_DETAILS[detail]()
     #: Home's line on why the server can't be reached, as a sentence in Help
@@ -786,8 +784,8 @@ def this_pcs_date() -> str:
 
 def clock_looks_wrong_notice() -> str:
     """Home's banner while the connection was let through with this PC's
-    time outside its certificate's dates (connection.tls, decision 0104;
-    polyglotic-hq 313): captions work; what the clock says, and where to
+    time outside its certificate's dates (connection.tls, decision 0104): captions
+    work; what the clock says, and where to
     set it."""
     now = QDateTime.currentDateTime()
     return pc_mac_or_linux(
@@ -818,7 +816,7 @@ def clock_looks_wrong_notice() -> str:
 
 def sign_in_needed(email: bool = True) -> str:
     """What signing in needs - Home's line after "Not signed in", and
-    Account's: one string, so the two say the same (polyglotic-hq 228)."""
+    Account's: one string, so the two say the same."""
     return (
         _tr("sign in with your email to listen")
         if email
@@ -835,7 +833,7 @@ def _detail(
             return pc_mac_or_linux(
                 _tr("resume here or from the tray"),
                 _tr("resume here or from the menu bar"),
-                _tr("resume here"),  # Linux: GNOME has no tray of its own (571)
+                _tr("resume here"),  # Linux: GNOME has no tray of its own
             )
         return hotkeys_here(
             pc_mac_or_linux(
@@ -852,11 +850,11 @@ def _detail(
     if detail is Detail.SIGN_IN:
         return sign_in_needed(email_sign_in)
     if detail is Detail.NOTHING_CHOSEN:
-        # the Caption card under it says how (once: 109's rule 3)
+        # the Caption card under it says how
         return _tr("nothing is captioned yet")
     if detail is Detail.HELP_CHECKS:
         return _tr("Help can check what's wrong")
-    if detail is Detail.START_AGAIN:  # Help's check says the same (228)
+    if detail is Detail.START_AGAIN:  # Help's check says the same
         return pc_mac_or_linux(
             _tr(
                 "quit from the tray and start Polyglotic again - if it keeps "
@@ -883,7 +881,7 @@ def _detail(
         return _UPDATE_DETAILS[detail]()
     if detail in _UNREACHABLE_DETAILS:
         return _UNREACHABLE_DETAILS[detail]()
-    if detail is Detail.WORDS_STAY:  # a transcript is this session's only (235)
+    if detail is Detail.WORDS_STAY:  # a transcript is this session's only
         if bool(arg):
             return _tr(
                 "captions have stopped. Your words, lookups and transcripts stay - "
@@ -927,7 +925,7 @@ _UPDATE_DETAILS: dict[Detail, Callable[[], str]] = {
         "and choose Get updates"
     ),
 }
-"""Update needed: what to do (polyglotic-hq 137)."""
+"""Update needed: what to do."""
 
 
 _UNREACHABLE_DETAILS: dict[Detail, Callable[[], str]] = {
@@ -957,7 +955,7 @@ _UNREACHABLE_DETAILS: dict[Detail, Callable[[], str]] = {
         "firewall or an antivirus. Sign in to the Wi-Fi, or try another network"
     ),
     # only when the clock is certainly wrong - before this copy of the app
-    # was built (connection.tls, decision 0104; polyglotic-hq 313)
+    # was built (connection.tls, decision 0104)
     Detail.SET_THE_CLOCK: lambda: pc_mac_or_linux(
         #: {date}: the date this PC's clock says, in its regional format
         _tr(
@@ -998,7 +996,7 @@ _UNREACHABLE_DETAILS: dict[Detail, Callable[[], str]] = {
     ),
     Detail.MAINTENANCE: maintenance.state_detail,
 }
-"""Waiting to try again: whose side it's on and what to do (polyglotic-hq 251)."""
+"""Waiting to try again: whose side it's on and what to do."""
 
 
 # -- the app picker --------------------------------------------------------------------
@@ -1009,7 +1007,6 @@ def _status(status: AppStatus) -> str:
         AppStatus.PLAYING: _tr("playing"),
         AppStatus.QUIET: _tr("not playing"),
         AppStatus.NOT_OPEN: _tr("not open - captioned when it opens"),
-        # its name says "Everything the PC plays" since 484 (it was "This PC")
         AppStatus.EVERYTHING: _tr("every app's sound"),
         AppStatus.EVERYTHING_ELSE: pc_or_mac(
             _tr("everything else the PC plays"), _tr("everything else the Mac plays")
@@ -1023,7 +1020,7 @@ def _trn(text: str, n: int) -> str:
 
 def row_status(row: AppRow) -> str:
     """A captioned app's line under its name: its window captioning while
-    hidden, or paused after a time hidden (polyglotic-hq 335) - else
+    hidden, or paused after a time hidden - else
     whether it's playing."""
     if row.sight is Sight.CAPTIONING:
         return _tr("captioning while hidden")
@@ -1082,7 +1079,7 @@ class AppRowWidget(QFrame):
         self.key = ""
         self.view = view
         self._show_keep: Callable[[str, str], None] | None = None
-        # its buttons under its name where the room runs out (354): a long
+        # its buttons under its name where the room runs out: a long
         # language or a large text size at the main window's narrowest
         line = Flow(self, spacing=6)
         line.setContentsMargins(0, 6, 0, 6)
@@ -1122,10 +1119,8 @@ class AppRowWidget(QFrame):
         self.edit.setMaxLength(MAX_LABEL)
         self.edit.hide()
         self.edit.editingFinished.connect(self._renamed)
-        # wrapped, not cut: a hidden window's line ("paused after 15 minutes
-        # hidden - show it to carry on", 335) runs under the row's buttons
-        # in German at the usual 1,000 px, and in English at the smallest
-        # (polyglotic-hq 336); a short status still takes one line
+        # Wrap the pause notice so it fits under the row's buttons.
+        # A short status still takes one line.
         self.status = label("", "Faint", wrap=True)
         self.status.setContentsMargins(5, 0, 0, 0)
         status_size = QSizePolicy(
@@ -1154,7 +1149,7 @@ class AppRowWidget(QFrame):
             action.triggered.connect(
                 lambda _=False, c=code: view.set_translate_into(self.key, c)
             )
-        # at the list's end, as the rail says it (DECISIONS.md #40)
+        # at the list's end, as the rail says it
         languages.addSeparator()
         note = QWidgetAction(languages)
         why = label(not_offered_note(), "Faint", wrap=True)
@@ -1200,7 +1195,7 @@ class AppRowWidget(QFrame):
     def show_row(self, row: AppRow, hidden: bool, hide_key: bool = True) -> None:
         """This row shows `row`'s app (a row is reused for another app);
         `hide_key`: Ctrl+Alt+H works here, so a hidden window's tip names
-        it (polyglotic-hq 400)."""
+        it."""
         if row.key != self.key:
             self.key = row.key
             self.edit.hide()
@@ -1319,8 +1314,7 @@ class AddRow(QFrame):
     """An app with sound that could be added: its name, then playing or
     quiet in the same dim place for both (the captioned rows say their
     status the same way), and a "Caption" chip. The whole row is the
-    target - a click anywhere on it captions the app (151's W5, 176: a new
-    learner's first click was a 24 px "+")."""
+    target - a click anywhere on it captions the app."""
 
     def __init__(
         self, app: AddableApp, view: PickerView, adding: OneClick | None = None
@@ -1434,8 +1428,8 @@ def _tile_icon(glyph: Glyph, token: str) -> QLabel:
     return shown
 
 
-class PickerCard(Card):
-    """Home's "Caption" card: the app picker (109's section 5)."""
+class PickerCard(QWidget):
+    """Home's "Caption" card: the app picker."""
 
     def __init__(
         self,
@@ -1444,6 +1438,7 @@ class PickerCard(Card):
         speech_control: QWidget | None = None,
     ) -> None:
         super().__init__()
+        self.column = QVBoxLayout(self)
         self.column.setContentsMargins(0, 0, 0, 0)
         self.column.setSpacing(PANEL_GAP)
         self.view = view
@@ -1451,7 +1446,7 @@ class PickerCard(Card):
         self.speech_control = speech_control
         self.captioning = Card()
         self.captioning.setProperty("homePanel", True)
-        self.add(self.captioning)
+        self.column.addWidget(self.captioning)
         self._hide_key = True
         """Ctrl+Alt+H works here (`show_hide_key`)."""
         self._has_recent_sessions = False
@@ -1482,7 +1477,6 @@ class PickerCard(Card):
         self.captioning.add(self.start)
         # everything the PC plays - a new learner's from the first launch: what
         # that takes in, said plainly once, and the one click to an app instead
-        # (polyglotic-hq 484)
         self.everything_said = label("", "Dim", wrap=True)
         self.everything_said.setObjectName("picker.everything_said")
         self.captioning.add(self.everything_said)
@@ -1514,7 +1508,7 @@ class PickerCard(Card):
         adding = self.adding.column
         adding.setSpacing(4)
         add_head = QHBoxLayout()
-        # the list's order on hover, not beside it (151's P2, 176)
+        # the list's order on hover, not beside it
         self.add_title = label(_tr("Add an app"), "CardTitle", wrap=True)
         self.add_title.setToolTip(_tr("apps that can play sound, those playing first"))
         add_head.addWidget(_tile_icon(Glyph.APP, "NAV_ACCOUNT"))
@@ -1537,7 +1531,7 @@ class PickerCard(Card):
         )
         adding.addWidget(self.none_found)
         # nothing playing: a sample of the language learned, played and
-        # captioned by the app (polyglotic-hq 176)
+        # captioned by the app
         self.sample = QWidget()
         self.sample.setObjectName("picker.sample")
         sample = QHBoxLayout(self.sample)
@@ -1557,7 +1551,7 @@ class PickerCard(Card):
             wrap=True,
         )
         sample.addWidget(self.sample_note, 1)
-        # played to its end: the next step (208, 203's option B)
+        # played to its end: the next step
         self.sample_next = label(_tr("Now pick one of your apps to caption"), wrap=True)
         self.sample_next.setObjectName("picker.sample_next")
         self.sample_next.setContentsMargins(0, 6, 0, 0)  # apart from the apps
@@ -1610,7 +1604,7 @@ class PickerCard(Card):
         self.speech.setObjectName("picker.my_speech")
         self.own_speech.add(self.speech)
         self.own_speech.column.addStretch(1)
-        self.add(HomePanelPair(self.adding, self.own_speech))
+        self.column.addWidget(HomePanelPair(self.adding, self.own_speech))
         stop = view.subscribe(self._changed)
         self.destroyed.connect(lambda *_: stop())
         self.refresh()
@@ -1743,8 +1737,7 @@ class PickerCard(Card):
 
     def _everything_said(self, value: Picker) -> None:
         """While everything the PC plays is captioned, say so plainly once
-        where it's chosen (polyglotic-hq 484: a new learner's first launch
-        captions it) and, where apps
+        where it's chosen and, where apps
         can be captioned one by one, that one click on an app below
         captions it instead."""
         self.everything_said.setVisible(value.whole_system)
@@ -1770,7 +1763,7 @@ class PickerCard(Card):
 
     def _note(self, value: Picker) -> None:
         """What "Everything the PC plays" is: on hover where apps can be
-        captioned one by one (151's P2, 176); said under it where it's why
+        captioned one by one; said under it where it's why
         Apps is off - an older Windows 10, or trying apps failed here, with
         "Try apps again" (decision 0076)."""
         if value.fell_back:
@@ -1781,7 +1774,7 @@ class PickerCard(Card):
                 _tr("instead of apps: this Mac couldn't caption one app alone"),
                 _tr("instead of apps: this PC couldn't caption one app alone"),
             )
-        elif not value.per_app and on_linux():  # one app alone: slice 2 (550)
+        elif not value.per_app and on_linux():
             note = _tr("instead of apps (the only choice on Linux for now)")
         elif not value.per_app:
             note = pc_or_mac(
@@ -1795,8 +1788,7 @@ class PickerCard(Card):
         self.apps_again.setVisible(value.fell_back)
 
     def show_hide_key(self, works: bool) -> None:
-        """Ctrl+Alt+H works here: a hidden window's tip names it
-        (polyglotic-hq 400)."""
+        """Ctrl+Alt+H works here: a hidden window's tip names it."""
         if works != self._hide_key:
             self._hide_key = works
             self._rows(self.view.value)
@@ -2031,14 +2023,14 @@ class HomePage(Page):
     join_wanted = Signal()
     """Join windows, or Separate windows while they're joined."""
     restart_wanted = Signal()
-    """The update card's Restart now: `main` quits and installs it (299)."""
+    """The update card's Restart now: `main` quits and installs it."""
     update_later = Signal()
     """The update card's Later: not asked again until the next start."""
     download_anyway_wanted = Signal()
-    """The update card's Download anyway, on a metered connection (345)."""
+    """The update card's Download anyway, on a metered connection."""
     open_app_folder_wanted = Signal()
     """The not-writable card's Open folder: `main` opens the folder holding
-    this copy so the learner can move it to ~/Applications (640)."""
+    this copy so the learner can move it to ~/Applications."""
     open_recent_session = Signal(str)
     """A History-backed Recent session row was clicked: open that session ID."""
     review_just_ended = Signal(str)
@@ -2057,7 +2049,7 @@ class HomePage(Page):
         colours: Sequence[str],
         sound: SoundView | None = None,
     ) -> None:
-        """`pause`, `lock` and `hide`: today's commands (the tray's and the
+        """`pause`, `lock` and `hide`: commands (the tray's and the
         hotkeys' too); `colours`: the colours an app's label can have."""
         super().__init__(_tr("Home"))
         self.content.setSpacing(PANEL_GAP)
@@ -2067,7 +2059,6 @@ class HomePage(Page):
         self.state.get_plus.clicked.connect(self.get_plus_wanted)
         self.state.upgrade.clicked.connect(self.upgrade_wanted)
         self.state.review_consent.clicked.connect(self.review_consent_wanted)
-        self.state.column.setContentsMargins(0, 0, 0, 0)
         self.sound = SoundCard(sound) if sound is not None else None
         speech_control = self.sound.my_speech if self.sound is not None else None
         self.picker_card = PickerCard(picker, colours, speech_control)
@@ -2120,7 +2111,7 @@ class HomePage(Page):
         QWidget.setTabOrder(self.all_history, self.just_ended_review)
         QWidget.setTabOrder(self.just_ended_review, first)
 
-        # the level, which the first run doesn't ask (polyglotic-hq 293):
+        # the level, which the first run doesn't ask:
         # one quiet line under the state until it's set or put off
         self.level_line = QWidget()
         self.level_line.setObjectName("home.level")
@@ -2146,11 +2137,8 @@ class HomePage(Page):
         self.level_line.hide()
         self.content.addWidget(self.level_line)
 
-        # an update downloaded (polyglotic-hq 299): a quiet card under the
-        # state, never a window of its own over a game or a call - framed as
-        # a card: the stylesheet draws one by its object name, `Card`, so
-        # it keeps it (361: named "home.update" it lost its frame beside
-        # What's new's)
+        # Keep the update on Home so it cannot interrupt a game or call.
+        # The stylesheet uses the Card object name to draw its frame.
         self.update_card = Card()
         row = QHBoxLayout()
         row.setSpacing(8)
@@ -2160,7 +2148,7 @@ class HomePage(Page):
         restart.setObjectName("home.update.restart")
         restart.clicked.connect(self.restart_wanted)
         self.update_restart = restart
-        # on a metered connection, nothing downloads by itself (345)
+        # on a metered connection, nothing downloads by itself
         self.download_anyway = _button(_tr("Download anyway"))
         self.download_anyway.setObjectName("home.update.download_anyway")
         self.download_anyway.clicked.connect(self._downloading)
@@ -2183,7 +2171,7 @@ class HomePage(Page):
         self.update_card.hide()
         self.content.addWidget(self.update_card)
 
-        # an AppImage in a folder the learner can't change (polyglotic-hq 640):
+        # an AppImage in a folder the learner can't change:
         # shown instead of failing silently in the log, with Open folder
         self.not_writable_card = Card()
         self.not_writable_card.setObjectName("Card")
@@ -2214,13 +2202,13 @@ class HomePage(Page):
 
         windows = Card(_tr("Caption windows"))
         windows.setProperty("homePanel", True)
-        buttons = Flow()  # onto two lines where the room runs out (354)
+        buttons = Flow()  # onto two lines where the room runs out
         self.lock = _bound(_tr("Lock all"), lock)
         self.lock.setObjectName("home.lock_all")
         self.hide_all = _bound(_tr("Hide all"), hide)
         self.hide_all.setObjectName("home.hide_all")
         self._hotkeys = (pause, lock, hide)
-        for action in self._hotkeys:  # one that doesn't work goes unnamed (400)
+        for action in self._hotkeys:  # one that doesn't work goes unnamed
             action.changed.connect(self._show_hotkeys)
         self._show_hotkeys()
         self.join = _button(_tr("Join windows"))
@@ -2253,7 +2241,7 @@ class HomePage(Page):
         self.show_state(self._state)
 
     def _add_alpha_notice(self) -> None:
-        """The alpha's end, under the state (polyglotic-hq 1353, 2064): its
+        """The alpha's end, under the state: its
         Sign in and Upgrade are Home's own."""
         self.alpha_notice = AlphaNotice()
         self.alpha_notice.sign_in_wanted.connect(self.sign_in_wanted)
@@ -2262,8 +2250,7 @@ class HomePage(Page):
 
     def _show_hotkeys(self) -> None:
         """Lock all's and Hide all's tips, the paused line and a hidden
-        window's tip name a hotkey only while it works (polyglotic-hq 400:
-        398's preview build registers none, and they said "Ctrl+Alt+L")."""
+        window's tip name a hotkey only while it works."""
         pause, lock, hide = (
             own_hotkey(action, letter)
             for action, letter in zip(self._hotkeys, "PLH", strict=True)
@@ -2275,7 +2262,7 @@ class HomePage(Page):
 
     def show_joined(self, joined: bool, windows: int) -> None:
         """Join windows - with 2 caption windows or more - or, while
-        they're joined, Separate windows (109's 2a)."""
+        they're joined, Separate windows."""
         self.join.setText(_tr("Separate windows") if joined else _tr("Join windows"))
         self.join.setEnabled(joined or windows >= 2)
         self.join.setToolTip(
@@ -2288,7 +2275,7 @@ class HomePage(Page):
 
     def show_level_line(self, shown: bool, *, add_language: bool = False) -> None:
         """The quiet line asking for the learner's level - words are
-        estimated at a middle one until it's set (polyglotic-hq 293)."""
+        estimated at a middle one until it's set."""
         self.level_note.setText(
             _tr("Add a language for lookups and unknown-word marks.")
             if add_language
@@ -2306,10 +2293,10 @@ class HomePage(Page):
     ) -> None:
         """The update card: `version` downloaded and ready to restart into,
         with what's new in its notes' words (up to two lines; English, as
-        the notes are) - or, None, no card (polyglotic-hq 299). With
+        the notes are) - or, None, no card. With
         `metered_size` (its bytes, 0 if not known), it's found but not
         downloaded, the connection being metered: how big it is, and
-        Download anyway instead of Restart now (polyglotic-hq 345)."""
+        Download anyway instead of Restart now."""
         self.update_card.setVisible(version is not None)
         if version is None:
             return
@@ -2349,7 +2336,7 @@ class HomePage(Page):
     def show_update_not_writable(self, shown: bool) -> None:
         """Home's quiet card when the app's folder can't be written to
         (e.g. a Linux AppImage in /opt): tells the learner to move it to
-        ~/Applications and offers Open folder (polyglotic-hq 640)."""
+        ~/Applications and offers Open folder."""
         self.not_writable_card.setVisible(shown)
 
     def _downloading(self) -> None:
@@ -2370,7 +2357,7 @@ class HomePage(Page):
 
     def offer_crash_report(self, at_start: bool) -> None:
         """Polyglotic hit an error nothing caught last time: a quiet card
-        under the state, offering once to send a report (today's)."""
+        under the state, offering once to send a report."""
         card = Card()
         card.setObjectName("Card")
         text = label(
@@ -2511,8 +2498,8 @@ class HomePage(Page):
 
     def offer_start_with_windows(self) -> None:
         """After a good session, once: a quiet card under the state asking
-        whether to start with Windows - off unless they say yes
-        (polyglotic-hq 176). On a Mac, whether to open at login (428)."""
+        whether to start with Windows - off unless they say yes. On a Mac, whether to
+        open at login."""
         card = Card()
         card.setObjectName("Card")
         row = QHBoxLayout()
@@ -2521,7 +2508,7 @@ class HomePage(Page):
                 pc_mac_or_linux(
                     _tr("Start Polyglotic with Windows?"),
                     _tr("Open Polyglotic when you log in?"),
-                    _tr("Start Polyglotic when you sign in?"),  # Linux (571)
+                    _tr("Start Polyglotic when you sign in?"),  # Linux
                 ),
                 "RowTitle",
                 wrap=True,
@@ -2546,14 +2533,14 @@ class HomePage(Page):
                         "It waits in the tray, so captions are a click away when "
                         "you play or watch. Windows' Startup apps can turn it off."
                     ),
-                    # a Mac opens a login item with its window: not "waits" (428)
+                    # a Mac opens a login item with its window: not "waits"
                     _tr(
                         "It opens when you log in, so captions are a click away "
                         "when you play or watch. Login Items in System Settings "
                         "can turn it off."
                     ),
                     # Linux: an autostart entry; not every desktop lists them
-                    # (GNOME needs Tweaks), so Polyglotic's own Settings (571)
+                    # (GNOME needs Tweaks), so Polyglotic's own Settings
                     _tr(
                         "It starts when you sign in, so captions are a click away "
                         "when you play or watch. You can turn it off in Settings."

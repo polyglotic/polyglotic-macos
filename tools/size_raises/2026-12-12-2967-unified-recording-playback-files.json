@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 467,
   "prior_ceiling": 464,
-  "reason": "2967: add views/sentence_playback.py, line_karaoke.py, and main/sentence_playback.py"
+  "reason": "add views/sentence_playback.py, line_karaoke.py, and main/sentence_playback.py"
 }

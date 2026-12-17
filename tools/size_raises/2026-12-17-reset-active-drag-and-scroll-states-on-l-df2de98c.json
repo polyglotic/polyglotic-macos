@@ -1,0 +1,8 @@
+{
+  "by": 12,
+  "date": "2026-12-17",
+  "dimension": "physical_lines",
+  "new_ceiling": 180399,
+  "prior_ceiling": 180387,
+  "reason": "Reset active drag and scroll states on lock, hide, and scrollbar updates"
+}

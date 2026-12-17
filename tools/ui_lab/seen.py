@@ -1,6 +1,6 @@
 """Which of the interface's strings a learner sees most: every state of the
 new interface run in English, and each string counted in the states that
-show it (polyglotic-hq 294: a reviewer's sheet of the 60 seen most).
+show it (a reviewer's sheet of the 60 seen most).
 
 python -m tools.ui_lab seen    # build/ui-lab/seen.tsv
 

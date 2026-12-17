@@ -2,18 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, within the user's "the Mac now" (2026-11-16,
-  polyglotic-hq topic #10) and project 412's brief. The job's first run
-  waits for the user's decision on macOS minutes (polyglotic-hq
-  DECISIONS #190).
 
 ## Situation
 
-Mac capture (0187) loads two native libraries from beside its packages'
+[Mac capture](0187-mac-capture-through-catap-taps-and-portaudio.md) loads two native libraries from beside its packages'
 code: catap's `libcatap_coreaudio.dylib` and sounddevice's PortAudio. No
 PyInstaller hook collected catap's, so the packed `Polyglotic.app` would
 have started, passed `--check-install` (which captures nothing) and then
-heard nothing. 411's ten checks also needed a Mac, and nothing ran them.
+heard nothing. The ten checks also needed a Mac, and nothing ran them.
 
 ## Decision
 
@@ -23,25 +19,23 @@ heard nothing. 411's ten checks also needed a Mac, and nothing ran them.
   the same macOS wheel. `build.MACOS.parts` lists both, so a build without
   them fails with "missing: ...". PortAudio's licence text, which the
   wheel doesn't carry, ships in `licenses/PortAudio/LICENSE.txt`.
-- **A hidden `--check-capture REPORT`:** the app captures what the Mac
-  plays and the default mic for 5 s each, and writes for each how many
-  pieces arrived, how many seconds, the loudest sample, the capture's
-  name and its error. It never writes the audio. The macOS job runs it on
-  the packed app while it plays the app's own FLEURS sample into
-  BlackHole. **It refuses on Windows**, because there it would hear the PC
-  it runs on, and the self-hosted runners are the user's own PC.
-- **411's checks run as the job's `capture` part**
-  (`tools/macos_capture_checks.py`), after `pack` and `measure`. Each check
-  ends as pass, fail or unknown. Only a fail fails the job; unknown means
-  the machine didn't let the check see.
+- The [capture diagnostic](../../src/polyglotic_desktop/main/diagnostics.py)
+  (`--check-capture REPORT`) listens to the system and default microphone
+  for five seconds each. It reports counts, duration, peaks and errors
+  without writing audio. It refuses to run on Windows to protect host audio.
+- Select `capture` in the [Mac workflow](../../.github/workflows/macos.yml).
+  The [checks](../../tools/macos_capture_checks.py) use BlackHole and
+  the app's own FLEURS recording. Include `pack` or `release` to exercise
+  the bundled app. The separate `measure` step is optional. A definite
+  failure fails the job. An unknown result means the runner could not
+  establish the outcome.
 
 ## Why
 
 - Only a capture inside the bundle shows that the libraries load from
   where PyInstaller put them, with the bundle's signature and paths.
-  `--check-install` promises to capture nothing, and it runs on the
-  user's PC in the Windows release build, so the capture is a separate
-  mode.
+  Keep `--check-install` independent so installation checks never
+  capture audio.
 - A refusal inside the app itself is a stronger guard than relying on
   nobody running the mode on the user's PC.
 

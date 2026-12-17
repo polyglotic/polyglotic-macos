@@ -1,11 +1,11 @@
-"""Hearing a looked-up word (polyglotic-hq 286, decision 0077): the lookup
+"""Hearing a looked-up word (decision 0077): the lookup
 card's speaker button over the `Speaker` port, on the interface thread.
 
 `main` hands it the PC's speaker and the speech pipeline's `hush`, so the
 word the app says is never captioned. One word at a time: a click says the
 card's word at its own pace, every time (`views.speech`); a click while
 it speaks stops it, and the card closing stops it too. A word played in a
-basic voice brings the card's better-voice notice (`notice`, 518). The
+basic voice brings the card's better-voice notice (`notice`). The
 speaker's thread is never waited for: what it says comes back as a queued
 signal. Nothing is sent anywhere.
 
@@ -62,8 +62,8 @@ class WordSpeech(QObject):
         recorded voices now (`Recordings.voices`) - asked each time, so a
         pack's recordings that arrive while the app runs are said from the
         next card, not once the speaker's list of voices (kept a few seconds)
-        is looked at again (polyglotic-hq 453). None: the speaker's list.
-        `better`: when a better voice is worth adding (518); None: never."""
+        is looked at again. None: the speaker's list.
+        `better`: when a better voice is worth adding; None: never."""
         super().__init__(parent)
         self.speaker = speaker
         self._recorded = recorded
@@ -80,7 +80,7 @@ class WordSpeech(QObject):
         self._better = better
         self.notice: str | None = None
         """The key (`key`) of the word last played in a basic voice, while
-        the card says a better one can be added (polyglotic-hq 518)."""
+        the card says a better one can be added."""
         self._seen: tuple[Voice, ...] = ()
         self._recheck = QTimer(self, singleShot=True, interval=RECHECK_MS)
         self._recheck.timeout.connect(self._look_again)
@@ -96,8 +96,7 @@ class WordSpeech(QObject):
         recorded voice if it has the word (decision 0133), else one of the
         PC's; with none, asked again shortly. `recorded_as`: the forms the
         word's recording may be kept under, best first, in place of `text`
-        (a Traditional form's Simplified ones: `views.lookup.Card.simplified`,
-        polyglotic-hq 439)."""
+        (a Traditional form's Simplified ones: `views.lookup.Card.simplified`)."""
         chosen = self._choose(language, text, recorded_as)
         return chosen[0] if chosen is not None else None
 
@@ -206,7 +205,7 @@ class WordSpeech(QObject):
     def add_voice(self) -> None:
         """Windows' speech settings, where Add voices is; a Mac's Spoken
         Content, where Manage Voices is. Linux has no such page: its steps
-        are in words (591)."""
+        are in words."""
         if not on_linux():
             self._open_url(pc_or_mac(SPEECH_SETTINGS, MAC_SPEECH_SETTINGS))
 

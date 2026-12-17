@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174107,
   "prior_ceiling": 174060,
-  "reason": "3319: add legacy Windows history fallback and .relocating-history sidecar marker"
+  "reason": "add legacy Windows history fallback and .relocating-history sidecar marker"
 }

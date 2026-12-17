@@ -112,7 +112,7 @@ def backfill_spoken_languages(
     *,
     page_size: int,
 ) -> int:
-    """Persist the codes the index knows for this batch (DECISIONS #348)."""
+    """Persist the codes the index knows for this batch."""
     batch = list(sentences)
     known = spoken_at_occurrences(history, batch, page_size=page_size)
     updates = {

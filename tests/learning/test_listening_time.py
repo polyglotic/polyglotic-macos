@@ -1,7 +1,7 @@
 """Listening time: the time from one finished caption to the next counts,
 to the next one's day and source category, unless the gap was 2 minutes or
 more; two sources at once count the time once; kept per UTC day and
-deleted with the learning data (polyglotic-hq project 163, 155's L3)."""
+deleted with the learning data."""
 
 from datetime import UTC, date, datetime, timedelta
 

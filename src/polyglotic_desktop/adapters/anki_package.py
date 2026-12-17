@@ -1,4 +1,4 @@
-"""Anki deck file (.apkg) with Polyglotic's own note types (project 099).
+"""Anki deck file (.apkg) with Polyglotic's own note types.
 
 genanki (MIT) writes the collection's tables; this module is the note
 types - fields, cards, Margin's card style (decision 0028) - and the zip.
@@ -7,26 +7,26 @@ IDs, and each note its GUID (`polyglotic:<entry ID>`): importing again
 updates the notes in place, and a word the CSV brought first isn't doubled.
 
 A note type and a sub-deck per language learned: Chinese's and English's,
-and one for each pack language (decision 0175; polyglotic-hq 391) -
+and one for each pack language (decision 0175) -
 "Polyglotic Russian" in `Polyglotic::Russian` - with the same fields and
 cards, the language's own voice for Anki's text-to-speech, and its IDs
 worked out from its code (`_ids`), so a language added later needs no
 table here and keeps its IDs for good.
 
-The fields, in 085's order: Word, Reading, Meaning, Sentence (the word in
+The fields: Word, Reading, Meaning, Sentence (the word in
 `<b>`), Translation, WordAudio, SentenceAudio, Source, Traditional, Notes,
 the two flags Listen and Recall, and EntryID (last). Cards: Recognise always;
 Listen and Recall only for notes whose flag field isn't empty (the
 field's text is the card's label, which also tells Anki the card is wanted).
-Each back adds only what its front didn't show (polyglotic-hq 162):
-- Recognise: the word and its line, the word read aloud (085's choice, for
-  now); the back adds the reading, the meaning and the line's translation;
+Each back adds only what its front didn't show:
+- Recognise: the word and its line, the word read aloud; the back adds the reading,
+  the meaning and the line's translation;
 - Listen: the word heard; the back is the whole note;
 - Recall: the meaning and the line's translation, never the reading (IPA
   nearly spells an English word; pinyin would make it "write it from the
   pinyin") or the line itself (it holds the word); the back adds the word,
   its reading and its line, and says it.
-A saved sentence (polyglotic-hq 459) has a note type of its own per
+A saved sentence has a note type of its own per
 language - "Polyglotic Chinese sentence", in the language's sub-deck -
 with one card, Read (`SENTENCE_FIELDS`, `_sentence_templates`); its IDs
 are clear of the words' (`_sentence_type_id`). Anki reads words and
@@ -37,7 +37,7 @@ newer (its import screen's default, "If newer"). So each note's time is
 when its word last changed in the app (`DeckNote.changed`) and each note
 type's is `NOTE_TYPES_CHANGED`, not the time of writing: exporting again
 leaves the learner's own edits alone - to a note or to our note types -
-until we change that word, or the cards (polyglotic-hq project 162).
+until we change that word, or the cards.
 
 The collection is built in memory and serialized directly into the zip
 (genanki's own `write_to_file` writes a temporary file to the system's
@@ -166,7 +166,7 @@ FIELDS = (
     "EntryID",
 )
 
-# Margin: the day and night colours of project 091's direction A, a pink
+# Margin: day and night colours, a pink
 # marker under the word. No JavaScript; Anki adds .nightMode in night mode.
 CSS = """\
 .card {
@@ -280,7 +280,7 @@ SENTENCE_FIELDS = (
     "Notes",
     "SentenceID",
 )
-"""A saved sentence's note (polyglotic-hq 459): what was said with its
+"""A saved sentence's note: what was said with its
 saved words in bold (Sentence), the same with its linked words underlined
 (Linked), the translation underlined to match, who said it, a sound file
 (empty for Anki's text-to-speech), the learner's own notes, and the

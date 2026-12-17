@@ -164,7 +164,7 @@ def test_the_release_workflow_follows_the_plan() -> None:
     jobs = yaml.safe_load(workflow.read_text(encoding="utf-8"))["jobs"]
     runs = " ".join(str(step.get("run", "")) for step in jobs["tag"]["steps"])
     assert "python -m tools.package.release_plan" in runs
-    assert set(jobs) == {"tag", "release"}  # one job builds and publishes (0050)
+    assert set(jobs) == {"tag", "release"}  # one job builds and publishes
     release = jobs["release"]
     assert release["if"] == (
         "needs.tag.outputs.build == 'true' || needs.tag.outputs.kind == 'promote'"
@@ -187,7 +187,7 @@ def test_the_release_workflow_follows_the_plan() -> None:
 def test_package_rehearses_a_promotion_on_every_build_but_a_releases() -> None:
     """The dry run's path (decision 0044): the build's own steps
     (.github/actions/build-and-pack, decision 0050) run a promotion's on
-    the fresh build when asked. The manual Package rehearsal always asks,
+    the fresh build when asked. The Windows package rehearsal always asks,
     as does a Release dry run with its channel. Both pack only
     through tools/package/pack.sh, as the promotion does, so the two packs
     can't drift apart."""

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 180468,
   "prior_ceiling": 180363,
-  "reason": "3553 keeps caption window imports compatible and gives the four extracted modules their own imports, documentation and translation context."
+  "reason": "keeps caption window imports compatible and gives the four extracted modules their own imports, documentation and translation context."
 }

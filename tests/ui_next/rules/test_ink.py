@@ -110,8 +110,8 @@ def _assert_painted_palette(rows: list[Row], name: str) -> dict[str, int]:
 
 
 def _faded_in(frames: tuple[Frame, ...], key: int) -> int:
-    """The first frame at least the link fade's duration after caption `key`
-    was first photographed finished: its links' fade-in (1499) has ended."""
+    """The first frame at least the link fade's duration after caption `key` was first
+    photographed finished: its links' fade-in has ended."""
     finished = next(
         frame.n
         for frame in frames
@@ -265,9 +265,9 @@ def test_plain_rows_and_arrow_links_read_in_both_themes(
 def test_link_bars_read_after_their_fade_in_both_themes(
     capture_caption_themes: CaptureThemes,
 ) -> None:
-    """Once a finished caption's links have faded in (1499), every link bar
-    clears its paper in both themes: the frame is photographed the fade's
-    duration after the caption finished, read from the tunable."""
+    """Once a finished caption's links have faded in, every link bar clears its paper
+    in both themes: the frame is photographed the fade's duration after the caption
+    finished, read from the tunable."""
     for name, frames in capture_caption_themes().items():
         newest = max(row.key for row in _rows(frames, "finished"))
         faded_in = _faded_in(frames, newest)
@@ -387,6 +387,7 @@ def test_older_captions_as_bright_as_the_newest_are_seen(qapp: QApplication) -> 
 # --- a word link is one colour at both ends -----------------------------------
 
 LINKS = [
+    ("lines/motion", "panel+links"),
     (LINKED, "panel+links"),
     (LINKED, "panel+narrow+links"),
     (LINKED, "joined+links"),

@@ -1,9 +1,9 @@
 """Korean in Revised Romanization: the reading line over Korean, each word
-(a run of Hangul) romanized as it is said (polyglotic-hq 370 and 511).
+(a run of Hangul) romanized as it is said.
 
 Revised Romanization (the official system, korean.go.kr) writes the sound
 changes at each syllable's join - so 한국어 is hangugeo, 국물 gungmul, 신라
-Silla, 좋다 jota - but not tensing. These are 370's rules: liaison, ㅎ
+Silla, 좋다 jota - but not tensing. The rules cover liaison, ㅎ
 aspiration, palatalization, nasalization, ㄹ assimilation and
 liquidization, with no dictionary. 370 measured them on 1,542 words of
 FLEURS's Korean: 99.6 % agreed with g2pk's pronunciation (Apache-2.0)

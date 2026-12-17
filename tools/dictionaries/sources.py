@@ -49,7 +49,7 @@ CC0 = "CC0 1.0"
 COUNTS_ONLY = "none stated; word counts only"
 """A source whose text never reaches a file - only word counts made from
 it - and whose publisher states no licence (OPUS's OpenSubtitles asks for
-a link to opensubtitles.org and a citation; polyglotic-hq 325)."""
+a link to opensubtitles.org and a citation)."""
 
 
 @dataclass(frozen=True)
@@ -245,13 +245,13 @@ CMUDICT = Source(
         "for the reading line over English: each word's American sounds and stress"
     ),
 )
-"""`respell` reads it (polyglotic-hq 471), for the English dictionary's
-respellings (511)."""
+"""`respell` reads it, for the English dictionary's
+respellings."""
 
 SOURCES = (CEDICT, JIEBA, HSK30, ECDICT, WORDFREQ, OEWN, CMUDICT)
 
 
-# -- the basic packs (polyglotic-hq project 164; nothing ships with the app) --
+# -- the basic packs --
 # kaikki.org rewrites its files in place at each extraction and marks the
 # per-language ones "deprecated, to be removed": these pins break loudly
 # (ChecksumError) when that happens. Our own copies (R2) are to come.
@@ -292,8 +292,7 @@ KAIKKI_FR = Source(
 
 def kaikki_source(code: str, language: str, sha256: str) -> Source:
     """A language's Wiktionary as kaikki.org extracted it on 2026-10-30 (the
-    extract the other packs pin), for `packs.wiktionary_pack`
-    (polyglotic-hq 380)."""
+    extract the other packs pin), for `packs.wiktionary_pack`."""
     slug = language.replace(" ", "")
     encoded = urllib.parse.quote(language)
     return Source(
@@ -335,7 +334,7 @@ KAIKKI_ID = kaikki_source(
 KAIKKI_AR = kaikki_source(
     "ar", "Arabic", "b833fc5017d51a7ef1edf428272067b112281d9a79150d1f2ac7646b178065a3"
 )
-# Arabic dialect sections merged into wiktar (polyglotic-hq 1029; CC BY-SA 4.0)
+# Arabic dialect sections merged into wiktar
 KAIKKI_ARZ = kaikki_source(
     "arz",
     "Egyptian Arabic",
@@ -392,7 +391,7 @@ KAIKKI_MS = kaikki_source(
 KAIKKI_TR = kaikki_source(
     "tr", "Turkish", "ccaa8909f6f6ad3403d5891cbbd94799b56c67176d18967502f20baa29a6cb32"
 )
-# the second batch paired with English (polyglotic-hq 387)
+# the second batch paired with English
 KAIKKI_NL = kaikki_source(
     "nl", "Dutch", "17499b37f390857aa36aa59cff7370d09158db15b3c09ee2dc9e8d7790c4eb4d"
 )
@@ -441,8 +440,7 @@ KAIKKI_TH = kaikki_source(
 )
 
 COMMON_VOICE_COMMIT = "4ace1f340535029c89d99d77b3af2fdd794f268916"
-"""common-voice/common-voice's main of 2026-11-15, as polyglotic-hq 374
-read it."""
+"""common-voice/common-voice's main of 2026-11-15."""
 COMMONVOICE_TH = Source(
     name="commonvoice-th",
     title="Common Voice: Thai sentences (Sentence Collector)",
@@ -500,7 +498,7 @@ KAIKKI_VI = Source(
 )
 
 COMMONVOICE_COMMIT = "4ace1f340535029c89d99d77b3af2fdd794f2689"
-"""Common Voice's repository as polyglotic-hq 374 measured it (2026-11-15)."""
+"""Common Voice's repository (2026-11-15)."""
 COMMONVOICE_FA = Source(
     name="commonvoice-fa",
     title="Common Voice: Persian sentences (Sentence Collector)",
@@ -520,7 +518,7 @@ COMMONVOICE_FA = Source(
     ),
     used_for=(
         "the Persian pack's ranks: its words counted, beside wordfreq's "
-        "(polyglotic-hq 374: better than wordfreq alone in Persian)"
+        "(better than wordfreq alone in Persian)"
     ),
 )
 
@@ -577,8 +575,7 @@ KAIKKI_EN = Source(
 
 def edition_source(code: str, language: str, sha256: str) -> Source:
     """A language's own Wiktionary as kaikki.org extracted it on 2026-10-30:
-    its English words, defined in that language (`english_pairs`;
-    polyglotic-hq 510)."""
+    its English words, defined in that language (`english_pairs`)."""
     return Source(
         name=f"kaikki-{code}-edition",
         title=f"Wiktionary ({language} edition), as extracted by kaikki.org",
@@ -744,14 +741,14 @@ JLPT = Source(
     used_for="Japanese levels N5-N1 (unofficial)",
 )
 
-# -- Cantonese (polyglotic-hq 371 and 450; decision 0160) ------------------------
+# -- Cantonese (decision 0160) ------------------------
 
 CC_CANTO = Source(
     name="cc-canto",
     title="CC-Canto",
     version="2017-02-02 (34,335 lines)",
     # cantonese.org publishes only this release; the Wayback Machine's copy
-    # of it is the pinned, durable one (the same bytes, 2026-11-17)
+    # of it is the pinned, durable one (the same bytes)
     url=(
         "https://web.archive.org/web/20220122063705id_/"
         "https://cantonese.org/cccanto-170202.zip"
@@ -790,7 +787,7 @@ CEDICT_FOR_CANTONESE = replace(
 )
 
 RIME_CANTONESE_COMMIT = "259f0e48bba840c3a2e0d117539e96937f3d89bc"
-"""rime/rime-cantonese's main of 2026-08-13, as polyglotic-hq 450 read it."""
+"""rime/rime-cantonese's main of 2026-08-13."""
 _RIME_NOTICE = (
     "rime-cantonese (jyut6ping3), by the Cantonese Computational Linguistics "
     "Infrastructure Development Workgroup (CanCLID) and its contributors"

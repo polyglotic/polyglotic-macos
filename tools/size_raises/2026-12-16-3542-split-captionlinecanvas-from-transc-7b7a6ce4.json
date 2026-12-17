@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 179732,
   "prior_ceiling": 179627,
-  "reason": "3542: split CaptionLineCanvas from transcript_window.py"
+  "reason": "split CaptionLineCanvas from transcript_window.py"
 }

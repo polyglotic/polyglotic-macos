@@ -1,9 +1,8 @@
-r"""A stand-in for Windows' taskbar on a private desktop, for tests only
-(polyglotic-hq 215; `tools/private_desktop.py`): the tray icon, its menu
+r"""A stand-in for Windows' taskbar on a private desktop, for tests only: the tray icon, its menu
 and Quit from the tray, checked without the user's screen.
 
 A desktop made with `CreateDesktop` has no taskbar, so an app's tray icon
-has nowhere to go there (205). An app's `Shell_NotifyIcon` finds the
+has nowhere to go there. An app's `Shell_NotifyIcon` finds the
 taskbar as a window of class `Shell_TrayWnd` on its own desktop and sends
 it the icon as `WM_COPYDATA`. This makes a window of that class on the
 private desktop, keeps what arrives (`icons`, `messages`), and sends an
@@ -315,8 +314,8 @@ class StandInTaskbar:
     def _icon_rect(self, raw: bytes) -> int:
         """Where an icon is (`Shell_NotifyIconGetRect`), packed as two
         numbers in one: Windows asks for its size (message 2: width and
-        height), then its top left (message 1: x and y). Found by trying
-        (215): corners for both, or x in the high half, left it failing."""
+        height), then its top left (message 1: x and y). Found by trying: corners
+        for both, or x in the high half, left it failing."""
         if len(raw) < 8 or struct.unpack_from("<I", raw)[0] != SIGNATURE:
             return 0
         with self._lock:

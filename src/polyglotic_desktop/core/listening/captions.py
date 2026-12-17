@@ -90,8 +90,8 @@ class Clause:
 @dataclass(frozen=True, slots=True)
 class SpeechTimes:
     """When the speech a caption update answers was said and sent, and when
-    the answer came - seconds on the app's monotonic clock (polyglotic-hq
-    271: each caption's delay, `core.listening.delays`)."""
+    the answer came - seconds on the app's monotonic clock (each caption's delay,
+    `core.listening.delays`)."""
 
     speech_start: float
     speech_end: float
@@ -116,7 +116,7 @@ class CaptionUpdate:
     `established`: a live update's established text - characters of its
     clauses' originals counted in order (`established`; 0: none, as from a
     server before it). `respoken`: the learner re-spoke it for its source
-    (polyglotic-hq 567) - the app's own mark, set as it arrives, never the
+    - the app's own mark, set as it arrives, never the
     server's."""
 
     caption_id: CaptionId
@@ -140,8 +140,8 @@ class CaptionUpdate:
 
 HAN_NOT_MANDARIN = (Han.KANJI, Han.CANTONESE)
 """Chinese characters that aren't Mandarin's (`LanguageRules.han`):
-Japanese's kanji and Cantonese's own characters (polyglotic-hq 371 is
-Cantonese's) - as `lexicon.scripts` reads them, every other caption's are
+Japanese's kanji and Cantonese's own characters - as `lexicon.scripts` reads them,
+every other caption's are
 Chinese."""
 
 MANDARIN = Language("zh")
@@ -158,7 +158,7 @@ def written_in(
     target's second language, and the server keeps that line under the
     target (protocol.md's `second_languages`; the server's
     `target_language`: {"en": "明天见"} for English heard, English the
-    target, Chinese its second; polyglotic-hq 427)."""
+    target, Chinese its second)."""
     return second if second is not None and said_in == key else key
 
 
@@ -170,8 +170,7 @@ def line_language(
     language says (`written_in`). The server's is the line's own: a
     caption's clauses can go different ways, so an English clause of a
     caption said in Mandarin, `key` English and Chinese its second, has a
-    Chinese line under `key` (server decision 0096; polyglotic-hq 497 -
-    read as English, it had no pinyin and no Traditional)."""
+    Chinese line under `key` (server decision 0096)."""
     return clause.written_in.get(key) or written_in(key, said_in, second)
 
 
@@ -181,8 +180,8 @@ def mandarin_written(
     seconds: Mapping[Language, Language] | None = None,
 ) -> CaptionUpdate:
     """`update` with its Mandarin passed through `write`: the learner's
-    choice of script for Mandarin, Simplified or Traditional (polyglotic-hq
-    375 and 432; decision 0164) - each clause's original, unless the
+    choice of script for Mandarin, Simplified or Traditional (decision 0164) - each
+    clause's original, unless the
     caption is Japanese or Cantonese (`HAN_NOT_MANDARIN`), and each
     translation written in Mandarin: one into Chinese, or a second-language
     line in Chinese (`line_language`, with `seconds`: each target's second

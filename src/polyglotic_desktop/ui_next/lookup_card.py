@@ -1,23 +1,15 @@
-"""W3, the lookup card: one painted card, shared by every caption window
-(polyglotic-hq project 109's structure, section 6; project 113).
+"""One painted lookup card shared by all caption windows.
 
-It draws `views.lookup`'s card - the content and wording of today's
-lookup (`ui.lookup`) in 109's shape:
+The card follows `views.lookup`.
 - **One painted card:** its text is laid out and painted, its buttons are
-  rectangles it hit-tests - no widget tree, nothing rebuilt per open (108:
-  today's built a widget tree on every open).
+  rectangles it hit-tests - no widget tree, nothing rebuilt per open.
 - **Hover:** shown `HOVER_MS` after the mouse rests on a word - the
   headword, reading, status and first sense, no actions. It lets the
   mouse through to the window under it, so it never takes the hover from
   the words; it goes `HIDE_MS` after the mouse leaves the word.
-- **Pinned** by a click on a word, or a drag across a phrase: the
-  actions (Add to deck, Known, Save, Remove, and
-  Copy: the word, its reading and meaning to the clipboard, "✓ Copied"
-  until the next click, Ctrl+C while one of the app's windows has the
-  keyboard - polyglotic-hq 333),
-  the parts with Back, "Heard in N captions" and the context line. It
-  stays until Esc, a click elsewhere, or `LEAVE_MS` after the mouse
-  leaves it.
+- **Pinned** by clicking a word or dragging across a phrase. Show actions,
+  dictionary parts, the caption count and context. Keep the card open
+  until Esc, a click elsewhere or `LEAVE_MS` after the pointer leaves.
 - **It never takes the focus** (a full-screen game can minimise when it
   loses it), like the settings popover: a tool window with
   `Qt.WindowDoesNotAcceptFocus`, shown without activating, never raised.
@@ -25,29 +17,28 @@ lookup (`ui.lookup`) in 109's shape:
   filter on this app, and - while it's pinned, and only then - a look
   every `POLL_MS` at whether Esc, Backspace or a mouse button is held
   anywhere (`keys`: Windows' key state, read, not taken).
-- **The learner's dictionary out** (missing or damaged on the PC;
-  polyglotic-hq 199): the word, what's wrong and how to fix it
+- **The learner's dictionary out** (missing or damaged on the PC): the word, what's
+  wrong and how to fix it
   (`dictionary_out`, the words Home and Help use too) - never "not in the
   dictionary", which it can't know.
 - **"Learning Japanese?"** on a pinned word in a language not being
   learned that has a dictionary - asked once: Learn Japanese too adds it
-  to Learning's list, Not now isn't asked again (DECISIONS.md #65,
-  polyglotic-hq 262; `views.lookup.LanguagesOffer`, `main`'s).
+  to Learning's list, Not now isn't asked again (`views.lookup.LanguagesOffer`).
 - **Placed** by `views.lookup.place`: above the word, centred on it;
   below the row near the top of the screen; never over the row being
   read; on the work area.
-- **Say it** (polyglotic-hq 286): pinned, a speaker beside Close says the
+- **Say it**: pinned, a speaker beside Close says the
   word aloud in one of the PC's voices (`WordSpeech`, `main`'s) - at its
-  own pace, every click (518); a click while it speaks stops it, and so
+  own pace, every click; a click while it speaks stops it, and so
   does the card closing. Played in a basic voice (a Mac's compact one),
   the card says how to add a better one, with "Don't show again" for the
-  language and Dismiss (518). R does the same while one of the app's
+  language and Dismiss. R does the same while one of the app's
   windows has the keyboard (not in a text field) - never over a game,
   where R is the game's. With no voice for the word's language the
   speaker is crossed out, and a click says how Windows adds one, with a
   button to its speech settings. Screen readers get the word as the
   card's name and the button's state as its description.
-- **Its text can be copied** (polyglotic-hq 343): pinned, a drag across
+- **Its text can be copied**: pinned, a drag across
   the word, its readings, senses, parts, the "Here:" line and the context
   selects it (`copying.TextSelection`) - a click on a part, without a
   drag, still looks it up. A right-click on the selection copies it, with
@@ -55,16 +46,14 @@ lookup (`ui.lookup`) in 109's shape:
   Ctrl+C copies it while one of the app's windows has the keyboard - or
   the whole card, as Copy does, with nothing selected. A drag that leaves
   the card doesn't close it.
-- **"Here: ngân hàng"** (polyglotic-hq 328): what the word is in the
+- **"Here: ngân hàng"**: what the word is in the
   translation shown with its caption line, from the line's word links -
   first under the word, hovered or pinned; larger on a word whose row has
   no dictionary, where it's what the card has to say. None, no line.
 
 A Learning action runs through `act`, which the caption windows hand it:
-they repaint only the captions holding the entry it changed. Its colours
-are the dark palette's (the caption windows stay neutral); the main
-window's theme comes with 109's step 4. Holds words and caption text (the
-context): never log them.
+they repaint only the captions holding the entry it changed. The card follows
+the window theme. Never log its words or caption text.
 """
 
 from collections.abc import Callable, Sequence
@@ -145,8 +134,7 @@ FOLLOW_MS = 40
 """A hover card showing follows the mouse to the next word this long after
 the mouse comes to it - not in the mouse move itself: a sweep across a
 line looks up the word it stops on, not each word on the way, each a
-dictionary read on the interface thread (up to 297 ms on the user's PC,
-polyglotic-hq 272)."""
+dictionary read on the interface thread."""
 HIDE_MS = 150
 """A hover card goes this long after the mouse leaves its word."""
 LEAVE_MS = 10_000
@@ -164,18 +152,30 @@ SMALLEST_HEADWORD = 0.7
 """A headword a little too long for its line shrinks, to this share of
 its size at most, to fit it (`fitted`); one longer still wraps at its own
 size, two lines of it as easy to read as one: either way it never runs
-under Say it and Close (polyglotic-hq 522's picture of a long selection's
-card, 533)."""
+under Say it and Close."""
 SURFACE, LINE, TEXT, DIM, FAINT = "#191d24", "#2a303b", "#e9ecf2", "#a0a8b6", "#848c9c"
 """FAINT is the faintest text still 4.5:1 on SURFACE (5.0:1; the UI lab)."""
 ACCENT, ACCENT_TEXT = "#7c9cff", "#0d1220"
 SELECTED = 0.35
 """Selected text's background: the accent, this opaque under the text."""
+_DARK_CARD = style.Theme(
+    {
+        "SURFACE": SURFACE,
+        "BORDER": LINE,
+        "TEXT": TEXT,
+        "TEXT_DIM": DIM,
+        "TEXT_FAINT": FAINT,
+        "ACCENT": ACCENT,
+        "ACCENT_TEXT": ACCENT_TEXT,
+        "SUCCESS": SAVED_WORD_INK,
+        "WARNING": "#ffd27a",
+    }
+)
 STATUS_COLORS = {
-    WordStatus.NEW: "#ffd27a",
-    WordStatus.LEARNING: "#ffd27a",
-    WordStatus.KNOWN: DIM,
-    WordStatus.IGNORED: FAINT,
+    WordStatus.NEW: "WARNING",
+    WordStatus.LEARNING: "WARNING",
+    WordStatus.KNOWN: "TEXT_DIM",
+    WordStatus.IGNORED: "TEXT_FAINT",
 }
 """Colours of the lookup's status chips."""
 CHENGYU = "#ffb86b"
@@ -184,9 +184,9 @@ ROW = "part:"
 SAY_KEY = Qt.Key.Key_R
 """Says the word, or stops it: Anki's key for hearing a card's audio again."""
 SAY_GLYPHS = {
-    Say.READY: (glyphs.Glyph.SPEAKER, DIM),
-    Say.SPEAKING: (glyphs.Glyph.SPEAKING, ACCENT),
-    Say.NO_VOICE: (glyphs.Glyph.NO_VOICE, FAINT),
+    Say.READY: (glyphs.Glyph.SPEAKER, "TEXT_DIM"),
+    Say.SPEAKING: (glyphs.Glyph.SPEAKING, "ACCENT"),
+    Say.NO_VOICE: (glyphs.Glyph.NO_VOICE, "TEXT_FAINT"),
 }
 _TYPING = (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox)
 """Widgets an R typed into is text, not "say it"."""
@@ -195,7 +195,7 @@ _TYPING = (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox)
 def _has_selection(widget: QWidget | None) -> bool:
     """`widget` has words selected of its own - a label in the main window,
     or anything with a selection that says so as a label does
-    (`hasSelectedText`): Ctrl+C there copies those (343)."""
+    (`hasSelectedText`): Ctrl+C there copies those."""
     selected = getattr(widget, "hasSelectedText", None)
     return callable(selected) and bool(selected())
 
@@ -254,8 +254,8 @@ def _sense_text(sense: DictionarySense) -> str:
 
 def no_voice_steps(language: str, system_voice: bool = True) -> str:
     """No voice for `language` on this PC, and how Windows adds one - or a
-    Mac's steps: the card's "say it", and the selection's Say it
-    (polyglotic-hq 495). On Linux, why (591): speech-dispatcher, the
+    Mac's steps: the card's "say it", and the selection's Say it. On Linux, why:
+    speech-dispatcher, the
     system's voice, missing or not starting (`system_voice` False: none of
     the PC's own voices answer), or without the language."""
     name = learned_name(learned_code(language))
@@ -297,11 +297,11 @@ def no_voice_steps(language: str, system_voice: bool = True) -> str:
 
 def better_voice_steps(language: str) -> str:
     """A word or selection was said in a basic voice: how to add a better
-    one of its language (polyglotic-hq 518; Apple's steps, 428). Only a
+    one of its language. Only a
     Mac's voices are basic (`ports.speaker.Quality`): Windows' natural
     voices are Narrator's own. On Linux every voice is speech-dispatcher's
-    basic one, and none better is open to the app yet (591; DECISIONS #243
-    item 3): the notice says so, and that recorded words sound natural."""
+    basic one, and none better is open to the app yet: the notice says so, and that
+    recorded words sound natural."""
     name = learned_name(notice_language(language))
     if on_linux():
         return in_sentence(
@@ -312,7 +312,7 @@ def better_voice_steps(language: str) -> str:
             ),
             language=name,
         )
-    if an_before(name):  # "an English voice" (551)
+    if an_before(name):  # "an English voice"
         #: "an" before a language name said with a vowel first ("an English voice"). Translate as the text with "then a {language} voice"
         said = _tr(
             "That was macOS's basic {language} voice. A more natural one is "
@@ -331,20 +331,20 @@ def better_voice_steps(language: str) -> str:
 
 
 def never_again_text(language: str) -> str:
-    """The better-voice notice's checkbox (518)."""
+    """The better-voice notice's checkbox."""
     name = learned_name(notice_language(language))
     return in_sentence(_tr("Don't show again for {language}"), language=name)
 
 
 def dismiss_text() -> str:
-    """The better-voice notice's button (518)."""
+    """The better-voice notice's button."""
     return _tr("Dismiss")
 
 
 def heard_in(count: int) -> str:
     """How many captions the word was heard in: "Heard in 1 caption", "Heard
     in 3 captions" - each language's plural forms, English's too, from the
-    translation files (polyglotic-hq 133, 156)."""
+    translation files."""
     return _trn("Heard in %Ln caption(s)", count)
 
 
@@ -355,7 +355,7 @@ def more_readings(count: int) -> str:
 
 def here(words: str) -> tuple[str, tuple[int, int]]:
     """The card's line for a word's counterpart in its caption line's
-    translation - "Here: ngân hàng" (polyglotic-hq 328) - and where `words`
+    translation - "Here: ngân hàng" - and where `words`
     are in it (the rest is the label, drawn faint)."""
     #: what the word looked up is in the translation of its caption line, e.g. "Here: ngân hàng": what it means here
     label = _tr("Here: {words}")
@@ -365,7 +365,7 @@ def here(words: str) -> tuple[str, tuple[int, int]]:
 
 def answered_by(language: str) -> str:
     """The card's line naming the dictionary that answered, when it isn't
-    the row's language's (polyglotic-hq 337)."""
+    the row's language's."""
     #: the card's word was found in another language's dictionary than its caption line's, e.g. "From the English dictionary"
     said = _tr("From the {language} dictionary")
     return in_sentence(said, language=learned_name(language))
@@ -374,7 +374,7 @@ def answered_by(language: str) -> str:
 def _here_font(card: Card) -> QFont:
     """The counterpart's line: in its own language's fonts - a Chinese or
     Japanese face first for those - with the interface's behind, for the
-    label (a Chinese interface's in its own Chinese face, 198). Larger
+    label (a Chinese interface's in its own Chinese face). Larger
     where it's the card's main content (no dictionary for the row)."""
     own = CJK_FAMILIES.get(card.counterpart_language, ())
     families = (*own, *LATIN_FAMILIES, *style.UI_FAMILIES)
@@ -383,7 +383,7 @@ def _here_font(card: Card) -> QFont:
 
 def dictionary_out(problem: DictionaryProblem, chinese: bool) -> tuple[str, str]:
     """What's wrong with the learner's dictionary, and how to fix it: the
-    card's words, which Home and Help use too (polyglotic-hq 199). The
+    card's words, which Home and Help use too. The
     dictionaries are in the installed app's own folder, which an install
     replaces whole; the learner's words and settings are in another
     (`main.data_folder`), so reinstalling repairs it and keeps them."""
@@ -417,7 +417,7 @@ def _run(action: Action) -> None:
 
 
 def _status_name(status: WordStatus) -> str:
-    """Today's words for a status."""
+    """Label for a word's status."""
     return {
         WordStatus.NEW: _tr("unknown"),
         WordStatus.LEARNING: _tr("unknown"),
@@ -456,8 +456,7 @@ def _ui(px: float, bold: bool = False) -> QFont:
     interface's fonts (`style.UI_FAMILIES`), with the Chinese face of the
     interface's language: Microsoft YaHei UI for zh_CN, JhengHei UI for
     zh_TW. In the card's Latin fonts their Chinese came from whatever face
-    Windows found: MS UI Gothic, a Japanese one, in an English locale
-    (polyglotic-hq 176, 198)."""
+    Windows found: MS UI Gothic, a Japanese one, in an English locale."""
     return _font(px, style.UI_FAMILIES, bold)
 
 
@@ -468,7 +467,7 @@ def _meanings(card: Card) -> Sequence[str]:
     Chinese word's hold Chinese ("CL:台[tai2]"). Not Latin first with Chinese
     behind: Qt keeps the fonts behind a family as they were first asked for
     at a size, so a Simplified card's and a Traditional card's would be
-    whichever came first (198). A Japanese word's meanings are English."""
+    whichever came first. A Japanese word's meanings are English."""
     if rules(card.language).han is Han.KANJI:
         return LATIN_FAMILIES
     return (*CJK_FAMILIES["zh-hant" if card.traditional else "zh"], *LATIN_FAMILIES)
@@ -484,7 +483,7 @@ def _families(card: Card) -> Sequence[str]:
 def _recorded_as(card: Card) -> tuple[str, ...]:
     """The forms a recording of the card's word may be kept under: its
     Simplified spellings (or the word as written), then its dictionary form,
-    so an inflected word falls back to the lemma's recording (1146)."""
+    so an inflected word falls back to the lemma's recording."""
     return (
         *(card.simplified or (card.word,)),
         *((card.base,) if card.base else ()),
@@ -542,7 +541,8 @@ class _Piece:
 class _Painted:
     """The card laid out top to bottom, ready to paint: boxes, then text."""
 
-    def __init__(self, width: int) -> None:
+    def __init__(self, width: int, ink: style.Theme = _DARK_CARD) -> None:
+        self.ink = ink
         self.width = width
         self.y = float(PAD)
         self.boxes: list[_Box] = []
@@ -550,7 +550,7 @@ class _Painted:
         self.blocks: list[_Block] = []
         self.glyphs: list[tuple[glyphs.Glyph, QRectF, QColor]] = []
         self.texts: list[Painted] = []
-        """The text that can be selected, in reading order (343)."""
+        """The text that can be selected, in reading order."""
         self.lines = 0
 
     def new_line(self) -> int:
@@ -577,7 +577,7 @@ class _Painted:
         """Pieces left to right on a shared baseline, wrapping when full,
         short of the right edge by `right` (the buttons beside the first
         lines). Words too long for a line of their own - a long phrase's
-        headword or reading - are wrapped on lines of their own (533)."""
+        headword or reading - are wrapped on lines of their own."""
         line: list[tuple[_Piece, float, QFontMetricsF]] = []
         x = float(PAD)
         for piece in pieces:
@@ -736,7 +736,7 @@ class LookupCard(QWidget):
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setAttribute(Qt.WidgetAttribute.WA_ShowWithoutActivating)
         # on a Mac a tool window hides while the app isn't active - and the
-        # app is never active while the learner is in another (polyglotic-hq 429)
+        # app is never active while the learner is in another
         self.setAttribute(Qt.WidgetAttribute.WA_MacAlwaysShowToolWindow)
         self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.setMouseTracking(True)
@@ -754,9 +754,10 @@ class LookupCard(QWidget):
         it re-reads there after an update is followed (`follow`)."""
         self._pending_source: QObject | None = None
         self._copied = False  # Copy says "Copied" until the next action or word
+        self._ink = _DARK_CARD
         self._painted = _Painted(style.px(WIDTH))
         self.selection = TextSelection()
-        """The card's text selected by a drag (343)."""
+        """The card's text selected by a drag."""
         self._press: tuple[QPointF, str | None] | None = None
         """Where the left button went down on the card - and the part row
         there, looked up on release unless the mouse drags - till it's up."""
@@ -776,12 +777,11 @@ class LookupCard(QWidget):
         self.speech: WordSpeech | None = None
         """Says the word aloud (`use_speech`); None: no speaker button."""
         self._voice_help = False  # no voice: how Windows adds one, shown
-        self._never_again = False  # the better-voice notice's box, ticked (518)
+        self._never_again = False  # the better-voice notice's box, ticked
         self.create()  # its native window now: the first lookup shows at once
 
     def use_speech(self, speech: WordSpeech) -> None:
-        """The pinned card's speaker says its word (`main`'s; polyglotic-hq
-        286)."""
+        """The pinned card's speaker says its word (`main`'s)."""
         self.speech = speech
         speech.changed.connect(self._speech_changed)
 
@@ -840,7 +840,7 @@ class LookupCard(QWidget):
     def closed_with(self, window: QWidget) -> None:
         """`window` closed or hid: a card pinned from it goes too - however
         it closed (its x, Alt+F4, the title bar's close, the picker), not
-        only by a click the card sees (polyglotic-hq 133)."""
+        only by a click the card sees."""
         if self.origin is window and self.isVisible():
             self.close_card()
 
@@ -885,9 +885,7 @@ class LookupCard(QWidget):
 
     def follow(self, word: WordAt, source: QObject) -> None:
         """`word`, re-read by `source` as its caption is now - finished, its
-        translation and word links in (polyglotic-hq 1111: a word hovered
-        while its caption was spoken never said "Here:" until it was looked
-        up again). The word shown takes its line's new context in place:
+        translation and word links in. The word shown takes its line's new context in place:
         drawn again once, on the side it's on, not looked up or reported
         again. One about to show takes it whole. Another word at that key
         (the caption's words changed), one from elsewhere, or one in
@@ -991,7 +989,7 @@ class LookupCard(QWidget):
                 return self.model.entry() if pinned else None
 
             self.act(shown)
-            # re-mapped, never live (550): shown below once it's drawn
+            # re-mapped, never live: shown below once it's drawn
             set_click_through(self, not pinned, show=False)
             self._render()
             self.show()  # on top already, and never raise_()d: that activates
@@ -1017,6 +1015,13 @@ class LookupCard(QWidget):
                 app.removeEventFilter(self)
             self._poll.stop()
             self._leave.stop()
+
+    def set_theme(self, theme: style.Theme) -> None:
+        ink = _DARK_CARD if theme.dark else theme
+        if self._ink != ink:
+            self._ink = ink
+            if self.isVisible():
+                self._render(keep_side=True)
 
     def _render(self, keep_side: bool = False) -> None:
         """Lays the card out, sizes it and places it by its word -
@@ -1103,7 +1108,7 @@ class LookupCard(QWidget):
         return language, self.speech.state(card.word, language, _recorded_as(card))
 
     def _lay_out(self, card: Card, width: int) -> _Painted:
-        painted = _Painted(width)
+        painted = _Painted(width, self._ink)
         saying = self._saying(card)
         # Close, and Say it: each a button at the text size, and a gap
         room = (style.px(22) + 4) * (2 if saying else 1)
@@ -1114,14 +1119,14 @@ class LookupCard(QWidget):
             painted.text(
                 _tr("Saying {word}").format(word=self.speech.speaking_as),
                 _ui(12),
-                DIM,
+                self._ink["TEXT_DIM"],
             )
         if (
             saying is not None
             and self.speech is not None
             and self.speech.generated_voice(saying[0], card.word, _recorded_as(card))
         ):
-            painted.text(_tr("AI voice"), _ui(11), DIM)
+            painted.text(_tr("AI voice"), _ui(11), self._ink["TEXT_DIM"])
         if saying is not None and saying[1] is Say.NO_VOICE and self._voice_help:
             system = self.speech is None or self.speech.system_voice()
             self._no_voice(painted, saying[0], system)
@@ -1160,7 +1165,7 @@ class LookupCard(QWidget):
                     ),
                     language=name,
                 )
-                if tier_of(card.language or "") is Tier.FULL  # not learned (306)
+                if tier_of(card.language or "") is Tier.FULL  # not learned
                 else in_sentence(
                     _tr(
                         "No dictionary for {language} yet. Captions and translation "
@@ -1169,10 +1174,14 @@ class LookupCard(QWidget):
                     language=name,
                 ),
                 _ui(13),
-                DIM,
+                self._ink["TEXT_DIM"],
             )
         elif not card.parts:
-            painted.text(_tr("No Chinese for it in the dictionary"), _ui(13), DIM)
+            painted.text(
+                _tr("No Chinese for it in the dictionary"),
+                _ui(13),
+                self._ink["TEXT_DIM"],
+            )
         if card.parts and (card.pinned or card.shows is Shows.CHINESE_FOR):
             self._parts(painted, card)
         if card.context is not None:
@@ -1183,8 +1192,8 @@ class LookupCard(QWidget):
 
     def _offer(self, painted: _Painted, card: Card) -> None:
         """ "Learning Japanese?" - Learn Japanese too · Not now - asked once
-        about a language with a dictionary that isn't being learned
-        (DECISIONS.md #65, polyglotic-hq 262); or, just added, where it is."""
+        about a language with a dictionary that isn't being learned; or, just added,
+        where it is."""
         painted.space(10)
         if not card.offer:
             name = learned_name(card.added)
@@ -1202,14 +1211,14 @@ class LookupCard(QWidget):
                     _tr("{language} is on your Learning page now."), language=name
                 ),
                 _ui(12),
-                DIM,
+                self._ink["TEXT_DIM"],
             )
             return
         name = learned_name(card.offer)
         painted.text(
             in_sentence(_tr("Learning {language}?"), language=name),
             _ui(12),
-            DIM,
+            self._ink["TEXT_DIM"],
         )
         painted.space(2)
         painted.row(
@@ -1217,11 +1226,17 @@ class LookupCard(QWidget):
                 _Piece(
                     in_sentence(_tr("Learn {language} too"), language=name),
                     _ui(12, bold=True),
-                    ACCENT,
-                    (None, _alpha(ACCENT, 0.8)),
+                    self._ink["ACCENT"],
+                    (None, _alpha(self._ink["ACCENT"], 0.8)),
                     "learn_too",
                 ),
-                _Piece(_tr("Not now"), _ui(12), DIM, (None, QColor(LINE)), "not_now"),
+                _Piece(
+                    _tr("Not now"),
+                    _ui(12),
+                    self._ink["TEXT_DIM"],
+                    (None, QColor(self._ink["BORDER"])),
+                    "not_now",
+                ),
             ],
             gap=6,
         )
@@ -1234,25 +1249,25 @@ class LookupCard(QWidget):
         close = QRectF(painted.width - PAD - size, 8, size, size)
         painted.boxes.append(_Box(close, radius=6, hit="close"))
         glyph = QPointF(close.left() + style.px(6), close.top() + style.px(16))
-        painted.runs.append(_Run("✕", _font(13), QColor(DIM), glyph))
+        painted.runs.append(_Run("✕", _font(13), QColor(self._ink["TEXT_DIM"]), glyph))
         if saying is not None:
             say = QRectF(close.left() - size - 4, 8, size, size)
             painted.boxes.append(_Box(say, radius=6, hit="say"))
             shape, color = SAY_GLYPHS[saying[1]]
             inset = size * 0.18
             icon = say.adjusted(inset, inset, -inset, -inset)
-            painted.glyphs.append((shape, icon, QColor(color)))
+            painted.glyphs.append((shape, icon, QColor(self._ink[color])))
         if card.back_to:
             painted.row(
                 [
                     _Piece(
                         f"←  {card.back_to}",
                         _font(13, _meanings(card)),
-                        TEXT,
+                        self._ink["TEXT"],
                         (None, None),
                         "back",
                     ),
-                    _Piece(_tr("Backspace"), _ui(12), FAINT),
+                    _Piece(_tr("Backspace"), _ui(12), self._ink["TEXT_FAINT"]),
                 ],
                 gap=2,
                 right=room,
@@ -1260,11 +1275,11 @@ class LookupCard(QWidget):
 
     def _no_voice(self, painted: _Painted, language: str, system: bool) -> None:
         """No voice for the word's language on this PC: how Windows adds
-        one (Microsoft's steps, polyglotic-hq 286), and a button to it - on
-        a Mac, how macOS adds one (Apple's steps, 428). On Linux the steps
-        alone, and why (591): there is no settings page to open."""
+        one (Microsoft's steps), and a button to it - on
+        a Mac, how macOS adds one (Apple's steps). On Linux the steps
+        alone, and why: there is no settings page to open."""
         painted.space(4)
-        painted.text(no_voice_steps(language, system), _ui(12), DIM)
+        painted.text(no_voice_steps(language, system), _ui(12), self._ink["TEXT_DIM"])
         if on_linux():
             return
         painted.space(2)
@@ -1273,8 +1288,8 @@ class LookupCard(QWidget):
                 _Piece(
                     _tr("Open speech settings"),
                     _ui(12, bold=True),
-                    ACCENT,
-                    (None, _alpha(ACCENT, 0.8)),
+                    self._ink["ACCENT"],
+                    (None, _alpha(self._ink["ACCENT"], 0.8)),
                     "add_voice",
                 )
             ]
@@ -1282,9 +1297,9 @@ class LookupCard(QWidget):
 
     def _better_voice(self, painted: _Painted, language: str) -> None:
         """The word was said in a basic voice: how to add a better one, a
-        "Don't show again" box and Dismiss (518)."""
+        "Don't show again" box and Dismiss."""
         painted.space(4)
-        painted.text(better_voice_steps(language), _ui(12), DIM)
+        painted.text(better_voice_steps(language), _ui(12), self._ink["TEXT_DIM"])
         painted.space(2)
         tick = "☑" if self._never_again else "☐"
         painted.row(
@@ -1292,15 +1307,15 @@ class LookupCard(QWidget):
                 _Piece(
                     f"{tick} {never_again_text(language)}",
                     _ui(12),
-                    TEXT,
-                    (None, _alpha(DIM, 0.6)),
+                    self._ink["TEXT"],
+                    (None, _alpha(self._ink["TEXT_DIM"], 0.6)),
                     "voice_never",
                 ),
                 _Piece(
                     dismiss_text(),
                     _ui(12, bold=True),
-                    ACCENT,
-                    (None, _alpha(ACCENT, 0.8)),
+                    self._ink["ACCENT"],
+                    (None, _alpha(self._ink["ACCENT"], 0.8)),
                     "voice_dismiss",
                 ),
             ]
@@ -1313,15 +1328,25 @@ class LookupCard(QWidget):
         font = self._headword_font(card)
         smaller, fits = fitted(card.word, font, painted.right - right - PAD)
         # a little too long: smaller, on its line; far too long: `row` wraps it
-        pieces = [_Piece(card.word, smaller if fits else font, TEXT)]
+        pieces = [_Piece(card.word, smaller if fits else font, self._ink["TEXT"])]
         reading = card.readings[0].reading if card.readings else card.guess
         if reading and (self.model.is_chinese or not card.pinned):
-            pieces.append(_Piece(reading, _font(15, _families(card)), ACCENT))
+            pieces.append(
+                _Piece(reading, _font(15, _families(card)), self._ink["ACCENT"])
+            )
         if card.other:
             families = (*CJK_FAMILIES["zh"], *LATIN_FAMILIES)
-            pieces.append(_Piece(card.other, _font(15, families), FAINT))
+            pieces.append(
+                _Piece(card.other, _font(15, families), self._ink["TEXT_FAINT"])
+            )
         if card.base:
-            pieces.append(_Piece(f"→ {card.base}", _font(14, _families(card)), FAINT))
+            pieces.append(
+                _Piece(
+                    f"→ {card.base}",
+                    _font(14, _families(card)),
+                    self._ink["TEXT_FAINT"],
+                )
+            )
         tags = tuple(
             dict.fromkeys(
                 tag
@@ -1330,10 +1355,12 @@ class LookupCard(QWidget):
             )
         )
         if tags:
-            pieces.append(self._chip(" / ".join(tags), ACCENT))
+            pieces.append(self._chip(" / ".join(tags), self._ink["ACCENT"]))
         if not card.pinned and card.status is not None:
             pieces.append(
-                self._chip(_status_name(card.status), STATUS_COLORS[card.status])
+                self._chip(
+                    _status_name(card.status), self._ink[STATUS_COLORS[card.status]]
+                )
             )
         if not card.pinned and card.basic:
             pieces.append(self._basic_chip())
@@ -1342,7 +1369,7 @@ class LookupCard(QWidget):
     def _basic_chip(self) -> _Piece:
         """From a basic dictionary: open data, meanings no person has
         checked (decision 0035)."""
-        return self._chip(_tr("basic dictionary"), DIM)
+        return self._chip(_tr("basic dictionary"), self._ink["TEXT_DIM"])
 
     def _chip(self, text: str, color: str) -> _Piece:
         return _Piece(
@@ -1356,38 +1383,46 @@ class LookupCard(QWidget):
         pieces = []
         if card.status is not None:
             pieces.append(
-                self._chip(_status_name(card.status), STATUS_COLORS[card.status])
+                self._chip(
+                    _status_name(card.status), self._ink[STATUS_COLORS[card.status]]
+                )
             )
         if card.saved and not card.actions:
-            pieces.append(self._chip(_tr("Saved"), SAVED_WORD_INK))
+            pieces.append(self._chip(_tr("Saved"), self._ink["SUCCESS"]))
         if card.chengyu:
-            pieces.append(self._chip(_tr("chengyu"), CHENGYU))
+            pieces.append(
+                self._chip(
+                    _tr("chengyu"), CHENGYU if self._ink.dark else self._ink["WARNING"]
+                )
+            )
         if card.basic:
             pieces.append(self._basic_chip())
         if card.heard:
-            pieces.append(_Piece(heard_in(card.heard), _ui(12), FAINT))
+            pieces.append(
+                _Piece(heard_in(card.heard), _ui(12), self._ink["TEXT_FAINT"])
+            )
         if pieces:
             painted.space(2)
             painted.row(pieces, gap=6)
 
     def _counterpart(self, painted: _Painted, card: Card) -> None:
-        """ "Here: ngân hàng" - what the word is in its line's translation
-        (polyglotic-hq 328): the label faint, the words in the card's text
+        """ "Here: ngân hàng" - what the word is in its line's translation: the label
+        faint, the words in the card's text
         colour. Larger where the row's language has no dictionary: the
         card's main content there."""
         text, (start, end) = here(card.counterpart)
         faint = QTextCharFormat()
-        faint.setForeground(QColor(FAINT))
+        faint.setForeground(QColor(self._ink["TEXT_FAINT"]))
         formats = [(a, b, faint) for a, b in ((0, start), (end, len(text))) if a < b]
         main = card.shows is Shows.NO_DICTIONARY
         painted.space(4 if main else 3)
-        painted.text(text, _here_font(card), TEXT, formats=formats)
+        painted.text(text, _here_font(card), self._ink["TEXT"], formats=formats)
 
     def _answered_by(self, painted: _Painted, card: Card) -> None:
         """Which dictionary answered, when it isn't the row's language's -
-        a fallback found the word (polyglotic-hq 337): faint, one line."""
+        a fallback found the word: faint, one line."""
         painted.space(3)
-        painted.text(answered_by(card.answered_by), _ui(12), FAINT)
+        painted.text(answered_by(card.answered_by), _ui(12), self._ink["TEXT_FAINT"])
 
     def _note(self, painted: _Painted, card: Card) -> None:
         """The learner's own note with the faint Edited mark above the senses."""
@@ -1395,11 +1430,11 @@ class LookupCard(QWidget):
         prefix = f"{card.note}  "
         text = f"{prefix}{mark}"
         faint = QTextCharFormat()
-        faint.setForeground(QColor(FAINT))
+        faint.setForeground(QColor(self._ink["TEXT_FAINT"]))
         start = len(prefix.encode("utf-16-le")) // 2
         end = len(text.encode("utf-16-le")) // 2
         painted.space(3)
-        painted.text(text, _ui(13), TEXT, formats=[(start, end, faint)])
+        painted.text(text, _ui(13), self._ink["TEXT"], formats=[(start, end, faint)])
 
     def _readings(self, painted: _Painted, card: Card) -> None:
         meanings = _font(13, _meanings(card))
@@ -1413,7 +1448,7 @@ class LookupCard(QWidget):
                 self._definitions(painted, reading.definitions[:1], meanings, False)
                 continue
             # a reading of its own (a phonetic, a second pinyin): nothing if
-            # there's none - not a lone blue "-" (polyglotic-hq 192, 198)
+            # there's none - not a lone blue "-"
             tag = (
                 gender_tag(card.language, reading.genders)
                 if split_genders and reading.genders
@@ -1424,7 +1459,7 @@ class LookupCard(QWidget):
             )
             line = " · ".join(p for p in (tag, shown_reading) if p)
             if line:
-                painted.text(line, _font(14, _families(card)), ACCENT)
+                painted.text(line, _font(14, _families(card)), self._ink["ACCENT"])
             self._definitions(painted, reading.definitions, meanings, True)
             if reading.measure_words:
                 painted.text(
@@ -1432,10 +1467,12 @@ class LookupCard(QWidget):
                         words=", ".join(reading.measure_words)
                     ),
                     _ui(12),
-                    FAINT,
+                    self._ink["TEXT_FAINT"],
                 )
         if card.more_readings:
-            painted.text(more_readings(card.more_readings), _ui(12), FAINT)
+            painted.text(
+                more_readings(card.more_readings), _ui(12), self._ink["TEXT_FAINT"]
+            )
 
     @staticmethod
     def _definitions(
@@ -1463,47 +1500,49 @@ class LookupCard(QWidget):
             if sense.gloss.endswith(marker):
                 start = len(text) - len(marker) + 1
                 quiet = QTextCharFormat()
-                quiet.setForeground(QColor(FAINT))
+                quiet.setForeground(QColor(painted.ink["TEXT_FAINT"]))
                 quiet.setFont(_ui(12))
                 machine_labels.append((start, len(text), quiet))
-        painted.text(text or "-", font, TEXT, formats=machine_labels, fonts=labels)
+        painted.text(
+            text or "-", font, painted.ink["TEXT"], formats=machine_labels, fonts=labels
+        )
 
     def _not_found(self, painted: _Painted, card: Card) -> None:
         painted.space(3)
         if not self.model.is_chinese and not card.meaning:
-            painted.text(_tr("Not in the dictionary"), _ui(13), DIM)
+            painted.text(_tr("Not in the dictionary"), _ui(13), self._ink["TEXT_DIM"])
             return
         text = (
             _tr("Full phrase not found - {meaning}").format(meaning=card.meaning)
             if card.meaning
             else _tr("Full phrase not found")
         )
-        painted.text(text, _ui(13), DIM)
+        painted.text(text, _ui(13), self._ink["TEXT_DIM"])
 
     def _dictionary_out(self, painted: _Painted, card: Card) -> None:
         assert card.problem is not None
         what, fix = dictionary_out(card.problem, self.model.is_chinese)
         painted.space(3)
-        painted.text(what, _ui(13, bold=True), TEXT)
-        painted.text(fix, _ui(12), DIM)
+        painted.text(what, _ui(13, bold=True), self._ink["TEXT"])
+        painted.text(fix, _ui(12), self._ink["TEXT_DIM"])
 
     def _actions(self, painted: _Painted, card: Card) -> None:
-        """Save, Known and Copy (2909: Add to deck merged into Save)."""
+        """Save, Known and Copy."""
         painted.space(8)
         save = (
             _Piece(
                 f"✓ {_tr('Saved')}",
                 _ui(12, bold=True),
-                SAVED_WORD_INK,
-                (_alpha(SAVED_WORD_INK, 0.18), _alpha(SAVED_WORD_INK, 0.8)),
+                self._ink["SUCCESS"],
+                (_alpha(self._ink["SUCCESS"], 0.18), _alpha(self._ink["SUCCESS"], 0.8)),
                 "remove",
             )
             if card.saved
             else _Piece(
                 _tr("Save"),
                 _ui(12, bold=True),
-                ACCENT_TEXT,
-                (QColor(ACCENT), QColor(ACCENT)),
+                self._ink["ACCENT_TEXT"],
+                (QColor(self._ink["ACCENT"]), QColor(self._ink["ACCENT"])),
                 "save",
             )
         )
@@ -1513,17 +1552,20 @@ class LookupCard(QWidget):
                 _Piece(
                     f"✓ {_tr('Known')}" if card.known else _tr("Known"),
                     _ui(12),
-                    TEXT,
-                    (_alpha(DIM, 0.2) if card.known else None, QColor(LINE)),
+                    self._ink["TEXT"],
+                    (
+                        _alpha(self._ink["TEXT_DIM"], 0.2) if card.known else None,
+                        QColor(self._ink["BORDER"]),
+                    ),
                     "known",
                 )
             )
-        pieces.append(  # the word, its reading and meaning (333)
+        pieces.append(  # the word, its reading and meaning
             _Piece(
                 f"✓ {_tr('Copied')}" if self._copied else _tr("Copy"),
                 _ui(12),
-                TEXT,
-                (None, QColor(LINE)),
+                self._ink["TEXT"],
+                (None, QColor(self._ink["BORDER"])),
                 "copy",
             )
         )
@@ -1536,8 +1578,10 @@ class LookupCard(QWidget):
             PartsTitle.CHINESE_FOR: _tr("Chinese equivalent"),
         }[card.parts_title or PartsTitle.INSIDE]
         painted.space(8)
-        painted.row([_Piece(title.upper(), _ui(12, bold=True), FAINT)])
-        hanzi = (  # a basic pack's parts in its script's fonts (390)
+        painted.row(
+            [_Piece(title.upper(), _ui(12, bold=True), self._ink["TEXT_FAINT"])]
+        )
+        hanzi = (  # a basic pack's parts in its script's fonts
             _font(17, _families(card))
             if card.basic
             else _font(17, (*CJK_FAMILIES["zh"], *LATIN_FAMILIES))
@@ -1551,7 +1595,7 @@ class LookupCard(QWidget):
             x = PAD + 8.0
             number = painted.new_line()
             painted.runs.append(
-                _Run(part.word, hanzi, QColor(TEXT), QPointF(x, baseline))
+                _Run(part.word, hanzi, QColor(self._ink["TEXT"]), QPointF(x, baseline))
             )
             painted.selectable(part.word, hanzi, x, baseline, number)
             x += words.horizontalAdvance(part.word) + 10
@@ -1560,7 +1604,12 @@ class LookupCard(QWidget):
             rest = QFontMetricsF(small)
             if part.reading:
                 painted.runs.append(
-                    _Run(part.reading, small, QColor(ACCENT), QPointF(x, baseline))
+                    _Run(
+                        part.reading,
+                        small,
+                        QColor(self._ink["ACCENT"]),
+                        QPointF(x, baseline),
+                    )
                 )
                 painted.selectable(part.reading, small, x, baseline, number)
                 x += rest.horizontalAdvance(part.reading) + 8
@@ -1569,7 +1618,12 @@ class LookupCard(QWidget):
                 meaning, Qt.TextElideMode.ElideRight, room
             )
             painted.runs.append(
-                _Run(shown, meaning_font, QColor(DIM), QPointF(x, baseline))
+                _Run(
+                    shown,
+                    meaning_font,
+                    QColor(self._ink["TEXT_DIM"]),
+                    QPointF(x, baseline),
+                )
             )
             painted.selectable(shown, meaning_font, x, baseline, number)
             height = words.height() + 8
@@ -1588,14 +1642,25 @@ class LookupCard(QWidget):
         if card.found_at is not None:
             bold = QTextCharFormat()
             bold.setFontWeight(QFont.Weight.Bold)
-            bold.setForeground(QColor(ACCENT))
+            bold.setForeground(QColor(self._ink["ACCENT"]))
             formats.append((*card.found_at, bold))
         families = (*CJK_FAMILIES["zh"], *LATIN_FAMILIES)
-        painted.text(context.sentence, _font(13, families), TEXT, PAD + 10, formats)
+        painted.text(
+            context.sentence, _font(13, families), self._ink["TEXT"], PAD + 10, formats
+        )
         if context.translation:
-            painted.text(context.translation, _font(12, families), DIM, PAD + 10)
+            painted.text(
+                context.translation,
+                _font(12, families),
+                self._ink["TEXT_DIM"],
+                PAD + 10,
+            )
         painted.boxes.append(
-            _Box(QRectF(PAD, top, 2, painted.y - top - 2), QColor(LINE), radius=1)
+            _Box(
+                QRectF(PAD, top, 2, painted.y - top - 2),
+                QColor(self._ink["BORDER"]),
+                radius=1,
+            )
         )
         if card.pinned and (sentence_saved := self._sentence_save_state()) is not None:
             painted.space(6)
@@ -1604,16 +1669,19 @@ class LookupCard(QWidget):
                     _Piece(
                         f"✓ {_tr('Sentence saved')}",
                         _ui(12, bold=True),
-                        SAVED_WORD_INK,
-                        (_alpha(SAVED_WORD_INK, 0.18), _alpha(SAVED_WORD_INK, 0.8)),
+                        self._ink["SUCCESS"],
+                        (
+                            _alpha(self._ink["SUCCESS"], 0.18),
+                            _alpha(self._ink["SUCCESS"], 0.8),
+                        ),
                         "save_sentence",
                     )
                     if sentence_saved
                     else _Piece(
                         _tr("Save sentence"),
                         _ui(12),
-                        TEXT,
-                        (None, QColor(LINE)),
+                        self._ink["TEXT"],
+                        (None, QColor(self._ink["BORDER"])),
                         "save_sentence",
                     )
                 ]
@@ -1626,8 +1694,10 @@ class LookupCard(QWidget):
             painter = QPainter(self)
             painter.setRenderHint(QPainter.RenderHint.Antialiasing)
             painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-            painter.setPen(QColor(LINE))
-            painter.setBrush(QColor(SURFACE))  # opaque: no caption shows through
+            painter.setPen(QColor(self._ink["BORDER"]))
+            painter.setBrush(
+                QColor(self._ink["SURFACE"])
+            )  # opaque: no caption shows through
             painter.drawRoundedRect(
                 QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10, 10
             )
@@ -1635,7 +1705,9 @@ class LookupCard(QWidget):
                 fill = box.fill
                 if box.hit is not None and box.hit == self._hot:
                     fill = (
-                        QColor(255, 255, 255, 46) if fill is None else fill.lighter(125)
+                        _alpha("#ffffff" if self._ink.dark else "#000000", 0.18)
+                        if fill is None
+                        else fill.lighter(125)
                     )
                 if fill is None and box.border is None:
                     continue
@@ -1649,7 +1721,7 @@ class LookupCard(QWidget):
             for shape, square, color in self._painted.glyphs:
                 glyphs.paint(painter, shape, square, color)
             painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(_alpha(ACCENT, SELECTED))
+            painter.setBrush(_alpha(self._ink["ACCENT"], SELECTED))
             for rect in self.selection.highlights():
                 painter.drawRect(rect)
             for run in self._painted.runs:
@@ -1715,7 +1787,7 @@ class LookupCard(QWidget):
         return _tr("Say it (R)")
 
     def tip(self, what: str) -> str:
-        """A button's or row's tooltip: today's words."""
+        """Tooltip for a button or row."""
         if what == "say":
             return self._say_tip(self.model.card())
         if what == "known":
@@ -1803,7 +1875,7 @@ class LookupCard(QWidget):
                 self.close_card()
                 return
             self._copied = what == "copy"
-            if what == "copy":  # to the clipboard, nowhere else (333)
+            if what == "copy":  # to the clipboard, nowhere else
                 QGuiApplication.clipboard().setText(copy_text(model.card()))
             elif what == "say":
                 self._say()
@@ -1874,7 +1946,7 @@ class LookupCard(QWidget):
         return watched is (focus or QApplication.activeWindow())
 
     def _copy_key(self, watched: QObject, event: QKeyEvent) -> bool:
-        """Ctrl+C pressed, for this card's Copy (333): as R is (`_say_key`) -
+        """Ctrl+C pressed, for this card's Copy: as R is (`_say_key`) -
         while one of the app's windows has the keyboard, not in a text
         field, and only while the card shows Copy."""
         if not event.matches(QKeySequence.StandardKey.Copy) or event.isAutoRepeat():

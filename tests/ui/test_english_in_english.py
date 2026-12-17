@@ -1,12 +1,9 @@
-"""An English word's meanings are in English unless the app is in Chinese
-(the user, 2026-11-17: "implement english dictionary in english? only
-display the chinese if the app main language is set to chinese";
-polyglotic-hq 447, decision 0211). The English learner's dictionary is
-`ecdict-en.sqlite` - ECDICT's entries and IDs with English meanings - for
-every interface but Chinese, which keeps `ecdict.sqlite`'s Chinese."""
+"""Show English definitions for English words unless the interface is in Chinese
+(decision 0211)."""
 
 from pathlib import Path
 
+import pytest
 from tests.ui.fakes import tools_beside
 from tests.ui.test_check_install import sample_dictionaries
 
@@ -29,6 +26,11 @@ def with_english(tmp_path: Path) -> Path:
     return folder
 
 
+@pytest.fixture(scope="module")
+def english_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return with_english(tmp_path_factory.mktemp("english"))
+
+
 def meaning(folder: Path, data: Path, meanings: str) -> tuple[str, str]:
     tools, store = main.learner_tools(folder, True, data, meanings=meanings)
     try:
@@ -39,10 +41,10 @@ def meaning(folder: Path, data: Path, meanings: str) -> tuple[str, str]:
 
 
 def test_an_english_word_is_explained_in_english_unless_the_app_is_in_chinese(
-    tmp_path: Path,
+    english_dictionaries: Path, memory_learning_data: Path
 ) -> None:
-    folder = with_english(tmp_path)
-    data = tmp_path / "data"
+    folder = english_dictionaries
+    data = memory_learning_data
     assert meaning(folder, data, "en") == ("ecdict:run", IN_ENGLISH)
     # the same entry: what the learner saved is the same word either way
     assert meaning(folder, data, "zh") == ("ecdict:run", "v. 跑")
@@ -54,16 +56,18 @@ def test_the_meanings_language_is_the_interfaces() -> None:
     assert [main.pack_meanings(i) for i in ("zh_CN", "zh_TW")] == ["zh", "zh"]
 
 
-def test_without_the_english_file_the_chinese_meanings_stay(tmp_path: Path) -> None:
+def test_without_the_english_file_the_chinese_meanings_stay(
+    bundled_dictionaries: Path, memory_learning_data: Path
+) -> None:
     """An older build's dictionaries: the learner still has a dictionary."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
-    assert meaning(folder, tmp_path / "data", "en") == ("ecdict:run", "v. 跑")
+    folder = bundled_dictionaries
+    assert meaning(folder, memory_learning_data, "en") == ("ecdict:run", "v. 跑")
 
 
 def test_a_chinese_learners_dictionary_is_cc_cedict_whatever_the_interface(
-    tmp_path: Path,
+    english_dictionaries: Path,
 ) -> None:
-    folder = with_english(tmp_path)
+    folder = english_dictionaries
     for meanings in ("en", "zh"):
         path = main.learner_dictionary_file(folder, False, meanings)
         assert path == folder / "cedict.sqlite"
@@ -72,13 +76,15 @@ def test_a_chinese_learners_dictionary_is_cc_cedict_whatever_the_interface(
     )
 
 
-def test_english_beside_chinese_is_in_the_interfaces_language(tmp_path: Path) -> None:
+def test_english_beside_chinese_is_in_the_interfaces_language(
+    english_dictionaries: Path, memory_learning_data: Path
+) -> None:
     """A Chinese learner who also learns English opens English's dictionary
     beside (`tools_beside`) in the interface's meanings language too."""
     from polyglotic_desktop.core.learning.languages import LearningLanguages
 
-    folder = with_english(tmp_path)
-    data = tmp_path / "data"
+    folder = english_dictionaries
+    data = memory_learning_data
     tools, store = main.learner_tools(folder, False, data, meanings="en")
     beside = tools_beside(
         tools, folder, data, LearningLanguages("zh", ("en",)), meanings="en"

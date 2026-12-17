@@ -1,12 +1,12 @@
 """Jyutping over Cantonese: the reading line's syllables, from the Cantonese
-pack (polyglotic-hq 371 and 450; decisions 0155 and 0160).
+pack.
 
 The pack writes each entry's Jyutping with its tone raised (hai⁶) and puts
 a word's everyday reading first (rime-cantonese's), so a caption is read
 as Chinese's pinyin is (`chinese.ChineseDictionary.readings`): each word of
 the pack's word split as its first entry with a syllable for each
 character reads it - 銀行 ngan⁴ hong⁴, 行路 haang⁴ lou⁶ - and a word the
-pack hasn't got whole, character by character. 371 measured the pack's
+pack hasn't got whole, character by character. Tests measured the pack's
 readings over its own split against HKCanCor's hand transcription: 96.0 %
 of characters outside sentence particles, whose tones vary as they are
 said.

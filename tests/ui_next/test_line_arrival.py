@@ -1,7 +1,4 @@
-"""Where a laid caption's lines of text end (`LaidLine.breaks`), which the
-window scrolls and clips by (polyglotic-hq 309). The Lab's line-by-line
-reveal that first used it went in 0.2.0 (2405): a caption's lines come
-together. Offscreen, made-up captions."""
+"""Scrolling and clipping depend on the line endings in LaidLine.breaks."""
 
 from dataclasses import replace
 

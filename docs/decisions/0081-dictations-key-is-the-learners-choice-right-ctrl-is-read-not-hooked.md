@@ -2,17 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-12
-- **Decided by:** polyglotic-hq project 289's brief, from the user's word
-  of 2026-11-11 (~22:10): "make the key customisable can default another
-  logical key". The default (Right Ctrl rather than Ctrl + Win) is the
-  user's to confirm: 289's report. Extends decision 0073, which this
-  doesn't replace.
 
 ## Situation
 
-283 gave dictation a fixed list of keys (Insert by default, F8, F9, F10,
+Dictation originally had a fixed list of keys (Insert by default, F8, F9, F10,
 Scroll Lock, Pause), each registered with Windows (`RegisterHotKey`) so
-other programs don't get it. Insert clashes with the user's own
+other programs don't get it. Insert clashes with an existing
 prototype, and many laptops have no Insert key. The learner should press
 the key they want. Wispr Flow holds Ctrl + Win; the key nearly every
 keyboard has and almost nobody uses is Right Ctrl. Windows can't register
@@ -26,7 +21,7 @@ state.
   DictationKey`): modifiers (Ctrl, Alt, Shift, Win) and a key, or a
   modifier on its own by its side ("right_ctrl"), or modifiers alone
   held together ("ctrl+win"). It's kept as text in the settings
-  ("ctrl+alt+d"); 283's values read as before, so whoever saved Insert
+  ("ctrl+alt+d"); older values read as before, so whoever saved Insert
   keeps it. **The default is Right Ctrl, held alone.**
 - **Refused before it's tried, with why** (`refusal`): a key that types
   or edits on its own or with Shift; Esc (it cancels dictation); one
@@ -58,7 +53,7 @@ state.
 
 - Reading one key's state costs 0.2-0.6% of one core while dictation
   waits, and about 1% while it's held (measured 2026-11-12 on the user's
-  PC, F24 read in its place: 289's report). A low-level hook would run our
+  PC, F24 read in its place). A low-level hook would run our
   Python on every keystroke of every program, where a busy moment delays
   the learner's typing in a game, and the privacy notice would have to
   say the app sees every key pressed.

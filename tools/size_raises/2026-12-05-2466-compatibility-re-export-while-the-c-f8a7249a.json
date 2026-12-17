@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146765,
   "prior_ceiling": 146751,
-  "reason": "2466: compatibility re-export while the caption feed moves into the listening application package"
+  "reason": "compatibility re-export while the caption feed moves into the listening application package"
 }

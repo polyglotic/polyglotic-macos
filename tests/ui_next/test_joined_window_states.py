@@ -1,8 +1,7 @@
-"""Row 96: the joined window's everyday states, as today, through what the
-learner does - the mouse over a column, a click on the window's and a
-column's settings buttons, Separate in the window's popover - and what
-they then see (crosswalk row 96: "The joined window's other states: As
-today."). The lab's states are `tools/ui_lab/joined_window.py`'s `w1j_*`."""
+"""The joined window's everyday states, as today, through what the learner does - the
+mouse over a column, a click on the window's and a column's settings buttons, Separate
+in the window's popover - and what they then see. The lab's states are
+`tools/ui_lab/joined_window.py`'s `w1j_*`."""
 
 from collections.abc import Callable, Iterator
 from itertools import pairwise
@@ -11,6 +10,7 @@ import pytest
 from PySide6.QtCore import QPoint, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import SEPARATE, finished_updates
 from tools.recorded_captions import APP, MIC
 
@@ -32,24 +32,10 @@ def areas() -> list[Rect]:
     return [AREA]
 
 
-class Store:
-    """The settings port, in memory."""
-
-    def __init__(self, values: dict[str, object] | None = None) -> None:
-        self.values = dict(values or {})
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
     """Three apps' windows, joined - the shape of `test_joined_window`'s."""
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    found = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     found.stored.joined = SEPARATE  # on their own first: then joined here
     found.set_labels(
         {
@@ -77,9 +63,7 @@ def joined(windows: CaptionWindows) -> JoinedWindow:
 
 
 def hover(column: CaptionWindow) -> None:
-    """The mouse moved over the middle of `column` (offscreen, the move
-    alone brings the strips: a column's move over it not hovered is its
-    window's arrival, polyglotic-hq 272)."""
+    """The mouse moved over the middle of `column`."""
     QTest.mouseMove(column, QPoint(column.width() // 2, column.height() // 2))
 
 

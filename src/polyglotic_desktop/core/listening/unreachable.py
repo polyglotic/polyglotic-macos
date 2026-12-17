@@ -1,11 +1,6 @@
 """Why the server can't be reached or isn't serving, and whose side that is on.
 
-polyglotic-hq 251 (the user, 2026-11-08: "if you cannot connect to server
-for whatever reason ... it should notify the user"): while the app waited
-to try again, Home, the caption windows and the tray said "Reconnecting"
-for every cause - no internet, a firewall, our server down or restarting -
-so nobody could tell whether to check their Wi-Fi or wait for us. The
-connection now names the cause of each failed try (`Unreachable`); this
+The connection names the cause of each failed try (`Unreachable`); this
 module says whose side it is on (`side`), and keeps a restart said as one
 while the server comes back (`after_restart`). The words are the
 interface's (ui_next).
@@ -49,7 +44,7 @@ class Unreachable(StrEnum):
     """A certificate on the way to our server is out of date, and this
     PC's clock looks right: something on this network is in the way - an
     antivirus's HTTPS scanning or a VPN, most often - with a certificate
-    of its own (connection.tls, decision 0104; polyglotic-hq 313)."""
+    of its own (connection.tls, decision 0104)."""
     # the server answered, and won't serve this PC for now (protocol.md's
     # refusals that wait): read "Reconnecting", like a dropped connection
     TOO_MANY_SESSIONS = "too_many_sessions"
@@ -61,8 +56,7 @@ class Unreachable(StrEnum):
     MAINTENANCE = "maintenance"
     """Our server is in a planned maintenance window it told the app of: it
     refused listening for it (`server_busy` `reason` `maintenance`), or
-    didn't answer while the window is on (core.listening.maintenance;
-    polyglotic-hq 319)."""
+    didn't answer while the window is on (core.listening.maintenance)."""
 
 
 class Side(StrEnum):
@@ -98,8 +92,8 @@ def side(why: Unreachable) -> Side:
 
 RESTART_SEC = 180.0
 """How long after the server said it's restarting a failed try is still the
-restart: a deploy takes the server down for under a minute (polyglotic-hq
-184 measured 28.9 s), so three minutes is generous - after that, it's down."""
+restart: a deploy takes the server down for under a minute, so three minutes is
+generous - after that, it's down."""
 
 
 def after_restart(why: Unreachable, since_restart: float | None) -> Unreachable:

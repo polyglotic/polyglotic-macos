@@ -1,5 +1,5 @@
-"""The windows on screen, front to back, as macOS's window list gives them
-(polyglotic-hq 429): each one's number, layer (its level), owner's process
+"""The windows on screen, front to back, as macOS's window list gives them: each
+one's number, layer (its level), owner's process
 and place - never its title or what it shows - and which app is in front. No Screen Recording
 permission is needed for these, and none is asked; nothing is captured.
 

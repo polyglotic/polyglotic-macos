@@ -2,8 +2,8 @@
 
     uv run python -m tools.ci_memory --step "Tests (pytest)" -- COMMAND...
 
-This diagnostic was written for capped Docker runners (polyglotic-hq
-344, 350). The shared Linux workflow now uses `tools.linux_ci`. Run this
+This diagnostic was written for capped Docker runners. The shared Linux workflow
+now uses `tools.linux_ci`. Run this
 separately inside a container when diagnosing an exit 137. On a shared
 host the root cgroup includes unrelated processes.
 
@@ -125,8 +125,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         line = (
             f"{args.step} was killed for memory (exit {code}): it needed more than"
             f" the container's cap {_mb(limit)}; peak seen {_mb(peak_anon)} that"
-            f" can't be given back. Raise the cap from this, or make the step"
-            f" smaller (polyglotic-hq 344, scripts/RUNNERS.md)"
+            " can't be given back. Raise the cap or make the step smaller."
         )
         print(f"ci_memory: {line}", flush=True)
         if os.environ.get("GITHUB_ACTIONS"):

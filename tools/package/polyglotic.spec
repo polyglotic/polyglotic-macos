@@ -9,20 +9,20 @@
 # EXCLUDES and DROP below. The dictionaries, notices and licences are put
 # beside Polyglotic.exe by the build afterwards, as separate files.
 #
-# On macOS (polyglotic-hq 410) the folder becomes an app bundle,
+# On macOS the folder becomes an app bundle,
 # Polyglotic.app, for Apple silicon (onnxruntime has no Intel-Mac wheel),
 # with its Info.plist from the build (POLYGLOTIC_INFO_PLIST: the permission
 # prompts' wording, the identifier) and Qt's cocoa platform plugin; the
 # build's own files go in its Contents/Resources (build.py's Layout).
 #
-# On Linux (polyglotic-hq 550) the folder is `Polyglotic`, with `Polyglotic`
+# On Linux the folder is `Polyglotic`, with `Polyglotic`
 # in it, built on Ubuntu 22.04 for glibc 2.35 and newer (tools/package/
 # linux_build.sh) and packed as an AppImage by Velopack. Qt's X11 plugin
 # (libqxcb) and the xcb libraries it needs - libxcb-cursor0 above all, which
 # Ubuntu's, Fedora's and openSUSE's desktops don't install - come with it;
 # fontconfig and FreeType don't (LINUX_SYSTEM): the system's own read the
 # system's own font settings, which Ubuntu 22.04's copies misread on Fedora
-# (547: 45 complaints at each start). Qt's input-method plugins stay, for
+# (45 complaints at each start). Qt's input-method plugins stay, for
 # typing Chinese and Japanese into the app's own boxes through IBus.
 
 import json
@@ -68,13 +68,12 @@ EXCLUDES = [
     "pydantic.mypy",
     "mypy",
     # not "yaml": genanki (the Anki deck file, decision 0028) imports it at
-    # start-up, so the packed app needs it (project 098 found the crash)
+    # start-up, so the packed app needs it
     # not PySide6.QtNetwork: a second start reaches the copy that runs on
-    # Qt's local socket (polyglotic-hq 310, decision 0101)
+    # Qt's local socket (decision 0101)
 ]
 
-# Files the hooks collect that the app never loads (project 005's trimmed
-# build, measured 2026-11-04): Qt's software OpenGL renderer, Qt's own
+# Files the hooks collect that the app never loads: Qt's software OpenGL renderer, Qt's own
 # translations (the app's interface text has its own) - but for its
 # standard buttons and menus in each interface language offered (decision
 # 0034) - and plugins for networking, TLS and image formats the app
@@ -84,7 +83,7 @@ EXCLUDES = [
 # Linux the windowing plugin is xcb (libqxcb), and the input methods
 # (platforminputcontexts: IBus, compose) stay.
 INPUT_METHODS = "" if LINUX else "|platforminputcontexts"
-# Linux's file dialogs (polyglotic-hq 574, decision 0280): Qt's platform
+# Linux's file dialogs (decision 0280): Qt's platform
 # theme for the desktop portal stays, so Save transcript and the export for
 # Anki open the desktop's own dialog through the portal; Qt's GTK 3 theme
 # doesn't (it would load the system's GTK beside the app's own GLib)
@@ -98,8 +97,7 @@ DROP = [
     + INPUT_METHODS
     + PLATFORM_THEMES
     + r")[\\/]",
-    # Keep Qt's SVG plugins (checkbox ticks in style.py use QSS image: url("...svg"),
-    # polyglotic-hq 647); drop every other imageformat/iconengine plugin.
+    # Keep Qt's SVG plugins (checkbox ticks in style.py use QSS image: url("...svg")); drop every other imageformat/iconengine plugin.
     r"PySide6[\\/](Qt[\\/])?plugins[\\/]imageformats[\\/](?!qsvg\.|libqsvg\.)",
     r"PySide6[\\/](Qt[\\/])?plugins[\\/]iconengines[\\/](?!qsvgicon\.|libqsvgicon\.)",
     r"PySide6[\\/](Qt[\\/])?plugins[\\/]platformthemes[\\/](?!libqxdgdesktopportal)",
@@ -108,11 +106,11 @@ DROP = [
     # (not Qt6Svg: the icons are drawn from their SVG masters, ui.icons)
     r"PySide6[\\/]Qt6(Pdf|Qml|Quick|OpenGL|VirtualKeyboard)\w*\.dll$",
     # sounddevice's wheel for macOS carries PortAudio for Windows too, which
-    # its hook collects beside the Mac's libportaudio.dylib (polyglotic-hq 412)
+    # its hook collects beside the Mac's libportaudio.dylib
     r"_sounddevice_data[\\/]portaudio-binaries[\\/][^\\/]+\.dll$",
 ]
 
-# Mac capture's native libraries (polyglotic-hq 411, 412): catap loads its
+# Mac capture's native libraries: catap loads its
 # Core Audio library from beside its own code (catap/native/), which no
 # hook collects; sounddevice's hook collects PortAudio's
 # (_sounddevice_data/portaudio-binaries/libportaudio.dylib). build.py's
@@ -125,9 +123,9 @@ if str(ROOT) not in sys.path:
 from tools.package.lazy_imports import hidden_imports as lazy_hidden_imports
 
 # SudachiPy is imported only when a Japanese pack opens; collect its native
-# extension explicitly on Windows, macOS and Linux (HQ 896).
+# extension explicitly on Windows, macOS and Linux.
 # Modules loaded dynamically via main/__init__.py's _LAZY_EXPORTS have no
-# static import, so collect them from source via AST (HQ 2963).
+# static import, so collect them from source via AST.
 NATIVE += collect_dynamic_libs("sudachipy")
 HIDDEN_IMPORTS = collect_submodules("sudachipy") + lazy_hidden_imports(
     APP / "main" / "__init__.py"
@@ -136,7 +134,7 @@ if MACOS:
     NATIVE += collect_dynamic_libs("catap")
 
 
-# Linux: the system's own, never Ubuntu 22.04's copies (547: Fedora's fonts
+# Linux: the system's own, never Ubuntu 22.04's copies (Fedora's fonts
 # misread by them) - every desktop has both.
 LINUX_SYSTEM = [r"^libfontconfig\.so", r"^libfreetype\.so"]
 if LINUX:
@@ -155,15 +153,15 @@ a = Analysis(  # noqa: F821
     datas=[
         (str(APP / "platform" / "data" / "silero_vad_16k_op15.onnx"),
          "polyglotic_desktop/platform/data"),
-        # Home's samples, FLEURS (CC BY 4.0), with their credits (176)
+        # Home's samples, FLEURS (CC BY 4.0), with their credits
         (str(APP / "platform" / "data" / "samples"),
          "polyglotic_desktop/platform/data/samples"),
         # Mandarin in Traditional: OpenCC's table (Apache-2.0) and its
-        # licence (polyglotic-hq 375)
+        # licence
         (str(APP / "adapters" / "data"), "polyglotic_desktop/adapters/data"),
         (str(STAMP), "polyglotic_desktop"),
         # the icons' SVG masters, and the themes' heading faces with their
-        # OFL texts (project 098)
+        # OFL texts
         (str(APP / "ui" / "assets"), "polyglotic_desktop/ui/assets"),
     ],
     excludes=EXCLUDES,
@@ -182,7 +180,7 @@ exe = EXE(  # noqa: F821
     exclude_binaries=True,
     name="Polyglotic",
     console=False,  # a windowed app: logs go to a file (main.start_logging)
-    upx=False,  # packers make antivirus false alarms likelier (project 005)
+    upx=False,  # packers make antivirus false alarms likelier
     version=VERSION_FILE,  # Windows' file properties: name and version
     # the app's own icon, from its SVG masters (ui.icons); macOS's is the bundle's
     icon=None if MACOS or LINUX else ICON,  # Linux's is the AppImage's (pack.sh)

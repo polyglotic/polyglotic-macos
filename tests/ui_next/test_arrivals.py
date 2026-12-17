@@ -137,8 +137,8 @@ def tops(window: CaptionWindow) -> dict[int, float]:
 def window(
     qapp: QApplication, clock: Clock, request: pytest.FixtureRequest
 ) -> Iterator[CaptionWindow]:
-    """At a translation the size of what was said, at half of it and at
-    twice it (polyglotic-hq 305): every slide and step holds at each."""
+    """At a translation the size of what was said, at half of it and at twice it:
+    every slide and step holds at each."""
     shown = opened(qapp, clock, translation_size=request.param)
     if request.param > 1.0:  # taller: still two captions or more in view
         shown.resize(shown.width(), 460)
@@ -251,10 +251,7 @@ def test_the_frame_timer_runs_while_it_slides_and_stops_at_rest(
 def test_a_slide_ends_painted_at_rest_however_late_its_last_frame(
     qapp: QApplication, window: CaptionWindow, clock: Clock
 ) -> None:
-    """The user's "translation often gets cut off at the bottom" (polyglotic-hq
-    272): a slow paint made the frame timer's ticks late, the last frame
-    painted was mid-slide - the newest caption's last rows still below the
-    clip - and the tick that found the slide over painted nothing more."""
+    """A delayed frame timer must still paint the full translation."""
     arrive(window)
     clock.now += 0.1
     window._tick()
@@ -334,9 +331,7 @@ def test_with_animations_off_it_is_the_step_pixel_for_pixel(
     clock: Clock,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Windows' animation effects off (Qt's motion preference, as 260's
-    listening mark reads it): step and slide draws exactly what the step
-    does, from the arrival's first frame."""
+    """With animation disabled, step and slide should draw identical frames."""
     monkeypatch.setattr(caption_window_module, "reduced_motion", lambda: True)
     images = []
     for arrival in (Arrival.STEP_AND_SLIDE, Arrival.STEP):
@@ -390,9 +385,8 @@ def test_a_joined_window_s_columns_slide_too(qapp: QApplication, clock: Clock) -
 
 
 def test_the_choice_is_kept_with_the_settings_and_the_window_slides() -> None:
-    """An F row fixed at step and slide (REMOVALS.md; decision 0306): a
-    saved Step stays on disk, never written over, and the window reads the
-    default."""
+    """A saved Step stays on disk while the window uses the default animation
+    (decision 0306)."""
     assert set(ARRIVALS) == {arrival.value for arrival in Arrival}
     store = MemorySettingsStore({"caption_arrival": "step"})
     settings = Settings(store)
@@ -411,12 +405,7 @@ def test_the_choice_is_kept_with_the_settings_and_the_window_slides() -> None:
 def test_the_mouse_coming_over_mid_slide_shows_the_newest_caption_whole(
     window: CaptionWindow, clock: Clock
 ) -> None:
-    """The user's "the text will get cut off at the bottom" (polyglotic-hq
-    291): the mouse came over the window while a caption slid in, the slide
-    stopped where it was - its last rows below the window's edge - and
-    stayed so for as long as the mouse moved over it. Now what's in flight
-    is at rest at once, and nothing moves under the mouse from there - on
-    a caption's words, where it holds them since 554."""
+    """Hovering during a slide must leave the bottom line readable."""
     arrive(window)
     clock.now += 0.1
     canvas = window.canvas
@@ -429,7 +418,7 @@ def test_the_mouse_coming_over_mid_slide_shows_the_newest_caption_whole(
     assert canvas.placed[-1][2].bottom() <= clip + 0.5  # the newest whole
     assert not window.arriving
     (later,) = finished_updates(1, start=300)
-    window.receive(later)  # in at once (583): the view holds instead
+    window.receive(later)  # in at once: the view holds instead
     assert window.view.lines[-1].caption_id == later.caption_id
     clock.now += 1.5
     _move(window, _on_words(window))  # still moving over them
@@ -636,6 +625,12 @@ def test_a_leaving_pair_fades_by_its_visible_share(
         assert len(fractions) >= 3
         assert all(actual == pytest.approx(expected) for actual, expected in fractions)
         assert max(a for a, _ in fractions) - min(a for a, _ in fractions) > 0.1
+        # A clipped pair still on screen at rest needs full reading contrast.
+        fractions.clear()
+        clock.now += GLIDE_SETTLE_SEC
+        window.canvas.repaint()
+        assert any(box.top() < PAD < box.bottom() for _, _, box in window.canvas.placed)
+        assert not fractions
     finally:
         window.close()
 

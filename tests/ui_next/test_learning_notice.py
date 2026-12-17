@@ -1,8 +1,4 @@
-"""Telling the learner their learning data was set aside at the start
-(polyglotic-hq 206): one notice on Home's banner - last in 176's
-one-message order, as there's nothing to do - and a line in Help's check
-with where the old file is. "Report a problem" carries the kind only,
-never the path. Made-up apps and data, offscreen."""
+"""Home shows a notice when it sets learning data aside at startup."""
 
 from pathlib import Path
 
@@ -124,7 +120,7 @@ def test_whole_helps_check_has_no_line(qapp: QApplication) -> None:
 def test_found_damaged_later_home_says_restart_once_its_found(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 206 item 4: from the store's thread, once."""
+    """From the store's thread, once."""
     hub = built(None)
     tools = hub.desktop.tools
     assert tools is not None
@@ -171,9 +167,8 @@ def test_found_damaged_later_but_not_set_aside_home_still_says_so(
 def test_deleted_on_this_pc_home_and_help_stop_naming_the_file(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Polyglotic-hq 213 (207): after "Delete learning data... also from
-    this PC" the file set aside is gone, but Home's banner and Help's check
-    still named it, for the rest of that run."""
+    """After "Delete learning data... also from this PC" the file set aside is gone,
+    but Home's banner and Help's check still named it, for the rest of that run."""
     file = tmp_path / "learning.sqlite.damaged-20261108T063000+1100"
     file.write_bytes(b"made up")
     aside = SetAsideLearningData(file, LearningDataProblem.DAMAGED)

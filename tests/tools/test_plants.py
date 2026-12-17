@@ -14,9 +14,8 @@ import pytest
 TOOL = Path(__file__).parents[2] / "tools" / "plants.py"
 
 TIMEOUT_SECONDS = 5 if sys.platform == "linux" else 30
-"""Linux has room for the control to start pytest within five seconds. Keep
-the longer allowance elsewhere: on Windows, a two-second deadline timed out
-the control itself before any plant ran (desktop #1541)."""
+"""Allow more time on Windows because pytest itself can take several seconds to
+start."""
 
 SLOW_PLANT_SECONDS = 20 * TIMEOUT_SECONDS
 """How long the slow plant's test sleeps: far past `TIMEOUT_SECONDS`, so

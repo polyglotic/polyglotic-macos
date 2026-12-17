@@ -1,8 +1,7 @@
-"""Settings groups the available controls; a caption window's
-readings and links - its own choices, no row - open from its "All caption
-settings..." under the rows' title, with Back to Settings (decision 0306;
-REMOVALS.md: "The window keeps ... readings, links"). Every old way in
-(`show_section`) lands somewhere and never raises. The rows themselves:
+"""Settings groups the available controls; a caption window's readings and links - its
+own choices, no row - open from its "All caption settings..." under the rows' title,
+with Back to Settings (decision 0306). Every old way in (`show_section`) lands
+somewhere and never raises. The rows themselves:
 tests/ui_next/test_settings_eight_rows.py; the journey from an old file:
 tests/sandbox/test_settings_eight_rows_journey.py."""
 
@@ -163,10 +162,9 @@ def test_slow_audio_deletion_keeps_settings_responsive(
 
 
 def test_the_hub_opens_at_960_by_680_at_least(qapp: QApplication) -> None:
-    """248's section 2.1: a bigger Settings (F11) - a section fits without
-    scrolling at the common sizes - where it opens; its minimum is the
-    floor, so the learner can make it smaller (polyglotic-hq 586, decision
-    0276)."""
+    """A bigger Settings - a section fits without scrolling at the common sizes -
+    where it opens; its minimum is the floor, so the learner can make it smaller
+    (decision 0276)."""
     window = MainWindow(QAction("Quit"))
     assert roomy_size() == (960, 680)
     window.fit_to(QRect(0, 0, 2560, 1392))
@@ -177,8 +175,7 @@ def test_the_hub_opens_at_960_by_680_at_least(qapp: QApplication) -> None:
 
 
 def test_all_caption_settings_ends_every_windows_popover(qapp: QApplication) -> None:
-    """ "Look..." is gone (F11); "All caption settings..." takes its place,
-    last, in a window's popover and a joined window's own."""
+    """All caption settings appears last in both popovers."""
     assert "look" not in ROWS and ROWS[-1] == "all_settings"
     assert "look" not in WINDOW_ROWS and WINDOW_ROWS[-1] == "all_settings"
     window = window_of(qapp)
@@ -282,9 +279,7 @@ def test_settings_points_to_the_learning_page_and_holds_nothing_of_it(
 
 
 def test_the_word_links_say_what_they_do_under_their_name(qapp: QApplication) -> None:
-    """F18: a line under every setting that isn't obvious, read to a screen
-    reader too, not repeated on hover (1013; 2890) - 248's section 2.4's
-    copy."""
+    """Each setting has an explanation."""
     page = page_with()
     page.show_section("links")
     assert page.word_links is not None
@@ -296,9 +291,8 @@ def test_the_word_links_say_what_they_do_under_their_name(qapp: QApplication) ->
 
 
 def test_a_machine_drafted_language_says_so_and_asks(qapp: QApplication) -> None:
-    """polyglotic-hq 294 (decision 0087): the app's text in a language no
-    native speaker has checked says it's a machine draft, in App language's
-    row, with "Tell us what reads wrong" - the feedback form."""
+    """Unreviewed translations identify themselves as machine drafts (decision
+    0087)."""
     page = page_with(languages=(("de", "Deutsch"), ("en", "English")))
     page.show()
     page.show_section("app_language")
@@ -310,8 +304,8 @@ def test_a_machine_drafted_language_says_so_and_asks(qapp: QApplication) -> None
     assert page.language_draft.isVisible() and page.language_wrong.isVisible()
     assert page.rows["app_language"].isAncestorOf(page.language_draft)
     assert page.language_draft.text() == "Machine draft"
-    # on a line of its own under the picker: beside it, a long language's
-    # words ran past the page at the Largest text size (294's walk)
+    # on a line of its own under the picker: beside it, a long language's words ran
+    # past the page at the Largest text size
     picker = page.language_picker.mapTo(page, page.language_picker.rect().bottomLeft())
     note = page.language_wrong.mapTo(page, page.language_wrong.rect().topLeft())
     assert note.y() >= picker.y()

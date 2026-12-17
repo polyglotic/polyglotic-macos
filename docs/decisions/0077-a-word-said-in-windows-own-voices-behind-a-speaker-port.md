@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** polyglotic-hq project 286 (the user, 2026-11-11 ~20:45:
-  "a simple implementation of this for now but have an upgrade path to
-  ideal speech later"); its DESIGN.md. Claude reviews it with the pull
-  requests.
 
 ## Situation
 
@@ -50,7 +46,7 @@ The app also captions what the PC plays: with "everything the PC plays",
   own playback give neither.
 - **Speed:** 15-65 ms to make a word on the user's PC, listing 1-12 ms.
 - **waveOut, not PlaySound:** PlaySound plays one sound per process, so a
-  word would cut off the sample (176) playing beside it.
+  word would cut off the sample playing beside it.
 - **Hush, not exclusion:** Windows leaves out one process tree per process
   loopback capture, and "everything else" already leaves out the app
   captioned beside it; Windows 10 before 2004 has no process loopback at

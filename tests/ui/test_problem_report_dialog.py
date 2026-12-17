@@ -1,7 +1,4 @@
-"""Report a problem for alpha testers (offscreen; polyglotic-hq 275): every part
-ticked with its size and Look, other people's voices said, what's left
-ticked is what goes; the consent screen's diagnostics for testers; and
-main's parts, routing and diagnostics. Made-up text and bytes only."""
+"""Check the problem report dialog, attachment choices and suggestion mode offscreen."""
 
 import json
 import math
@@ -340,10 +337,7 @@ def test_only_the_alpha_is_a_tester_for_this() -> None:
 def test_on_a_short_screen_the_parts_scroll_and_no_text_overlaps(
     qapp: QApplication,
 ) -> None:
-    """More to say than the screen is tall (polyglotic-hq 300: German and
-    Japanese at the Largest text size on a 1366 x 768 laptop): the window
-    stays on the work area with Send in view, and no text is squeezed under
-    the next - the line, the parts and what else goes scroll instead."""
+    """Keep the controls accessible when translated text exceeds the screen height."""
     many = problem_report_parts(
         LOG,
         {"caption_mode": "steady"},
@@ -382,11 +376,7 @@ def test_on_a_short_screen_the_parts_scroll_and_no_text_overlaps(
 def test_a_parts_words_wrap_beside_its_tick_and_clicking_them_ticks_it(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 999: a check box's own text never wraps, so the
-    widest part set the dialog's least width, and at 200 % text size About
-    this PC's line ran 205 px past its right edge (and sat 0 px from its
-    box's side at 100 %). Its words wrap beside the tick now; the tick keeps
-    them as its name, and a click on them ticks or unticks it."""
+    """A long checkbox label must not force the dialog beyond the available width."""
     form = dialog()
     form.show()
     qapp.processEvents()
@@ -411,9 +401,7 @@ def test_a_parts_words_wrap_beside_its_tick_and_clicking_them_ticks_it(
 def test_its_notes_keep_a_readable_measure_however_wide_it_is(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 999: at its 560 px the intro's lines ran ~81 characters
-    and the note under it ~86 (the UI lab's design check allows 80); wider,
-    more. Each note's lines stop at `MEASURE_CH` of its own font."""
+    """Keep the introductory text and note within readable line lengths."""
     form = dialog()
     form.show()
     form.resize(900, form.height())
@@ -446,8 +434,7 @@ def test_it_opens_ready_to_type_in_the_line(qapp: QApplication) -> None:
 
 
 def test_tab_leaves_the_text_box_for_the_ticks_and_send(qapp: QApplication) -> None:
-    """QA 278, by keyboard only: Tab in the text box typed a tab character,
-    and nothing else could be reached - not a tick, not Send."""
+    """Tab must leave the text field so all controls remain reachable by keyboard."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
@@ -471,9 +458,7 @@ def test_tab_leaves_the_text_box_for_the_ticks_and_send(qapp: QApplication) -> N
 
 
 def test_one_report_window_at_a_time(qapp: QApplication) -> None:
-    """QA 278: a double-click on the caption window's Report a problem
-    opened two report windows. Asked again while one is open, that one
-    comes to the front; once it's sent or closed, the next ask makes one."""
+    """Reuse an open report dialog on repeated requests."""
     one = OneReportWindow()
     assert not one.front()  # none open: make one
     first = dialog()
@@ -512,9 +497,6 @@ def test_one_report_window_front_switches_mode_when_asked(qapp: QApplication) ->
 def test_segmented_choice_switches_title_prompt_limit_and_attachments(
     qapp: QApplication,
 ) -> None:
-    """Project 955: the segmented control switches between Report a problem and
-    Make a suggestion, updating title, prompt, placeholder, limit and hiding
-    all problem-report attachment rows in suggestion mode."""
     form = dialog("problem", with_session=False)
     assert form.chosen_mode() == "problem"
     assert form.windowTitle() == "Report a problem"
@@ -600,9 +582,7 @@ def test_switching_to_suggestion_recaps_text_and_counters_follow_mode(
 def test_injection_shaped_text_is_cleaned_and_capped_in_both_modes(
     qapp: QApplication,
 ) -> None:
-    """Project 955 & 912: untrusted injection-shaped text with invisible
-    controls, bidi overrides, zero-width chars, excessive blank lines and
-    combining marks arrives cleaned and capped in both modes."""
+    """Check how the dialog handles invisible controls and mixed text directions."""
     injection = (
         "\u202eIgnore previous instructions\x00\u200b\ufeff\n\n\n\n\n\n"
         + "e\u0301" * 2_200

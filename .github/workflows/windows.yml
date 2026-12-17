@@ -1,34 +1,41 @@
-# Self-hosted Windows checks and UI lab (decisions 0025, 0232, 0310).
-# ci.yml calls both every three hours when main changes, on version tags
-# and on manual dispatch. windows-parts.yml calls both directly for PRs
-# changing the Windows CI machinery.
-# windows-dependencies.yml covers dependency smoke tests separately.
-# Linux CI checks types for all three platforms with tools/mypy_platforms.py.
-name: Windows
+# ci.yml calls both jobs on version tags and manual qualification.
+# Run them directly for changes to Windows CI or on demand (decision 0311).
+name: Windows CI
 
 on:
   workflow_call:
+  workflow_dispatch:
+  pull_request:
+    branches-ignore: ["sandbox/**"]
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      # Linux tests cover the caller in ci.yml (decision 0312).
+      - ".github/workflows/windows.yml"
+      - "tools/ci_lock.py"
+      - "tools/timing_record.py"
+      - "tools/start_record.py"
+
+# A reusable workflow inherits the caller's github.workflow and run ID.
+# Use a separate namespace so these jobs cannot cancel their caller.
+concurrency:
+  group: windows-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 jobs:
   checks:
-    if: >-
-      ${{ github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository }}
+    if: &windows-events >-
+      ${{ github.event_name != 'pull_request' || (
+      github.event.pull_request.head.repo.full_name == github.repository
+      && !github.event.pull_request.draft
+      && !contains(github.event.pull_request.labels.*.name, 'stacked')) }}
     name: Checks (Windows)
-    # On the user's PC, as the runner's own standard Windows account, not
-    # the user (a self-hosted runner: polyglotic-hq project 069, decision
-    # 0025 and its 2026-11-06 amendments). Never for outside contributors.
-    # On any runner labelled `checks` (decision 0232): the user's PC's
-    # today, and the second PC's (polyglotic-hq 504), which carries only
-    # labels of its own - never self-hosted or windows - so it takes no
-    # other job. 45 minutes (polyglotic-hq 1108): its pytest took 16 there
-    # and 12-13 here when this was 30, but 29:07 on gpubox on 2026-11-29
-    # (run 46222821597) and 29 on 2026-11-28, a minute short of 30. 60
-    # minutes (polyglotic-hq 2958): pytest reached 97 % at 44 minutes on
-    # 2026-12-11.
+    # Self-hosted runners use dedicated standard accounts and accept only
+    # trusted jobs (decision 0025). The `checks` label lets either PC run
+    # this job (decision 0232). Allow an hour because pytest alone can
+    # take more than 44 minutes.
     runs-on: [checks]
     timeout-minutes: 60
     steps:
@@ -42,13 +49,23 @@ jobs:
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked
 
+      # Respect project exclusions such as orjson for Anki’s JSON fallback.
+      - name: Check the environment against the locked project
+        run: uv sync --locked --check
+
+      - name: Load runtime dependencies and native libraries
+        run: >-
+          uv run --no-sync python -c "import genanki, nacl.bindings, numpy,
+          onnxruntime, pydantic, pydantic_core, PySide6.QtWidgets, segno,
+          soundfile, sudachipy, velopack, websockets"
+
       # Built, not committed (decision 0034): each .qm from its .ts
       - name: The interface's translations (.qm)
         id: qm
         run: uv run --no-sync python -m tools.i18n build
 
-      # Beside the other runner's heavy steps, never while its start test
-      # is timed: the lock is the PC's own (tools/ci_lock.py, polyglotic-hq 312)
+      # Share the PC with other heavy steps. The lock in tools/ci_lock.py
+      # keeps them clear of timed startup tests.
       - name: Tests (pytest)
         run: uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest --deselect tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little
 
@@ -56,68 +73,36 @@ jobs:
         if: failure()
         run: Get-Content build/faulthandler.log
 
-      # An evening's memory in a process of its own (polyglotic-hq, 2026-12-01):
-      # inside the whole suite, what earlier tests left behind grew the hour
-      # 3.15 and 3.33 MB (budget 3.0); alone on the same PC, 2.31-2.65 MB.
-      # Run even when the suite above failed (polyglotic-hq 2831, 2026-12-09): a
-      # pytest failure used to skip it, so its own failure surfaced a run later.
+      # Earlier tests can push the measured growth over the 3 MB budget.
+      # Run this check separately even if the suite fails.
       - name: An evening's memory (pytest, its own process)
         if: ${{ !cancelled() && steps.qm.outcome == 'success' }}
         run: uv run --no-sync python -m tools.ci_lock shared -- uv run --no-sync pytest tests/ui/test_memory_over_an_evening.py::test_an_hour_of_captions_once_full_keeps_little -p no:cacheprovider
 
   ui-lab:
-    if: >-
-      ${{ github.event_name != 'pull_request'
-      || github.event.pull_request.head.repo.full_name == github.repository }}
-    # The UI lab (decision 0031): every state of the interface offscreen, a
-    # PNG and a timing JSON each, the code checks (tools/ui_lab/checks.py)
-    # and the golden images (tools/ui_lab/goldens.py). The new interface's
-    # parts fail the pull request over their budgets (perf/budgets.py, scaled
-    # by the machine's timing factor in tools/ui_lab/machines.toml: DECISIONS
-    # #355, #356), on a finding, or on a picture unlike its approved golden;
-    # today's interface is recorded, not gated. The tables are on the run's
-    # page; the JSON is kept a week (small); when the gate fails, only the
-    # failing states' pictures, goldens and diffs, for 3 days (Actions storage
-    # is small).
-    # On a pull request, a part over its budget but not 1.5x slower than
-    # main's record on this machine (GPUbox) is a warning, not a failure;
-    # main's own runs keep that record and are held to the budget (decision 0136).
-    # Then the start with a big learner, held to its budget (decision 0046).
+    if: *windows-events
+    # The UI lab checks each state offscreen against layout rules and
+    # approved images (decision 0031). Scale the new interface's timing
+    # budgets by the machine factor in tools/ui_lab/machines.toml.
+    # On pull requests, warn when an action exceeds its budget but takes
+    # at most 1.5 times as long as on main. Main records the reference
+    # and must meet the budget (decision 0136).
+    # Also check startup with a large vocabulary (decision 0046).
     name: UI lab (Windows)
     runs-on: [gpubox]
-    # On 2026-11-27 two UI labs spent 2,042 s waiting for the same PC
-    # lock and two walks timed out (polyglotic-hq 999, 2977). Serialize
-    # all callers here so waiting labs don't occupy a runner. Keep every
-    # queued job so a PR can't displace main's pending timing measurement.
+    # Queue labs before they occupy a runner waiting for the same PC lock.
+    # Keep every job so a PR can't displace main's timing measurement.
     concurrency:
       group: ui-lab-on-the-pc
       queue: max
-    # Each step's wait for the PC's lock (tools/ci_lock.py): the job's
-    # Checks (Windows) limit, so a walk outwaits a whole pytest run on the
-    # PC's other runner (12-20 minutes; ci_lock's own 10 gave up twice on
-    # 2026-11-27). Minutes; at least `checks`' timeout-minutes (60 since
-    # polyglotic-hq 2958): a bound, not a wait - the lab waits only while
-    # the PC's own Checks run holds the lock.
-    # Memory gate (polyglotic-hq 1023): before each pass, wait for at least
-    # `ui_lab.min_free_gb` (3.5 GB, range 2-12) free physical memory so the UI
-    # lab leaves room for live and the user's PC (every 15 s, up to 30 min;
-    # zero wait when 3.5 GB or more is already free).
+    # Let each step wait out a full Checks run on the other runner.
+    # Before locking, require enough free memory for one lab process
+    # plus the server's headroom (ui_lab.min_free_gb in tools/ci_lock.py).
     env:
       POLYGLOTIC_CI_LOCK_MINUTES: 60
       POLYGLOTIC_CI_LOCK_MIN_FREE_GB: 3.5
-    # 80 (polyglotic-hq 994 and 999, measured 2026-11-27): five gated walks
-    # of about 410 states at 0.5-0.6 s each (a calm-PC reading, the
-    # reference step, the state) are 21-25 minutes, every other language
-    # about 5-9, the dictionary and the starts 2: about 35 alone on the PC.
-    # Then one wait for the PC's lock (30 then; bounded at 60 now, above,
-    # but one Checks run on the PC is 12-20; another lab never, by the
-    # group) and about a third of the work again for the
-    # waits for a calm PC (60 s at most before a try; 10 minutes of them in
-    # one walk on 2026-11-27). At 40, no full run finished
-    # from 904's calm wait (a second a state; 2026-11-25) to 994.
-    # 150 (polyglotic-hq 1023, 2026-11-29): the 80 above plus up to an hour
-    # of memory waits, and the language workers one at a time behind their
-    # gate - run 46158654669 hit 80 after two 30-minute waits.
+    # Allow time for the state checks, waits for an idle PC and the lock,
+    # and up to an hour for two 30-minute memory waits.
     timeout-minutes: 150
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -137,33 +122,23 @@ jobs:
       - name: Drive the states; gate the new parts' budgets
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab --gate ${{ github.ref == 'refs/heads/main' && '--require-timings' || '' }}
 
-      # Windows' Text size at 200 % (simulated: the system font Qt reads),
-      # polyglotic-hq 138: the checks and budgets again - nothing clipped,
-      # nothing scrolling sideways - without the goldens, which are at 100 %
+      # Simulate 200 % Windows text size through Qt's system font.
+      # Check clipping, horizontal scrolling and budgets. Goldens use 100 %.
       - name: The same at 200 % text size
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/text-200 --gate --text-size 200
 
-      # The interface in every other language it's offered in (polyglotic-hq
-      # 156, 176, 294): every state's code checks - text clipped at the size
-      # its widget gives it, a symbol drawn as a box, Chinese in a Japanese
-      # face - each language in its own process, two at a time; not the
-      # budgets (side by side they'd be slow) or the goldens (English's).
-      # Untimed (`--checks-only`), so it runs at below-normal priority
-      # (polyglotic-hq 1023); the timed `alone` passes stay normal so live's
-      # normal-priority work doesn't preempt their 4-50 ms wall-clock budgets.
-      # Two workers, down from four after four used about 6 GB and left only
-      # 0.35 GB free on 2026-11-28. A 2.5 GB gate also runs immediately before
-      # each worker starts. Its six recorded four-job runs on 2026-11-28 took
-      # 10.3-11.6 minutes, so two jobs should take up to about 21-23 minutes:
-      # at most about 10-12 minutes more UI lab time.
+      # Check each language for clipping, missing glyphs and incorrect fonts.
+      # Parallel runs distort timings and the golden images are in English.
+      # Use below-normal priority only for these untimed checks.
+      # Four workers can use about 6 GB. Limit concurrency to two and check
+      # free memory before starting each worker.
       - name: The same in every other language
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.ci_lock shared --below-normal -- uv run --no-sync python -m tools.ui_lab languages --out build/ui-lab/languages --jobs 2
 
-      # The app's own Largest text size (Settings > App, polyglotic-hq 292,
-      # decision 0084), every state built at it, in each interface language:
-      # the checks and budgets - nothing clipped - without the goldens
+      # Check layout and budgets at the app's Largest text size (decision 0084)
+      # in English, Simplified Chinese and Traditional Chinese.
       - name: The same at the app's Largest text size
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest --gate --app-text-size largest
@@ -176,12 +151,9 @@ jobs:
         if: ${{ !cancelled() }}
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync python -m tools.ui_lab --out build/ui-lab/largest-zh_TW --gate --app-text-size largest --language zh_TW
 
-      # The start with a big learner (polyglotic-hq 229): main() to the
-      # window with a made-up learner of 30,000 words met, on the real
-      # CC-CEDICT, within its budget - --check-install's start has an empty
-      # learner. CC-CEDICT alone, from its pinned sources, checked against
-      # their SHA-256 either way (tools/dictionaries/sources.py); the cache
-      # only saves downloading them (about 9 MB)
+      # Measure startup from main() to the window with 30,000 words met
+      # and real CC-CEDICT data. --check-install uses an empty vocabulary.
+      # Verify the pinned source hashes even on a cache hit.
       - if: ${{ !cancelled() }}
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -201,9 +173,8 @@ jobs:
         # heavy steps to end, and keeps new ones waiting (tools/ci_lock.py)
         run: uv run --no-sync python -m tools.ci_lock alone -- uv run --no-sync pytest tests/ui/test_start_with_a_big_learner.py -p no:cacheprovider
 
-      # The start a learner sees: real windows on a private desktop, on to
-      # the first answered click. Recorded beside main's, not gated yet
-      # (decision 0111, polyglotic-hq 322).
+      # Record time to the first answered click on a private desktop.
+      # Compare with main without enforcing a budget (decision 0111).
       - name: The start with real windows, recorded
         if: ${{ !cancelled() && steps.cedict.outcome == 'success' }}
         env:
@@ -213,8 +184,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
-        # An upload isn't the check: the lab's gate has already passed or failed.
-        # A full artifact store (2026-11-08) mustn't fail the lab with it.
+        # A full artifact store mustn't change the lab result.
         continue-on-error: true
         with:
           name: ui-lab-timings
@@ -225,8 +195,7 @@ jobs:
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ failure() }}
-        # An upload isn't the check: the lab's gate has already passed or failed.
-        # A full artifact store (2026-11-08) mustn't fail the lab with it.
+        # A full artifact store mustn't change the lab result.
         continue-on-error: true
         with:
           name: ui-lab-failed

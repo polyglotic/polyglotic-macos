@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 179766,
   "prior_ceiling": 179627,
-  "reason": "3540: extract exchange, feedback/reports, and sources from main/__init__.py"
+  "reason": "extract exchange, feedback/reports, and sources from main/__init__.py"
 }

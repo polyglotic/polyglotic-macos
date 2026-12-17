@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 150314,
   "prior_ceiling": 150292,
-  "reason": "2879 binds Caption tooltips to effective shortcuts and gives deferred style measurement a Qt receiver"
+  "reason": "binds Caption tooltips to effective shortcuts and gives deferred style measurement a Qt receiver"
 }

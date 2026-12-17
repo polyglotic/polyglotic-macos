@@ -1,6 +1,5 @@
 """The start's parts (`perf.start_parts`) and main's record of them
-(`tools/start_record.py`): a start that grew says which part grew
-(polyglotic-hq 314)."""
+(`tools/start_record.py`): a start that grew says which part grew."""
 
 from pathlib import Path
 
@@ -146,7 +145,7 @@ def test_only_cis_push_to_main_records() -> None:
 def test_each_kind_of_start_has_a_record_of_its_own(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """The start with real windows beside the gate's (polyglotic-hq 322):
+    """The start with real windows beside the gate's:
     neither is read as the other's."""
     monkeypatch.setenv("POLYGLOTIC_START_RECORD", str(tmp_path / "ci"))
     real = start_record.with_after(dict(MAIN, first_paint=40.0), 230.0)

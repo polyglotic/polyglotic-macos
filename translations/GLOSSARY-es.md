@@ -1,7 +1,7 @@
 # Our Spanish words
 
 The app's own terms in Spanish, said one way in every string. **Critically
-audited and revised** (polyglotic-hq 852, 2026-11-24) for a native speaker's
+audited and revised** for a native speaker's
 review: correct a term here first, then every string using it.
 
 How the Spanish is written: neutral Spanish for Spain and Latin America

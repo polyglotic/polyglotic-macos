@@ -333,7 +333,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>จับคู่คำ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>ลดขนาดคำบรรยาย (Ctrl+ล้อเลื่อน)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>เพิ่มขนาดคำบรรยาย (Ctrl+ล้อเลื่อน)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>คำแปลเล็กลง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>คำแปลใหญ่ขึ้น</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>ให้เท่ากัน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>ตั้งขนาดคำแปลให้เท่ากับขนาดคำบรรยาย</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>ล็อกหน้าต่างคำบรรยายทั้งหมด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>การตั้งค่า</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>ย่อหน้าต่าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>รายงานปัญหา</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>ใช้ภาษาเหล่านี้กับหน้าต่างใหม่</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>หน้าต่างคำบรรยายใหม่จะใช้ภาษาของหน้าต่างนี้ - รวมถึงภาษาที่พูด ไม่ใช่ตรวจหา</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>ถามเมื่อเปิดหน้าต่าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>หน้าต่างคำบรรยายใหม่จะถามภาษาเสียงพูดของแอปและภาษาที่จะแปลเป็น จนกว่าคุณจะเลือก “ใช้เป็นค่าเริ่มต้นของฉัน”</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>เนื้อเพลง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>ทำคำบรรยายเสียงร้องจากแอปเล่นเพลงที่ตั้งภาษาที่พูดเป็นอัตโนมัติ ระบบส่งเสียงทีละไม่กี่วินาทีแม้ไม่มีเสียงพูด หากปิด จะส่งเฉพาะเสียงพูด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>แสดงเสียงพูดของฉันที่นี่</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>ระบบส่งเสียงจากไมค์ไปทำคำบรรยายของคุณ เฉพาะตอนที่เปิดตัวเลือกนี้</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>การตั้งค่าคำบรรยายทั้งหมด…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">สี ฟอนต์ จับคู่คำ และอื่นๆ - สำหรับทุกหน้าต่าง ในการตั้งค่า</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>คัดลอกคำบรรยายทั้งหมด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>คำบรรยายทั้งหมดที่หน้าต่างนี้เก็บไว้ พร้อมเวลาและคำแปล</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">แผงด้านข้าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">เปิดใน Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>รวมหน้าต่าง</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>หน้าต่างคำบรรยายทั้งหมดเรียงข้างกันในหน้าต่างเดียว</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>หยุดทำคำบรรยาย {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>ภาษา: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>ต้นฉบับเท่านั้น</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>ลากขอบบนเพื่อเพิ่มบรรทัด</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ในพีซีเครื่องนี้จนกว่าคุณจะลบ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ใน Mac เครื่องนี้จนกว่าคุณจะลบ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">เปลี่ยน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">ตกลง</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>ทุกเสียงที่พีซีเล่นจะแสดงเป็นคำบรรยายที่นี่</translation>
     </message>
@@ -356,6 +536,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>รอเสียง…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>จับคู่คำต้องมีต้นฉบับ: เปิด &quot;แสดงต้นฉบับเหนือคำแปล&quot; ในการตั้งค่า</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -467,11 +652,6 @@
         <location/>
         <source>Detect</source>
         <translation>ตรวจหา</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>ต้นฉบับเท่านั้น</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -645,164 +825,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ในพีซีเครื่องนี้จนกว่าคุณจะลบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">เซสชันและเสียงของเซสชันจะเก็บไว้ใน Mac เครื่องนี้จนกว่าคุณจะลบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">เปลี่ยน</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">ตกลง</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>พูดแทน</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>จับคู่คำ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>ลดขนาดคำบรรยาย (Ctrl+ล้อเลื่อน)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>เพิ่มขนาดคำบรรยาย (Ctrl+ล้อเลื่อน)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>คำแปลเล็กลง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>คำแปลใหญ่ขึ้น</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>ให้เท่ากัน</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>ตั้งขนาดคำแปลให้เท่ากับขนาดคำบรรยาย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>ล็อกหน้าต่างคำบรรยายทั้งหมด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>การตั้งค่า</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>ย่อหน้าต่าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>รายงานปัญหา</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>ใช้ภาษาเหล่านี้กับหน้าต่างใหม่</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>หน้าต่างคำบรรยายใหม่จะใช้ภาษาของหน้าต่างนี้ - รวมถึงภาษาที่พูด ไม่ใช่ตรวจหา</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>ถามเมื่อเปิดหน้าต่าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>หน้าต่างคำบรรยายใหม่จะถามภาษาเสียงพูดของแอปและภาษาที่จะแปลเป็น จนกว่าคุณจะเลือก “ใช้เป็นค่าเริ่มต้นของฉัน”</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>เนื้อเพลง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>ทำคำบรรยายเสียงร้องจากแอปเล่นเพลงที่ตั้งภาษาที่พูดเป็นอัตโนมัติ ระบบส่งเสียงทีละไม่กี่วินาทีแม้ไม่มีเสียงพูด หากปิด จะส่งเฉพาะเสียงพูด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>แสดงเสียงพูดของฉันที่นี่</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>ระบบส่งเสียงจากไมค์ไปทำคำบรรยายของคุณ เฉพาะตอนที่เปิดตัวเลือกนี้</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>การตั้งค่าคำบรรยายทั้งหมด…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">สี ฟอนต์ จับคู่คำ และอื่นๆ - สำหรับทุกหน้าต่าง ในการตั้งค่า</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>คัดลอกคำบรรยายทั้งหมด</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>คำบรรยายทั้งหมดที่หน้าต่างนี้เก็บไว้ พร้อมเวลาและคำแปล</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">แผงด้านข้าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">เปิดใน Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>รวมหน้าต่าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>หน้าต่างคำบรรยายทั้งหมดเรียงข้างกันในหน้าต่างเดียว</translation>
     </message>
     <message>
         <location/>
@@ -813,31 +838,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">ซ่อนแผงด้านข้าง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>หยุดทำคำบรรยาย {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>จับคู่คำต้องมีต้นฉบับ: เปิด &quot;แสดงต้นฉบับเหนือคำแปล&quot; ในการตั้งค่า</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>ภาษา: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>ลากขอบบนเพื่อเพิ่มบรรทัด</translation>
     </message>
     <message>
         <location/>
@@ -866,11 +866,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">ยกเลิกการบันทึกคำบรรยายแล้ว — เลิกทำ</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>ยังไม่มีอะไรให้คัดลอก</translation>
     </message>
@@ -887,6 +882,11 @@
         <translation type="unfinished">เลื่อนตัวชี้ไปที่คำบรรยายแล้วคลิกบุ๊กมาร์กเพื่อบันทึก</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">ยกเลิกการบันทึกคำบรรยายแล้ว — เลิกทำ</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>กลับไปคำบรรยายล่าสุด</translation>
@@ -895,7 +895,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>คัดลอกคำบรรยายล่าสุดแล้ว</translation>
     </message>
@@ -1238,11 +1238,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Mac ของคุณไม่อนุญาตให้ Polyglotic ใช้ไมโครโฟน เสียงพูดของคุณเองจึงไม่มีคำบรรยาย หากต้องการคำบรรยาย ให้อนุญาต Polyglotic ใน การตั้งค่าระบบ &gt; ความเป็นส่วนตัวและความปลอดภัย &gt; ไมโครโฟน แล้วเปิด แสดงเสียงพูดของฉันที่นี่</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">เสียงจากพีซี</translation>
     </message>
@@ -1273,7 +1268,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>ลบข้อมูลการเรียนภาษา{language}บางส่วนออกจากพีซีเครื่องนี้ไม่ได้ เริ่ม Polyglotic ใหม่ แล้วลบอีกครั้งที่หน้าบัญชี</translation>
     </message>
@@ -1283,7 +1278,7 @@
         <translation>ลบข้อมูลการเรียนภาษา{language}บางส่วนออกจาก Mac เครื่องนี้ไม่ได้ เริ่ม Polyglotic ใหม่ แล้วลบอีกครั้งที่หน้าบัญชี</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Mac แสดงรายการแหล่งเสียงไม่ได้ โปรดตรวจสอบสิทธิ์การบันทึกหน้าจอและเสียงของระบบในการตั้งค่าระบบ</translation>
     </message>
@@ -1296,6 +1291,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>ทุกเสียงที่ Mac เล่น</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Mac ของคุณไม่อนุญาตให้ Polyglotic ใช้ไมโครโฟน เสียงพูดของคุณเองจึงไม่มีคำบรรยาย หากต้องการคำบรรยาย ให้อนุญาต Polyglotic ใน การตั้งค่าระบบ &gt; ความเป็นส่วนตัวและความปลอดภัย &gt; ไมโครโฟน แล้วเปิด แสดงเสียงพูดของฉันที่นี่</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2144,7 +2144,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic ไม่ได้รับอนุญาตให้ฟังเสียงที่ Mac เล่น</translation>
     </message>
@@ -4595,7 +4595,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>รีเซ็ต</translation>
     </message>
@@ -5871,7 +5871,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>หากต้องการกู้คืนการซื้อด้วยอีเมลอื่น ให้ออกจากระบบและยืนยันอีเมลนั้น</translation>
     </message>
@@ -8636,7 +8636,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">เปิดใน Polyglotic</translation>
     </message>
@@ -9521,7 +9521,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>ราคาในพื้นที่ไม่พร้อมใช้งาน</translation>
     </message>

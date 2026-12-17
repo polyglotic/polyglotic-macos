@@ -1,7 +1,7 @@
 """What a stretch of caption timelines says: where the time went, the hangs, the bursts, the drops.
 
 Reads the records `perf.trace` makes (as JSON) - the session's, the last
-5 minutes' or a trace file's - and gives (polyglotic-hq 543, decision
+5 minutes' or a trace file's - and gives (decision
 0255):
 
 - **Segments** of each update, in milliseconds: `pause` (finished
@@ -13,7 +13,7 @@ Reads the records `perf.trace` makes (as JSON) - the session's, the last
   here), `server_queue` (waiting behind other frames on the
   server), `server_work`, `interface_queue` (the answer waiting for the
   interface thread), `apply`, `pace` (a paced mode's playout keeping it
-  for its words' moments: Steady's own delay, polyglotic-hq 551),
+  for its words' moments: Steady's own delay),
   `window_hold` (a caption window keeping it: the mouse over it, the
   Lab's gap) and `paint`; and `total`, from the sound to the screen.
 - **Hangs:** a source showing nothing new for over `HANG_SEC` while its
@@ -21,10 +21,10 @@ Reads the records `perf.trace` makes (as JSON) - the session's, the last
   speech starting if that came later, until the next one shows. In a
   paced mode a word is meant to show its pace after it was said: the
   speech's start counts from then, so a hang is only what's beyond the
-  pace (551: Steady's 1.75 s at the start of every utterance had made
+  pace (Steady's 1.75 s at the start of every utterance had made
   2.0-2.8 s "hangs" of the window's). A source's first update, with none
   before it, is measured from its speech's start, and is a hang only when
-  something held it - any cause but `not_asked` (polyglotic-hq 566: a
+  something held it - any cause but `not_asked` (a
   problem report's first update on a source, held 20.8 s under the mouse,
   was missed). Each is put down to one **cause**: `dropped` (an update in
   between never showed: overtaken in the app or on the server, or lost),
@@ -32,7 +32,7 @@ Reads the records `perf.trace` makes (as JSON) - the session's, the last
   `QUICK_SEC` of its decision, its pace aside: the speech paused, or the
   caption mode's schedule, as Steady's whole sentences), or the segment
   that held the next one longest - never the pace. A stretch of **sound
-  without speech** (`perf.trace.Unheard`, polyglotic-hq 549) is a hang of
+  without speech** (`perf.trace.Unheard`) is a hang of
   its own, put down to `sound_unheard`: sound went on and nothing was
   heard as speech - music, a game's sound, or speech that detection
   missed; the stretch's levels and resets help tell which.
@@ -252,7 +252,7 @@ class Summary:
         start += float(record.get("pace") or 0.0)  # when it was meant to show
         # nothing new on the screen since the last update showed, or since
         # this one's speech began, whichever came later; the source's first
-        # from its speech's start (566)
+        # from its speech's start
         since = start if last is None else max(last[0], start)
         if at - since <= HANG_SEC:
             return

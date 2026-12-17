@@ -1,9 +1,11 @@
-"""The display's net, tested: the replay is the same twice and sees a 1 px
-nudge and a one-frame fall; the rulebook's check passes as committed and
-fails on each of its planted faults (polyglotic-hq 982; PLAN.md display-0)."""
+"""The display's net, tested: the replay is the same twice and sees a 1 px nudge and a
+one-frame fall; the rulebook's check passes as committed and fails on each of its
+planted faults."""
 
 import json
 import shutil
+import subprocess
+import sys
 from collections.abc import Callable
 from dataclasses import replace
 from functools import cache
@@ -67,11 +69,7 @@ def test_a_nudge_of_one_px_is_64_units(qapp: QApplication) -> None:
 
 
 def test_characters_are_read_in_the_same_order_every_launch(qapp: QApplication) -> None:
-    """A row in two fonts (an ellipsis after Japanese) is two glyph runs,
-    which Qt orders differently from launch to launch: without the sort the
-    whole-matrix diff called 2 of 1,404 replays different from themselves
-    in about half its runs (this test, likewise, fails about half the time
-    without it)."""
+    """Qt can return mixed-font glyph runs in a different order on each launch."""
     stream = streams.load("rebuild/japanese_readings")
     played = list(drive.play(stream, drive.Setup.named("panel+narrow+paired")))
     rows = [row for frame in played for row in frame.rows]
@@ -112,8 +110,8 @@ def linked_ink(qapp: QApplication) -> LinkedInk:
 def test_reading_ink_changes_nothing_else_the_replay_sees(
     linked_ink: LinkedInk,
 ) -> None:
-    """Photographing each repainted frame (996) paints it once more; the
-    rows and characters read are the same as without it, frame by frame."""
+    """Photographing each repainted frame paints it once more; the rows and characters
+    read are the same as without it, frame by frame."""
     plain = _linked_words(ink=False)
     inked = linked_ink()
     assert any(row.colours for frame in inked for row in frame.rows)
@@ -255,8 +253,16 @@ def test_every_display_file_is_scanned() -> None:
     assert {
         "core/listening/display.py",
         "ui_next/caption/appearance.py",
+        "ui_next/caption/band.py",
         "ui_next/caption/canvas.py",
+        "ui_next/caption/frames.py",
+        "ui_next/caption/interactions.py",
+        "ui_next/caption/notices.py",
+        "ui_next/caption/panel_paint.py",
         "ui_next/caption/pointer_state.py",
+        "ui_next/caption/popovers.py",
+        "ui_next/caption/presentation.py",
+        "ui_next/caption/scrolling.py",
         "ui_next/caption/widgets.py",
         "ui_next/caption/wording.py",
         "ui_next/caption_layout.py",
@@ -271,10 +277,15 @@ def test_every_display_file_is_scanned() -> None:
 # --- the rulebook's check -------------------------------------------------------
 
 
-def test_the_rulebook_as_committed_holds(qapp: QApplication) -> None:
-    assert list(rulebook.problems()) == []
-    found, _ = pictures.problems(rulebook.all_pictures(rulebook.load()), rulebook.BOOK)
-    assert not found
+def test_the_rulebook_as_committed_holds() -> None:
+    # Reproduce the pictures with the same fresh Qt application as --write.
+    # The shared application inherits text and font settings from earlier tests.
+    subprocess.run(
+        [sys.executable, "-m", "tools.scene_replay", "rulebook", "--check"],
+        cwd=rulebook.ROOT,
+        check=True,
+        timeout=120,
+    )
 
 
 @pytest.fixture
@@ -329,29 +340,31 @@ def test_a_stale_rulebook_fails(book: tuple[Path, Path]) -> None:
     )
 
 
-FIRST_FIVE = {
+FIRST_UNCHANGED = {
     "movement.words-never-fall": "keep",
     "wrapping.every-row-is-a-single-line": "keep",
     "movement.no-sideways-slide": "keep",
     "movement.the-approved-glide": "keep",
-    "movement.a-new-row-waits-then-fades-in": "change",
 }
-"""display-0's five rules and the founder's marks on them (2026-11-27)."""
 
 
 def test_the_founders_marks_on_the_first_five_are_recorded() -> None:
-    """His words, 2026-11-27: "Yes sounds good with display rules" - each
-    recommendation taken. A change is recorded with the new statement it
-    agreed to, and the check holds that statement from then on."""
+    """A mark binds the approved statement to its digest."""
     rules = {rule.id: rule for rule in rulebook.load()}
-    for rule_id, mark in FIRST_FIVE.items():
+    for rule_id, mark in FIRST_UNCHANGED.items():
         rule = rules[rule_id]
         assert (rule.mark, rule.marked_on) == (mark, "2026-11-27")
         assert rule.his_words == "Yes sounds good with display rules"
         assert rule.marked_statement == rule.statement_digest()
     waits = rules["movement.a-new-row-waits-then-fades-in"]
-    assert waits.statement.startswith("Every new row")  # the change: every row
-    marked = FIRST_FIVE.keys() | INK_SIX.keys()
+    # The prior "change" mark belongs to the earlier wording only.
+    previous = replace(waits, statement=waits.said_before[0])
+    assert previous.statement_digest() == "31603e1207c4"
+    assert waits.statement.startswith("Every new row enters in reading order")
+    assert not (
+        waits.mark or waits.marked_on or waits.marked_statement or waits.his_words
+    )
+    marked = FIRST_UNCHANGED.keys() | INK_SIX.keys()
     unmarked = [r.id for r in rules.values() if r.mark and r.id not in marked]
     assert unmarked == []  # no other rule is marked yet
 
@@ -364,13 +377,10 @@ INK_SIX = {
     "ink.links-clear-of-the-text": "keep",
     "ink.no-links-while-spoken": "keep",
 }
-"""display-0b's ink family and Claude's marks on it (2026-11-28)."""
 
 
 def test_claudes_marks_on_the_ink_family_are_recorded() -> None:
-    """Marked by Claude under the founder's hand-off (2026-11-28 15:48): five
-    kept; the step back changed (visible on every theme, and light). Until the
-    later display unit makes that change, the statement marked is today's."""
+    """The ink marks cover five unchanged rules and the revised contrast step."""
     rules = {rule.id: rule for rule in rulebook.load()}
     for rule_id, mark in INK_SIX.items():
         rule = rules[rule_id]

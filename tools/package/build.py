@@ -14,7 +14,7 @@ From the locked environment, in order:
    trimmed of what it never loads;
 3. beside `Polyglotic.exe`, as separate, unlocked files: the dictionaries
    and their `CREDITS.md` (decision 0009), `THIRD_PARTY_NOTICES.md`,
-   `RELEASE-NOTES.md` (what's new after an update, polyglotic-hq 345) and
+   `RELEASE-NOTES.md` (what's new after an update) and
    `licenses/` - every bundled package's licence files, Python's and the
    heading faces' OFL texts;
 4. checks: no tests, `.env` files or device tokens anywhere in the folder
@@ -36,16 +36,16 @@ icon an .icns and its Info.plist from `info_plist` (the permission prompts'
 wording); the build's files (3.) in `Contents/Resources` (`Layout`); signed
 ad hoc once they're in (`sign`), or with the certificate
 POLYGLOTIC_CODESIGN_IDENTITY names. `ditto` zips it for its size. Velopack packs it
-afterwards, as on Windows (`pack.sh`; polyglotic-hq 430, decision 0202):
+afterwards, as on Windows (`pack.sh`):
 the zip a tester downloads is Velopack's portable one, which can update
 itself.
 
-On Linux (polyglotic-hq 550) the same steps make `dist/Polyglotic`, a folder
+On Linux the same steps make `dist/Polyglotic`, a folder
 with `Polyglotic` in it, built in an Ubuntu 22.04 container
 (`linux_build.sh`) so it runs on glibc 2.35 and newer; its icon a PNG for
 the AppImage. Velopack packs it as one `Polyglotic.AppImage` (`pack.sh`).
 The folder must carry Qt's X11 plugin and libxcb-cursor (no desktop is
-sure to have it: 547), and must not carry fontconfig or FreeType (the
+sure to have it), and must not carry fontconfig or FreeType (the
 system's are used: `LINUX_SYSTEM`).
 """
 
@@ -101,7 +101,7 @@ BUNDLED_PACKS_MANIFEST = Path(__file__).with_name("bundled_packs.json")
 @dataclass(frozen=True)
 class Layout:
     """Where the packed app's parts are, on the OS it's packed on: one
-    folder on Windows; an app bundle on macOS (polyglotic-hq 410), where
+    folder on Windows; an app bundle on macOS, where
     PyInstaller keeps its code in `Contents/Frameworks` and the build's own
     files go in `Contents/Resources` (`main.beside_the_app`), which the
     bundle's signature seals - `Contents/MacOS` is for code alone."""
@@ -122,7 +122,7 @@ class Layout:
     windowing plugin, Qt's SVG (the icons are drawn from SVG masters),
     libsndfile and, on macOS, capture's native libraries - and on Linux
     the input methods' plugins, without which Chinese can't be typed into
-    the app at all (polyglotic-hq 571)."""
+    the app at all."""
 
 
 WINDOWS = Layout(
@@ -151,7 +151,7 @@ MACOS = Layout(
         "PySide6/Qt/plugins/iconengines/libqsvgicon.dylib",
         "PySide6/Qt/lib/QtSvg.framework",
         "_soundfile_data/libsndfile_arm64.dylib",
-        # capture (polyglotic-hq 411, 412): catap's Core Audio taps and
+        # capture: catap's Core Audio taps and
         # PortAudio's mic, each loaded from beside its package's code
         "catap/native/libcatap_coreaudio.dylib",
         "_sounddevice_data/portaudio-binaries/libportaudio.dylib",
@@ -170,17 +170,17 @@ LINUX = Layout(
         "PySide6/Qt/lib/libQt6Svg.so.6",
         "_soundfile_data/libsndfile_x86_64.so",
         # Qt's X11 plugin can't load without it, and Ubuntu's GNOME desktop
-        # doesn't install it (547): the app wouldn't start, said only to a
+        # doesn't install it: the app wouldn't start, said only to a
         # terminal
         "libxcb-cursor.so.0",
-        # typing Chinese, Japanese and Korean into the app's own boxes
-        # (polyglotic-hq 571): IBus's input method plugin - which Fcitx5
+        # typing Chinese, Japanese and Korean into the app's own boxes: IBus's
+        # input method plugin - which Fcitx5
         # answers too, through its IBus frontend - and the D-Bus it talks
         # over; and compose, for the dead keys of a European layout
         "PySide6/Qt/plugins/platforminputcontexts/libibusplatforminputcontextplugin.so",
         "PySide6/Qt/plugins/platforminputcontexts/libcomposeplatforminputcontextplugin.so",
         "PySide6/Qt/lib/libQt6DBus.so.6",
-        # the desktop's own file dialogs, through its portal (574, 0280)
+        # the desktop's own file dialogs, through its portal
         "PySide6/Qt/plugins/platformthemes/libqxdgdesktopportal.so",
     ),
 )
@@ -194,7 +194,7 @@ LAYOUT = (
 """This OS's."""
 LINUX_SYSTEM = ("libfontconfig.so", "libfreetype.so")
 """Libraries a Linux build leaves to the system (the spec's LINUX_SYSTEM):
-Ubuntu 22.04's fontconfig misreads Fedora's font settings (547)."""
+Ubuntu 22.04's fontconfig misreads Fedora's font settings."""
 QT_TRANSLATIONS = i18n.LRELEASE.parent / (
     "translations" if sys.platform == "win32" else "Qt/translations"
 )
@@ -236,7 +236,7 @@ def needed(layout: Layout) -> tuple[str, ...]:
             for language in i18n.LANGUAGES
         ),
         f"{beside}THIRD_PARTY_NOTICES.md",
-        f"{beside}RELEASE-NOTES.md",  # what's new after an update (polyglotic-hq 345)
+        f"{beside}RELEASE-NOTES.md",  # what's new after an update
         *(f"{beside}dictionaries/{file}" for file in DICTIONARY_FILES),
     )
 
@@ -248,11 +248,11 @@ LICENSE_NAME = re.compile(r"(LICEN[CS]E|COPYING|NOTICE|AUTHORS)", re.IGNORECASE)
 OUR_LICENCE_TEXTS = Path(__file__).with_name("licenses")
 QT = ("LGPL-3.0.txt", "GPL-3.0.txt")
 """Qt and PySide6 are used under the LGPL-3.0, which comes with the GPL-3.0;
-their wheels carry neither text, so we do (from gnu.org, 2026-11-05)."""
+their wheels carry neither text, so we do (from gnu.org)."""
 PORTAUDIO = "PortAudio-LICENSE.txt"
 """PortAudio's licence (v19.7.0's LICENSE.txt, from github.com/PortAudio/
-portaudio, 2026-11-16): sounddevice's macOS wheel bundles the library
-without it (polyglotic-hq 412)."""
+portaudio): sounddevice's macOS wheel bundles the library
+without it."""
 IN_PACKAGE = {  # licence files kept in a package's folder, not its dist-info
     "onnxruntime": ("LICENSE", "ThirdPartyNotices.txt"),
     "_soundfile_data": ("COPYING",),  # libsndfile's LGPL-2.1
@@ -332,8 +332,7 @@ the Dock take the size they need)."""
 
 def write_png(path: Path, side: int = 256) -> None:
     """The app's icon (`ui.icons`, from its SVG masters) as one PNG, for a
-    Linux build: the AppImage's icon and its menu entry's (polyglotic-hq
-    550)."""
+    Linux build: the AppImage's icon and its menu entry's."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication
 
@@ -345,7 +344,7 @@ def write_png(path: Path, side: int = 256) -> None:
 
 def write_icns(path: Path) -> None:
     """The app's icon (`ui.icons`, from its SVG masters) as a macOS .icns
-    for the app bundle (polyglotic-hq 410)."""
+    for the app bundle."""
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     from PySide6.QtGui import QGuiApplication
 
@@ -370,13 +369,13 @@ given it a permission - macOS keeps the microphone's and the system
 audio's answers under it."""
 MACOS_MINIMUM = "14.2"
 """Core Audio's process taps, which capture one app or everything else,
-came in macOS 14.2 (polyglotic-hq 408)."""
+came in macOS 14.2."""
 MIC_USE = (
     "Polyglotic listens to your microphone while a caption window shows your"
     " speech - your first one does until you turn it off - or while you hold"
     " the dictation key, to caption, translate or type what you say."
 )
-"""macOS's question's line saying why (polyglotic-hq 478: the first caption
+"""macOS's question's line saying why (the first caption
 window shows the learner's speech, and dictation is on, for a new
 learner)."""
 AUDIO_USE = (
@@ -384,7 +383,7 @@ AUDIO_USE = (
     " captions and translations of what you hear."
 )
 """macOS shows these in its permission prompts (a draft for the user to
-approve: polyglotic-hq 410). Without them, macOS ends the app when it
+approve). Without them, macOS ends the app when it
 touches the microphone or a tap."""
 
 
@@ -403,7 +402,7 @@ def info_plist(version: str, identity: BuildFlavour | None = None) -> dict[str, 
         "NSMicrophoneUsageDescription": MIC_USE,
         "NSAudioCaptureUsageDescription": AUDIO_USE,
         # an accessory from the start: no Dock icon, and the caption windows
-        # allowed over full-screen apps (polyglotic-hq 429, decision 0201)
+        # allowed over full-screen apps (decision 0201)
         "LSUIElement": True,
     }
 
@@ -470,8 +469,7 @@ def sign(app: Path) -> dict[str, object]:
 def signature_problems(signature: Mapping[str, object]) -> list[str]:
     """What's wrong with `sign`'s result. A failed signing is one even when
     the bundle still verifies: PyInstaller's ad-hoc signature is there
-    underneath, so a certificate that didn't take would ship ad hoc unseen
-    (polyglotic-hq 422)."""
+    underneath, so a certificate that didn't take would ship ad hoc unseen."""
     found = []
     if not signature["signed"]:
         found.append(f"codesign couldn't sign the app bundle: {signature['said']}")
@@ -611,7 +609,7 @@ def copy_licences(folder: Path, layout: Layout = WINDOWS) -> list[dict[str, obje
     shutil.copy2(OUR_LICENCE_TEXTS / "Velopack-MIT.txt", out / "Velopack" / "LICENSE")
     # PortAudio, in sounddevice's wheel (a Mac's only): the wheel names its
     # licence but carries no text, so we do - v19.7.0's, the version the
-    # wheel's library is built from (polyglotic-hq 412)
+    # wheel's library is built from
     if (folder / layout.code / "_sounddevice_data").is_dir():
         (out / "PortAudio").mkdir(parents=True, exist_ok=True)
         shutil.copy2(OUR_LICENCE_TEXTS / PORTAUDIO, out / "PortAudio" / "LICENSE.txt")
@@ -704,8 +702,7 @@ def check_install(folder: Path, layout: Layout = WINDOWS) -> dict[str, object]:
     (`%APPDATA%\\Polyglotic`). The check opens the learning stores in its
     data folder, and the build runs on the user's PC as the user (the
     self-hosted runner, decision 0025): their own learning data is no
-    build's business, and a build mustn't pass or fail by what's in it
-    (polyglotic-hq 242)."""
+    build's business, and a build mustn't pass or fail by what's in it."""
     report = WORK / "check-install.json"
     report.unlink(missing_ok=True)
     data = WORK / "check-install-data"
@@ -737,7 +734,7 @@ def settled_check_install(folder: Path, layout: Layout = WINDOWS) -> dict[str, o
     """`check_install`, judged on a start a learner has every day. On a Mac
     the first launch of a newly signed app carries macOS' own first look
     at it (Gatekeeper and its code-signature checks, once per build on each
-    Mac: polyglotic-hq 419's run 1, 1.775 s), so that launch settles the app
+    Mac), so that launch settles the app
     and is kept as `first_launch`, and the second is judged. On Windows,
     one launch, as before."""
     if layout is not MACOS:
@@ -757,11 +754,11 @@ def first_launch_failed(check: dict[str, object]) -> list[str]:
 
 
 GITHUB_MAC_CEILING_MS = 2500.0
-"""The packed start's limit on GitHub's own Mac runner only (decision 0193,
-polyglotic-hq 420): there the settled launch took 1.051 s and 1.627 s on
-the same code (419's runs 2 and 3), the VM's noise more than half the 1000
+"""The packed start's limit on GitHub's own Mac runner only (decision 0193): there
+the settled launch took 1.051 s and 1.627 s on
+the same code, the VM's noise more than half the 1000
 ms budget. The ceiling still catches a doubling; the budget itself
-(`START_PACKED`, DECISIONS.md #53) is a person's Mac's to measure."""
+(`START_PACKED`) is a person's Mac's to measure."""
 
 
 def start_limit_ms(layout: Layout, environ: Mapping[str, str] = os.environ) -> float:
@@ -788,8 +785,7 @@ def over_start_budget(
     `limit_ms` in its place on GitHub's Mac (`start_limit_ms`).
 
     Judged on `launch_seconds` - from the process's launch, Python's start
-    and the imports included, which is the wait a person has (polyglotic-hq
-    243; 136 added the field) - falling back to `window_seconds` (from the
+    and the imports included, which is the wait a person has - falling back to `window_seconds` (from the
     check's start) when a build couldn't read its process time."""
     from polyglotic_desktop.perf.budgets import START_PACKED
 
@@ -821,7 +817,7 @@ def packs_as_decided(check: dict[str, object]) -> list[str]:
 
 def lazy_exports_loaded(check: dict[str, object]) -> list[str]:
     """Every `_LAZY_EXPORTS` target imported and resolved in the packed app
-    (`--check-install`'s `lazy_exports_failed`, HQ 2964). Problems, if not."""
+    (`--check-install`'s `lazy_exports_failed`). Problems, if not."""
     failed = check.get("lazy_exports_failed")
     if not isinstance(failed, dict):
         return ["--check-install didn't check lazy exports"]
@@ -846,7 +842,7 @@ def zipped_size(folder: Path) -> int:
 
 MACOS_ZIP = "Polyglotic-macos-arm64.zip"
 """The app bundle as a tester would download it, kept in the build's work
-folder (the macOS job uploads it only when asked: polyglotic-hq 410)."""
+folder (the macOS job uploads it only when asked)."""
 
 
 def ditto_zip(app: Path) -> int:
@@ -883,7 +879,7 @@ def pack_credits(language: str) -> str:
     """A bundled pack's credits: the pack builder's own text for its spec
     (`tools.dictionaries.packs.credits`). The installer bundles the published
     pack, so a build without a pack built beside it still ships them (the
-    0.1.15 preview's build stopped on the missing file, 2026-12-01)."""
+    0.1.15 preview's build stopped on the missing file)."""
     from tools.dictionaries import packs
 
     return packs.credits(packs.PACKS[language])
@@ -933,7 +929,7 @@ def bundle_packs(
 DEFAULT_PACKS = ("ja",)
 """Small language packs every release carries. Japanese supplies the kana
 reading line; keeping this here makes Windows, macOS and Linux use the same
-PyInstaller build path (project 1127)."""
+PyInstaller build path."""
 
 
 def build(
@@ -1059,7 +1055,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=list(DEFAULT_PACKS),
         metavar="LANGUAGE",
         help="put these languages' dictionary packs in the installer"
-        " (default: ja; decision 0124, project 1127)",
+        " (default: ja; decision 0124)",
     )
     parser.add_argument(
         "--packs-from",

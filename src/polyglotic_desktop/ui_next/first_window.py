@@ -1,6 +1,5 @@
 """Windows' first-time work for a process's first window, done ahead of
-the main window, while the start waits for something else (polyglotic-hq
-322, decision 0113).
+the main window, while the start waits for something else (decision 0113).
 
 The first top-level window a process shows costs about 0.1 s more than any
 after it: Windows loads what a window that takes drops needs (Qt registers

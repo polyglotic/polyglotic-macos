@@ -1,4 +1,4 @@
-"""This process's local time zone, set for a test (polyglotic-hq 1108).
+"""This process's local time zone, set for a test.
 
 CI's Linux machines and GitHub's run in UTC, where a local time and UTC read
 the same. GPUbox runs Windows checks in Melbourne time. A test

@@ -2,13 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user asked for the outcome, 2026-11-13 (polyglotic-hq
-  DECISIONS #129, second feedback round): "scrolling settings will
-  inadvertently change many settings as you navigate the page (scrolling
-  over certain icons)". The rule and the mechanism are polyglotic-hq
-  project 304's (its brief: "a control takes the wheel only once it has
-  been clicked into ... by one shared mechanism"); Claude reviews them
-  with the pull request.
 
 ## Situation
 
@@ -73,8 +66,8 @@ over the background slider moved it, while the page stayed where it was.
     94-109 ms without;
   - the lab's theme-change state measured 76.9 ms with it and 77.1-80.2
     ms without.
-- **Not a step per control.** The Lab's sliders are another project's file,
-  and new pages keep coming. The base page carries the guard, and the
+- **Not a step per control.** New pages can add sliders. The base page
+  carries the guard, and the
   walk test fails on any control a new kind of page leaves unguarded.
 - **The page gets the wheel explicitly.** The guard hands it to the scroll
   area the control is in, rather than ignoring it and leaving Qt to pass

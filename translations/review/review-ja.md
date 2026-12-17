@@ -1,6 +1,6 @@
 # Japanese points for native review
 
-20 choices from the Japanese interface refresh for Polyglotic 0.1.12 (project 971, 2026-11-25).
+20 choices from the Japanese interface refresh for Polyglotic 0.1.12.
 The two Long lines options have Japanese text and are marked unfinished pending review.
 Please check those two together in the caption window at Normal text size.
 

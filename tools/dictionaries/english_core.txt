@@ -1,4 +1,4 @@
-# Our own short definitions of English words (polyglotic-hq 447, decision
+# Our own short definitions of English words (decision
 # 0211), written for this app: the words Open English WordNet has nothing
 # for (the, of, you) or whose first sense there isn't the everyday one
 # (can: a tin; he: helium; like: no preposition). For a word listed here,

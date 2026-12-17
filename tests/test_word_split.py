@@ -1,4 +1,4 @@
-"""The word splits behind the `WordSplit` port (polyglotic-hq project 164):
+"""The word splits behind the `WordSplit` port:
 Sudachi for Japanese, letters and simplemma for Spanish."""
 
 from pathlib import Path
@@ -35,7 +35,7 @@ def test_japanese_is_split_into_words_with_their_dictionary_forms() -> None:
     assert words["寿司"] == SplitWord(
         5, 7, kana="スシ"
     )  # its own dictionary form, content
-    assert words["食べ"].kana == "タベ"  # read in its line, for furigana (511)
+    assert words["食べ"].kana == "タベ"  # read in its line, for furigana
     assert not words["は"].content and not words["まし"].content  # particle, auxiliary
     assert words["食べ"].content and words["昨日"].content
 
@@ -116,7 +116,7 @@ def test_without_simplemma_words_are_split_with_no_guesses(
 
 def test_french_elided_words_are_cut_from_the_word_they_are_written_onto() -> None:
     """ "l'homme" is two words; "aujourd'hui" and Spanish's or English's
-    apostrophes aren't cut (polyglotic-hq 341)."""
+    apostrophes aren't cut."""
     split = SpacedSplit("fr")
     assert texts(split, "L’homme qu'il voit, aujourd'hui, c'est") == [
         "L’",
@@ -132,7 +132,7 @@ def test_french_elided_words_are_cut_from_the_word_they_are_written_onto() -> No
 
 
 def test_italian_elided_words_are_cut_as_frenchs_are() -> None:
-    """polyglotic-hq 380: "dell'anno", "c'è" are two words each."""
+    """ "dell'anno", "c'è" are two words each."""
     assert texts(SpacedSplit("it"), "Dell'anno c'è l'uomo, quest'anno") == [
         "Dell'",
         "anno",
@@ -154,7 +154,7 @@ def test_a_word_is_guessed_without_the_small_words_written_onto_it(
 ) -> None:
     """Arabic's "and", "the", "with" and its pronouns, Indonesian's -nya and
     affixes, Hindi's endings are guessed off, likeliest first; Arabic's
-    vowel marks first of all (polyglotic-hq 380). Without simplemma, as
+    vowel marks first of all. Without simplemma, as
     installed."""
     monkeypatch.setattr(spaced_split, "_lemmatizer", lambda: None)
     assert guesses("ar", "والكتاب")[:2] == ("كتاب", "الكتاب")  # longest first
@@ -178,7 +178,7 @@ def test_turkish_suffixes_are_guessed_off_and_a_name_is_cut_only_as_a_name(
     """Turkish's suffixes are guessed off (`core.lexicon.turkish`), without
     simplemma as installed. A capitalised word inside a sentence is a name:
     Atlantik had been guessed as atlamak (to jump), Lee as le; the first
-    word of a sentence is cut as any word (polyglotic-hq 388)."""
+    word of a sentence is cut as any word."""
     monkeypatch.setattr(spaced_split, "_lemmatizer", lambda: None)
     assert "vermek" in guesses("tr", "verilen")
     words = SpacedSplit("tr").words("Bugün Atlantik. İnsanlar Okyanusu'nda.")
@@ -199,8 +199,8 @@ def test_the_second_batchs_affixes_are_guessed_off(
 ) -> None:
     """Filipino's linker, prefixes, infixes and doubled syllables; Czech's
     ne- and nej-; Greek's present endings; Persian's prefix and endings with
-    or without the zero-width non-joiner, and its Arabic letters
-    (polyglotic-hq 387). Without simplemma, as installed. Each language had
+    or without the zero-width non-joiner, and its Arabic letters. Without simplemma,
+    as installed. Each language had
     been below the probe's floor without them (Filipino 77.1 %)."""
     monkeypatch.setattr(spaced_split, "_lemmatizer", lambda: None)
     assert guesses("tl", "isang")[0] == "isa"

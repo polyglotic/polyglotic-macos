@@ -30,7 +30,7 @@ def test_growth_past_total_slack_fails_with_way_out(
     file, _ = tree(tmp_path, monkeypatch, 951)
     assert size_ratchet.main([]) == 1
     assert (
-        "baseline 900, size now 951; move code out (see polyglotic-hq 763's SPLIT-PLAN), or record a raise"
+        "baseline 900, size now 951; move code out, or record a raise"
         in capsys.readouterr().out
     )
     assert file.exists()

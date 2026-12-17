@@ -3,7 +3,7 @@
 `DataExchange` adds to the outbox on the caller's thread - the interface
 thread for the user's consent choice, each of Learning's events and most
 usage events - and each SQLite commit took 2 ms on a quiet disk and 60-84
-ms while the disk was busy at start (polyglotic-hq project 136).
+ms while the disk was busy at start.
 `BackgroundOutbox` hands each write to one worker thread, in order, and
 returns at once, as `BackgroundLearningStore` does for the learning data.
 

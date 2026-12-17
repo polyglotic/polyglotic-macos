@@ -1,19 +1,9 @@
-"""Deleting the learner's learning data: from our server, and - only if they
-confirm that too - from this PC.
+"""Confirm deletion of learning data for all languages on the server.
 
-DOMAIN.md, "Data and privacy": learning data on the server is the learner's
-to see and delete. The server's copy goes by protocol.md's
-`learning_delete`, which names no language: every language's goes. The
-copy on this PC (statuses, saved words with their sentences, exposure
-counts) is theirs as well, so deleting it is a separate, explicit choice -
-off until ticked - and covers every language whose learning data is open
-(each its own file, project 043; DECISIONS #135, polyglotic-hq 306), with
-any copies of those files set aside after damage (polyglotic-hq 206):
-when there are some, the dialog says how many go with them (207) - under
-the box, while it's ticked (223). The dialog only
-asks; `main` sends the request (`DataExchange.delete_learning`) and, once the server
-answers, deletes the local copy if asked (`Vocabulary.delete_learning_data`).
-Every string goes through `tr()`.
+Local deletion requires separate consent and covers every open language
+and any damaged files set aside. Show the count of those files only when
+local deletion is selected. `main` waits for the server's reply before
+deleting local data.
 """
 
 from PySide6.QtWidgets import (
@@ -82,8 +72,6 @@ class DeleteLearningDialog(QDialog):
         layout.addWidget(self.on_this_pc)
         self.set_aside: QLabel | None = None
         if set_aside:
-            # said under the box, and only while it's ticked: unticked, nothing
-            # on this PC is deleted, the copies included (polyglotic-hq 223)
             self.set_aside = QLabel(
                 pc_or_mac(
                     self.tr(

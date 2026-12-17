@@ -1,20 +1,13 @@
-"""Which surviving characters of a revised live caption changed row
-(`views.row_positions.moved_characters`, `Canvas._follow_words`' one
-question each live revision, original and translation): the same answer
-for appends, truncations, corrections and clause splits, worked out by
-comparing only the part that changed (review 1720, finding 6). Plain
-Python; the expected pairs are written out by hand, a row number a
-character."""
+"""Identify surviving characters that move between rows during a live revision."""
 
 import statistics
 from difflib import SequenceMatcher
 from time import perf_counter
 
 import pytest
+from tests.ui_next import line_replay
+from tests.ui_next.line_replay import moved_characters
 from tools.pytest_budgets_not_judged import budgets_not_judged
-
-from polyglotic_desktop.ui_next.views import row_positions
-from polyglotic_desktop.ui_next.views.row_positions import moved_characters
 
 CASES = [
     # an append: "b" wraps to the new row 1 with "cd"
@@ -67,9 +60,8 @@ NEW = " ".join([*WORDS[:12], "mango", *WORDS[13:]]) + "."
 def test_a_one_word_correction_compares_only_the_middle(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The deterministic twin of the timed test below: a one-word
-    correction diffs the word, not both whole captions (0.2-1 ms an update
-    with 150-300 characters, 1720)."""
+    """The deterministic twin of the timed test below: a one-word correction diffs the
+    word, not both whole captions."""
     assert len(OLD) == len(NEW) == 150
     given: list[tuple[int, int]] = []
 
@@ -78,7 +70,7 @@ def test_a_one_word_correction_compares_only_the_middle(
             given.append((len(a), len(b)))
             super().__init__(isjunk, a, b, autojunk)
 
-    monkeypatch.setattr(row_positions, "SequenceMatcher", Recorded)
+    monkeypatch.setattr(line_replay, "SequenceMatcher", Recorded)
     rows = [0] * 75 + [1] * 75  # the caption rewrapped: its second half on row 1
     moved = list(moved_characters(OLD, [0] * 150, NEW, rows))
     assert given, "the correction was compared"
@@ -89,8 +81,8 @@ def test_a_one_word_correction_compares_only_the_middle(
 
 @pytest.mark.timing
 def test_a_one_word_correction_within_0_05_ms() -> None:
-    """1720's budget for a correction of two 150-character texts: the
-    median of 50 calls under 0.05 ms (judged on gpubox's Windows lane)."""
+    """Budget for a correction of two 150-character texts: the median of 50 calls
+    under 0.05 ms (judged on gpubox's Windows lane)."""
     rows = [0] * 75 + [1] * 75
     times = []
     for _ in range(50):

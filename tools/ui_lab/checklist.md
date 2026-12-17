@@ -6,26 +6,21 @@ looked for clipped and small text, contrast, names, keyboard reach,
 horizontal scrollbars and squashed layouts (findings.md): don't redo
 them; look for what they can't see.
 
-This checklist brings together project 109's principles, window rules
-and interface vocabulary. Use the [judge's loop](JUDGE.md) to compare
-each surface with its generated state list.
-
-## What the client is for (109, in order)
+## What the client is for
 
 1. **The captions are readable and never in the way.** Can the newest
    caption be read at a glance, over the stand-in video? Does anything
    cover it - a strip, a notice, a pill, the card?
 2. **Every action is instant.** Is anything over its budget (timings.md)?
-   Does any state show a spinner or a "loading" where 109 has none?
+   Does any state show a spinner or a "loading" unnecessarily?
 3. **One obvious place for everything.** Does each setting show once,
    with one wording? Does a shortcut open the same control rather than a
    copy?
 4. **Honest and quiet.** Is a state (paused, reconnecting, the limit) one
    line where the learner is looking - never a modal, never over a game?
-5. **Nothing new.** Is anything shown that today's app doesn't do
-   (DECISIONS.md #50: rebuild what exists, add nothing)?
+5. **Nothing new.** Is anything shown that today's app doesn't do?
 
-## The rules every window follows (109's cleanness rules)
+## The rules every window follows
 
 1. **Resize:** at the minimum size (a `narrow` or `minimum` state), does
    everything still fit and read in order?
@@ -48,7 +43,7 @@ each surface with its generated state list.
 11. **Caption windows stay neutral in every theme**; Margin, Glaze and
     Signal colour the main window, the transcripts and the lookup.
 
-## Impeccable's lenses (polyglotic-hq 347)
+## Impeccable's lenses
 
 The design detector (`design.md`) has measured the type scale, fonts, radii,
 targets, alignment, line length and colour count: read its findings, don't
@@ -103,8 +98,7 @@ redo them. Then judge what it can't, in Impeccable's words:
 
 ## States covered
 
-- Does each surface have the states 109 draws ("States 109 draws" under
-  each surface)? Which missing ones matter, and could the lab draw them
+- Does each surface have all its expected states? Which missing ones matter, and could the lab draw them
   offscreen? (Fading and hidden can't be photographed offscreen: say so,
   don't count them.)
 - Are the edge cases there: empty, 1,000 lines, the minimum size, a long

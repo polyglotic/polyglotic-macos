@@ -3,15 +3,12 @@
 Uses the standard library (`random.Random(seed)`) so the corpus generator works
 everywhere without extra dependencies, reproduces identical files across runs,
 and mixes valid choices, boundary values, legacy migration keys, side stores,
-invalid types, and unknown future keys. All generated values are synthetic
-(RULES #26, #30).
+invalid types, and unknown future keys. All generated values are synthetic.
 """
 
 import random
 from typing import Any
 
-from polyglotic_desktop.core.learning.curriculum import MAX_SIZE as CURRICULUM_MAX
-from polyglotic_desktop.core.learning.curriculum import MIN_SIZE as CURRICULUM_MIN
 from polyglotic_desktop.core.listening.display import (
     READING_LANGUAGES,
     JapaneseReading,
@@ -48,11 +45,13 @@ from polyglotic_desktop.ui.theme import THEMES, WINDOW_THEMES
 
 BUILTIN_PRESETS = ("everyday", "conversation", "video", "learning")
 """The built-in presets' keys files from 0.1.10 to 0.1.x name (the presets
-went in 0.2.0: polyglotic-hq DECISIONS #325)."""
+went in 0.2.0)."""
 OLD_CAPTION_MODES = ("live", "preview", "words", "steady", "calm", "scrolling")
 """Every caption timing a file before 0.2.0 may name (0.2.0 keeps Instant)."""
 OLD_BUILT_INS = 7
 """The last `built_ins` a release wrote (0.1.x)."""
+CURRICULUM_MIN, CURRICULUM_MAX = 1, 500
+"""Legacy 0.1.x curriculum_size bounds for synthetic settings corpus generation."""
 
 GENERATOR_LIMITATIONS: tuple[str, ...] = (
     "Pre-0.1.8 ambiguity between 'never touched' and 'changed then changed back to the old default' when `changed` is absent.",
@@ -356,7 +355,7 @@ def _rand_valid_field(rng: random.Random, name: str) -> Any:
         return rng.choice([None, *_DICTATION_LANGS])
     if name == "hotkeys":
         # only `Hotkey`'s names, which 0.1.x knows: Side panel (P) and Open
-        # (O) are window actions, kept in `window_keys` (1801 DEEP-3)
+        # (O) are window actions, kept in `window_keys`
         chosen = rng.sample([h.value for h in Hotkey], rng.randint(0, 4))
         result: dict[str, str] = {}
         for h in chosen:
@@ -384,7 +383,7 @@ def _rand_valid_field(rng: random.Random, name: str) -> Any:
         return rng.choice(_LEGACY_HOLD_KEYS)
     if name == "my_speech":
         return rng.choice([None, True, False])
-    # the retired Video mode's (2401): kept on disk as filed, never read
+    # the retired Video mode's: kept on disk as filed, never read
     if name == "subtitles":
         return rng.choice([True, False])
     if name == "subtitle_size":
@@ -408,7 +407,7 @@ def _rand_valid_field(rng: random.Random, name: str) -> Any:
                         "opacity": _rand_float(rng, 0.0, 1.0),
                         "word_links": rng.choice(["off", "arrows"]),
                     },
-                    # the retired Video preset's setting (2401): dropped on reading
+                    # the retired Video preset's setting: dropped on reading
                     "own1": {"subtitle_width": _rand_float(rng, 0.3, 1.0)},
                 },
             ]
@@ -453,7 +452,7 @@ def generate_one(
             doc[name] = _rand_valid_field(rng, name)
 
     # Files from 0.1.x carry the fields 0.2.0 retired (`RETIRED`): they're
-    # kept on disk untouched, never read (polyglotic-hq 1663's DELETION-MAP §1).
+    # kept on disk untouched, never read.
     for name in sorted(RETIRED - {"caption_timing"}):
         if rng.random() < 0.3:
             doc[name] = _rand_valid_field(rng, name)

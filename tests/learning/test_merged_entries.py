@@ -77,10 +77,8 @@ def test_the_later_status_wins_when_both_entries_had_one() -> None:
 
 
 def test_only_the_dictionarys_merged_ids_are_looked_up() -> None:
-    """At start, before the window: every word met's facts took 0.35 s at
-    30,000 words met on CC-CEDICT, to find none merged (the shipped files
-    have none; polyglotic-hq 220). Only the learner's among the
-    dictionary's merged IDs are asked for now."""
+    """Restrict the merge check to entries in the learner's store to avoid scanning the
+    entire dictionary at startup."""
     store = MemoryLearningStore()
     vocab = Vocabulary(store, before, "hsk-2025", Clock())
     for n in range(1000):

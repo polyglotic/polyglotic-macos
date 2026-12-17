@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-21
-- **Decided by:** the user, 2026-11-20 (polyglotic-hq DECISIONS #243 item 3:
-  "recordings, then the system's basic voice; a natural voice later, as
-  its own decision"); how, Claude (polyglotic-hq 591, Linux's slice 5)
 
 ## Situation
 
@@ -14,8 +11,7 @@ the `Speaker` port (decision 0077), with a pack's recordings first
 server is speech-dispatcher: Ubuntu 24.04's desktop installs it with
 espeak-ng's voices (0.12.0~rc2, its release manifest, read 2026-11-21),
 and Orca speaks through it. espeak-ng is robotic, and GPL-3; Piper, the
-natural one, is GPL-3 too, and some of its voices are non-commercial
-(546's PLAN.md, section 1.4).
+natural one, is GPL-3 too, and some of its voices are non-commercial.
 
 speech-dispatcher plays the sound itself: its protocol (SSIP) has no way
 to hand the samples to a client. Windows' and the Mac's voices hand the
@@ -44,7 +40,7 @@ app a word's samples, which the app trims and plays.
   131 of them plain, the rest variants such as `+Adam`); espeak-ng's
   Mandarin `cmn` as `zh-CN` and Cantonese `yue` as `zh-HK`. All are
   `Quality.BASIC`.
-- **518's notice, worded for Linux:** each word said in speech-dispatcher's
+- **Notice, worded for Linux:** each word said in speech-dispatcher's
   voice says it was the system's basic voice, that Polyglotic can't use a
   more natural one on Linux yet, and that recorded words sound natural -
   with "Don't show again" and Dismiss, as on a Mac. No voice for a
@@ -56,11 +52,10 @@ app a word's samples, which the app trims and plays.
 
 ## Why
 
-- It is the decision the user made (DECISIONS #243 item 3), on what every
-  supported desktop already has.
+- The supported desktops already provide it.
 - The socket keeps the app's licence its own and needs nothing installed
   beyond what Ubuntu ships; Fedora and KDE package the same daemon.
-- Measured on GitHub's Ubuntu 24.04 runner (591's probe, 2026-11-21): the
+- Measured on GitHub's Ubuntu 24.04 runner (2026-11-21): the
   sound began within 20 ms of being sent; a cancel stopped it within
   20 ms; speech-dispatcher said `END` about 0.3 s after the last sound -
   so a hush that runs ahead while it plays covers it without knowing its

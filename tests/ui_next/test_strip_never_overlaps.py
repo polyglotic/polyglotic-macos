@@ -1,9 +1,6 @@
-"""No item on a caption window's strip covers another, nor does the notice
-line - the word hint - at any width (polyglotic-hq 586, found by 584: in a
-732 px window under Video, "Click any word to look it up" sat over the
-preset chip "Video, film & TV": the hint's gap was measured to the buttons,
-not the chip before them). The window can't be made narrower than its
-strip's items need side by side."""
+"""No item on a caption window's strip covers another, nor does the notice line - the
+word hint - at any width. The window can't be made narrower than its strip's items
+need side by side."""
 
 import pytest
 from PySide6.QtCore import QRect
@@ -28,7 +25,7 @@ def strip_items(window: CaptionWindow) -> list[QWidget]:
         window.tag,
         window.record_button,
         window.chip,
-        window.mic_button,  # 651's
+        window.mic_button,
     ]
     items += list(window.buttons.values())
     return [item for item in items if not item.isHidden()]

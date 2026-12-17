@@ -1,4 +1,4 @@
-"""Thai's own rules for its pack (polyglotic-hq 389; decision 0173).
+"""Thai's own rules for its pack (decision 0173).
 
 - **Which words:** Wiktionary's Thai words, not its letters' own entries
   (ก, "the first letter"), symbols or affixes (the prefix "อ"): as
@@ -12,7 +12,7 @@
   forms of this one (`own_forms`); other spellings are forms of their own,
   so the word split finds them (as Vietnamese's are).
 - **Counting words:** wordfreq has no Thai, and the Thai National Corpus's
-  counts can't be shipped (389: Chulalongkorn University keeps its rights;
+  counts can't be shipped (Chulalongkorn University keeps its rights;
   PyThaiNLP's CC0 covers only what PyThaiNLP made). So the pack counts its
   own words in Common Voice's Thai sentences (CC0), cut by the app's own
   word split (`counted_words`), as Vietnamese counts its subtitles.
@@ -22,7 +22,7 @@
   order them: they can't tell two nouns apart (คำ "gold", "word"), and
   they tag ยัง "still" and แล้ว "already" as auxiliaries, the verb's
   share. So the commonest words' first meanings are read by hand
-  (`FIRST_SENSES`, polyglotic-hq 461), as polyglotic-hq 393 proposed until
+  (`FIRST_SENSES`) until
   parallel text can order them.
 """
 
@@ -147,8 +147,8 @@ FIRST_SENSES: Mapping[str, tuple[str, ...]] = {
 }
 """A word -> the meanings its card opens on, in order: the entry with the
 first comes first among the word's entries, and those of its meanings
-listed, first in it. Read by hand on the pack's 300 commonest words
-(polyglotic-hq 461), where Wiktionary's first meaning isn't the one a
+listed, first in it. Read by hand on the pack's 300 commonest words, where
+Wiktionary's first meaning isn't the one a
 learner meets."""
 
 

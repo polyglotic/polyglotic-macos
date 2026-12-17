@@ -1,6 +1,6 @@
-"""A box of choices is marked as the chips are - the interface's own "▾"
-in the text's colour - and Qt's bevelled arrow box, which poked past the
-field's rounded border on every such box, is gone (polyglotic-hq 376, 403)."""
+"""A box of choices is marked as the chips are - the interface's own "▾" in the text's
+colour - and Qt's bevelled arrow box, which poked past the field's rounded border on
+every such box, is gone."""
 
 from collections.abc import Iterator
 from dataclasses import asdict

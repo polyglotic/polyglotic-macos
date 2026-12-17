@@ -1,4 +1,4 @@
-"""The one release-writer table every rollback reopen test reads (1782).
+"""The one release-writer table every rollback reopen test reads.
 
 A rollback republishes the newest release, so the writer the reopen tests run
 must follow `RELEASE-NOTES.md`, and no test may pin a release of its own.

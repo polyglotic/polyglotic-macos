@@ -92,11 +92,11 @@ typography:
     fontSize: "26px"
 rounded:
   hairline: "2px"
-  chip-inner: "3px"
+  scroll-handle: "3px"
   small: "6px"
   control: "8px"
-  segmented: "9px"
-  chip: "10px"
+  radio: "10px"
+  panel: "12px"
 spacing:
   inset: "3px"
   gap: "8px"
@@ -122,30 +122,32 @@ components:
   card:
     backgroundColor: "transparent"
     textColor: "{colors.text}"
+  panel:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.text}"
+    rounded: "{rounded.panel}"
   field:
     backgroundColor: "{colors.surface-2}"
     textColor: "{colors.text}"
     rounded: "{rounded.control}"
     padding: "6px 10px"
   chip:
-    backgroundColor: "{colors.surface-2}"
+    backgroundColor: "transparent"
     textColor: "{colors.text}"
-    rounded: "{rounded.chip}"
-    padding: "3px 8px"
+    rounded: "{rounded.control}"
+    padding: "2px 8px"
 ---
 
 # Design System: Polyglotic desktop
 
-The new interface's visual system as built (`ui_next`), in the shape of
-Impeccable's `document` (polyglotic-hq 347, 2026-11-15). **The code is the
+This describes the visual system in `ui_next`. **The code is the
 source:** colours are `ui/theme.py`'s Margin palettes (dark, the default,
 and light), sizes and radii are `ui_next/style.py`'s stylesheet at a text
 size factor of 1.0 (Windows' 100 % and the app's Smaller; the default,
 Normal, is 1.3 since desktop decision 0244). This file names them for people and agents; the UI lab's design
 detector holds the code to the type scale and radii (`TYPE_SCALE`,
 `RADII` in `tools/ui_lab/design.py`). What the app is for:
-[PRODUCT.md](PRODUCT.md); the rules every window follows: 109's
-PRINCIPLES.md (polyglotic-hq).
+[PRODUCT.md](PRODUCT.md).
 
 ## Overview
 
@@ -159,8 +161,8 @@ consistency and the real scene (over a game) outrank expression.
 
 ## Colors
 
-Tokens by role (`Palette`): `BG` the window, `SIDEBAR` the rail, `SURFACE`
-the light content column, `SURFACE_2` controls, `SURFACE_3` hover and
+Tokens by role (`Palette`): `BG` the window and page, `SIDEBAR` the rail, `SURFACE`
+panels and lists, `SURFACE_2` controls, `SURFACE_3` hover and
 selection, `BORDER` input outlines; `TEXT`, `TEXT_DIM` (secondary), `TEXT_FAINT` (notes, counts);
 `ACCENT` the primary action (paper in dark, ink in light: buttons are the
 text colour); `SUCCESS`, `WARNING`, `DANGER` states, always with words;
@@ -192,7 +194,7 @@ titles), 28 (stats). Every size is multiplied by the text size
 ## Layout
 
 The main window: a rail on the left, pages on the right, content at most
-720 px wide, a 760 x 520 minimum with no horizontal scrolling (109 rule 9).
+720 px wide, a 760 x 520 minimum with no horizontal scrolling.
 Spacing: insets up to 6 px for optical fit, 8 px between related items,
 12-16 px between groups and around cards; even values only above 6 px.
 
@@ -204,21 +206,21 @@ apps with Windows' own shadow.
 
 ## Shapes
 
-Radii from the stylesheet: 2 (slider grooves), 3 (scroll handles), 6
-(small buttons, list items, segmented buttons), 8 (buttons, fields,
-menus, banners), 9 (the segmented frame), 10 (chips, the transcript's
-text panel). Circles and pills by shape (a switch, a slider's
-handle).
+Use 8 px corners on buttons, fields, chips, tabs and list items. Panels,
+lists, menus and banners use 12 px. Status badges and caption word marks
+use 6 px. Slider grooves use 2 px and scroll handles use 3 px. Radio
+buttons stay circular with a 10 px radius at the base size.
 
 ## Components
 
 ### Buttons
-Default: `SURFACE_2` fill, 8 px radius, 6 x 12 padding. Primary
-(`kind="primary"`): the accent filled, semibold; at most one per view.
-Ghost: no frame, dim text. Small and name kinds for rows.
+Default and quiet buttons use a `SURFACE_2` fill and a subtle top edge.
+Hover raises the fill to `SURFACE_3`. Reserve the semibold accent fill for
+the primary action. Ghost buttons have dim text and no frame.
 
 ### Cards
-`#Card` uses the page background and spacing to group controls. Never nest cards.
+`#Card` groups controls with spacing. Home and Words panels use a solid
+`SURFACE` fill without an outline. Never nest cards.
 
 ### Fields
 `SURFACE_2`, 1 px border turning `FOCUS` on focus, 8 px radius; a visible

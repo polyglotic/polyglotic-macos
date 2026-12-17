@@ -1,8 +1,6 @@
 """Each caption's delay, as the words on the line above it.
 
-polyglotic-hq 271 (the user, 2026-11-10: "Make there a way to measure /
-display how long each translation takes. Total MS from speech start/finish
-to server processing"): with "Show each caption's delay" on (the tray; off
+With "Show each caption's delay" on (the tray, off
 by default), a caption's label says how long after its speech started and
 ended it showed, and how much of that was the server's -
 "3.6 s from start · 1.3 s from end · server 0.41 s". For a caption still

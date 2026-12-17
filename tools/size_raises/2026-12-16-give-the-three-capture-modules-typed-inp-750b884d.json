@@ -1,0 +1,8 @@
+{
+  "by": 192,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 180708,
+  "prior_ceiling": 180516,
+  "reason": "Give the three capture modules typed inputs, explicit shutdown handles and a loop for synchronous settings changes."
+}

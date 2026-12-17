@@ -1,10 +1,4 @@
-"""A saved sentence's card in Words (0.2.0 crosswalk rows 31 and 35,
-signed): Save, Listen, Copy and Edit as icons with their keys, Show in
-transcript as a labelled button with `T` that opens the kept session at the
-sentence's line, with Back returning to Words; and a saved word opened lists
-each sentence it was heard in, each with Listen and Show in transcript
-(polyglotic-hq 1887). The app is built through `main.new_interface` where
-the path runs through `main`. Made-up sentences and sessions; offscreen."""
+"""Saved sentence actions and keyboard shortcuts in Words."""
 
 import sqlite3
 import sys
@@ -20,6 +14,7 @@ from PySide6.QtWidgets import QApplication, QLabel, QLineEdit, QWidget
 from tests.lexicon.sample import chinese_sample
 from tests.ui.fakes import MemorySettingsStore, tools_for
 from tests.ui.test_main_wiring import ChangingAppList
+from tests.ui_next.capture import assert_png_capture
 from tests.ui_next.test_words import (
     entry,
     open_tab,
@@ -27,7 +22,6 @@ from tests.ui_next.test_words import (
     settle,
     tools,
     wait_until,
-    windows_deleted,
 )
 from tests.ui_next.test_words_sentences import _speech, originals, rows
 from tools.dictionaries.tatoeba import Pick, add_to_pack
@@ -58,7 +52,7 @@ from polyglotic_desktop.ui_next.toast import toast_text
 from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
+__all__ = ["page", "tools"]  # the fixtures, shared
 
 SESSION = "made-up-session"
 
@@ -121,9 +115,14 @@ def local_data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def app(
-    qapp: QApplication, local_data: Path
+    qapp: QApplication, local_data: Path, _history_schema: bytes
 ) -> Iterator[tuple[Interface, LearningTools]]:
     """The app as `main`'s start builds it, with History keeping transcripts."""
+    # Startup checks the file identity before opening a separate writer.
+    # Preserve the older release's database for the migration journey.
+    if not local_data.exists():
+        local_data.parent.mkdir(parents=True, exist_ok=True)
+        local_data.write_bytes(_history_schema)
     store = MemorySettingsStore(
         {
             "learning": "zh",
@@ -279,8 +278,8 @@ def test_an_expired_transcript_is_disabled_with_its_reason_on_open(
 def test_row31_save_listen_copy_edit_are_icons_and_show_in_transcript_is_labelled(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1017 §5 / 2872 / 2934: Delete (trash icon) sits on the right with
-    Listen, Edit and More; Copy and Show in transcript are in the menu."""
+    """Delete (trash icon) sits on the right with Listen, Edit and More; Copy and Show
+    in transcript are in the menu."""
     save_from(tools, "纸船停在蓝色码头", SESSION, 2)
     settle()
     row = rows(page)[0]
@@ -448,8 +447,8 @@ def test_row31_the_language_tag_names_the_spoken_language(
     card.spoken.setCurrentIndex(0)
     assert originals(page) == all_rows
 
-    # DECISIONS #348: backfilled spoken_language survives History deletion,
-    # while rows unknown to both column and SessionIndex show no pill.
+    # backfilled spoken_language survives History deletion, while rows unknown to both
+    # column and SessionIndex show no pill.
     archive.delete_session(SESSION)
     card.refresh()
     assert originals(page) == all_rows
@@ -463,8 +462,7 @@ def test_row31_the_language_tag_names_the_spoken_language(
 def test_saved_sentence_renders_readings_and_colour_readings_hook(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1017 §7 / 2872: saved sentences render readings above original text and
-    expose a hook for 2866's Colour readings setting."""
+    """Saved sentences can colour readings above the original text."""
     save_from(tools, "我的电脑又卡了", spoken_language="zh")
     settle()
     row = rows(page)[0]
@@ -497,8 +495,8 @@ def test_saved_sentence_renders_readings_and_colour_readings_hook(
 def test_saved_sentence_pill_uses_column_first_supports_varieties_and_omits_empty(
     app: tuple[Interface, LearningTools],
 ) -> None:
-    """DECISIONS #348 & 1017 §7: column wins over SessionIndex, varieties share
-    their base colour ('Arabic · Egyptian'), and empty has no pill."""
+    """Column wins over SessionIndex, varieties share their base colour ('Arabic ·
+    Egyptian'), and empty has no pill."""
     built, tools = app
     archive = built.history_archive
     page = built.hub.words
@@ -549,8 +547,8 @@ def test_saved_sentence_pill_uses_column_first_supports_varieties_and_omits_empt
 def test_words_has_zero_1013_tooltip_violations(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1013 / 1017 §7: icon-only controls get 'Name (Key)'; labelled tabs,
-    buttons and table cells get no tooltip."""
+    """Icon-only controls get 'Name (Key)'; labelled tabs, buttons and table cells get
+    no tooltip."""
     save_from(tools, "我的电脑又卡了", spoken_language="zh")
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
@@ -757,7 +755,7 @@ def test_row36_an_unheard_saved_word_shows_its_local_credited_examples(
             ]
             assert len(section.findChildren(QLabel, "words.example.credit")) == 1
             assert all(each.width() > 100 and each.height() > 10 for each in labels)
-            assert window.grab().save(str(tmp_path / f"words-examples-{theme}.png"))
+            assert_png_capture(window)
         else:
             assert not section.isVisible()
             assert not section.findChildren(QLabel)

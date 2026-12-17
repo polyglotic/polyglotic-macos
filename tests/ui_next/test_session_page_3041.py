@@ -1,10 +1,11 @@
-"""Project 3041: Session page review layout, live-session continuity, lookup, and open-on-close."""
+"""Session page review layout, live-session continuity, lookup, and open-on-close."""
 
 from __future__ import annotations
 
 import sys
 from collections.abc import Iterator, Sequence
 from contextlib import contextmanager
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,23 +16,28 @@ from PySide6.QtGui import QAction, QMouseEvent
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QMenu, QWidget
 from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import (
+    chinese_video,
+    computer_game_line,
+    history_archive,
+    review_lines,
+)
 from tools.recorded_captions import clause, finished
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SavedSentence
 from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM, SourceId
 from polyglotic_desktop.main import (
     HistoryHold,
     Interface,
-    QtListener,
     new_interface,
-    open_session_after_close,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.window_wiring import open_session_after_close
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ports.speaker import Ended, Sounding, Spoken, Voice
 from polyglotic_desktop.tunable_config import declarations
@@ -63,7 +69,7 @@ UTC_ZONE = QTimeZone.utc()
 
 @contextmanager
 def _live_app(
-    tmp_path: Path,
+    history_file: Path,
     *,
     with_history: bool = True,
     with_tools: bool = True,
@@ -85,7 +91,7 @@ def _live_app(
         store,
         tools,
         per_app=True,
-        archive_path=tmp_path / "history.db" if with_history else None,
+        archive_path=history_file if with_history else None,
         history_start=KeepFor.FOREVER if with_history else HistoryHold.RELEASE_OFF,
     )
     wire_caption_windows(built.windows, desktop, lambda: None)
@@ -150,10 +156,12 @@ def _mouse(canvas: CaptionLineCanvas, kind: QEvent.Type, pos: QPointF) -> None:
         canvas.mousePressEvent(event)
 
 
-def test_live_strip_returns_to_main_session(qapp: QApplication, tmp_path: Path) -> None:
+def test_live_strip_returns_to_main_session(
+    qapp: QApplication, history_file: Path
+) -> None:
     """History and caption control open the same running session in the main window;
     live strip & top bar return to it without pop-outs; 2 live sessions show count."""
-    with _live_app(tmp_path) as (built, _listener):
+    with _live_app(history_file) as (built, _listener):
         window = built.hub.window
         caption = built.windows.windows["system"]
         assert built.history is not None and built.history_page is not None
@@ -223,11 +231,11 @@ def test_live_strip_returns_to_main_session(qapp: QApplication, tmp_path: Path) 
 
 
 def test_words_round_trip_keeps_live_captions(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Switching to Words while live does NOT pop out captions; a new caption delivered
     while away is present when returning via the live strip, with zero extra windows."""
-    with _live_app(tmp_path) as (built, listener):
+    with _live_app(history_file) as (built, listener):
         window = built.hub.window
         caption = built.windows.windows["system"]
 
@@ -273,11 +281,11 @@ def test_words_round_trip_keeps_live_captions(
 
 
 def test_caption_close_marks_main_session_ended(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Closing the caption window while on the live session view keeps the view open,
     marks it Ended, retains the last line, and hides the live strip and live bar."""
-    with _live_app(tmp_path) as (built, _listener):
+    with _live_app(history_file) as (built, _listener):
         window = built.hub.window
         window.live_strips[0].click()
         qapp.processEvents()
@@ -307,6 +315,18 @@ def test_caption_close_marks_main_session_ended(
         assert any("电脑游戏很有趣" in text for text in retained), retained
 
 
+def _audio_with_gap() -> RecordedSession:
+    rate = 16_000
+    return RecordedSession(
+        (
+            Stretch("system", 0, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
+            Stretch("system", 5000, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
+        ),
+        rate,
+        has_history_timing=True,
+    )
+
+
 def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
     qapp: QApplication,
 ) -> None:
@@ -318,48 +338,21 @@ def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
     assert SESSION_OPEN_WIDTH.value == 1180
     assert REVIEW_COLUMN_MIN_WIDTH.value == 860
 
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
-    header = SessionHeader(
-        "s-layout",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=4)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Layout session",
-        "note",
-        True,
+    archive = history_archive()
+    header = replace(
+        chinese_video("s-layout", "Layout session", NOW, minutes=4, source="system"),
+        notes="note",
     )
     archive.add_session(header)
     archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-                start_ms=0,
-                end_ms=2000,
-            )
-        ],
+        header, [replace(computer_game_line(header), start_ms=0, end_ms=2000)]
     )
-    rate = 16_000
-    audio = RecordedSession(
-        (
-            Stretch("system", 0, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-            Stretch("system", 5000, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-        ),
-        rate,
-        has_history_timing=True,
-    )
+    audio = _audio_with_gap()
     speaker = SimpleNamespace(play_clip=lambda *a, **k: None)
     playback = SessionPlayback(audio, speaker, lambda *_: None)
     page = SessionPage(archive, header, playback=playback, zone=UTC_ZONE)
     try:
-        # Wide layout (>= 860 px): side-by-side Transcript + Review.
+        # Wide layout: side-by-side Transcript + Review.
         page.resize(1180, 700)
         page.show()
         qapp.processEvents()
@@ -373,7 +366,7 @@ def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
             - 2
         )
 
-        # Narrow layout (< 860 px): Transcript / Review tabs below player, player stays visible.
+        # Narrow layout: Transcript / Review tabs below player, player stays visible.
         page.resize(820, 700)
         qapp.processEvents()
         assert page._narrow_tabs.isVisible()
@@ -398,7 +391,7 @@ def test_wide_vs_narrow_layout_tunables_and_player_above_tabs(
 def test_skip_silences_switch_and_space_playback_shortcut(qapp: QApplication) -> None:
     """Skip silences is a checked SwitchButton (default ON) and Space toggles playback
     except while typing in Find or Title."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     header = SessionHeader(
         "s-space",
         NOW.isoformat(),
@@ -426,15 +419,7 @@ def test_skip_silences_switch_and_space_playback_shortcut(qapp: QApplication) ->
             )
         ],
     )
-    rate = 16_000
-    audio = RecordedSession(
-        (
-            Stretch("system", 0, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-            Stretch("system", 5000, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-        ),
-        rate,
-        has_history_timing=True,
-    )
+    audio = _audio_with_gap()
     played: list[object] = []
 
     class FakeSpeaker:
@@ -496,34 +481,14 @@ def test_history_transcript_lookup_hover_pin_readings_and_save(
 ) -> None:
     """Kept session transcripts share the live LookupCard: hover and click-to-pin show
     readings and meanings, and Save repaints marks and syncs New words."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     tools = chinese_tools()
     card = LookupCard(tools)
-    header = SessionHeader(
-        "s-lookup",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=3)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Lookup session",
-        "",
-        True,
+    header = chinese_video(
+        "s-lookup", "Lookup session", NOW, minutes=3, source="system"
     )
     archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-            )
-        ],
-    )
+    archive.add_lines(header, [computer_game_line(header)])
     history = HistoryPage(
         archive,
         now=NOW,
@@ -584,7 +549,7 @@ def test_speaker_labels_you_and_pc_audio_never_system(qapp: QApplication) -> Non
     assert display_source_name("system") == system_label
     assert display_source_name("Discord.exe") == "Discord"
 
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     h_sys = SessionHeader(
         "s-sys",
         NOW.isoformat(),
@@ -666,7 +631,7 @@ def test_speaker_labels_you_and_pc_audio_never_system(qapp: QApplication) -> Non
 
 
 def test_open_transcript_on_close_matrix_and_settings_toggle(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Open transcript on caption close defaults ON, is wired in Settings > Sessions,
     and respects the empty/quitting/setting-off/already-open matrix."""
@@ -675,7 +640,7 @@ def test_open_transcript_on_close_matrix_and_settings_toggle(
     assert "open_transcript_on_close" in words
     assert "transcript" in words["open_transcript_on_close"]
 
-    with _live_app(tmp_path) as (built, _listener):
+    with _live_app(history_file) as (built, _listener):
         window = built.hub.window
         settings = built.hub.settings
         assert built.history is not None and built.history_page is not None
@@ -774,49 +739,13 @@ def test_open_transcript_on_close_matrix_and_settings_toggle(
 def test_pop_out_review_rail_sections_and_icon_detail_chips(qapp: QApplication) -> None:
     """Embedded session offers Pop out; Review rail shows heading, 3 stats, icon+count
     section headers, sort toggle, compact Save/Known icon buttons, and icon detail chips."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     tools = chinese_tools()
-    header = SessionHeader(
-        "s-review",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=5)).isoformat(),
-        "video",
-        "Discord.exe",
-        "zh",
-        "Study session",
-        "",
-        True,
+    header = chinese_video(
+        "s-review", "Study session", NOW, minutes=5, source="Discord.exe"
     )
     archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "研究游戏",
-                "Research games",
-                spoken_language="zh",
-            ),
-            SessionLine(
-                header.id,
-                2,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer games",
-                spoken_language="zh",
-            ),
-            SessionLine(
-                header.id,
-                3,
-                NOW.isoformat(),
-                "电脑和游戏",
-                "Computer and games",
-                spoken_language="zh",
-            ),
-        ],
-    )
+    archive.add_lines(header, review_lines(header))
     history = HistoryPage(archive, now=NOW, zone=UTC_ZONE, learner=tools)
     history.resize(1180, 720)
     history.show()
@@ -873,34 +802,14 @@ def test_h1_vocab_observer_cleanup_on_early_return_and_parent_teardown(
     """Probes 1B & 1C: early-return open_session(..., line=missing) and parent window
     teardown unsubscribe Vocabulary listeners (no RuntimeError on next save/unsave),
     and SessionPage.closeEvent detaches say_it."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     tools = chinese_tools()
     card = LookupCard(tools)
-    header = SessionHeader(
-        "s-h1",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=3)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Observer teardown session",
-        "",
-        True,
+    header = chinese_video(
+        "s-h1", "Observer teardown session", NOW, minutes=3, source="system"
     )
     archive.add_session(header)
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-            )
-        ],
-    )
+    archive.add_lines(header, [computer_game_line(header)])
     found = tools.lookup("电脑", "zh")[0]
     entry = found.entry_id
     ctx = LookupContext("电脑游戏", "Computer game")
@@ -988,34 +897,14 @@ def test_m1_narrow_mode_hides_duplicate_toolbar_tabs_and_restores_wide(
 ) -> None:
     """Probe 5A: below REVIEW_COLUMN_MIN_WIDTH only _narrow_tabs is visible; toolbar
     tabs stay hidden in narrow mode and reappear cleanly when widened >= 860 px."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
-    header = SessionHeader(
-        "s-m1",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=2)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Narrow tabs session",
-        "",
-        True,
+    archive = history_archive()
+    header = chinese_video(
+        "s-m1", "Narrow tabs session", NOW, minutes=2, source="system"
     )
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-            )
-        ],
-    )
+    archive.add_lines(header, [computer_game_line(header)])
     page = SessionPage(archive, header, zone=UTC_ZONE)
     try:
-        # Narrow (< 860 px): only _narrow_tabs is visible, never toolbar tabs.
+        # Narrow: only _narrow_tabs is visible, never toolbar tabs.
         page.resize(820, 680)
         page.show()
         qapp.processEvents()
@@ -1035,7 +924,7 @@ def test_m1_narrow_mode_hides_duplicate_toolbar_tabs_and_restores_wide(
         assert not page.transcript_tab.isVisible()
         assert not page.saved_tab.isVisible()
 
-        # Wide (>= 860 px): _narrow_tabs hides and toolbar tabs reappear cleanly.
+        # Wide: _narrow_tabs hides and toolbar tabs reappear cleanly.
         page.resize(1180, 680)
         qapp.processEvents()
         assert not page._narrow_tabs.isVisible()
@@ -1047,11 +936,11 @@ def test_m1_narrow_mode_hides_duplicate_toolbar_tabs_and_restores_wide(
 
 
 def test_m2_study_live_badge_repolishes_on_ended_and_remount(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Probe 5B: StudyPage.live_badge repolishes to TEXT_DIM when switching to Ended
     and back to live green when mounted again."""
-    with _live_app(tmp_path) as (built, _listener):
+    with _live_app(history_file) as (built, _listener):
         window = built.hub.window
         window.live_strips[0].click()
         qapp.processEvents()
@@ -1104,7 +993,7 @@ def test_m3_custom_source_names_preserved_for_system_and_microphone(
 ) -> None:
     """Probe 5C: custom source_names labels for system/microphone are preserved in
     History rows and opened SessionPage header chips instead of being clobbered."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     h_sys = SessionHeader(
         "s-custom-sys",
         NOW.isoformat(),
@@ -1179,10 +1068,10 @@ def test_m3_custom_source_names_preserved_for_system_and_microphone(
 
 
 def test_l1_open_session_after_close_skips_existing_zero_line_session(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, history_file: Path
 ) -> None:
     """Probe 6A: open_session_after_close does not open an existing 0-line DB session."""
-    with _live_app(tmp_path) as (built, _listener):
+    with _live_app(history_file) as (built, _listener):
         assert built.history_archive is not None and built.history_page is not None
         window = built.hub.window
         empty = SessionHeader(
@@ -1216,44 +1105,17 @@ def test_l2_space_toggles_playback_on_review_lists_and_ignores_inputs(
     """Probe 4: Space toggles playback when focus is on Review's saved or new_words
     ContentList, while still typing spaces in Notes, Key words, Find, Title, and
     line editor, and toggling buttons without starting playback."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     tools = chinese_tools()
-    header = SessionHeader(
-        "s-l2",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=2)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Space focus session",
-        "note",
-        True,
-        "topic",
+    header = replace(
+        chinese_video("s-l2", "Space focus session", NOW, minutes=2, source="system"),
+        notes="note",
+        key_words="topic",
     )
     archive.add_lines(
-        header,
-        [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-                start_ms=0,
-                end_ms=1000,
-            )
-        ],
+        header, [replace(computer_game_line(header), start_ms=0, end_ms=1000)]
     )
-    rate = 16_000
-    audio = RecordedSession(
-        (
-            Stretch("system", 0, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-            Stretch("system", 5000, rate, 3200, lambda _o, n: np.zeros(n, np.float32)),
-        ),
-        rate,
-        has_history_timing=True,
-    )
+    audio = _audio_with_gap()
     speaker = SimpleNamespace(play_clip=lambda *a, **k: None)
     playback = SessionPlayback(audio, speaker, lambda *_: None)
     saved_sentences = (
@@ -1395,33 +1257,16 @@ def test_l3_live_session_bar_menu_deletes_children_after_use(
 def test_l5_word_click_flag_clears_after_line_clicked_emit(qapp: QApplication) -> None:
     """Probe 3: clicking a word pins LookupCard without jumping playback, and resets
     _last_click_was_word so a subsequent non-mouse line_clicked emit is not swallowed."""
-    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     tools = chinese_tools()
     card = LookupCard(tools)
-    header = SessionHeader(
-        "s-l5",
-        NOW.isoformat(),
-        (NOW + timedelta(minutes=2)).isoformat(),
-        "video",
-        "system",
-        "zh",
-        "Word vs playback session",
-        "",
-        True,
+    header = chinese_video(
+        "s-l5", "Word vs playback session", NOW, minutes=2, source="system"
     )
     archive.add_lines(
         header,
         [
-            SessionLine(
-                header.id,
-                1,
-                NOW.isoformat(),
-                "电脑游戏",
-                "Computer game",
-                spoken_language="zh",
-                start_ms=1000,
-                end_ms=2500,
-            ),
+            replace(computer_game_line(header), start_ms=1000, end_ms=2500),
             SessionLine(
                 header.id,
                 2,

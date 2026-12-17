@@ -1,8 +1,5 @@
-"""Words for Anki (project 089): "Learn" keeps the line the word was in on
-the PC, and the CSV carries it - checked against Anki's documented import
-rules (docs.ankiweb.net, "Importing text files", read 2026-11-06) by a
-small reader of the file written here from those rules, with no Anki
-installed."""
+"""Check Anki CSV exports against the column order in Anki's text import
+documentation."""
 
 import csv
 import html
@@ -71,7 +68,7 @@ def read_like_anki(text: str) -> AnkiFile:
     assert headers["html"] == "true"
     rows = list(csv.reader(io.StringIO("\n".join(lines[at:])), delimiter=","))
     rows = [r for r in rows if r]
-    # no line names the columns (polyglotic-hq 237): Anki maps them in order
+    # no line names the columns: Anki maps them in order
     assert "columns" not in headers
     columns = list(COLUMNS)
     guid_column = int(headers["guid column"])  # 1-based
@@ -105,7 +102,7 @@ class Setup:
 
 
 def test_learn_keeps_the_sentence_its_translation_and_the_time() -> None:
-    """2909: learn() merges into save() and writes nothing to deck_words."""
+    """learn() merges into save() and writes nothing to deck_words."""
     s = Setup()
     s.vocab.learn(
         DURIAN, TEXTS[DURIAN], LookupContext("他爱吃榴莲。", "He loves durian.")
@@ -133,7 +130,7 @@ def test_learn_sends_only_the_status_to_the_server() -> None:
 
 
 def test_learning_again_keeps_the_line_unless_there_is_a_new_one() -> None:
-    """2909: learn() delegates to save(), which keeps its first saved line."""
+    """learn() delegates to save(), which keeps its first saved line."""
     s = Setup()
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("第一句榴莲", "first"))
     s.clock.advance(minutes=1)
@@ -172,7 +169,7 @@ def test_a_note_changes_only_when_its_word_does() -> None:
 
 
 def test_a_deck_word_from_another_pc_changes_with_its_status() -> None:
-    """2909: incoming WordStatusChanged(LEARNING) from server saves the word."""
+    """Incoming WordStatusChanged(LEARNING) from server saves the word."""
     from polyglotic_desktop.core.shared import WordStatusChanged
 
     s = Setup()
@@ -204,7 +201,7 @@ def test_the_word_on_its_own_is_no_line() -> None:
 
 
 def test_taking_a_word_out_of_the_deck_forgets_its_line() -> None:
-    """2909: unsaving removes the word and drops it from export."""
+    """Unsaving removes the word and drops it from export."""
     s = Setup()
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext("榴莲", "durian"))
     s.vocab.unsave(DURIAN)
@@ -286,7 +283,7 @@ def test_only_words_not_exported_yet() -> None:
 
 
 def test_each_kind_of_file_remembers_its_own_exports() -> None:
-    """368 (QA 361's B5): an .apkg, then a CSV of only the words not
+    """An.apkg, then a CSV of only the words not
     exported yet, came out empty - the two shared one record. A learner
     keeping a deck file for Anki and a CSV for something else wants each
     to get every word once."""
@@ -423,13 +420,13 @@ def test_no_cell_starts_like_a_spreadsheet_formula() -> None:
     """A line heard in a video can start with "-", "=", "+" or "@" (or
     their full-width forms, or a line break): in the file its first
     character is an HTML character reference, which Anki shows as the
-    character and a spreadsheet takes as text (project 152)."""
+    character and a spreadsheet takes as text."""
     s = Setup()
     line = "-Who's there? =1+2"
     s.vocab.learn(DURIAN, TEXTS[DURIAN], LookupContext(line, "@all +榴莲"))
     s.clock.advance(minutes=1)
     sign = EntryText("+", "", "", "=plus")  # an English entry that is a sign
-    # a line, not the word on its own (that keeps no line - #217)
+    # A word saved alone has no example line.
     s.vocab.learn(EntryId("ecdict:+"), sign, LookupContext("\t+ 1", "\r-"))
     s.clock.advance(minutes=1)
     s.vocab.learn(HANG, TEXTS[HANG], LookupContext("－行不行？", "\n＠＝＋"))
@@ -447,8 +444,8 @@ def test_no_cell_starts_like_a_spreadsheet_formula() -> None:
 
 def test_a_saved_word_outlives_its_entry_in_a_new_dictionary() -> None:
     """A newer dictionary under the learner's words - an update's CC-CEDICT,
-    or a language's full dictionary in place of its basic pack
-    (polyglotic-hq 298, decision 0089) - that no longer has a saved word's
+    or a language's full dictionary in place of its basic pack - that no longer has a
+    saved word's
     entry: the word stays saved, with the text it was saved with, and still
     goes to Anki."""
     gone = EntryId("test:gone")

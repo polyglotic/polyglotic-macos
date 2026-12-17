@@ -1,20 +1,5 @@
-"""Independent caption and translation sizes (polyglotic-hq 305, 655):
-
-- **Caption size** (what was said) and **Translation size** are completely
-  independent (60 to 400 %, `CAPTION_TEXT_SIZES`): changing one never changes
-  the other.
-- Both appear in the gear menu and in Settings > Look with A-, a 5 % slider
-  and A+, labelled with the window's languages ("150%", "120%"),
-  and a small "Match" action that sets translation equal to caption.
-- Script-matched base scales are registered tunables measured from the bundled
-  fonts' heights so 100 % reads at a matched visual size across scripts.
-- Ruby readings (pinyin and the like) scale with their base characters.
-- Per-preset defaults (Video, Everyday, Conversation equal; Learning original a
-  little larger) are registered tunables with reasons.
-- Migration turns a single size (or pre-655 relative share) into independent
-  sizes keeping the exact rendered look on update.
-- A window's pair applies to every source in it, own speech included.
-"""
+"""Caption and translation sizes are independent. Older settings store a shared size
+and a relative scale."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -96,7 +81,7 @@ def test_100_percent_is_todays_window() -> None:
     assert caption_style(CaptionLook(), 1.0).translation_size == 1.0
     stored = WindowChoices().to_stored()
     del stored["translation_text_size"]
-    del stored["translation_size"]  # a window saved before 305
+    del stored["translation_size"]  # Legacy setting
     assert WindowChoices.from_stored(stored, WindowChoices()).translation_size == 1.0
 
 
@@ -126,8 +111,8 @@ def test_changing_translation_size_never_changes_caption_size(
 def test_changing_caption_size_never_changes_translation_size(
     window: CaptionWindow, caption: float
 ) -> None:
-    """Atomic independence (655): changing caption size leaves translation
-    size and drawn translation pixel sizes untouched."""
+    """Atomic independence: changing caption size leaves translation size and drawn
+    translation pixel sizes untouched."""
     window.set_translation_size(1.2)
     before = sizes(window)
     window.set_text_size(caption)
@@ -218,9 +203,8 @@ def test_arrows_curves_keep_their_thickness_at_any_translation_size(
 def test_the_gear_menu_has_both_independent_sizes_labelled_by_role(
     qapp: QApplication, window: CaptionWindow
 ) -> None:
-    """655: both the gear menu and Settings > Look show Caption size and
-    Translation size, each with A-, a 5 % slider and A+,
-    a percentage readout, and Match."""
+    """Both the gear menu and Settings > Look show Caption size and Translation size,
+    each with A-, a 5 % slider and A+, a percentage readout, and Match."""
     assert "translation_size" in ROWS and "translation_size" in COLUMN_ROWS
     assert "languages" not in ROWS and "languages" not in COLUMN_ROWS
     window.set_spoken_language("zh")
@@ -321,17 +305,17 @@ def test_migration_keeps_the_exact_look_and_round_trips(qapp: QApplication) -> N
     assert migrated.by_key["system"].text_size == 1.4
     assert migrated.by_key["system"].translation_size == 1.4
 
-    # 2. Pre-655 caption_windows with single text_size (default share 1.0 or absent)
+    # 2. legacy caption_windows with single text_size (default share 1.0 or absent)
     pre_single = {"text_size": 1.5, "translate_into": "en"}
     read_single = WindowChoices.from_stored(pre_single, WindowChoices())
     assert (read_single.text_size, read_single.translation_size) == (1.5, 1.5)
 
-    # 3. Pre-655 caption_windows with relative share (1.5 * 0.8 = 1.2)
+    # 3. legacy caption_windows with relative share (1.5 * 0.8 = 1.2)
     pre_share = {"text_size": 1.5, "translation_size": 0.8, "translate_into": "en"}
     read_share = WindowChoices.from_stored(pre_share, WindowChoices())
     assert (read_share.text_size, read_share.translation_size) == (1.5, 1.2)
 
-    # Rendered pixel sizes match the pre-655 single-size look identically
+    # Rendered pixel sizes match the legacy single-size look identically
     win = window_of(qapp, captions=2)
     try:
         line = win.view.lines[-1]
@@ -346,7 +330,7 @@ def test_migration_keeps_the_exact_look_and_round_trips(qapp: QApplication) -> N
         win.close()
         win.deleteLater()
 
-    # 4. Post-655 independent round-trip & invalid handling
+    # 4. independent round-trip & invalid handling
     for size in (0.6, 0.7, 2.0, 4.0):
         chosen = WindowChoices(text_size=3.5, translation_size=size)
         assert WindowChoices.from_stored(chosen.to_stored(), WindowChoices()) == chosen
@@ -362,8 +346,8 @@ def test_migration_keeps_the_exact_look_and_round_trips(qapp: QApplication) -> N
 def test_script_scales_are_tunables_and_match_bundled_fonts_within_tolerance(
     qapp: QApplication,
 ) -> None:
-    """655: each script's base scale is a registered tunable measured from
-    the bundled fonts' heights so 100 % matches Latin within tolerance."""
+    """Each script's base scale is a registered tunable measured from the bundled
+    fonts' heights so 100 % matches Latin within tolerance."""
     caption_faces.load()
     registered = declarations()
     for script_key, item in fonts.SCRIPT_SCALES.items():
@@ -411,8 +395,8 @@ def test_script_scales_are_tunables_and_match_bundled_fonts_within_tolerance(
 
 
 def test_readings_scale_with_their_own_base_characters(qapp: QApplication) -> None:
-    """655: ruby readings (pinyin) follow their base row's size on both
-    original and translation rows without being affected by the other size."""
+    """Ruby readings (pinyin) follow their base row's size on both original and
+    translation rows without being affected by the other size."""
     source = made_up_readings
     style_base = CaptionStyle(reading_lines=frozenset({"zh"}), translation_size=1.0)
     style_big_trans = CaptionStyle(
@@ -481,8 +465,8 @@ def test_readings_scale_with_their_own_base_characters(qapp: QApplication) -> No
 def test_the_windows_pair_applies_to_every_source_own_speech_included(
     qapp: QApplication,
 ) -> None:
-    """655: a window's caption/translation pair applies to both the app's
-    captions and the learner's own speech ("You") in that window."""
+    """A window's caption/translation pair applies to both the app's captions and the
+    learner's own speech ("You") in that window."""
     windows = CaptionWindows(None, MIC, areas)
     try:
         windows.set_captioned([("app", APP)])

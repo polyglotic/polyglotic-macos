@@ -1,5 +1,5 @@
 """A pytest run on Windows ends with its own status, whatever the process'
-teardown would have said (`tests/windows_exit.py`, polyglotic-hq 1112).
+teardown would have said (`tests/windows_exit.py`).
 
 Each child run's teardown ends the process with 9, as Qt's native teardown
 crashed the checks' run after every test had passed: the run's own status -

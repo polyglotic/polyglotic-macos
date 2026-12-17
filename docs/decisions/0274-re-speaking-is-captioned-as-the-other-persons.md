@@ -1,29 +1,23 @@
-# 0274 Re-speaking is sent and shown as the other person's, on dictation's key by default
+# 0274 Keep historical re-spoken captions identifiable
 
-- **Status:** Historical captions and exports. Re-speaking controls are retired.
 - **Date:** 2026-11-20
-- **Decided by:** the user asked for it (polyglotic-hq 567's brief, 2026-11-20 ~12:38: "Dictation for other user input ... arguably better than self-dictate", "a separate hotkey, or one hotkey for both by default, configurable"); Claude chose the design (567's report), for the user to try in the preview
-
-## Situation
-
-An older version let the learner repeat a missed line into their own
-microphone. Treating this as ordinary mic speech would have sent the
-line to the learner's window in the wrong language. The server's mic
-bleed filter could also drop a line repeated within eight seconds.
+- **Status:** The sender, key gesture and window targeting are retired.
+  Historical labels and exports remain.
 
 ## Decision
 
-Re-speaking used the other source's ID and category. This kept the
-spoken language, translation targets and window consistent and avoided
-the mic bleed filter. The original shortcut shared the dictation key.
-A later F8 hold targeted the watched window because an utterance missed
-by recognition would never appear in caption history.
+In 0.1.x a learner could repeat someone else's speech into the microphone.
+Using the original source's ID kept its spoken language, translation
+targets and window, and prevented the server from rejecting the repeated
+line as microphone bleed. The app marked the reply `respoken` locally.
 
-0.2.0 no longer offers re-speaking or a prompt after missed recognition.
-[The old settings](../../src/polyglotic_desktop/ui/settings.py) keep the
-key choices for rollback. [Dictation](0300-typing-shares-the-active-caption-source.md) uses the learner's mic.
+Keep that distinction in [caption history](../../src/polyglotic_desktop/core/listening/history.py).
+A re-spoken line belongs to the original source even though the learner
+spoke it. Name the source on its label and keep the marker in text and
+the `respoken` column in CSV. [Export tests](../../tests/test_respeaking.py)
+check both marked and ordinary captions.
 
-[Historical captions](../../tests/test_respeaking.py) still carry
-`respoken` with the other source's ID. The label names the source even
-when ordinary labels are hidden. Text exports mark the line “re-spoken”
-and CSV keeps the `respoken` column separate from `you`.
+The later F8 speaker-loopback typing command also retired. Old key
+bindings and opt-in values [survive a save](../../tests/sandbox/test_dictation_journey.py)
+without enabling either command. [Microphone dictation](0300-typing-shares-the-active-caption-source.md)
+remains independent.

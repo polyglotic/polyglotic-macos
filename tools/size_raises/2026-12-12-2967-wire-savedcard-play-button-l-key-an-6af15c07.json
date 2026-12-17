@@ -2,5 +2,5 @@
   "date": "2026-12-12",
   "file": "src/polyglotic_desktop/ui_next/side_panel.py",
   "new_ceiling": 1086,
-  "reason": "2967: wire SavedCard Play button, L key, and 2941 karaoke on SidePanel"
+  "reason": "wire SavedCard Play button, L key, and karaoke on SidePanel"
 }

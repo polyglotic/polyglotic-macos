@@ -1,7 +1,7 @@
 """What the app writes to its log file, as the app sets it up (start_logging):
 no caption, translation, looked-up word or token reaches it - not in a
-message, not in an exception's text, not in a dropped message's error
-(polyglotic-hq project 081; CLAUDE.md, Privacy). Canary strings stand in
+message, not in an exception's text, not in a dropped message's error. Canary strings
+stand in
 for real text."""
 
 import json
@@ -39,13 +39,6 @@ def log_file(tmp_path: Path) -> Iterator[Path]:
         captions.removeHandler(handler)
         handler.close()
     captions.propagate = True
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 def written(file: Path) -> str:
@@ -116,7 +109,7 @@ def test_a_listening_session_logs_no_caption_or_translation(
 def test_the_caption_log_has_each_captions_events_and_none_of_its_text(
     server: FakeServer, log_file: Path
 ) -> None:
-    """polyglotic-hq 271: a line per caption event, in a file of its own -
+    """A line per caption event, in a file of its own -
     ids, sizes and times, and nothing that was said."""
 
     def caption(header: protocol.SpeechHeader) -> dict[str, object]:

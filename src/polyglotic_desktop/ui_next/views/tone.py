@@ -1,4 +1,4 @@
-"""How captions and transcripts keep their text readable (polyglotic-hq 481).
+"""How captions and transcripts keep their text readable.
 
 - **Contrast** (`CONTRAST_RANGE`) changes the strength of the text, labels,
   readings and word links. Soft takes the newest caption to `SOFTEST` of
@@ -6,14 +6,17 @@
   It lowers the contrast ratio required for linked words (`ratio`).
   `floor_alpha` keeps text above `FLOOR` unless it started below it.
   At the crispest setting every line uses full ink.
+
 - **Vibrance** (`VIBRANCE_RANGE`) scales chroma in OKLCH. Dull colours gain
   more than vivid ones. Greys stay grey. A small lightness shift (`SHIFT`)
   allows more chroma near the edge of sRGB. This applies to the caption,
   translation, reading, label and saved-word colours. Word links keep
   their palette because two pairs fell below the minimum separation of
-  13 CIEDE2000 units when adjusted (446).
+  13 CIEDE2000 units when adjusted.
+
 - **Thickness** (`THICKNESSES`) sets font weight. Captions default to
   Medium (500), and readings use the next weight up (`reading_weight`).
+
 - **Visibility** (`TextEdge`) adds a shadow or outline over busy video.
   `edge_colour` picks black for light text and white for dark text.
 
@@ -34,26 +37,25 @@ from polyglotic_desktop.ui_next.views.contrast import (
 )
 
 CONTRAST_RANGE = (-100, 100)
-"""Soft to crisp; 0 is today's look."""
+"""Soft to crisp; 0 is the original look."""
 VIBRANCE_RANGE = (-100, 100)
-"""Muted to vivid; 0 is today's look."""
+"""Muted to vivid; 0 is the original look."""
 
 SOFTEST = 0.6
 """The softest contrast matches a provisional line's default opacity."""
 
 
 FLOOR = 3.7
-"""No text drawn fainter than this against its panel drawn solid by the
-contrast slider - 481's recommendation: the faintest Quick preview line
-the user has seen and liked (477 measured 3.7:1 to 4.5:1), and over
-WCAG 2.2's 3:1 for large text with room for what drawing costs (italic's
-thin strokes, anti-aliasing: 4.5 measured 4.3 in the UI lab, 477). Seen
-through a panel that isn't solid, over a light or a black video, large
-text's 3:1 (`LARGE_TEXT`), as word links' colours are (431)."""
+"""Minimum contrast on a solid panel.
+
+Leave room above the 3:1 large-text threshold for thin strokes and
+anti-aliasing. Translucent panels must still clear 3:1 over both
+light and dark video (`LARGE_TEXT`).
+"""
 
 
 def strength(alpha: float, contrast_: int) -> float:
-    """The ink an `alpha` of today's look is drawn at with the contrast
+    """The ink an `alpha` of the original look is drawn at with the contrast
     slider at `contrast_` (`CONTRAST_RANGE`): itself at 0; towards full
     (1.0) up to crisp; towards `SOFTEST` of itself down to soft."""
     share = _share(contrast_)
@@ -64,7 +66,7 @@ def strength(alpha: float, contrast_: int) -> float:
 
 def ratio(target: float, contrast_: int) -> float:
     """What a colour moved to be readable is moved to reach with the
-    slider at `contrast_`: today's `target` from the middle up (at full
+    slider at `contrast_`: the original `target` from the middle up (at full
     ink it reaches more anyway), down to `FLOOR` at the softest."""
     share = _share(contrast_)
     if share >= 0 or target <= FLOOR:
@@ -201,7 +203,7 @@ def _encoded(value: float) -> float:
 
 
 def _oklab(colour: str) -> tuple[float, float, float]:
-    """`colour` in OKLab (Björn Ottosson's, 2020)."""
+    """`colour` in OKLab (Björn Ottosson's)."""
     digits = colour.lstrip("#")
     r, g, b = (_linear(int(digits[i : i + 2], 16)) for i in (0, 2, 4))
     lms = (
@@ -237,20 +239,19 @@ def _hex(rgb: tuple[float, float, float]) -> str:
 # -- thickness -----------------------------------------------------------------------
 
 GREY_READING = 0.8
-"""Where a grey reading sits between its panel and what was said: this
-share of the way to what was said, in lightness (polyglotic-hq 532) -
-0.6 until 584: on Everyday's panel over a white scene its pinyin was at
-2.9:1; at 0.8, 7.5:1 and still a step under the text's white."""
+"""Fraction of the lightness difference between the panel and spoken text.
+Keep grey readings legible over bright video but dimmer than the text.
+"""
 
 
 @lru_cache(maxsize=256)
 def reading_grey(panel: str, said: str) -> str:
-    """Readings' muted grey (polyglotic-hq 532): a grey with no colour of
+    """Readings' muted grey: a grey with no colour of
     its own, `GREY_READING` of the way in lightness from the panel to what
     was said's colour - light on a dark panel, dark on Paper's cream, so
     the text leads on any. Made readable where it's drawn (the layout's
     `link_ink`). Kept by its two colours: a pure function every row of
-    every paint asks for (1720's finding 1)."""
+    every paint asks for."""
     low, _, _ = _oklab(panel)
     high, _, _ = _oklab(said)
     return _hex(_srgb(low + GREY_READING * (high - low), 0.0, 0.0))
@@ -258,15 +259,15 @@ def reading_grey(panel: str, said: str) -> str:
 
 THICKNESSES = (300, 400, 500, 600, 700)
 """Light, Regular, Medium, Semibold, Bold - CSS's and Qt's weights, the
-numbers a font a later build ships (polyglotic-hq 479) honours as they
+numbers a font a later build ships honours as they
 are."""
 THICKNESS = 500
 """Medium: what captions have always asked for (`CaptionStyle.weight`).
-Windows' faces have no Medium: it draws their Regular (481's table)."""
+Windows' faces have no Medium: it draws their Regular."""
 
 
 def offered(lightest: int) -> tuple[int, ...]:
-    """The thickness steps Look offers (polyglotic-hq 532): from the
+    """The thickness steps Look offers: from the
     lightest weight of their own the captions' faces have below the one
     Medium draws (`lightest`; Medium if none has one), up. Every face the
     app carries is cut at Medium (Ma Shan Zheng at Regular, its only
@@ -278,7 +279,7 @@ def offered(lightest: int) -> tuple[int, ...]:
 
 def reading_weight(thickness: int) -> int:
     """A reading's weight over text of `thickness`: one step above it (600
-    over today's 500), Bold at most - no face the captions use holds a
+    over the default 500), Bold at most - no face the captions use holds a
     heavier one."""
     steps = THICKNESSES
     at = steps.index(thickness) if thickness in steps else steps.index(THICKNESS)
@@ -310,15 +311,14 @@ every copy lands on the pixels the text does), and how much of the text's
 own ink. The outline is round - its corners as far out as its sides, not
 1.4 times as far - and solid: copies at 85 % left a grey fringe wherever
 only one reached, and at Video's 63 px text, three pixels out, it read
-as a blur (polyglotic-hq 584; the user, 2026-11-21: "Big fonts are
-blurry during video mode, especially when greyed")."""
+as a blur."""
 
 OUTLINE_SOLID = 0.3
 """An outline is drawn at full strength under text this faint or more -
 and under the letters themselves - so faint text (the words still to
 come, an older caption stepped back, at the softest contrast too) is a
 solid grey on solid black: its faintness from its colour, never the
-video seen through its letters (584). Fainter than this the text is
+video seen through its letters. Fainter than this the text is
 fading away, and its outline fades with it."""
 
 

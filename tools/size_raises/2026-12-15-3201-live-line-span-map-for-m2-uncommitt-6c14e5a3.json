@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/app/sessions.py",
   "new_ceiling": 1806,
-  "reason": "3201: live_line_span map for M2 uncommitted live saves before History flush"
+  "reason": "live_line_span map for M2 uncommitted live saves before History flush"
 }

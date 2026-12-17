@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# The packed app's input methods (polyglotic-hq 571): in a clean
+# The packed app's input methods: in a clean
 # `ubuntu:24.04` container with what a desktop has for any X11 program
 # (linux_linkage.sh's list) and IBus, the PyInstaller folder the build made
 # started on an X screen (Xvfb) with `QT_IM_MODULE=ibus` and Qt saying which

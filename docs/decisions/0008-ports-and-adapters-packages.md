@@ -1,21 +1,13 @@
 # 0008 Every interface core needs in `ports/`; storage in `adapters/`, as on the server
 
-- **Status:** accepted; replaces the part of 0001 that put the interfaces
-  core needs inside each context
+- **Status:** Accepted. Moves interfaces from the contexts in [0001](0001-ports-and-adapters.md)
+  to `ports/` and retains core's independence from adapters.
 - **Date:** 2026-11-04
-- **Decided by:** adding `ports/` and `adapters/` with the first storage
-  code: Claude's review of project 013, carried into D1 and D4
-  (polyglotic-hq MVP.md, "Carried into the build projects from 013's
-  review"; project 018's brief). The details below were chosen by project
-  018 on 2026-11-04; Claude reviews them with the pull request. **One
-  rule for every interface core needs** (moving D2's capture and mic-bleed
-  interfaces into `ports/` too): Claude, 2026-11-04, following
-  ENGINEERING.md's architecture.
 
 ## Situation
 
-The first storage code has arrived: the app reads its dictionary files
-(project 018, D4), and saved words, settings, the updater and crash
+The first storage code has arrived: the app reads its dictionary files,
+and saved words, settings, the updater and crash
 reports will follow. None of them fits `platform` (capture), `connection`
 (the server) or `ui` (Qt) - ARCHITECTURE.md, "Not placed yet". Decision
 0001 put the interfaces core needs inside each context, with `main`
@@ -25,11 +17,12 @@ as the likely reason to reverse it.
 ## Decision
 
 As on the server (polyglotic-server decision 0001):
+
 - **`ports/`** holds the interfaces core needs from outside - each a small
   `typing.Protocol` plus the plain value types that cross it, named for
   what core needs (`DictionaryFile`, `EntryRecord`), not for a technology.
 - **`adapters/`** holds the infrastructure behind them that isn't capture,
-  the server connection or Qt: the dictionary files (SQLite) first.
+  the server connection or Qt: starting with SQLite dictionary files.
 - **Layers:** `main` (and the developer `harness`) → `ui` | `connection`
   | `platform` | `adapters` → `core` → `ports`. Ports sit below core: core
   imports ports; ports import nothing from the package. The four plugs
@@ -38,8 +31,8 @@ As on the server (polyglotic-server decision 0001):
   or vendor library there either.
 - **Every interface core needs goes in `ports/`, not inside a context**
   - whatever implements it (`platform`, `connection`, `ui` or `adapters`).
-  D2's three, written meanwhile, moved here with this record, behaviour
-  unchanged:
+    D2's three, written meanwhile, moved here with this record, behaviour
+    unchanged:
   - `AppList` and `AudioCapture` (with `PlayingApp` and `AudioCallback`),
     from `core/listening/capture.py` to `ports/capture.py`;
   - `MicBleedCheck`, from `core/listening/timing.py` to

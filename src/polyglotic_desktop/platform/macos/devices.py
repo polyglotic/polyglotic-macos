@@ -1,6 +1,6 @@
 """A Mac's audio devices as they are right now, from Core Audio (through
 catap): the defaults and every output and mic, by UID and name ("AirPods
-Pro") - for Home's and Settings' choice of them (polyglotic-hq 372, 411).
+Pro") - for Home's and Settings' choice of them.
 
 A device's id is its Core Audio UID, which stays the same across restarts
 and replugging, as Windows' device ids do. The mic is opened through

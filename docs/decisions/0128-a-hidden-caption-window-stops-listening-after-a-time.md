@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user's feedback 18 (2026-11-13: "A caption window
-  hidden in the background still runs and loads the server ... a maximum
-  hide timer, 15 minutes maybe"), polyglotic-hq project 335; the default
-  for bringing a window back is the user's to set (335's report).
 
 ## Situation
 
@@ -35,7 +31,7 @@ activated) at a caption 30 s after the last one, and after the window was
 hidden.
 
 Hidden means the learner's Hide. Windows minimised by Windows are
-restored at once (polyglotic-hq 272), so they never count; a window behind
+restored at once, so they never count; a window behind
 other windows or on another virtual desktop isn't told apart. Tested at
 the model level on a made-up clock and with real windows offscreen.
 
@@ -69,7 +65,7 @@ hidden.py`, `CaptionTiming.paused_sources` and the wiring in
 when every window is paused would build on `paused_sources` in
 `main.follow_choice`.
 
-## Added before the release (2026-11-14, polyglotic-hq 335's report)
+## Added before the release (2026-11-14)
 
 - **An open transcript counts as reading the window:** while an app's transcript window is open (not minimised), its hidden caption window isn't paused, a paused one starts again, and the limit counts from when the transcript closes (`HiddenWindows.read`, `Transcripts.is_open`). Without it a learner who hid the captions to read the transcript lost them after 15 minutes.
 - **The screen locked doesn't count as hidden yet** (#619 was taken back out): a lecture captioned while Windows locks the screen would have stopped after 15 minutes with nothing saying so after the unlock. It comes back once unlocking says what was missed.

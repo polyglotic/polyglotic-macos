@@ -1,13 +1,11 @@
-"""The cap moment (polyglotic-hq 1893): Get Plus on a low or used-up
-allowance's notice opens the Upgrade page, and unrelated links on the same
-notice line never request Upgrade.
-
-`test_get_plus_opens_the_upgrade_page` runs the whole signed-in beta app in
-a subprocess of its own, started as `tests.shell.recorder` starts it for
+"""The cap moment: Get Plus on a low or used-up allowance's notice opens the Upgrade
+page, and unrelated links on the same notice line never request Upgrade.
+`test_get_plus_opens_the_upgrade_page` runs the whole signed-in beta app in a
+subprocess of its own, started as `tests.shell.recorder` starts it for
 `test_open_beta.py`: this module is that subprocess too (`python -m
 tests.ui_next.test_cap_moment WORK OUT`), the recorder's plain start
-(`normal_tray_quit`) with this module's account answers and steps in place
-of its quit."""
+(`normal_tray_quit`) with this module's account answers and steps in place of its
+quit."""
 
 import json
 import os
@@ -23,9 +21,9 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel
 from tests.shell import recorder
+from tests.ui.fakes import WindowStore
 from tests.ui_next.test_caption_window import (
     MIC,
-    Store,
     areas,
     link_point,
     shown_words,
@@ -89,7 +87,7 @@ def test_get_plus_opens_the_upgrade_page(tmp_path: Path) -> None:
 
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    found = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     found.set_captioned([("Discord.exe", APP)])
     window = found.windows["Discord.exe"]
     window.show()
@@ -99,7 +97,7 @@ def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
 
 
 def test_other_notice_links_do_not_request_upgrade(windows: CaptionWindows) -> None:
-    """Only `href="upgrade"` on the notice line emits `upgrade_wanted` (1893)."""
+    """Only `href="upgrade"` on the notice line emits `upgrade_wanted`."""
     wanted: list[bool] = []
     windows.upgrade_wanted.connect(lambda: wanted.append(True))
     notice = windows.windows["Discord.exe"].findChild(QLabel, "caption_window.notice")
@@ -146,14 +144,14 @@ class Account:
         raise AssertionError(f"unexpected account URL: {url}")
 
 
-def get_plus(
-    main: Any, state: dict[str, Any], got: dict[str, Any], account: Account
-) -> None:
+def get_plus(state: dict[str, Any], got: dict[str, Any], account: Account) -> None:
     """The steps, once the app runs: wait for the account and the caption
     window; spend the allowance and let the account's check run now; once
     the used-up notice shows, choose Home, hide the main window, click Get
     Plus where it's drawn, and see where the main window is. `got` keeps
     what each step saw; the app then quits."""
+    from polyglotic_desktop.main.account_status import BETA_ACCOUNT_REFRESH_MS
+
     interface = state["interface"]
     hub, windows = interface.hub, interface.windows
     shown: dict[str, Any] = {}
@@ -189,7 +187,7 @@ def get_plus(
             timer
             for timer in hub.window.findChildren(QTimer)
             if timer.parent() is hub.window  # not Home's maintenance check
-            and timer.interval() == main.BETA_ACCOUNT_REFRESH_MS
+            and timer.interval() == BETA_ACCOUNT_REFRESH_MS
         ]
         assert len(checks) == 1, f"{len(checks)} account checks"
         shown["check"] = checks[0]
@@ -208,7 +206,7 @@ def get_plus(
         )
 
     def click() -> None:
-        shown["check"].start(main.BETA_ACCOUNT_REFRESH_MS)
+        shown["check"].start(BETA_ACCOUNT_REFRESH_MS)
         window, notice = shown["window"], shown["notice"]
         got["words"] = shown_words(notice)
         hub.window.go_to("home")
@@ -253,7 +251,7 @@ def record(work_dir: Path, out: Path) -> None:
         connection.urlopen = account
         got: dict[str, Any] = {}
         log.notes["get_plus"] = got
-        kwargs["on_exec"] = lambda _app: get_plus(main, state, got, account)
+        kwargs["on_exec"] = lambda _app: get_plus(state, got, account)
         started(main, log, state, **kwargs)
 
     shell._install_main_wrappers = install

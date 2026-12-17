@@ -1,4 +1,4 @@
-"""Step 1 of first run: choosing the interface language (polyglotic-hq 658).
+"""Step 1 of first run: choosing the interface language.
 
 Every offered language is listed by its own name (for example, "Deutsch" or
 "日本語") and the OS display language is preselected, falling back to English.

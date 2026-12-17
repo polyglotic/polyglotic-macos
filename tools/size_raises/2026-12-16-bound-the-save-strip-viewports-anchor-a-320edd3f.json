@@ -1,0 +1,8 @@
+{
+  "by": 53,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 180414,
+  "prior_ceiling": 180361,
+  "reason": "Bound the Save Strip viewports, anchor a drag to its original context and keep the latest caption selection through hover release."
+}

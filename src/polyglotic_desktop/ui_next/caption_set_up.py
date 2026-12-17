@@ -1,51 +1,16 @@
-"""The first caption window sets itself up (polyglotic-hq 465, 449's design
-3A; DECISIONS.md #195 item 5): the first caption window on a PC opens with
-its three language choices asked in it - They speak, Translate into, and
-what to do when they already speak the window's language - each already
-filled in, and Start captions.
+"""Ask for caption language choices inside each new window.
 
-The user, 2026-11-17: "make detect, translation selection and secondary
-language selection more noticeable / easier to reach. Maybe introduce a
-set up screen on first caption window opening which sets it as a default,
-existing behaviour remains where last behaviour remains as default on
-open."
+The settings popover applies choices immediately. Until the learner
+chooses "Use as my default", each new window asks again. Saved windows
+that predate this preference count as configured. The language chip can
+restore the prompt.
 
-- **The same rows as the settings popover** (`settings_popover`): it is
-  one, with a heading, a line under two of its rows and a foot (Start
-  captions). A choice applies at once, as in the popover; the answers are
-  how new windows start (`StoredWindows.start_like_this`).
-- **Inside its window**, over the captions under the hover band, and
-  following it when it moves; at the work area's edge it moves in. In a
-  joined window, inside its column, as narrow as the column if it must
-  be: windows start joined, and joining (a second app's window opening)
-  or separating keeps the question (polyglotic-hq 554). **Never over
-  its window's resize edges:** in a window too short for it - a new one
-  at its usual 300 px - it shows just above the window (below, if the
-  screen has no room above); hanging past the window's foot, it took the
-  presses meant for the bottom edge and corners (polyglotic-hq 586).
-- **It never blocks:** captions are heard and kept while it shows, and the
-  first one closes it (`CaptionWindow.set_up_heard`) - not while the mouse
-  is on it or one of its lists is open: the next caption after does.
-  Neither a click elsewhere nor Esc closes it (a click in a game, or Esc
-  for its menu, isn't an answer).
-- Like the popover it never takes the keyboard or the focus.
+Keep the prompt in its column when windows join or separate. When it
+would cover the resize edges, show it above or below the window.
 
-**On every window that opens, until "Use as my default"** (polyglotic-hq
-478; the user, 2026-11-18: "need a caption open quick configuration
-screen, select translate language (selecting as default on start up gets
-rid of the screen for future opens), select secondary language, default to
-detect language"). Closed without it - Start captions, or a caption came -
-its answers are that window's, and the next window that opens asks again.
-With it, they're how new windows start and it never shows again
-(`StoredWindows.set_up`); a window's language chip brings it back ("Ask
-when a window opens"). A learner with windows from before it came (0.1.7)
-is never asked.
-
-- **My speech too** (polyglotic-hq 478; the user, 2026-11-18: "record user
-  mic in first window is the default"): a new learner's first window starts
-  showing it, and the set-up shows its switch - on there - with a line
-  saying what that sends: the popover's own switch, so turning it off here
-  turns it off in the window.
+Captions continue while the prompt is open. The next caption closes it
+unless the pointer is over it or a list is open. Never take focus or
+treat a click or Esc in another app as an answer.
 """
 
 from typing import TYPE_CHECKING
@@ -76,7 +41,7 @@ ROWS = ("set_up_head", "spoken", "language", "second", "set_up_mic", "set_up_foo
 speech between a heading and the foot."""
 WIDTH = 440
 """At 100 % text size: wider than the popover, so a row's words and its
-choice sit on one line (449's picture)."""
+choice sit on one line."""
 MARGIN = 12
 """Pixels between it and its window's sides, at least."""
 ACCENT_TEXT = "#0b0e14"
@@ -130,7 +95,7 @@ class CaptionSetUp(SettingsPopover):
         return heading
 
     def _set_up_mic_row(self) -> QWidget:
-        """Show my speech here - on in a new learner's first window (478) -
+        """Show my speech here - on in a new learner's first window -
         and what it sends."""
         row = QWidget(self)
         column = QVBoxLayout(row)
@@ -149,7 +114,7 @@ class CaptionSetUp(SettingsPopover):
         return row
 
     def _set_up_foot_row(self) -> QWidget:
-        """Use as my default - off until chosen (478) - and Start captions
+        """Use as my default - off until chosen - and Start captions
         beside it, with a line saying what the choice does."""
         row = QWidget(self)
         column = QVBoxLayout(row)
@@ -222,7 +187,7 @@ class CaptionSetUp(SettingsPopover):
         to stay on the work area. In a window too short for it, above the
         window - else below it - never over its resize edges: it hung
         past a 300 px window's foot and took the presses meant for the
-        bottom edge and corners (polyglotic-hq 586)."""
+        bottom edge and corners."""
         owner = self._window
         if not owner.isVisible() and not self.isVisible():
             return

@@ -1,6 +1,5 @@
 """The UI lab: drives the interface through its states offscreen and
-writes, for each state, a PNG and a timing JSON (decision 0031; polyglotic-hq
-project 108's design, built from its `tour.py` in project 110).
+writes, for each state, a PNG and a timing JSON (decision 0031).
 
     uv run python -m tools.ui_lab --out build/ui-lab            # every state
     uv run python -m tools.ui_lab --out build/ui-lab --gate     # and fail on a new part over budget
@@ -11,8 +10,8 @@ project 108's design, built from its `tour.py` in project 110).
 
 - **The new parts** (`ui_next`, `new_parts.py`) are held to their budgets
   (`perf.budgets`, scaled by the detected machine's timing factor in
-  `tools/ui_lab/machines.toml`: `hughs-pc` 1.00x, `gpubox` 1.43x; DECISIONS
-  #355, #356): with `--gate`, a timed action whose median is over its
+  `tools/ui_lab/machines.toml`: `hughs-pc` 1.00x, `gpubox` 1.43x): with `--gate`, a
+  timed action whose median is over its
   budget, or any one run over the machine's slot budget, fails the run -
   CI's "UI lab" job on GPUbox.
 - **Learner caption operations** use the production caption settings and
@@ -37,13 +36,13 @@ project 108's design, built from its `tour.py` in project 110).
   (`hughs-pc`, `gpubox` in `machines.toml`). With `--gate`, an unapproved
   difference fails the run (once that machine's set is approved); `approve`
   makes the new pictures the goldens (`--only` some states; it never removes
-  one: `prune` does, 258), and the pull request that commits them shows
+  one: `prune` does), and the pull request that commits them shows
   before and after. A new part that fails anything has its picture (and
   golden and diff) copied to `failed/`, which is all CI keeps of the
   pictures.
 - **The judge's kit** (`judge.py`, `checklist.md`): `judge` runs the new
   parts and writes a contact sheet per surface, the findings, timings and
-  goldens, and a checklist from 109's principles, for an agent to review
+  goldens, and a checklist, for an agent to review
   the interface, fix and re-run - the loop is in `JUDGE.md`.
 - **Unknown machines** report checks and timings without applying the gate
   or comparing pictures and design findings to a reference machine.

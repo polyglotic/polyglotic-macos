@@ -132,7 +132,7 @@ def active_devices(flow: Flow) -> list[AudioDevice]:
 
 def sound_devices() -> SoundDevices:
     """Every speaker and mic plugged in, by name, and Windows' defaults -
-    for Home's and Settings' choice of them (polyglotic-hq 372). Nothing,
+    for Home's and Settings' choice of them. Nothing,
     if Windows can't say."""
     try:
         speaker, mic = default_device(Flow.OUTPUT), default_device(Flow.INPUT)

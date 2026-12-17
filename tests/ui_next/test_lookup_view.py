@@ -1,7 +1,4 @@
-"""W3, the lookup's view (`ui_next.views.lookup`): what the card shows on
-hover and pinned, its parts and Back, the not-in-the-dictionary cards,
-"Chinese for it", the Learning commands, and where the card goes. Plain
-Python: the sample dictionary and a learner in memory, no Qt."""
+"""Lookup content for hovered, pinned and missing words."""
 
 import json
 from collections.abc import Iterable, Sequence
@@ -55,7 +52,7 @@ class Learner:
     basic: dict[str, BasicDictionary] = field(default_factory=dict)
     dictionary_problem: DictionaryProblem | None = None
     also: dict[str, "Learner"] = field(default_factory=dict)
-    """Other full languages learned, open beside this one (306)."""
+    """Other full languages learned, open beside this one."""
     choices: LanguageChoices = field(default_factory=LanguageChoices)
 
     @property
@@ -66,12 +63,12 @@ class Learner:
         return self.also.get(learned_code(language or ""), self)
 
     def word_language(self, word: str, language: str | None) -> str | None:
-        return language  # by the row (337's routing: test_dictionaries_together)
+        return language  # by the row
 
     def found_in(
         self, word: str, language: str | None, fallbacks: Sequence[str] = ()
     ) -> str | None:
-        return None  # by the row (337's fallbacks: test_dictionaries_together)
+        return None  # by the row
 
     def words_in(
         self,
@@ -262,7 +259,7 @@ def test_an_english_word_for_a_chinese_learner_shows_chinese_for_it() -> None:
 
 def test_an_english_learner_sees_an_inflected_words_entry() -> None:
     lookup = Lookup(learner(english=True))
-    for _ in range(2):  # looked up twice: no longer taken as known (397)
+    for _ in range(2):  # looked up twice: no longer taken as known
         lookup.show("ran", LookupContext("We ran out of time"), pinned=True)
     card = lookup.card()
     assert card.base == "run" and card.readings[0].reading == "run"
@@ -272,7 +269,7 @@ def test_an_english_learner_sees_an_inflected_words_entry() -> None:
 
 
 def test_add_to_deck_and_known_toggle_and_keep_the_line() -> None:
-    """2909: Add to deck merges into Save; deck_words receives nothing new."""
+    """Add to deck merges into Save; deck_words receives nothing new."""
     tools = learner()
     lookup = Lookup(tools)
     lookup.show("电脑", CONTEXT, pinned=True, at=COMPUTER)
@@ -321,10 +318,9 @@ def test_every_lookup_shown_is_reported_and_a_pin_says_it_isnt_known() -> None:
 
 
 def test_the_dictionary_out_says_so_never_that_the_word_isnt_in_it() -> None:
-    """The learner's dictionary missing or damaged (polyglotic-hq 199):
-    the card says what's wrong - not "Not in the dictionary", which it
-    can't know - with no actions; an English word too, not "Chinese for
-    it"."""
+    """The learner's dictionary missing or damaged: the card says what's wrong - not
+    "Not in the dictionary", which it can't know - with no actions; an English word
+    too, not "Chinese for it"."""
     found = learner()
     found.dictionary_problem = DictionaryProblem.DAMAGED
     model = Lookup(found)
@@ -493,7 +489,7 @@ def test_a_basic_dictionarys_word_is_read_only_and_kept_out_of_learning() -> Non
     model.show("casa", LookupContext("Mi casa."), pinned=True, language="es")
     card = model.card()
     assert card.basic and card.shows is Shows.ENTRY
-    # Save alone shows (polyglotic-hq 1783): no status, deck or category
+    # Save alone shows: no status, deck or category
     assert card.actions and card.saves_to == "es"
     assert card.status is None and not card.saved
     assert model.entry() is None and model.add_to_deck() is None
@@ -509,7 +505,7 @@ def test_a_spanish_word_the_pack_hasnt_got_is_not_found_and_marked_basic() -> No
 
 
 def test_a_compound_the_pack_hasnt_got_shows_its_parts_not_as_its_own() -> None:
-    # polyglotic-hq 390: "Internetmaterialien" on real German captions
+    # "Internetmaterialien" on real German captions
     tools = learner()
     tools.basic["de"] = BasicDictionary(GERMAN, FakeSplit(), "de")
     model = Lookup(tools)
@@ -665,7 +661,7 @@ def test_a_basic_dictionary_still_looks_up_while_the_learners_is_out() -> None:
     assert card.shows is Shows.ENTRY and card.basic and card.base == "saber"
 
 
-# -- "Learn Spanish too?" (DECISIONS.md #65, polyglotic-hq 262) ---------------
+# -- "Learn Spanish too?" ---------------
 
 
 class Offer:
@@ -698,7 +694,7 @@ def test_a_pinned_word_in_a_language_not_learned_asks_once() -> None:
     assert offer.languages.learns("es")
     card = model.card()
     assert (card.offer, card.added) == ("", "es")  # said once, on this card
-    assert card.added_pack == 13_131_253  # its dictionary's download (327)
+    assert card.added_pack == 13_131_253  # its dictionary's download
     model.show("supe", LookupContext("No lo supe."), pinned=True, language="es")
     assert (model.card().offer, model.card().added) == ("", "")
 
@@ -718,11 +714,10 @@ def test_not_now_isnt_asked_again_and_learned_languages_never_are() -> None:
 
 
 def test_a_word_on_another_languages_line_is_never_chinese_for_it() -> None:
-    """ "Chinese for it" searches CC-CEDICT's English meanings: right for an
-    English line, and for a Latin word on a Chinese one - but a word on a
-    Vietnamese or Spanish line with no dictionary here isn't English, and a
-    match there is chance (polyglotic-hq 329: "ngân" showed a politician's
-    name). It says the language has no dictionary here, with its "Here:"."""
+    """ "Chinese for it" searches CC-CEDICT's English meanings: right for an English
+    line, and for a Latin word on a Chinese one - but a word on a Vietnamese or
+    Spanish line with no dictionary here isn't English, and a match there is chance.
+    It says the language has no dictionary here, with its "Here:"."""
     model = Lookup(learner())
     for language, line in (("vi", "computer ngân hàng"), ("es", "el computer")):
         context = LookupContext(line, counterpart="computer")
@@ -742,10 +737,10 @@ def test_a_word_on_another_languages_line_is_never_chinese_for_it() -> None:
 
 
 def test_a_word_whose_dictionary_isnt_the_one_in_use_says_so() -> None:
-    """The first run asks no language (polyglotic-hq 293): a learner whose
-    PC guessed English hovers a Chinese word. Not "not in the dictionary" -
-    CC-CEDICT has it, it just isn't the one running - and, pinned, the card
-    offers to learn Chinese, which runs it from the next start."""
+    """The first run asks no language: a learner whose PC guessed English hovers a
+    Chinese word. Not "not in the dictionary" - CC-CEDICT has it, it just isn't the
+    one running - and, pinned, the card offers to learn Chinese, which runs it from
+    the next start."""
     model = Lookup(learner(english=True))
     model.show("电脑", CONTEXT, pinned=True, language="zh")
     card = model.card()
@@ -758,10 +753,9 @@ def test_a_word_whose_dictionary_isnt_the_one_in_use_says_so() -> None:
 
 
 def test_a_word_in_a_language_with_no_dictionary_here_says_so() -> None:
-    """Not "not in the dictionary", which can't be known (248's 3.3): Thai
-    has none yet, nor has Spanish without its pack. A word the learner's
-    dictionary does have is still shown, and an English row keeps "Chinese
-    for it"."""
+    """Not "not in the dictionary", which can't be known: Thai has none yet, nor has
+    Spanish without its pack. A word the learner's dictionary does have is still
+    shown, and an English row keeps "Chinese for it"."""
     model = Lookup(learner())
     model.show("สวัสดี", LookupContext("สวัสดี"), pinned=True, language="th")
     card = model.card()
@@ -778,9 +772,9 @@ def test_a_word_in_a_language_with_no_dictionary_here_says_so() -> None:
 
 
 def test_a_name_inside_its_sentence_opens_on_the_name_first() -> None:
-    """polyglotic-hq 464: the dictionary has "Bill" as the word bill (帐单),
-    then the name. Clicked inside its sentence it's the name, as its caption
-    counted it; a sentence's first "Bill" is still the word."""
+    """The dictionary has "Bill" as the word bill (帐单), then the name. Clicked inside
+    its sentence it's the name, as its caption counted it; a sentence's first "Bill"
+    is still the word."""
     d = learner(english=True)
     records = [
         EntryRecord("ecdict:bill", "bill", "", "", ("n. 帐单",), 900),

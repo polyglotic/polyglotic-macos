@@ -1,9 +1,4 @@
-"""The parts of Mac capture that need no Mac (polyglotic-hq 411): Core Audio's
-pieces mixed to mono, resampled to 16kHz and stamped; telling a permission
-not given from a quiet source; grouping an app's helper processes; the
-known apps by bundle ID; the devices; and the capture threads, run against
-stand-in taps and mics. What only a Mac proves - catap's taps and PortAudio
-on real Core Audio - is in 411's report, for 410's macOS job."""
+"""Exercise macOS capture with stand-in taps and microphones."""
 
 import logging
 import os
@@ -577,7 +572,7 @@ def test_a_tap_that_hears_only_zeros_while_the_app_plays_says_not_allowed() -> N
 
 
 def test_a_tap_macos_holds_while_the_app_plays_says_not_allowed() -> None:
-    """polyglotic-hq 419: with the permission never asked, the tap's start
+    """With the permission never asked, the tap's start
     waited on macOS (its prompt, unanswered) and the capture said nothing at
     all. The watch goes on through that wait; once it opens with sound the
     capture is allowed and running."""
@@ -677,8 +672,7 @@ def test_everything_else_leaves_out_the_app_and_polyglotic() -> None:
     cap.start(Heard())
     try:
         wait_for(lambda: len(opened) == 1)
-        # named once the open has returned to the capture's thread, a moment
-        # after: GitHub's Mac read it in between (polyglotic-hq 420)
+        # The capture thread updates the name after open returns.
         wait_for(lambda: cap.capturing == "everything else")
     finally:
         cap.stop()
@@ -896,7 +890,7 @@ def test_a_mic_that_wont_open_is_not_retried_until_another_is_wanted() -> None:
 def test_a_mic_that_wont_open_is_tried_again_after_a_wait(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """polyglotic-hq 557 (529's B1): a failed open was never tried again
+    """A failed open was never tried again
     while the same device was wanted. Now it is, after `Backoff`'s wait,
     each failure logged by the error's type - never the device's name."""
     monkeypatch.setattr(capture_restarts, "FIRST_SEC", 0.02)
@@ -916,7 +910,7 @@ def test_a_mic_that_wont_open_is_tried_again_after_a_wait(
     finally:
         cap.stop()
     assert tries == ["airpods"] * 3 and cap.error is None
-    assert cap.restarts == 2  # each failed open, for the summary (566)
+    assert cap.restarts == 2  # each failed open, for the summary
     said = "\n".join(r.getMessage() for r in caplog.records)
     assert said.count("mic capture couldn't open (OSError)") == 2
     assert "mic capture open after 2 failed tries" in said
@@ -926,7 +920,7 @@ def test_a_mic_that_wont_open_is_tried_again_after_a_wait(
 def test_a_capture_whose_callback_fails_starts_again_and_says_so(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """557 (529's B1): an error nobody foresaw on the capture's thread ended
+    """An error nobody foresaw on the capture's thread ended
     it for good, quietly. Now it's logged by its type, `error` says the
     capture stopped while it waits, and it starts again."""
     monkeypatch.setattr(capture_restarts, "FIRST_SEC", 0.2)
@@ -952,7 +946,7 @@ def test_a_capture_whose_callback_fails_starts_again_and_says_so(
         wait_for(lambda: len(opened) == 2 and len(calls) > 10)
     finally:
         cap.stop()
-    assert cap.error is None and cap.restarts == 1  # counted for the summary (566)
+    assert cap.error is None and cap.restarts == 1  # counted for the summary
     assert "mic capture stopped (RuntimeError); starting again in 0s" in caplog.text
     # A formatter appends exception text after getMessage(). Check what is actually written.
     assert "a caption\u0027s text" not in caplog.text

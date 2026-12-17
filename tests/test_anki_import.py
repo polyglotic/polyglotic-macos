@@ -1,5 +1,4 @@
-"""What the app exports for Anki, imported into a real Anki collection
-(polyglotic-hq project 152).
+"""What the app exports for Anki, imported into a real Anki collection.
 
 Anki's own engine - the `anki` package on PyPI, the code inside Anki's
 desktop app (AGPL-3.0; a dev dependency only, never in the installed app) -
@@ -27,7 +26,7 @@ day it's fixed, and the marker must then go.
 
 Anki's Python side keeps note types it has read in a cache that an import
 doesn't clear, so `note_type` reads them afresh: reading the cache made a
-changed style look as if it hadn't arrived (project 152).
+changed style look as if it hadn't arrived.
 """
 
 import csv
@@ -93,7 +92,6 @@ class Learner:
     reading_ahead: bool = False
     language: str = "zh"
     search_lines: Mapping[EntryId, str] = field(default_factory=dict)
-    """None read ahead: the exports never search (`WordsLearner`, 1044)."""
 
     def entry(self, entry_id: EntryId) -> DictionaryEntry | None:
         return None
@@ -492,10 +490,6 @@ def test_study_progress_and_where_the_learner_put_a_card_are_kept(
 def test_a_learners_own_edit_to_our_note_survives_the_word_exported_again(
     anki: Collection, learner: Learner, files: Files
 ) -> None:
-    """Each note's time is when its word last changed in the app, and Anki
-    updates only from a newer note: an unchanged word leaves the learner's
-    Notes and tags alone - Anki's own "leech" and "marked" too - and a
-    changed one updates, the whole note (the polyglotic-hq 162 choice)."""
     learner.learn(DURIAN, "他爱吃榴莲。")
     learner.learn(RUN, "I run daily.")
     import_deck(anki, learner, files)
@@ -585,7 +579,7 @@ def test_the_csv_maps_itself_onto_basic_with_its_guids_tags_and_deck(
     assert basic is not None and basic["name"] == "Basic"
     assert list(mapping.global_notetype.field_columns) == [1, 2]  # Front, Back
     assert (mapping.guid_column, mapping.tags_column) == (8, 3)
-    # no names (polyglotic-hq 237): Anki's import screen shows each column's
+    # no names: Anki's import screen shows each column's
     # number and the first word's value - "1: 榴莲 (榴槤)" - and Help lists them
     assert list(mapping.column_labels) == [""] * 8
     assert mapping.preview[0].vals[0] == "榴莲 (榴槤)"
@@ -621,7 +615,7 @@ def test_the_csv_into_a_note_type_of_the_learners_own(
     anki: Collection, learner: Learner, files: Files
 ) -> None:
     """The learner picks their own note type in Anki's import screen. The
-    file names no columns (polyglotic-hq 237), so Anki proposes them in
+    file names no columns, so Anki proposes them in
     order, the tags and the GUID left out - the word in the first field -
     and the learner maps the rest, by the numbers Help lists. Captions
     starting with a spreadsheet's formula characters arrive as they were
@@ -676,9 +670,7 @@ def test_the_csv_and_the_deck_file_never_double_a_word(
 
 
 def old_layout(path: Path) -> Path:
-    """The same file as the app wrote it before 2026-11-08: the GUID in
-    column 1, the tags in column 4, and the columns named in a `#columns:`
-    line (polyglotic-hq 237 dropped it)."""
+    """Legacy exports put the GUID in column 1 and tags in column 4."""
     head: list[str] = []
     rows: list[str] = []
     for line in path.read_text(encoding="utf-8").splitlines(keepends=True):
@@ -731,9 +723,6 @@ def chinese_anki(tmp_path: Path) -> Iterator[Collection]:
 def test_in_a_chinese_language_anki_the_csv_puts_the_word_on_the_front(
     chinese_anki: Collection, learner: Learner, files: Files
 ) -> None:
-    """问答题's fields take the columns in order (no names to match since
-    polyglotic-hq 237): the word on the front, since the GUID moved to the
-    end (162). The GUID still finds the note again, and updates it."""
     assert chinese_anki.models.by_name("Basic") is None
     learner.learn(RUN, "I run daily.")
     assert logged(import_csv(chinese_anki, write_csv(learner, files))) == {"new": 1}
@@ -749,7 +738,7 @@ def test_in_a_chinese_language_anki_the_csv_puts_the_word_on_the_front(
 def test_in_a_chinese_language_anki_the_csv_fills_the_back(
     chinese_anki: Collection, learner: Learner, files: Files
 ) -> None:
-    """polyglotic-hq 237 (223's QA, medium 4): with the file's `#columns:`
+    """With the file's `#columns:`
     line, no name matched 背面 and every card's back was empty."""
     learner.learn(RUN, "I run daily.")
     import_csv(chinese_anki, write_csv(learner, files))

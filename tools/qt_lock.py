@@ -1,43 +1,31 @@
 """The shared Qt lock: one Qt run at a time on the user's PC, started only
-with memory to spare (polyglotic-hq 563).
+with memory to spare.
 
     python -m tools.qt_lock status  # holder, queue and free memory
 
     with qt_lock.held("pytest tests/ui", say=print) as took:
         ...  # the Qt run
 
-Agents' tests and the UI lab run beside the live server on the user's PC.
-On 2026-11-20 two whole-suite runs from one agent, run together, took the
-PC to 0.5 GB free; the agents' rule since that morning - a Qt run starts at
-3.0 GB free, read twice 20 s apart, and holds `qt.lock` in the folder above
-the repos - lived only in wrapper scripts each agent copied
-(`projects/551-preview-1-fixes/work/qt_run551.ps1` in polyglotic-hq), and a
-run started without one held nothing. So pytest's Qt tests (`tests/
-conftest.py`) and the UI lab's command take it themselves.
+Pytest and the UI lab acquire the same lock before running Qt.
 
-The lock is the wrappers' own, so both keep out of each other's way: a file
-whose one line says whose run it is (`551 2026-11-20 08:55:00 ...`), there
-while the run lasts. This one adds `pid=N` at the end, and:
+The lock file records the holder and PID.
 
 - **Waits** while another run holds it: a file under `STALE_MINUTES` old
   whose process (if it names one) is still running. An older one, or one
   whose process has ended (a run killed before it could delete it), is
   taken over.
-- **Waits its turn** (polyglotic-hq 569): runs waiting take numbered
+- **Waits its turn**: runs waiting take numbered
   tickets in `qt.lock.queue` beside the lock - one past the highest there,
   created exclusively, holding the lock's line with `pid=`, touched at
-  every look - and the lock goes to the oldest live ticket. Before it, a
-  run that looked every 20 s lost the lock to runs that looked every
-  second: on 2026-11-20 one agent waited about 35 minutes in all, another
-  saw four other holders in 12 minutes. A ticket whose process has ended,
+  every look - and the lock goes to the oldest live ticket. A ticket whose process has ended,
   or untouched for `TICKET_STALE_MINUTES`, is skipped and deleted.
-  polyglotic-hq's `qtlock.py` (346's tool) keeps the same lock and queue.
+
   The agents' wrappers take no ticket: they still take a free lock first.
 - **Checks memory before joining the queue:** `START_MB` free at two
   readings `SETTLE_SECONDS` apart. A drop while queued sends the waiter
   back to the memory check without a ticket.
 - **Keeps it fresh:** touched every `REFRESH_SECONDS` while held, so a run
-  longer than `STALE_MINUTES` isn't taken over (polyglotic-hq 548).
+  longer than `STALE_MINUTES` isn't taken over.
 - **Deletes it at the end** - only if the line is still this run's.
 - **Lets a run's own children through:** `HELD_ENV` is set while it's held,
   so the UI lab's languages, each its own process, run under their
@@ -127,7 +115,7 @@ def applies(path: Path | None = None) -> bool:
 
 def project(root: Path = ROOT) -> str:
     """Whose run, as the wrappers write it: the worktree's project number
-    (`wt/563-qt-lock`: 563), or the checkout's folder name."""
+    (`wt/563-qt-lock`), or the checkout's folder name."""
     match = re.match(r"(\d+)-", root.name)
     return match.group(1) if match else root.name
 
@@ -162,7 +150,7 @@ def free_mb() -> int | None:
 
 def alive(pid: int) -> bool:
     """Whether process `pid` is running. On Windows by asking for its exit
-    code - never `os.kill(pid, 0)`, which ends it there (polyglotic-hq 411)."""
+    code - never `os.kill(pid, 0)`, which ends it there."""
     if sys.platform != "win32":
         try:
             os.kill(pid, 0)
@@ -209,7 +197,7 @@ def _read(path: Path) -> tuple[str, float] | None:
 
 def _remove(path: Path) -> None:
     """`path` deleted, tried for about 2 s: on Windows a run reading it at
-    that moment makes the delete fail (polyglotic-hq 569's test saw it), and
+    that moment makes the delete fail, and
     a lock or ticket left behind naming a running process holds everyone
     up."""
     for _ in range(100):

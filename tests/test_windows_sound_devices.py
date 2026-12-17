@@ -1,4 +1,4 @@
-"""The speakers and mics Home's Sound lists (polyglotic-hq 372): Windows'
+"""The speakers and mics Home's Sound lists: Windows'
 devices as the port's values, and nothing when Windows can't say. No
 real device is listed or opened: Core Audio's answers are stand-ins."""
 

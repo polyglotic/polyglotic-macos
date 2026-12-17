@@ -1,4 +1,4 @@
-"""Objective-C's runtime through ctypes (polyglotic-hq 428), as `cf.py` is
+"""Objective-C's runtime through ctypes, as `cf.py` is
 Core Foundation's: no extra dependency (decision 0006). The Mac's voices
 (AVFoundation's `AVSpeechSynthesizer`) and starting at sign-in
 (ServiceManagement's `SMAppService`) are Objective-C only.
@@ -188,8 +188,8 @@ _FLAG_BLOCK = ctypes.CFUNCTYPE(None, ctypes.c_void_p, ctypes.c_bool)
 class FlagBlock:
     """A block taking one yes or no and returning nothing (`void
     (^)(BOOL)`), calling `call` with it on whatever thread the framework
-    calls it - AVFoundation's answer to a permission asked (polyglotic-hq
-    478). Global, as `Block`: keep it while it can be called."""
+    calls it - AVFoundation's answer to a permission asked. Global, as `Block`:
+    keep it while it can be called."""
 
     def __init__(self, call: Callable[[bool], None]) -> None:
         self._invoke = _FLAG_BLOCK(lambda _block, value: call(bool(value)))

@@ -8,7 +8,7 @@ disagreeing. Either way finished captions still come; the learner chose
 how often live updates come, though, so they are told once, calmly - not
 at the first one held (a moment's burst is nothing to read about), and not
 again for a while. The log gets one line a minute, not one per live update
-(polyglotic-hq 300: 75 WARNING lines in two minutes).
+(75 WARNING lines in two minutes).
 
 Nothing here reads a clock or logs: the session asks.
 """

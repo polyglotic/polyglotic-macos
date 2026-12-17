@@ -13,6 +13,7 @@ from tests.shell.deletion import history_settings, seed_audio, seed_sessions
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM
 from tests.ui_next.history_delete import delete_row
+from tests.ui_next.history_seed import history_archive, save_history
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
@@ -27,8 +28,7 @@ ORIGINAL = "Synthetic session deleted before orderly quit."
 
 
 def probe(work: Path) -> None:
-    now = datetime.now(UTC)
-    at = now.isoformat()
+    at = datetime.now(UTC).isoformat()
     data = work / "data"
     seed = recorder.seed_data_folder
     wrap = recorder._install_main_wrappers
@@ -36,10 +36,9 @@ def probe(work: Path) -> None:
 
     def seed_profile(path: Path, *, settings=None, **kwargs) -> None:
         seed(path, settings=history_settings(settings), **kwargs)
-        with closing(
-            SqliteHistory(path / "history.db", rules=Retention(), now=now)
-        ) as archive:
+        with closing(history_archive()) as archive:
             seed_sessions(archive, at, ORIGINAL, TARGET, NEIGHBOUR)
+            save_history(archive, path / "history.db")
 
         seed_audio(
             path,
@@ -91,7 +90,7 @@ def probe(work: Path) -> None:
     assert not clips.has("target-legacy")
     assert clips.has("neighbour-legacy")
     assert list(clips.playback("saved-copy")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
-    archive = SqliteHistory(data / "history.db", rules=Retention(), now=now)
+    archive = SqliteHistory(data / "history.db", rules=Retention())
     try:
         assert archive.get_session(TARGET) is None
         assert archive.get_session(NEIGHBOUR) is not None

@@ -1,12 +1,5 @@
-"""A Cantonese line's words get Cantonese cards (polyglotic-hq 450, decision
-0160; the user, 2026-11-17, DECISIONS #179): Cantonese is a language of
-its own with a pack - its words read in Jyutping with Cantonese meanings,
-found whole by the pack's word split `han`, learnable on Learning. Chinese's
-dictionary is a fallback the card names.
-
-Through the real path: `main.open_pack`, `main.learner_tools` and
-`main.tools_beside` on files written from samples, and the real `Lookup`.
-Made-up text; offscreen."""
+"""Look up Cantonese words through the pack and learning tools. Cards show Jyutping and
+identify any fallback to the Chinese dictionary (decision 0160)."""
 
 import sqlite3
 from collections.abc import Iterator
@@ -20,9 +13,13 @@ from PySide6.QtCore import QEvent, QPointF, Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolButton
 from tests.lexicon.sample import FakeDictionaryFile
-from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_beside
+from tests.ui.fakes import (
+    FakeAppList,
+    MemorySettingsStore,
+    close_learner_dictionaries,
+    tools_beside,
+)
 from tests.ui.test_dictionaries_together import dictionaries
-from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui.test_pack_delivery import until
 from tests.ui_next.made_up import at_one_moment, finished_updates
 from tests.ui_next.test_lookup_card import AREA, mouse, window
@@ -42,6 +39,8 @@ from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 from polyglotic_desktop.core.listening.captions import Clause, Language
 from polyglotic_desktop.core.listening.display import RowKind
+from polyglotic_desktop.main.pack_start import LearningOffer
+from polyglotic_desktop.main.qt_exchange import QtExchange
 from polyglotic_desktop.ports.dictionary import EntryRecord
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
@@ -75,10 +74,11 @@ def test_cantonese_is_a_basic_language_with_its_own_split() -> None:
     assert LearningLanguages.of("en", ("zh",)).asks_about("yue") == "yue"
 
 
-def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningTools]:
-    folder = dictionaries(tmp_path / "dictionaries")
-    yue, yue_file = main.open_pack(pack(folder, "canto-en", "yue", CANTONESE), "yue")
-    data = tmp_path / "data"
+def tools_with(
+    cantonese_pack: Path, data: Path, learned: tuple[str, ...]
+) -> Iterator[LearningTools]:
+    folder = cantonese_pack.parent
+    yue, yue_file = main.open_pack(cantonese_pack, "yue")
     found, store = main.learner_tools(folder, True, data, {"yue": yue})
     languages = LearningLanguages.of("en", learned)
     beside = tools_beside(found, folder, data, languages)
@@ -88,19 +88,24 @@ def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningToo
     finally:
         for each in (store, *(s for _, s in beside)):
             each.close()
+        close_learner_dictionaries(found)
         yue_file.close()
 
 
 @pytest.fixture
-def tools(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def tools(
+    qapp: QApplication, cantonese_pack: Path, memory_learning_data: Path
+) -> Iterator[LearningTools]:
     """English main; Chinese learned too; Cantonese's pack here, not learned."""
-    yield from tools_with(tmp_path, ("zh",))
+    yield from tools_with(cantonese_pack, memory_learning_data, ("zh",))
 
 
 @pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def learner(
+    qapp: QApplication, cantonese_pack: Path, memory_learning_data: Path
+) -> Iterator[LearningTools]:
     """English main; Chinese and Cantonese learned, Cantonese's pack here."""
-    yield from tools_with(tmp_path, ("zh", "yue"))
+    yield from tools_with(cantonese_pack, memory_learning_data, ("zh", "yue"))
 
 
 def shown(tools: LearningTools, word: str, row: str) -> Lookup:
@@ -111,8 +116,7 @@ def shown(tools: LearningTools, word: str, row: str) -> Lookup:
 
 
 def test_a_cantonese_word_gets_a_cantonese_card(tools: LearningTools) -> None:
-    """371: with Chinese learned, 係 had been "xì: to connect" and 佢哋 had
-    no entry. The pack opens with its own split: 佢哋 is one word."""
+    """The Cantonese pack treats 佢哋 as one word."""
     row = "佢哋而家係"
     assert tools.word_at(row, 1, "yue") == (0, 2)
     card = shown(tools, "佢哋", row).card()
@@ -152,9 +156,7 @@ def test_learned_cantonese_keeps_its_own_learning_data(learner: LearningTools) -
 def test_links_are_judged_by_cantonese_words_and_their_ranks(
     tools: LearningTools,
 ) -> None:
-    """A Cantonese row's links past what you know are judged by the pack's
-    words and ranks (371: a learner of Chinese alone saw 258 of 258 links
-    at every level). Not learned, a line alone: "Start links at" moves it."""
+    """Use Cantonese ranks for links even when the learner studies only Chinese."""
     row = "佢哋而家係"
     words = tools.words_in(row, "yue")
     assert [(w.start, w.end, w.entry.entry_id) for w in words] == [
@@ -170,14 +172,16 @@ def test_links_are_judged_by_cantonese_words_and_their_ranks(
 
 
 def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_shows(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, cantonese_pack: Path
 ) -> None:
     """The real caption Save action follows the spoken caption even when it is hidden."""
     translations = {
         "yue": "It is fine in Cantonese.",
         "zh-hant": "It is fine in Mandarin.",
     }
-    with contextmanager(tools_with)(tmp_path, ("zh", "yue")) as learner:
+    with contextmanager(tools_with)(
+        cantonese_pack, tmp_path / "data", ("zh", "yue")
+    ) as learner:
         windows = CaptionWindows(None, MIC, lambda: [AREA], learner=learner)
         try:
             windows.set_look(replace(windows.look, show_original=False))
@@ -242,9 +246,11 @@ def test_caption_save_keeps_cantonese_and_mandarin_apart_when_only_translation_s
 
 
 def test_cantonese_and_traditional_mandarin_words_reopen_in_their_own_store(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, cantonese_pack: Path
 ) -> None:
-    with contextmanager(tools_with)(tmp_path, ("zh", "yue")) as learner:
+    with contextmanager(tools_with)(
+        cantonese_pack, tmp_path / "data", ("zh", "yue")
+    ) as learner:
         lookup = Lookup(learner)
         for code, word in (("yue", "而家"), ("zh-hant", "電腦")):
             lookup.show(word, LookupContext(word), True, language=code)
@@ -273,7 +279,7 @@ def without_a_pack(
     panels = main.Panels(desktop.settings, windows)
     assert desktop.apps is not None
     hub = main.Hub(desktop, windows, panels, desktop.apps, True)
-    exchange = main.QtExchange(tools, desktop, data)
+    exchange = QtExchange(tools, desktop, data)
     opened: list[BackgroundLearningStore] = []
 
     def visible_in_words(other: LearningTools, store: BackgroundLearningStore) -> None:
@@ -281,7 +287,7 @@ def without_a_pack(
         hub.language_opened(other)
 
     exchange.start_pack_opening(visible_in_words, main.pack_learner_tools)
-    offer = main.LearningOffer(desktop.settings)
+    offer = LearningOffer(desktop.settings)
     windows.sentence_vocabulary = partial(exchange.sentence_vocabulary, offer)
     exchange.open_learned_packs(desktop.settings.value.learning_languages, (), set())
     try:

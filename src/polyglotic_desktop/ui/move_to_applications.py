@@ -1,12 +1,8 @@
-"""The Mac's offer to move Polyglotic to Applications (polyglotic-hq 433,
-decision 0205): asked at the start when macOS runs the app from a temporary
-copy (`ports.system.Translocation`), where it can't update itself.
+"""Offer to move a translocated macOS app to Applications at startup.
 
-`offer` asks once - **Move to Applications** or **Not now** - and says how to
-do it by hand in the same box, so Not now still leaves the learner knowing
-what to do. If the move fails, a second box says the same plainly. It
-returns where the app was moved to, for `main` to open it there and end
-this copy.
+The temporary copy cannot update itself. Show manual instructions even
+if the learner declines or the move fails. After a successful move,
+return the destination so `main` can reopen the app and exit this copy.
 """
 
 from __future__ import annotations

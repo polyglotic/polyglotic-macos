@@ -1,7 +1,4 @@
-"""Start-up failures leave a trace (polyglotic-hq project 042, Medium 4):
-an exception nothing caught is logged by its type and where it was raised -
-never its message - and, before the interface runs, an installed app says
-so in a box (here a stand-in: nothing is shown). A thread's is logged too."""
+"""Record startup failures without exposing exception contents."""
 
 import io
 import json
@@ -157,13 +154,7 @@ def test_where_names_the_apps_own_frame_too() -> None:
 def test_the_log_file_names_an_exception_by_type_and_place_only(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, from_source: bool
 ) -> None:
-    """The log is a file in the user's data folder, installed or from
-    source (project 062). An exception logged there - `log.exception` in
-    the session and the hotkeys, or a library's - is its type and where it
-    was raised: no traceback, whose file paths hold the user's Windows
-    name, and no message, which may hold a caption or a path (polyglotic-hq
-    project 053, "noted, not fixed"; project 061). From source the console
-    still gets the whole traceback: it isn't on disk."""
+    """Use the app data folder for logs in both source and installed builds."""
     console = io.StringIO()
     monkeypatch.setattr(sys, "stderr", console if from_source else None)
     root = logging.getLogger()
@@ -194,13 +185,8 @@ def test_the_log_file_names_an_exception_by_type_and_place_only(
 
 @pytest.mark.windows_only  # main() itself: the OS's adapters
 def test_a_real_failure_at_start_is_logged_not_printed(tmp_path: Path) -> None:
-    """The app itself, from source and offscreen, with learning data from a
-    newer app: it fails building the learner's tools, refusing the file
-    rather than damage it (RELEASING.md). (No dictionaries no longer stops
-    it - polyglotic-hq 199 - nor a folder where its learning data file
-    should be: that's set aside - 206.) The log -
-    the console and the log file - gets the type and place; no
-    traceback, which an installed app would have nowhere to print."""
+    """A newer learning store must stop startup without damage. Log the error type and
+    location."""
     data = tmp_path / "data"
     data.mkdir()
     newer = sqlite3.connect(data / "learning.sqlite")
@@ -234,17 +220,11 @@ def test_a_real_failure_at_start_is_logged_not_printed(tmp_path: Path) -> None:
     assert run.returncode == 1
     assert "uncaught " in run.stderr and " at start, at " in run.stderr
     assert "Traceback" not in run.stderr
-    # from source the log goes to the data folder's file as well - what the
-    # feedback form shows and attaches (polyglotic-hq project 062)
     log = (data / "logs" / "polyglotic.log").read_text(encoding="utf-8")
     assert "uncaught " in log and " at start, at " in log
     assert "Traceback" not in log
-    # project 053: the next start can offer a report about it
     noted = json.loads((data / "crashed.json").read_text(encoding="utf-8"))
     assert noted["at_start"] is True and noted["what"]
-
-
-# --- The next start offers a report (project 053) ---------------------------------
 
 
 def test_an_error_is_noted_for_the_next_start_without_its_message(
@@ -347,8 +327,6 @@ def test_crash_offer_previews_exact_text_then_sends(qapp: QApplication) -> None:
 
 
 def test_crash_offer_details_link_says_what_it_will_do(qapp: QApplication) -> None:
-    """1098: See what's sent stayed while the details were open. Then it
-    reads Hide what's sent, and puts them away again."""
     from polyglotic_desktop.ui_next.crash_offer import CrashOffer
 
     offer = CrashOffer("Polyglotic: 0.1.14\nOS: Windows 11\n")
@@ -400,10 +378,7 @@ QUESTIONS = {
 def test_the_offers_question_never_ends_on_a_word_alone(
     qapp: QApplication, language: str
 ) -> None:
-    """At any width the offer gives it (polyglotic-hq 1009: English at 100 %
-    left "it?" alone): as many lines as greedy wrapping takes, balanced, so
-    the last word shares its line - the question without that word takes as
-    many lines."""
+    """Balance the question across lines without leaving its final word alone."""
     from polyglotic_desktop.ui_next.controls import label
     from polyglotic_desktop.ui_next.crash_offer import balanced_width
 
@@ -426,9 +401,8 @@ def test_the_offers_question_never_ends_on_a_word_alone(
 def test_start_failure_stops_queued_startup_work_before_the_box(
     qapp: QApplication, tmp_path: Path, with_main_window: bool
 ) -> None:
-    """2965: an uncaught error at start must stop queued signals, timers and
-    page builds before the failure box's nested loop runs, both before and
-    after the main window exists, while keeping crashed.json intact."""
+    """Cancel pending startup work before the failure dialog starts its nested event
+    loop."""
 
     class StartupBridge(QObject):
         queued = Signal(str)
@@ -514,8 +488,7 @@ def test_start_failure_stops_queued_startup_work_before_the_box(
 
 
 def test_start_failure_box_works_before_qapplication_exists(tmp_path: Path) -> None:
-    """2965: an uncaught error before QApplication is constructed still notes
-    crashed.json, shows the box and exits."""
+    """A failure before QApplication exists must still leave a crash marker."""
     marker = tmp_path / "crashed.json"
     script = (
         "import json, sys\n"

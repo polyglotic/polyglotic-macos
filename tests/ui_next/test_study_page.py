@@ -2,7 +2,6 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
-from pathlib import Path
 from time import perf_counter
 
 import pytest
@@ -19,6 +18,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
+from tests.ui_next.capture import assert_png_capture
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.recorded_captions import EN, clause, finished
 
@@ -29,11 +29,11 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.main import (
     Interface,
-    QtListener,
     new_interface,
     wire_caption_windows,
     wire_transcripts,
 )
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.interface_language import install
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
@@ -51,7 +51,7 @@ from polyglotic_desktop.ui_next.study_page import (
 
 APP = "system"
 FRAME_MS = 16
-"""Milliseconds per frame, positive, from the 2892 Study brief."""
+"""Frame budget in milliseconds."""
 FRAME_COUNT = 30
 """Number of caption updates in the Study frame sample."""
 
@@ -231,10 +231,6 @@ def test_study_glyph_actions_keep_layout(
         ]
 
 
-def picture(widget: QWidget, path: Path) -> None:
-    assert widget.grab().save(str(path), "PNG")
-
-
 def click_title(caption: CaptionWindow, action: str) -> None:
     if caption.host is None:
         caption.show_band(True)
@@ -334,9 +330,7 @@ def test_you_bar_clears_scroll_lane_at_each_size(
             assert len(sizes) > 1
 
 
-def test_live_opens_the_existing_panel_and_captions(
-    store: MemorySettingsStore, tmp_path: Path
-) -> None:
+def test_live_opens_the_existing_panel_and_captions(store: MemorySettingsStore) -> None:
     with running(store) as built:
         caption = built.windows.windows[APP]
         caption.controls["transcript"].trigger()
@@ -345,8 +339,8 @@ def test_live_opens_the_existing_panel_and_captions(
         assert panel is not None and panel.isVisible()
         panel.tabs["transcript"].click()
         panel.search.setText("notebook")
-        picture(built.hub.window, tmp_path / "2892-before-home.png")
-        picture(caption, tmp_path / "2892-before-overlay-and-panel.png")
+        assert_png_capture(built.hub.window)
+        assert_png_capture(caption)
 
         split = open_study(built)
         assert split.findChild(CaptionWindow) is caption
@@ -367,7 +361,7 @@ def test_live_opens_the_existing_panel_and_captions(
             "Bring the blue notebook.",
         ]
         assert panel.canvas.lines[0].label == caption.label.name
-        picture(built.hub.window, tmp_path / "2892-after-study.png")
+        assert_png_capture(built.hub.window)
 
 
 def test_study_updates_transcript_source_label_when_caption_bar_label_changes(
@@ -395,7 +389,7 @@ def test_study_updates_transcript_source_label_when_caption_bar_label_changes(
 
 
 def test_the_divider_drags_and_either_pane_can_fill_the_window(
-    store: MemorySettingsStore, tmp_path: Path
+    store: MemorySettingsStore,
 ) -> None:
     with running(store) as built:
         split = open_study(built)
@@ -411,31 +405,29 @@ def test_the_divider_drags_and_either_pane_can_fill_the_window(
 
         press(split, "expand_captions")
         assert [pane(split, i).isVisible() for i in range(2)] == [True, False]
-        picture(built.hub.window, tmp_path / "2892-after-captions-only.png")
+        assert_png_capture(built.hub.window)
         press(split, "both")
         assert split.sizes() == resized
         press(split, "expand_panel")
         assert [pane(split, i).isVisible() for i in range(2)] == [False, True]
-        picture(built.hub.window, tmp_path / "2892-after-panel-only.png")
+        assert_png_capture(built.hub.window)
         press(split, "both")
         assert split.sizes() == resized
 
 
-def test_swapped_sides_survive_a_new_interface(
-    store: MemorySettingsStore, tmp_path: Path
-) -> None:
+def test_swapped_sides_survive_a_new_interface(store: MemorySettingsStore) -> None:
     with running(store) as built:
         split = open_study(built)
         assert pane(split, 0).objectName() == "study.captions"
         press(split, "swap")
         assert pane(split, 0).objectName() == "study.panel"
-        picture(built.hub.window, tmp_path / "2892-after-swapped.png")
+        assert_png_capture(built.hub.window)
     with running(store) as reopened:
         assert pane(open_study(reopened), 0).objectName() == "study.panel"
 
 
 def test_detach_and_return_keep_the_overlay_rectangle_and_panel_state(
-    store: MemorySettingsStore, tmp_path: Path
+    store: MemorySettingsStore,
 ) -> None:
     with running(store) as built:
         caption = built.windows.windows[APP]
@@ -449,14 +441,14 @@ def test_detach_and_return_keep_the_overlay_rectangle_and_panel_state(
         assert caption.isWindow() and caption.isVisible()
         assert caption.frameGeometry() == original
         assert panel.window() is built.hub.window and panel.isVisible()
-        picture(caption, tmp_path / "2892-after-detached-overlay.png")
-        picture(built.hub.window, tmp_path / "2892-after-detached-panel.png")
+        assert_png_capture(caption)
+        assert_png_capture(built.hub.window)
         press(split, "return")
         assert split.findChild(CaptionWindow) is caption
         assert split.findChild(SidePanel) is panel
         assert panel.tabs["words"].isChecked()
         assert caption.geometry() == in_study
-        picture(built.hub.window, tmp_path / "2892-after-return.png")
+        assert_png_capture(built.hub.window)
         press(split, "detach")
         assert caption.frameGeometry() == original
         print("Detach and second detach: 0 px from the original overlay rectangle")

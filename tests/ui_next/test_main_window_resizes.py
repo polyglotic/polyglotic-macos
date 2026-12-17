@@ -1,13 +1,5 @@
-"""Every edge of the main window can make it smaller, and it opens at the
-size the learner left it (polyglotic-hq 586; the user, 2026-11-21: "Desktop
-client UI can't be resized also, shows the arrows but doesn't let you").
-
-Its minimum was 960 x 680 times the text size, kept to the screen, and it
-opened at that minimum from the Normal text size (1.3, decision 0244) up:
-on a 2560 x 1440 screen, 1248 x 884 opened and 1248 x 884 was the least
-Windows let an edge drag it to (`WM_GETMINMAXINFO`'s track size is Qt's
-minimum plus the frame - 586's probe on a private desktop read 1264 x 923
-for both). Offscreen: Qt's minimum is what Windows is told."""
+"""The main window can shrink from every edge and remembers its size (decision
+0244)."""
 
 import pytest
 from PySide6.QtCore import QRect

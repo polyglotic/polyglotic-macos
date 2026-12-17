@@ -1,8 +1,7 @@
 # 0133 A full dictionary for every language pair is a pack plus riders: meanings in the learner's language, and words recorded ahead of time
 
-- **Status:** proposed (the build is in polyglotic-hq project 341's pull requests; the user decides the order of languages, the privacy wording and every upload)
+- **Status:** proposed. Language order, privacy wording and uploads need approval.
 - **Date:** 2026-11-15
-- **Decided by:** the user asked for it (2026-11-15: "full dictionaries with TTS for each of them"; then: no Google, nothing charged, nothing that needs a card; no extra VRAM on the live server while testers use it); the design is project 341's, in its report
 
 ## Situation
 
@@ -32,7 +31,7 @@ Beside it, small files that go with it:
   file says which. The card shows a machine-made meaning labelled
   "Machine translation of:" with the pack's own meaning beneath it, so a
   wrong one can be seen to be wrong. An entry the file lacks shows the
-  pack's meaning, as before (326's order: the learner's language, else
+  pack's meaning, as before (the learner's language, else
   English).
 - **Audio files** (`<dictionary>.audio`, `adapters.audio_file`): the
   pack's commonest words (10,000 to start), each said alone, generated
@@ -79,7 +78,7 @@ Promoting a pack language to that tier is its own project.
 - Generated ahead of time costs nothing per lookup, works offline, and
   keeps the lookup private; generating on request on the server would
   send each looked-up word to it and take VRAM testers' captions need.
-- Not taken: Google's speech (the user: no charges, no card); MMS-TTS
+- Not taken: Google's speech (no charges, no card); MMS-TTS
   (CC BY-NC); espeak-ng in the app (GPL-3.0; it runs only at build time,
   as Kokoro's text-to-phoneme step); one pack copy per meanings language
   (the `-zh` copies, to be retired into riders).

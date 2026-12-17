@@ -8,26 +8,24 @@ concept's rule (`SegmentExecutor` in `overlay_core`):
   one replaces it and takes its turn at the back;
 - a finished caption, or a withdrawal, cancels the pending live updates of
   the captions it covers (itself and those it replaces);
-- **bounded while the connection is down** (polyglotic-hq project 165):
+- **bounded while the connection is down**:
   finished speech waits at most `WAIT_MAX_SEC` of speech time - from its
   end to the end of the newest speech decided since - and older is dropped
   as newer speech comes, so a long outage neither grows without end nor
   floods the server with minutes-old captions when it's back (its 32
   frames waiting and 240 s of finished speech a minute). Speech that waited
   less than that goes out in order. Memory only.
-- **nothing held through a planned maintenance window** (polyglotic-hq
-  319): while the server is away for a window the app knows (`hold`),
+- **nothing held through a planned maintenance window**: while the server is away
+  for a window the app knows (`hold`),
   what waits is dropped and so is what comes - after it every app would
-  otherwise send up to two minutes of old speech at once (320 measured
-  finished captions' p95 at 7.7 s at capacity), and speech from before the
+  otherwise send up to two minutes of old speech at once, and speech from before the
   window is no use to the learner by then. Nothing is reordered: captions
   start again, in order, with what's said once the server is back.
 
 Each item carries a payload the caller chooses (such as the encoded
 audio); core never looks inside it. Finished speech dropped is counted
 (`dropped`) and its captions kept until taken (`take_dropped`): their live
-captions end with what they show, rather than staying provisional for good
-(polyglotic-hq 557, 529's B3).
+captions end with what they show, rather than staying provisional for good.
 """
 
 from collections import deque

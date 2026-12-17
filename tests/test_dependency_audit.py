@@ -18,7 +18,6 @@ ROOT = Path(__file__).resolve().parents[1]
 def test_audit_accepts_only_local_pr_heads_and_non_pr_triggers() -> None:
     audit = workflow("audit.yml")
     assert audit[True] == {
-        "schedule": [{"cron": "17 6 * * 1"}],
         "workflow_dispatch": None,
         "pull_request": {
             "branches-ignore": ["sandbox/**"],
@@ -26,7 +25,7 @@ def test_audit_accepts_only_local_pr_heads_and_non_pr_triggers() -> None:
         },
     }
     assert audit["jobs"]["pip-audit"]["runs-on"] == ["sola-linux-lg"]
-    for event in ("schedule", "workflow_dispatch", "pull_request"):
+    for event in ("workflow_dispatch", "pull_request"):
         assert runs("audit.yml", "pip-audit", event)
         assert runs("audit.yml", "pip-audit", event, same_repository=False) == (
             event != "pull_request"

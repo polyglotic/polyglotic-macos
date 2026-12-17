@@ -1,14 +1,14 @@
-"""Each caption window's spoken language and its "Lines already in ..."
-row (polyglotic-hq project 263; 248's IA.md 1.9 and Q6 A, the user,
-2026-11-09): the popover's rows, what the windows tell the server, the
-honest fallback for a server that takes one spoken language for every
-window, and the choice kept between launches."""
+"""Each caption window's spoken language and its "Lines already in ..." row: the
+popover's rows, what the windows tell the server, the honest fallback for a server
+that takes one spoken language for every window, and the choice kept between
+launches."""
 
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QLabel, QListWidget, QListWidgetItem
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import EN, ZH
 from tools.recorded_captions import APP, MIC
 
@@ -33,18 +33,6 @@ def areas() -> list[Rect]:
     return [Rect(0, 0, 1920, 1040)]
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-
-
 @pytest.fixture
 def window(qapp: QApplication) -> Iterator[CaptionWindow]:
     shown = CaptionWindow(
@@ -58,12 +46,12 @@ def window(qapp: QApplication) -> Iterator[CaptionWindow]:
 
 
 @pytest.fixture
-def caption_store() -> Store:
-    return Store({"targets": ["en"]})
+def caption_store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})
 
 
 @pytest.fixture
-def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, caption_store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(caption_store, MIC, areas)
     yield found
     found.close()
@@ -101,11 +89,9 @@ def test_spoken_language_is_chosen_in_the_window_and_says_detect_first(
     shown = [
         label.text() for label in popover.findChildren(QLabel) if label.isVisible()
     ]
-    assert not [
-        text for text in shown if "less accurate" in text
-    ]  # the user, 2026-11-13
+    assert not [text for text in shown if "less accurate" in text]
     codes = popover.spoken_choices.codes_shown()
-    assert codes[0] == "" and len(codes) == 31  # Detect, then all 30 (317)
+    assert codes[0] == "" and len(codes) == 31  # Detect, then all 30
     assert {"en", "zh", "yue", "ru", "ja", "sv"} <= set(codes)
     items = popover.spoken_choices.items
     assert items is not None
@@ -120,12 +106,11 @@ def test_spoken_language_is_chosen_in_the_window_and_says_detect_first(
 def test_lines_already_in_the_windows_language_only_where_they_can_be(
     window: CaptionWindow,
 ) -> None:
-    """Shown while a line can already be in the window's language: its app
-    detected, or speaking that language (IA.md 1.9)."""
+    """Show the hint while the window can receive captions in its language."""
     popover = opened(window)
     second = popover.rows["second"]
     assert second.isVisible()  # Detect, into English
-    # named by the window's language (465)
+    # named by the window's language
     assert popover.second_title.text() == "Lines already in English"
     assert popover.second.text().startswith("Leave as they are")
     window.set_spoken_language("zh")  # Mandarin into English: never already in it
@@ -153,7 +138,7 @@ def test_a_second_language_is_asked_for_by_language_and_shown_once_set(
     popover._second_chosen(item(choices, "zh"))
     assert asked == [("en", "zh")]
     window.set_second_languages({EN: ZH})  # the app kept it: every window follows
-    # the picker names the language, whatever its script (polyglotic-hq 433)
+    # the picker names the language, whatever its script
     assert popover.second.text().startswith("Also translate into Chinese")
     assert "Simplified" not in popover.second.text()
     window.set_second("zh")  # already so: not asked again
@@ -198,7 +183,7 @@ def test_an_older_server_hears_every_window_as_detect_and_a_window_says_so(
     a, b = windows.windows["a"], windows.windows["b"]
     a.set_spoken_language("zh")
     assert not a.spoken_fallback  # not known yet: nothing said
-    windows.set_spoken_per_source(False)  # a server from before 2026-11-09
+    windows.set_spoken_per_source(False)  # Legacy value
     assert a.spoken_fallback and not b.spoken_fallback  # b is Detect anyway
     popover = opened(a)
     assert popover.spoken_fallback.isVisible()
@@ -233,7 +218,7 @@ def test_homes_spoken_language_sets_every_windows(windows: CaptionWindows) -> No
 
 
 def test_a_windows_spoken_language_is_saved_and_read_back(
-    windows: CaptionWindows, caption_store: Store, qapp: QApplication
+    windows: CaptionWindows, caption_store: WindowStore, qapp: QApplication
 ) -> None:
     windows.set_captioned([("a", APP), ("b", SECOND_APP)])
     windows.windows["a"].set_spoken_language("zh")
@@ -259,7 +244,7 @@ def test_a_new_window_starts_at_detect_whatever_the_last_one_named() -> None:
     ("stored", "read"),
     [
         ({"spoken_language": "yue"}, YUE),
-        ({"spoken_language": "ru"}, Language("ru")),  # any the model hears (317)
+        ({"spoken_language": "ru"}, Language("ru")),  # any the model hears
         ({"spoken_language": "detect"}, None),
         ({"spoken_language": "uk"}, ZH),  # a caption language it can't be told
         ({"spoken_language": "Klingon"}, ZH),  # not offered: the base's

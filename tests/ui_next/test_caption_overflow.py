@@ -104,7 +104,8 @@ def test_each_continuation_is_linked_and_arrives(
         )
         first_tops: dict[tuple[RowKind, int], float] = {}
         final_tops: dict[tuple[RowKind, int], float] = {}
-        for _ in range(2):
+        offsets: dict[int, float] = {}
+        for _ in range(190):
             shown.grab()
             for _, item, box in shown.canvas.placed:
                 for row in item.rows:
@@ -112,8 +113,15 @@ def test_each_continuation_is_linked_and_arrives(
                         key = row.row.kind, row.start
                         top = box.y() + row.top + row.layout.lineAt(0).y()
                         first_tops.setdefault(key, top)
+                        assert top <= final_tops.get(key, top) + 1 / 32
+                        if choice is LongLines.GROUPED and key[0] is RowKind.ORIGINAL:
+                            # The group moves together as the translation enters.
+                            offset = top - box.y()
+                            assert offset == pytest.approx(
+                                offsets.setdefault(row.start, offset)
+                            )
                         final_tops[key] = top
-            clock.now += 3
+            clock.now += 0.016
         rows = [r for _, item, _ in shown.canvas.placed for r in item.rows]
         if choice is LongLines.GROUPED:
             ordered = sorted(
@@ -155,10 +163,7 @@ def test_each_continuation_is_linked_and_arrives(
                     assert char_under([(row, QPointF())], point) is None
                 if i:
                     key = kind, row.start
-                    if choice is LongLines.GROUPED:
-                        assert first_tops[key] == pytest.approx(final_tops[key])
-                    else:
-                        assert first_tops[key] > final_tops[key] + 0.5
+                    assert first_tops[key] > final_tops[key] + 0.5
     finally:
         windows.close()
 

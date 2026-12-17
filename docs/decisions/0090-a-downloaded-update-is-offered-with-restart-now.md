@@ -1,15 +1,8 @@
 # 0090 A downloaded update is offered on Home and in the tray, with Restart now
 
-- **Status:** accepted (amends 0017: the learner may now restart into an update)
+- **Status:** Accepted. Keeps the update mechanism in [0017](0017-updates-through-velopack.md)
+  and adds a choice to restart into a downloaded update.
 - **Date:** 2026-11-13
-- **Decided by:** the user, 2026-11-13 (polyglotic-hq journal, feedback
-  3): "Updates should happen automatically and pop up to install it";
-  placed in the launch order as "a prompt to install an update"
-  (polyglotic-hq DECISIONS #122, B). The how is polyglotic-hq project
-  299's brief: a quiet line on Home and the tray, never a window over a
-  game or a call; Later asks again at the next start; never a restart by
-  itself while captions or dictation run. Claude reviews it with the pull
-  request.
 
 ## Situation
 
@@ -48,9 +41,8 @@ about what it found.
   port names its failures (`FeedUnreachable`, `DownloadFailed`).
 - "Update required" is unchanged: it still goes straight to the updater
   (0017).
-- **Update looks run every hour** so a new version appears without a restart,
-  as requested by the founder on 2026-12-03; each look reads only the small
-  feed index.
+- **Check for updates hourly** so a new version appears without a restart.
+  Each check reads only the small feed index.
 
 ## Why
 
@@ -58,9 +50,8 @@ about what it found.
   dictation for a few seconds, so only their click does it. A prompt
   that restarts on a timer or "when idle" could still land mid-call.
 - Home and the tray are where the learner already looks. A dialog or a
-  toast is what the user ruled out for games and calls.
-- The notes' one source stays RELEASE-NOTES.md (polyglotic-hq RELEASING.md
-  section 10). The feed carries them, so no other download is needed.
+  toast would interrupt games and calls.
+- The feed carries notes from `RELEASE-NOTES.md`, avoiding a second download.
 - Not taken: a modal "Update now?" dialog at start, which interrupts the
   start; and restarting by itself once captions stop, which would surprise
   someone who had just paused.

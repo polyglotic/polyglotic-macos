@@ -1,14 +1,7 @@
-"""Run first-run screens in order, with Back (polyglotic-hq 250).
+"""Navigate the setup steps supplied by `main.first_run`.
 
-Every screen after the first has Back, which shows the preceding screen again
-with what was entered there: the same screen, not a new instance. Closing a
-screen preserves its pre-Back meaning. Level continues without an answer; Your
-data without agreement quits (DECISIONS #88); the code screen continues signed
-out. Language cannot be skipped (polyglotic-hq 293).
-
-A screen's answer is persisted only by its own Continue action. Back persists
-nothing, so agreement to the tester terms belongs to Continue alone. ``main``
-provides the steps and ``run`` coordinates them.
+Back revisits a step without accepting its answers. Each step decides
+whether closing its dialog ends setup or continues to the next step.
 """
 
 from collections.abc import Callable, Sequence

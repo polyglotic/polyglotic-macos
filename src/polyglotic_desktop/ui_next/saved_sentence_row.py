@@ -90,7 +90,7 @@ def _tr(text: str) -> str:
 
 
 def saved_when(at: datetime) -> str:
-    """When it was saved in local time, in the tester-requested fixed form."""
+    """When it was saved in local time, in the fixed form."""
     return at.astimezone().strftime("%Y-%m-%d %H:%M")
 
 
@@ -243,7 +243,7 @@ class SentenceRow(QWidget):
         self.more.clicked.connect(self._open_menu)
 
         outer = QHBoxLayout(self)
-        # Keep the selection wash flush with the search/sort edges (1515).
+        # Keep the selection wash flush with the search/sort edges.
         inset = style.px(CARD_INSET_PX.value)
         outer.setContentsMargins(0, inset, 0, inset)
         outer.setSpacing(8)
@@ -466,7 +466,7 @@ class SentenceRow(QWidget):
             )
 
     def light(self, words: dict[int, list[Words]]) -> None:
-        """Underline the characters Say it reports as being spoken now (1017 §5)."""
+        """Underline the characters Say it reports as being spoken now."""
         spans = sorted(
             (word.start, word.end)
             for places in words.values()
@@ -478,7 +478,7 @@ class SentenceRow(QWidget):
             return
         self.set_karaoke_span((min(a for a, _ in spans), max(b for _, b in spans)))
 
-    # -- inline in-place editing (1017 §5) --------------------------------------
+    # -- inline in-place editing --------------------------------------
 
     def begin_edit(
         self,
@@ -615,7 +615,7 @@ class SentenceRow(QWidget):
 
 
 class SentenceUndoTile(QWidget):
-    """In-place placeholder shown after deleting a saved sentence (2934)."""
+    """In-place placeholder shown after deleting a saved sentence."""
 
     def __init__(
         self,

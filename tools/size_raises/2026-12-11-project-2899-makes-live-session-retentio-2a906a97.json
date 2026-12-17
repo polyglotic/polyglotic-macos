@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 150045,
   "prior_ceiling": 149775,
-  "reason": "Project 2899 makes live session retention and audio recovery durable"
+  "reason": "makes live session retention and audio recovery durable"
 }

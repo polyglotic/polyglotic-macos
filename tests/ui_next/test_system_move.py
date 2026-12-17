@@ -67,8 +67,8 @@ def test_wm_exitsizemove_finishes_once_without_consuming_the_message() -> None:
 
 
 def test_a_move_reads_the_message_pointer_qt_hands_it() -> None:
-    """Qt's `nativeEvent` gets a shiboken VoidPtr, which `ctypes.cast` refused
-    on every message of a move in 0.1.15-preview.7 (1426)."""
+    """Qt passes a shiboken VoidPtr to nativeEvent, which ctypes.cast cannot read
+    directly."""
     area = Rect(0, 0, 1920, 1040)
     proposed = NativeRect(483, 653, 1443, 953)
     moving = NativeMessage(None, WM_MOVING, 0, ctypes.addressof(proposed))
@@ -109,8 +109,8 @@ class _Window(SystemMoveMixin, _Base):
 
 
 def test_a_windows_move_state_never_keeps_the_window_alive() -> None:
-    """A dropped caption window is freed at once, never left to the cycle
-    collector, which may run on any thread (1426)."""
+    """A dropped caption window is freed at once, never left to the cycle collector,
+    which may run on any thread."""
     window = _Window()
     move = window._system_move
     assert move.window is window
@@ -127,7 +127,7 @@ def test_a_windows_move_state_never_keeps_the_window_alive() -> None:
 
 
 def test_a_native_message_before_a_move_makes_no_state() -> None:
-    """An early message (before `columns` exists) never fixes `joined` (1426)."""
+    """An early message (before `columns` exists) never fixes `joined`."""
     window = _Window()
     assert window.nativeEvent(b"windows_generic_MSG", 0) == (False, 0)
     assert "_native_system_move" not in window.__dict__
@@ -136,8 +136,8 @@ def test_a_native_message_before_a_move_makes_no_state() -> None:
 def test_a_failing_native_message_ends_the_move_once(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A message the move can't read ends the move, rather than raising on
-    every message after it (1426)."""
+    """A message the move can't read ends the move, rather than raising on every
+    message after it."""
 
     def refuse(*_args: Any) -> bool:
         raise ctypes.ArgumentError("unreadable message")
@@ -202,9 +202,9 @@ def test_native_move_coordinate_round_trip_is_within_one_pixel(dpr: float) -> No
 
 
 def test_wm_moving_escapes_preset_snap_when_anchored_to_drag_origin() -> None:
-    """Windows computes each WM_MOVING rect incrementally from the last
-    snapped rect. Anchoring to the drag's initial window origin and cumulative
-    cursor travel lets a smooth drag escape a preset cleanly (polyglotic-hq 2863)."""
+    """Windows computes each WM_MOVING rect incrementally from the last snapped rect.
+    Anchoring to the drag's initial window origin and cumulative cursor travel lets a
+    smooth drag escape a preset cleanly."""
     area = Rect(0, 0, 1920, 1040)
 
     def screens() -> list[NativeScreen]:
@@ -282,8 +282,8 @@ def test_reset_and_finish_if_released_clear_stale_native_move_state() -> None:
 def test_caption_window_press_resets_system_move_for_next_drag(
     qapp: QApplication,
 ) -> None:
-    """Every new drag press resets `tried` so subsequent drags can still use
-    Windows' native move loop instead of silently falling back (2863)."""
+    """Every new drag press resets `tried` so subsequent drags can still use Windows'
+    native move loop instead of silently falling back."""
     window = window_of(qapp)
     try:
         window._system_move.tried = True

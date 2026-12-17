@@ -1,10 +1,10 @@
-"""Words' read model (polyglotic-hq 1044, 933 learning-3): every word met in
+"""Words' read model: every word met in
 Words' order, each one's status now, the words met for the count and the
 bands, and the words you keep hearing - kept up to date by the changes
 themselves, so Words reads them instead of going through every word met on
 the interface thread at each show. Before it, at 30,000 words met on
 gpubox, Words' first show took 83.9 ms against its 50 and a first search
-60.7 against 30 (933's job 12, 2026-11-26).
+60.7 against 30.
 
 Learning's three maps - statuses, saved words, exposures - are `Watched`:
 each write names its entry in `Touched`, in constant time, whichever code
@@ -67,7 +67,7 @@ def search_line(headword: str, other: str, reading: str, meaning: str) -> str:
     found within one line, and each line is one of them. Made for each
     word met as its text is read ahead (`LearningTools.prepare`), off the
     interface thread: making them all at a first search took most of its
-    60.7 ms at 30,000 words met (polyglotic-hq 1044)."""
+    60.7 ms at 30,000 words met."""
     return SEARCH_LINES.join((headword, other, reading, meaning)).lower()
 
 

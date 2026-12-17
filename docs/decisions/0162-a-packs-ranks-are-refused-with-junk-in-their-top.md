@@ -2,21 +2,16 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** polyglotic-hq project 374's brief ("a test or check in
-  `tools/dictionaries` that refuses a rank list with the junk 325 found");
-  the user's #176 (ranks are the only "known" line in every language);
-  Claude reviews before merge.
 
 ## Situation
 
 Ranks are now what "I know about N words" means in every language
-(polyglotic-hq DECISIONS #176), and they gate each language's pack (#175).
-polyglotic-hq 325 found junk in a built pack's top 1,000: affixes taking
+and determine whether a pack passes. A built pack's top 1,000 included affixes taking
 their stem's frequency (79 in Russian's), names spelled like common words
 (28), hyphenated junk, a capitalised abbreviation lending "northwest" the
-frequency of "no". 325 fixed each cause in `packs.frequencies`, but nothing
+frequency of "no". The build fixed each cause in `packs.frequencies`, but nothing
 stopped a new language, a new list or a builder change from bringing it
-back unseen. 374 found one more kind in a French pack built on 341's branch:
+back unseen. A test build of the French pack showed another problem.
 seven numbers ("311", "9-3", "4x4") in the top 1,000.
 
 ## Decision

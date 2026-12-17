@@ -1,4 +1,4 @@
-"""Turkish words as a dictionary lists them (polyglotic-hq 388): the
+"""Turkish words as a dictionary lists them: the
 suffixes a word's guesses take off, and how a name is cut."""
 
 from polyglotic_desktop.core.lexicon import turkish
@@ -89,7 +89,7 @@ def test_a_name_is_cut_only_at_its_apostrophe_and_possessive() -> None:
 
 def test_a_stem_is_also_tried_with_the_circumflex_the_dictionary_writes() -> None:
     """Captions write imkanı; Wiktionary's headword is imkân (the loop's
-    real captions, polyglotic-hq 388)."""
+    real captions)."""
     assert before(turkish.bases("imkanı"), "imkan", "imkân")
     assert turkish.circumflexed("rüzgar") == "rüzgâr"
     assert turkish.circumflexed("ev") == "ev"

@@ -8,10 +8,12 @@ import os
 import re
 import subprocess
 import sys
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
+from tests.sqlite_files import disposable_directory
 from tools.proof.transcript_step1 import compare
 
 EXPECTED_BYTES = {
@@ -117,7 +119,14 @@ def _stable_differences(reference: Path, candidate: Path) -> list[str]:
 
 
 @pytest.fixture(scope="module")
-def evidence(tmp_path_factory: pytest.TempPathFactory) -> Evidence:
+def capture_dir() -> Iterator[Path]:
+    # The base checkout (including Qt's bundled fonts) and captures coexist.
+    with disposable_directory(expected_bytes=32 * 1024**2) as folder:
+        yield folder
+
+
+@pytest.fixture(scope="module")
+def evidence(capture_dir: Path) -> Evidence:
     available = subprocess.run(
         ["git", "cat-file", "-e", f"{BASE_COMMIT}^{{commit}}"],
         cwd=ROOT,
@@ -127,8 +136,7 @@ def evidence(tmp_path_factory: pytest.TempPathFactory) -> Evidence:
     if available.returncode:
         # The public Linux copy is a one-commit snapshot with no history.
         pytest.skip(f"the base commit {BASE_COMMIT} is not in this checkout")
-    tmp_path = tmp_path_factory.mktemp("transcript-step1")
-    pristine = tmp_path / "pristine"
+    pristine = capture_dir / "pristine"
     subprocess.run(
         [
             "git",
@@ -145,17 +153,29 @@ def evidence(tmp_path_factory: pytest.TempPathFactory) -> Evidence:
         text=True,
     )
     try:
-        # The capture uses Python and UI assets, not the audio model or samples.
-        # Keep checkout local to this worktree. Sparse checkout changes shared config.
-        paths = [":(glob)src/**/*.py", "src/polyglotic_desktop/ui/assets"]
+        # Only the pinned renderer's packages and assets are needed. Qt registers
+        # all bundled faces, including scripts absent from the synthetic captions.
+        # Sparse checkout would change shared Git config.
+        paths = [
+            f"src/polyglotic_desktop/{part}"
+            for part in (
+                "__init__.py",
+                "core",
+                "perf",
+                "ports",
+                "ui/__init__.py",
+                "ui/assets",
+                "ui_next",
+            )
+        ]
         subprocess.run(
             ["git", "-C", str(pristine), "checkout", BASE_COMMIT, "--", *paths],
             check=True,
             capture_output=True,
             text=True,
         )
-        reference, repeat = tmp_path / "reference", tmp_path / "repeat"
-        candidate = tmp_path / "candidate"
+        reference, repeat = capture_dir / "reference", capture_dir / "repeat"
+        candidate = capture_dir / "candidate"
         _capture(reference, pristine, BASE_COMMIT)
         _capture(repeat, pristine, BASE_COMMIT)
         _capture(candidate, ROOT, _candidate_commit())
@@ -243,7 +263,7 @@ def test_two_clean_process_equivalents_match_and_record_bounded_totals(
     ]
     assert manifest["device_scale"] == 1.0
     # Chrome font metrics vary by platform/Linux font set across strip, tabs and foot:
-    # Segoe UI on Windows (289), Noto Sans on CI Linux (286), DejaVu Sans in minimal Linux (295).
+    # Segoe UI on Windows, Noto Sans on CI Linux and DejaVu Sans on minimal Linux.
     if sys.platform == "win32":
         viewport_height = 289
     elif manifest["chrome_font"] == "DejaVu Sans":
@@ -265,8 +285,10 @@ def test_two_clean_process_equivalents_match_and_record_bounded_totals(
     }
 
 
-def test_a_one_pixel_row_shift_is_located(evidence: Evidence, tmp_path: Path) -> None:
-    planted = tmp_path / "row-shift"
+def test_a_one_pixel_row_shift_is_located(
+    evidence: Evidence, disposable_store_dir: Path
+) -> None:
+    planted = disposable_store_dir / "row-shift"
     _capture(planted, ROOT, _candidate_commit(), "row-shift")
     differences = _stable_differences(evidence.candidate, planted)
     assert len(differences) == 1
@@ -276,10 +298,10 @@ def test_a_one_pixel_row_shift_is_located(evidence: Evidence, tmp_path: Path) ->
 
 
 def test_a_selection_endpoint_moved_one_word_is_a_byte_difference(
-    evidence: Evidence, tmp_path: Path
+    evidence: Evidence, disposable_store_dir: Path
 ) -> None:
     reference = evidence.candidate
-    planted = tmp_path / "endpoint"
+    planted = disposable_store_dir / "endpoint"
     _capture(planted, ROOT, _candidate_commit(), "endpoint")
     differences = _stable_differences(reference, planted)
     assert len(differences) == 2
@@ -292,10 +314,10 @@ def test_a_selection_endpoint_moved_one_word_is_a_byte_difference(
 
 
 def test_a_dropped_final_srt_cue_is_a_byte_difference(
-    evidence: Evidence, tmp_path: Path
+    evidence: Evidence, disposable_store_dir: Path
 ) -> None:
     reference = evidence.candidate
-    planted = tmp_path / "drop-srt"
+    planted = disposable_store_dir / "drop-srt"
     _capture(planted, ROOT, _candidate_commit(), "drop-srt")
     differences = _stable_differences(reference, planted)
     assert differences == [
@@ -304,9 +326,9 @@ def test_a_dropped_final_srt_cue_is_a_byte_difference(
 
 
 def test_a_missing_after_close_output_fails_on_its_case_key(
-    evidence: Evidence, tmp_path: Path
+    evidence: Evidence, disposable_store_dir: Path
 ) -> None:
     reference = evidence.candidate
-    planted = tmp_path / "missing-after-close"
+    planted = disposable_store_dir / "missing-after-close"
     _capture(planted, ROOT, _candidate_commit(), "missing-after-close")
     assert "after-close/alpha/csv: missing output" in compare(reference, planted)

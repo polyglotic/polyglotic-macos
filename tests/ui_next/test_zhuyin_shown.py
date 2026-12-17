@@ -1,7 +1,6 @@
-"""Zhuyin as a reading choice (polyglotic-hq 395): "Readings above Chinese:
-Pinyin / Zhuyin" in Settings > Look's Pinyin group, saved; drawn over what
-was said in Chinese and over translations into Chinese, like pinyin.
-Offscreen, made-up captions and the sample CC-CEDICT."""
+"""Zhuyin as a reading choice: "Readings above Chinese: Pinyin / Zhuyin" in Settings >
+Look's Pinyin group, saved; drawn over what was said in Chinese and over translations
+into Chinese, like pinyin. Offscreen, made-up captions and the sample CC-CEDICT."""
 
 from dataclasses import replace
 

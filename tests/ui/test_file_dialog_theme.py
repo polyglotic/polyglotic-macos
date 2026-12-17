@@ -1,10 +1,4 @@
-"""Qt's non-portal fallback QFileDialog in every window theme (polyglotic-hq 647).
-
-On Linux sessions without xdg-desktop-portal (WSL, minimal window managers, or
-a broken portal), QFileDialog.getSaveFileName falls back to Qt's built-in file
-dialog. Inheriting the window's dark stylesheet set light text without styling
-QTreeView / QListView backgrounds, drawing light filenames on white (644 bug 2).
-"""
+"""Check the themed Qt file dialog used when the desktop portal is unavailable."""
 
 from collections import Counter
 from collections.abc import Iterator

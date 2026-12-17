@@ -1,6 +1,5 @@
 """Spanish's own rules for its pack: pronominal verbs, and pronouns attached
-to a verb (polyglotic-hq project 174's hard forms: "levántate", "vámonos",
-"cómetelo").
+to a verb.
 
 Wiktionary gives a pronominal verb's senses under the plain verb, marked
 reflexive ("to get up" is under levantar), and "levantarse" only as

@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 561), from 550's finding that a
-  locked keyring can hold the interface up to 120 s; reversible inside
-  `platform/linux/secret_service.py`.
 
 ## Situation
 

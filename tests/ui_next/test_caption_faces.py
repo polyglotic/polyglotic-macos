@@ -1,8 +1,7 @@
-"""Captions in a face chosen for their language (polyglotic-hq 479, 482;
-decision 0223): the faces the app carries, which language takes which,
-Thai and Arabic named rather than left to Qt's fallback (Tahoma), Arabic
-never slanted and a little larger, readings in a real SemiBold, and a
-Chinese row as tall as before."""
+"""Captions in a face chosen for their language (decision 0223): the faces the app
+carries, which language takes which, Thai and Arabic named rather than left to Qt's
+fallback (Tahoma), Arabic never slanted and a little larger, readings in a real
+SemiBold, and a Chinese row as tall as before."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -71,8 +70,8 @@ def test_each_language_starts_with_its_default_face() -> None:
 
 
 def test_thai_and_arabic_name_windows_own_faces_not_qts_fallback() -> None:
-    """479: Thai and Arabic captions came out in Tahoma, Qt's fallback,
-    because no list named a face for them."""
+    """Thai and Arabic captions came out in Tahoma, Qt's fallback, because no list
+    named a face for them."""
     assert fonts.caption_families("th", system="win32")[:2] == (
         "Noto Sans Thai Looped",
         "Leelawadee UI",
@@ -85,9 +84,9 @@ def test_thai_and_arabic_name_windows_own_faces_not_qts_fallback() -> None:
 
 
 def test_the_downloaded_defaults_come_first_and_windows_own_after() -> None:
-    """Cantonese's, Japanese's and Korean's faces are downloaded: until
-    they're here, Qt passes over them to Windows'. Traditional Chinese
-    defaults to the platform's plain CJK UI face (polyglotic-hq 952)."""
+    """Cantonese's, Japanese's and Korean's faces are downloaded: until they're here,
+    Qt passes over them to Windows'. Traditional Chinese defaults to the platform's
+    plain CJK UI face."""
     assert fonts.caption_families("zh-hant", system="win32")[:3] == (
         "Microsoft JhengHei UI",
         "Microsoft JhengHei",
@@ -133,8 +132,7 @@ def test_the_learners_choice_comes_first() -> None:
 
 @pytest.mark.parametrize("system", ["darwin", "linux"])
 def test_on_another_os_every_script_has_a_face_of_its_own(system: str) -> None:
-    """The Mac check, from the code (no Mac here; 479): each script's list
-    holds a face that OS ships, after the default."""
+    """Check the fallback list against fonts shipped with macOS."""
     for script in ("latin", "zh", "zh-hant", "yue", "ja", "ko", "th", "ar", "deva"):
         assert fonts.also(script, system), (system, script)
     assert fonts.caption_families("ko", system="darwin")[:3] == (
@@ -158,8 +156,8 @@ def test_on_another_os_every_script_has_a_face_of_its_own(system: str) -> None:
 def test_chinese_defaults_to_the_platforms_plain_face_per_os(
     system: str, simplified: str, traditional: str
 ) -> None:
-    """952: a fresh install defaults Chinese (Simplified and Traditional) to
-    the platform's plain CJK UI face, keeping calligraphy/kai as choices."""
+    """A fresh install defaults Chinese (Simplified and Traditional) to the platform's
+    plain CJK UI face, keeping calligraphy/kai as choices."""
     assert fonts.default_family("zh", system) == simplified
     assert fonts.default_family("zh-hant", system) == traditional
     assert fonts.caption_families("zh", system=system)[0] == simplified
@@ -175,8 +173,8 @@ def test_chinese_defaults_to_the_platforms_plain_face_per_os(
 
 
 def test_calligraphy_stays_a_choice_with_its_sans_behind() -> None:
-    """952: the brush and kai faces remain choices in CHOICES; when chosen,
-    the script's sans sits directly behind them for rarer glyphs and readings."""
+    """The brush and kai faces remain choices in CHOICES; when chosen, the script's
+    sans sits directly behind them for rarer glyphs and readings."""
     assert fonts.caption_families("zh", "Ma Shan Zheng Captions", system="win32")[
         :3
     ] == (
@@ -204,10 +202,7 @@ def test_calligraphy_stays_a_choice_with_its_sans_behind() -> None:
 
 
 def test_readings_skip_a_face_without_tone_marks() -> None:
-    """Ma Shan Zheng has no ā or ǒ: a reading in it would be a brush's
-    consonants and another face's vowels in one word (532). Nor over the
-    other brushed faces (551: Polyglotic Kai's are in Noto Sans SC too).
-    Default plain faces keep their own readings."""
+    """Brush faces lack some accented vowels, so readings need a separate face."""
     plain = fonts.caption_families("zh", system="win32")
     assert fonts.reading_families(plain)[0] == "Microsoft YaHei UI"
     brushed = fonts.caption_families("zh", "Ma Shan Zheng Captions", system="win32")
@@ -223,7 +218,7 @@ def test_arabic_is_never_slanted_and_latin_may_be() -> None:
 
 
 def test_chinese_japanese_and_korean_are_never_slanted() -> None:
-    """A synthetic slant makes Chinese harder to read (DECISIONS #230)."""
+    """A synthetic slant makes Chinese harder to read."""
     for language in ("zh", "zh-hant", "yue", "ja", "ko"):
         assert fonts.upright(language)
     assert not fonts.upright("vi") and not fonts.upright("ru")
@@ -275,8 +270,8 @@ def test_the_bundled_faces_are_in_qts_fonts() -> None:
 
 @pytest.mark.usefixtures("faces")
 def test_ma_shan_zheng_holds_every_hsk_character_and_no_tone_marks() -> None:
-    """532's measure: GB2312's characters - all HSK 1-9's and FLEURS
-    Mandarin's - and none of pinyin's tone-marked vowels."""
+    """GB2312's characters - all HSK 1-9's and FLEURS Mandarin's - and none of
+    pinyin's tone-marked vowels."""
     raw = QRawFont(str(caption_faces.FOLDER / "MaShanZheng-Regular.ttf"), 20)
     for text in ("我需要讲中文，他会。", "边角被绿。", "iPhone 12"):
         assert all(raw.supportsCharacter(ord(c)) for c in text), text
@@ -307,8 +302,8 @@ def test_a_rows_font_is_its_languages_faces() -> None:
 
 @pytest.mark.usefixtures("faces")
 def test_arabic_stays_upright_when_text_still_being_spoken_is_italic() -> None:
-    """479: Quick preview's provisional lines, and the quiet view, slanted
-    Arabic - a slant Arabic doesn't have."""
+    """Quick preview's provisional lines, and the quiet view, slanted Arabic - a slant
+    Arabic doesn't have."""
     engine = CaptionLayout()
     arabic = engine._font(row("مرحبا بالعالم", "ar"), 1.0, True)
     unknown = engine._font(row("مرحبا بالعالم", None), 1.0, True)
@@ -334,8 +329,8 @@ def test_mandarin_shown_in_traditional_takes_traditionals_faces() -> None:
 
 @pytest.mark.usefixtures("faces")
 def test_a_reading_is_in_a_real_semibold_or_its_texts_weight() -> None:
-    """479: with Medium alone, a reading asked for at DemiBold got a bold
-    Qt made up, some letters lighter than others."""
+    """With Medium alone, a reading asked for at DemiBold got a bold Qt made up, some
+    letters lighter than others."""
     engine = CaptionLayout()
     # Micro Hei can have a single weight. The bundled Thai face has just
     # Medium, but a system installation can add real heavier weights.
@@ -352,7 +347,7 @@ def test_a_reading_is_in_a_real_semibold_or_its_texts_weight() -> None:
         assert reading.weight() == (
             semibold if any(w >= semibold for w in available) else font.weight()
         )
-    # over Ma Shan Zheng, in Noto Sans SC's real SemiBold (532)
+    # over Ma Shan Zheng, in Noto Sans SC's real SemiBold
     brushed = CaptionLayout(
         replace(CaptionStyle(), faces=(("zh", "Ma Shan Zheng Captions"),))
     )._font(row("我们", "zh"), 1.0, False)
@@ -363,8 +358,8 @@ def test_a_reading_is_in_a_real_semibold_or_its_texts_weight() -> None:
 
 @pytest.mark.usefixtures("faces")
 def test_a_chinese_row_is_as_tall_as_in_yahei_ui() -> None:
-    """479: Noto CJK's own line box is 1.45 times its size, YaHei UI's
-    1.27 - every Chinese row would have grown. The cut has YaHei UI's."""
+    """Noto CJK's own line box is 1.45 times its size, YaHei UI's 1.27 - every Chinese
+    row would have grown. The cut has YaHei UI's."""
     names = (
         "NotoSansSC-Medium.ttf",
         "NotoSansSC-SemiBold.ttf",
@@ -385,8 +380,8 @@ def test_a_chinese_row_is_as_tall_as_in_yahei_ui() -> None:
 
 @pytest.mark.usefixtures("faces")
 def test_a_face_that_lands_lays_every_caption_out_again(tmp_path: Path) -> None:
-    """479: text laid out before a face was added and drawn after came out
-    as boxes - so a face landing mid-session clears the laid-out rows."""
+    """Text laid out before a face was added and drawn after came out as boxes - so a
+    face landing mid-session clears the laid-out rows."""
     engine = CaptionLayout()
     row = CaptionRow("Hello", RowKind.ORIGINAL, Language("en"), 0, True)
     line = Line(1, SourceId("app"), False, (row,), False, False, datetime(2026, 11, 18))
@@ -397,9 +392,7 @@ def test_a_face_that_lands_lays_every_caption_out_again(tmp_path: Path) -> None:
     landed = tmp_path / "notoserifsc-upright-2026.11.18.ttf"
     landed.write_bytes((caption_faces.FOLDER / "BeVietnamPro-Medium.ttf").read_bytes())
     added = caption_faces.add([landed])
-    # Windows names the face by its family; Linux's fontconfig by its weight too
-    # Windows names the file's family once; Linux's fontconfig may give both
-    # names for it (train C's Checks (Linux), 2026-11-18)
+    # Fontconfig can include the weight in the family name.
     assert added and set(added) <= {"Be Vietnam Pro", "Be Vietnam Pro Medium"}
     assert caption_faces.generation == before + 1
     engine.laid(line, 400, 1.0)
@@ -413,10 +406,8 @@ def test_a_face_that_lands_lays_every_caption_out_again(tmp_path: Path) -> None:
 def test_semibold_and_bold_chinese_stay_in_their_face_not_the_readings_cut(
     weight: QFont.Weight,
 ) -> None:
-    """532's measure: Noto Sans SC's SemiBold holds only what readings
-    draw. Asked for Semibold or Bold by weight, Qt took it, hadn't the
-    characters, and drew them in the next face: YaHei UI before 532, Ma
-    Shan Zheng after - a brush face in a learner's chosen sans."""
+    """The reading font contains only a subset of characters. Using it for captions
+    triggers fallback."""
     from PySide6.QtGui import QTextLayout
 
     style = replace(

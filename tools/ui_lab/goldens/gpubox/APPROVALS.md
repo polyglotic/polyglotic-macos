@@ -4,7 +4,7 @@ Each approval: the day (UTC), why, and what it changed (`python -m tools.ui_lab 
 
 ## 2026-12-12 (PENDING batch approval): 363 golden(s)
 
-2977 (DECISIONS #355, #356): initial GPUbox (Windows 10 Home 19045, Ryzen 5 5600X) golden set recorded from the p19 build (a622cfeed + 2977 Win10 check fixes), including the 10 new states in that build; pending one batch approval by the founder.
+initial GPUbox (Windows 10 Home 19045, Ryzen 5 5600X) golden set recorded from the p19 build (a622cfeed + Win10 check fixes), including the 10 new states in that build; pending one batch approval by the maintainer.
 
 - ui_next.beta_account: no golden yet - approved
 - ui_next.beta_exhausted: no golden yet - approved

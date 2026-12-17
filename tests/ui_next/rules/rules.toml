@@ -1,20 +1,19 @@
-# The display rulebook's rules (polyglotic-hq 933, ADR-009).
+# Display rules
 #
 # One [[rule]] per rule, ten of its eleven parts here; the eleventh, its test
 # and its planted break, is declared on the tests (`@pins`, `@breaks`) in
 # test_<family>.py beside this file. `docs/display/RULEBOOK.md` is generated
 # from both: `uv run python -m tools.scene_replay rulebook --write`.
 #
-# - `statement`, `trigger`, `why`: plain language for the founder. No code
-#   words; where the code decides it goes in `decided`.
+# - Use plain language for statement, trigger and why. Put code references
+#   in the deciding functions list.
 # - `applies`: the surfaces the rule holds on today, checked over the whole
 #   replay matrix (`python -m tools.scene_replay judge`). `not_here`: surfaces
 #   it does not hold on, each with what happens there instead.
 # - `fails_today`: runs (stream@setup patterns) on an `applies` surface where
 #   the code does not do what the rule says. Each is in the rule's conflicts.
-# - `mark`, `marked_on`, `his_words`, `marked_statement`: the founder's, set
-#   only by Claude from his words. A statement edited after a mark fails the
-#   check until he marks it again.
+# - The mark, date, wording and statement digest record approval.
+#   Changing an approved statement requires a new mark.
 
 [[rule]]
 id = "movement.words-never-fall"
@@ -38,27 +37,24 @@ one is split.
 """
 applies = ["panel", "joined", "transcript"]
 decided = [
-    { function = "ui_next/views/row_positions.py::row_tops", in_paint = false, note = "fits new rows into the gap; a kept row never gets a lower top" },
-    { function = "ui_next/caption/canvas.py::Canvas._place_rows", in_paint = true, note = "applies it to the page on every paint; remembers the last tops on the canvas" },
-    { function = "ui_next/caption/canvas.py::Canvas._follow_words", in_paint = true, note = "carries a surviving word's bound across a new line break" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions", in_paint = false, note = "reserves each slot from the bottom up and keeps the previous text baseline on shrink" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge", in_paint = false, note = "keeps a joined caption in the earliest replaced slot" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.snapshot", in_paint = true, note = "places the ordered blocks at the current camera offset" },
 ]
 shaped_by = [
-    "desktop #1237 (969, commit 5c853b3d9): the rule, in six new fields on the canvas",
-    "809 (commit 5b38f1efe): room for the translation from the first slide-in",
-    "DECISIONS #230: lines only grow",
+    "the canvas tracks row positions",
+    "room for the translation from the first slide-in",
+    "lines only grow",
 ]
 said_before = [
-    "The founder, 2026-11-25 ~22:07 (969's brief): \"Words never fall - hard rule, this occurs when text renders but is unsure / unestablished captions / translations, leave that gap there and allow new content to fill it / push it up. Cover all edge cases.\"",
-    "827's SPEC, rule 5 (frozen breaks): \"Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place.\" Written, not applied: the windows do not pass the frozen breaks.",
+    "When a caption or translation is uncertain, leave a gap so new text can fill it or push existing text up.",
+    "\"Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place.\"",
 ]
 recommendation = "keep"
 why = """
-It is your hard rule and it holds on every Instant caption window, the joined
-window and the transcript. One thing needs your eye. The fix that made it hold
-(969) pulls a row up over the row above when a word moves to the next line in
-a narrow window, mostly with Long lines set to Display new lines. I would keep
-the rule, and settle that conflict by not moving a word that is already shown
-to another line.
+A shorter revision leaves room below the caption. Later arrivals use that
+room before the captions above have to move. A revised break can give a
+word a new row, which waits for room before it appears.
 """
 
 [rule.picture]
@@ -68,48 +64,32 @@ setup = "panel+narrow"
 frames = [80, 90, 250, 340]
 caption = "A long live caption is arriving (top) when it is revised to one word. The word stays where it was, and the space under it is left as a gap with the translation still below it (second and third frames). When the next caption arrives, the translation moves up to close the gap (bottom). Nothing moved down."
 
-[[rule.conflicts]]
-with = "unwritten: a live caption's line breaks follow its newest text (the wrapping family)"
-what = "A live caption is revised and a word that ended the first row now starts the second. The word may not fall, so the whole second row is put where the word was: it is drawn over the first row, and its own place is left empty."
-wins = "Words never fall wins, and two rows are drawn over each other until the next change (0.6 s in the replay). A row is pulled to a new place like this in 5 of 432 caption-window and joined-window replays, all in a narrow window, 4 of them with Long lines: Display new lines. In 0.1.12, before the fix, the word fell 66 px instead."
-
-[rule.conflicts.picture]
-file = "movement.words-never-fall.overlap.png"
-stream = "lines/motion"
-setup = "panel+narrow+paired"
-frames = [263, 270]
-caption = "A narrow window, Long lines: Display new lines. After a revision (bottom) the second row of the caption is drawn over the first, and the place under it is empty."
-
 [[rule]]
 id = "wrapping.live-breaks-follow-the-newest-text"
-title = "A live caption's breaks follow its newest text"
+title = "Closed rows stay together during live revisions"
 statement = """
-While a live caption is still changing, its words are fitted again from its
-newest text. A word may move from the end of one row to the start of the next.
-Breaks that were already shown are not frozen.
+A live caption keeps the breaks of its completed pairs while the last pair
+grows. Corrections follow the surviving words. Changes to the available
+width, type size or style let the text fit the new space.
 """
 trigger = """
 The words or translation of a live caption are revised while it is on screen.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_layout.py::CaptionLayout._composed", in_paint = false, note = "asks the composer to fit the whole newest caption again, explicitly without frozen breaks" },
-    { function = "ui_next/views/flow.py::Flow.compose", in_paint = false, note = "fits the newest units into rows; it can preserve supplied breaks, but the windows do not supply them" },
+    { function = "ui_next/caption_layout.py::CaptionLayout._composed", in_paint = false, note = "passes the preceding breaks for this caption and layout" },
+    { function = "ui_next/views/flow.py::Flow.compose", in_paint = false, note = "maps closed pairs onto the revised words and fits the growing pair" },
 ]
 shaped_by = [
-    "340 (decision 0132): the one layout, the composer",
-    "827's frozen-break specification and its unused implementation in Flow.compose",
+    "decision 0132: the one layout, the composer",
+    "optional frozen breaks in Flow.compose",
 ]
 said_before = [
-    "827's SPEC, rule 5: \"Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place.\" The composer can do this, but caption windows deliberately pass no frozen breaks.",
+    "\"Once a pair is closed and shown, the place where each of its rows ends never moves. A correction changes words in place.\"",
 ]
-recommendation = "change"
+recommendation = "keep"
 why = """
-Change this to 827's frozen breaks. Refitting the newest text is consistent and
-holds in the replay, but it conflicts with the hard rule that words never fall:
-the display currently pulls a newly broken row over another row to avoid the
-fall. Keeping breaks already seen would remove that conflict and keep corrections
-in place. The transcript is separate: its older layout wraps each row itself.
+Readers can continue from the same word as more speech arrives.
 """
 
 [rule.picture]
@@ -117,12 +97,7 @@ file = "wrapping.live-breaks-follow-the-newest-text.png"
 stream = "lines/motion"
 setup = "panel+narrow+paired"
 frames = [287, 288]
-caption = "A live caption one frame apart: after its newest text is fitted again, a surviving character moves from the first row to the start of the second."
-
-[[rule.conflicts]]
-with = "movement.words-never-fall"
-what = "A revision can move a surviving word from the first row to the second. Following the newest break would make it fall, so the movement rule instead pulls the second row up over the first."
-wins = "Words never fall wins today. The newly broken row is drawn over the first row until the next change; the movement family's overlap picture shows both rules firing."
+caption = "The live caption keeps the words on its closed row as the next row grows."
 
 [[rule]]
 id = "wrapping.every-row-is-a-single-line"
@@ -146,12 +121,12 @@ decided = [
     { function = "ui_next/caption_layout.py::CaptionLayout._lay_out", in_paint = false, note = "which layout path a line takes" },
 ]
 shaped_by = [
-    "832 (commit 75b0de437): no line wraps; long translations become new rows",
-    "340 (decision 0132): the one layout, the composer",
+    "no line wraps; long translations become new rows",
+    "decision 0132: the one layout, the composer",
 ]
 said_before = [
-    "827's SPEC, rule 4: \"Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself.\"",
-    "The founder, 2026-11-25 22:12, on the transcript: it should have \"the same style as the real time captions\".",
+    "\"Overflow, never wrap. A row that is full ends with ... The text carries on at the start of the next pair, and that pair slides in. A row is never wrapped inside itself.\"",
+    "Transcript rows should match the style of live captions.",
 ]
 recommendation = "keep"
 why = """
@@ -185,16 +160,14 @@ decided = [
     { function = "ui_next/caption/canvas.py::Canvas._paint_panel", in_paint = true, note = "every row is drawn from the same left edge; nothing moves a row sideways" },
 ]
 shaped_by = [
-    "959 (commit 14007500b): a new row slid in from the right, like a wedge",
-    "the revert (commit 5fd0c545a), 2026-11-25 ~18:20, at the founder's word",
+    "a new row sliding in from the right",
 ]
 said_before = [
-    "The founder, 2026-11-25 ~18:20, after trying preview 8g: \"can you revert this slide right changes. It is so bad\".",
+    "New rows should appear in place.",
 ]
 recommendation = "keep"
 why = """
-You tried the alternative and rejected it. The rule holds across the Instant
-replays.
+The rule holds across the Instant replays.
 """
 
 [rule.picture]
@@ -220,34 +193,24 @@ trigger = """
 A new caption arrives, or a caption on screen gains a row.
 """
 applies = ["panel", "joined"]
-fails_today = [
-    "lines/motion@panel+narrow+paired",
-    "lines/motion@panel+readings+narrow+paired",
-    "lines/motion@joined+narrow",
-    "lines/motion@joined+narrow+paired",
-    "lines/motion@joined+readings+narrow+paired",
-]
 decided = [
     { function = "ui_next/views/cards.py::Glide.push", in_paint = false, note = "the spring, and its top speed" },
-    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "turns a change in the rows into a glide" },
+    { function = "ui_next/caption/canvas.py::Canvas._prepare_page", in_paint = false, note = "turns a change in the rows into a glide" },
     { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
-    { function = "ui_next/caption/canvas.py::Canvas._settle_burst", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
 ]
 shaped_by = [
-    "552 and 583: the glide and its top speed",
-    "830: the glide for every growth, and the motion replay",
-    "desktop #1237 (969)",
+    "the glide and its top speed",
+    "the glide for every growth, and the motion replay",
 ]
 said_before = [
-    "827's SPEC, rule 6: \"One motion rule. The stack only grows, by whole pairs. Every growth, whatever its cause, is one glide ... never faster than 300 px/s, keeping its speed when another change comes mid-glide.\"",
-    "346's thresholds, kept by 827's replay: a jump is more than 6 px in a frame at more than 360 px a second.",
+    "\"One motion rule. The stack only grows, by whole pairs. Every growth, whatever its cause, is one glide ... never faster than 300 px/s, keeping its speed when another change comes mid-glide.\"",
+    "The replay counts a jump above 6 px in a frame at more than 360 px a second.",
 ]
 recommendation = "keep"
 why = """
-It holds in 427 of 432 Instant replays of a caption window and the joined
-window. The five that jump are narrow windows where a word moves to another
-row (the conflict with Words never fall). The transcript moves in its own way
-today (see Where).
+A single glide carries the captions through successive revisions, including
+changes to line breaks in narrow windows.
 """
 
 [rule.not_here]
@@ -259,11 +222,6 @@ stream = "lines/a"
 setup = "panel"
 frames = [29, 36, 44, 60]
 caption = "A caption finishes as two parts: the first part glides up to make room, a few pixels a frame, until it rests."
-
-[[rule.conflicts]]
-with = "movement.words-never-fall"
-what = "In a narrow window, when a revision moves a word to the next row, that row is put in a new place in a single frame: a jump of 28 to 84 px. The picture is under Words never fall."
-wins = "Words never fall wins: the row jumps instead of gliding."
 
 [[rule.conflicts]]
 with = "movement.a-burst-settles-at-once"
@@ -284,20 +242,20 @@ their resting places at once. The display does not try to glide through motion
 that the learner could not follow.
 """
 trigger = """
-One arrival displaces the whole page, or the distance still to glide becomes
-taller than the caption window.
+Several captions arrive within a frame and together displace more than the
+height of the caption window.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "recognises an arrival that displaced the whole page or left more than a window's height to travel" },
-    { function = "ui_next/caption/canvas.py::Canvas._settle_burst", in_paint = false, note = "stops the glide and puts every row at rest" },
+    { function = "ui_next/caption/canvas.py::Canvas._prepare_page", in_paint = false, note = "retains departing captions during a long glide" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "stops the glide and puts every row at rest" },
 ]
 shaped_by = [
     "Decision 0068: catch up at once when a burst is too much to follow",
-    "830: the motion replay's made-up burst",
+    "the motion replay's made-up burst",
 ]
 said_before = [
-    "Decision 0068's bound, retained by 830: a burst of long captions past the window's height is caught up with at once.",
+    "Decision 0068 limits the glide to bursts that fit within the window height.",
 ]
 recommendation = "keep"
 why = """
@@ -316,17 +274,12 @@ wins = "The burst wins: every row is put at rest in one frame instead of gliding
 
 [[rule]]
 id = "movement.a-new-row-waits-then-fades-in"
-title = "A new row waits, then fades in where it stays"
-mark = "change"
-marked_on = "2026-11-27"
-his_words = "Yes sounds good with display rules"
-marked_statement = "31603e1207c4"
+title = "New rows enter in reading order"
 statement = """
-Every new row, whatever brings it, never appears on top of other text: a
-caption carrying on to another line, or a caption's next part. If its place
-is still taken, it waits until the text there has moved away, then fades in
-where it will stay; if its place is free, it shows at once. A translation
-never shows before its own text.
+Every new row enters in reading order. At the foot, rows fade in one at a
+time as they glide up. An insertion between visible rows waits for clear
+space. New rows never cover other ink or pass an earlier waiting row.
+A revision keeps visible rows on screen.
 """
 trigger = """
 A caption carries on to a second line (a narrow window, Long lines: Grouped);
@@ -334,27 +287,22 @@ a live caption finishes as more than one part; a revision carries words onto
 a new line.
 """
 applies = ["panel", "joined"]
-fails_today = ["lines/motion@*"]
 decided = [
-    { function = "ui_next/caption/canvas.py::Canvas._reveal_wraps", in_paint = true, note = "holds the new row back while anything is in its place or still to pass through it, and a translation while its text is held; then fades it in" },
-    { function = "ui_next/caption/canvas.py::Canvas.note_arrivals", in_paint = false, note = "marks which new rows wait: a carried-on line in Grouped, and any new row that would not rise into place (a new part, words carried to a new line)" },
+    { function = "ui_next/caption/canvas.py::Canvas._reveal_wraps", in_paint = true, note = "draws the visible rows at their scheduled opacity" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._schedule", in_paint = false, note = "sets reveal times in reading order when the layout changes" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._prepare_slots", in_paint = false, note = "measures room for insertions and the entry gap" },
 ]
 shaped_by = [
-    "desktop #1237 (969, commit 5c853b3d9)",
-    "959 (reverted): the same moment, tried as a slide from the right",
-    "984: every new row that appears where it stays waits for its place",
+    "the risk of overlap when a row slides in from the right",
+    "each arriving row moves the tape as it appears",
 ]
 said_before = [
-    "The founder, 2026-11-25 ~17:35 (959's brief): \"for multi line captions (grouped), the 2nd lines will slide in and overlap with existing text\".",
-    "The founder, 2026-11-25 ~22:07 (969's brief): \"See if you can polish narrow width overflow second line slide in also (this overlaps text briefly and feels unpolished).\"",
+    "Every new row, whatever brings it, never appears on top of other text: a caption carrying on to another line, or a caption's next part. If its place is still taken, it waits until the text there has moved away, then fades in where it will stay; if its place is free, it shows at once. A translation never shows before its own text.",
 ]
 recommendation = "keep"
 why = """
-It now holds for every new row in the captions you see: a second line in a
-narrow window, and a live caption that finishes as two parts in the ordinary
-wide window, where the second part used to be drawn over the first for about
-a fifth of a second. A new row whose place is already free still shows at
-once. What is left is on a made-up stream of rapid revisions (below).
+Readers see the next row as the previous row rises. A tall caption
+can enter a compact window without a blank space or a sudden jump.
 """
 
 [rule.picture]
@@ -362,19 +310,7 @@ file = "movement.a-new-row-waits-then-fades-in.png"
 stream = "rules/grows-a-second-line"
 setup = "panel+narrow"
 frames = [60, 100, 121, 140]
-caption = "A caption carries on to a second line. Its first row and its translation move apart first (second frame); only then does the new row fade in, in the place where it stays (third and fourth frames). In this replay the new words are not seen for 0.95 s after they arrive."
-
-[[rule.conflicts]]
-with = "movement.words-never-fall"
-what = "On the made-up stream of rapid revisions, a row held low so that its words do not fall still lies where a new caption, or words moved to another row, come in; in narrow windows a new row can also start to fade in and then move."
-wins = "Words never fall wins: two texts touch for a few frames. Seen in 8 of 216 caption-window replays and 8 of 216 joined-window replays, all on that one stream; none on the recorded captions."
-
-[rule.conflicts.picture]
-file = "movement.a-new-row-waits-then-fades-in.overlap.png"
-stream = "lines/motion"
-setup = "panel"
-frames = [2938, 2940, 2943]
-caption = "The made-up stream of rapid revisions: a new caption slides in (middle frame) while the row above it is still held low, and the two touch until that row has moved up (bottom)."
+caption = "The new line between the original and its translation fades in once the two have moved apart."
 
 [[rule]]
 id = "ink.own-colours"
@@ -398,19 +334,17 @@ decided = [
     { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "the transcript's own ink: the interface's text and grey" },
 ]
 shaped_by = [
-    "the proof of concept's overlay: \"white is what was said, yellow is always a translation\" (`caption_layout.Ink`)",
-    "481: the contrast and vibrance sliders",
+    "white for the original and yellow for the translation in caption_layout.Ink",
+    "the contrast and vibrance sliders",
 ]
 said_before = [
-    "The founder, 2026-11-25 ~22:12: \"can the transcript have the same style as the real time captions. colors, word links, try to achieve relative feature parity with transcript too.\"",
+    "The transcript should use the same colours and word links as live captions.",
 ]
 recommendation = "keep"
 why = """
 It holds on every Instant caption window and the joined window. The transcript
-is the one place it does not: its translation is the interface's grey. You asked
-for the transcript to take the live captions' colours, and that is already
-planned (the transcript family); I would keep this rule and let the
-transcript join it then.
+uses the interface grey for translations. The transcript rules recommend
+matching live caption colours.
 """
 
 [rule.not_here]
@@ -467,8 +401,8 @@ decided = [
     { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = true, note = "the words already settled keep their final ink" },
 ]
 shaped_by = [
-    "284: the Lab's choice of how text still being spoken looks",
-    "494 (decision 0228): words already settled keep their final ink",
+    "the Lab's choice of how text still being spoken looks",
+    "decision 0228: words already settled keep their final ink",
 ]
 recommendation = "keep"
 why = """
@@ -507,30 +441,23 @@ decided = [
     { function = "ui_next/views/lab.py::newness", in_paint = false, note = "new for 3 seconds" },
 ]
 shaped_by = [
-    "249 and 253 (F21): the newest line brighter, older lines a step back",
-    "305: step by step rather than all at once",
-    "584: the contrast kept, not the paint's opacity",
+    "the newest line brighter, older lines a step back",
+    "step by step rather than all at once",
+    "the contrast kept, not the paint's opacity",
 ]
 said_before = [
-    "The founder, 2026-11-08 ~20:20 (242's FEEDBACK-2026-11-08.md, F21): \"I feel like new lines show fade in slightly or old lines fade out slowly. Not actually fade in and fade out but visibly obvious from a subtle contrast different. this way you can see what a new line is and what an old line is\"",
-    "The founder, 2026-11-13 (305): \"Lab option for gradual text colour change\".",
+    "Make the newest caption easy to spot by fading older captions slightly.",
+    "Allow a gradual change in text colour.",
 ]
 recommendation = "change"
 why = """
 It holds in every run of an Instant caption window and the joined window, but
 the step is too small to see on the Classic look: the caption
 before the newest is #fcfcfc against the newest's #ffffff, and the one
-before that #f8f8f9 (the picture). You asked for a difference that is
-subtle but visibly obvious. I would make the first step the visible one:
-the caption before the newest at once at the contrast it reaches five
-captions back today, the older ones staying there. The transcript has no
-newest caption.
-
-Marked change on 2026-11-28 by Claude under the founder's hand-off
-(2026-11-28 15:48): the step must be visible on every theme (your
-"visibly obvious", 2026-11-08) and must stay light (805: older captions
-stay readable, a light fade, not a dark one). The look change itself is a
-later display unit, and you see it in a preview before it ships.
+before that #f8f8f9 (the picture). Make the first step visible on every
+theme while keeping older captions readable. The previous caption could
+use the contrast currently reached five captions back, with all older
+captions staying at that level. The transcript has no newest caption.
 """
 
 [rule.not_here]
@@ -565,14 +492,14 @@ decided = [
     { function = "ui_next/caption_layout.py::_underlines", in_paint = false, note = "the underline, below the descenders" },
 ]
 shaped_by = [
-    "151 and F14: underlines below the descenders",
-    "340 (decision 0132): numbered across the whole caption, so no two links of a caption share a colour",
-    "395 and 431: the linked words themselves in their link's colour, what was said and the translation each switched on its own",
+    "underlines below the descenders",
+    "decision 0132: numbered across the whole caption, so no two links of a caption share a colour",
+    "the linked words themselves in their link's colour, what was said and the translation each switched on its own",
 ]
 said_before = [
-    "The founder, 2026-11-16 ~23:55: \"Ideally if you have a toggle option to colour pinyin, caption, translation as same colour as word link colour.\"",
-    "The founder, 2026-11-17 08:18: \"default this setting to be on, a first time user selecting the word linkage nav bar icon should see all coloured linked words / pinyin etc.\"",
-    "The founder, 2026-11-25 ~22:12, on the transcript: \"the same style as the real time captions. colors, word links\".",
+    "Allow the original, translation and pinyin to share their word link's colour.",
+    "Use link colours by default when word links are first enabled.",
+    "The transcript should use the same colours and word links as live captions.",
 ]
 recommendation = "keep"
 why = """
@@ -581,7 +508,7 @@ them in the Instant caption windows and the joined window, at both widths. A cap
 take the colours in turn, numbered across the whole caption, so links side
 by side differ; past eight links (the Classic look keeps eight of the ten
 colours) they come round again. The transcript draws
-no word links at all; you asked for them there, and that is planned. The
+no word links. The
 replay draws links as Colours: Arrows adds curves between the rows, which
 it does not read.
 """
@@ -627,16 +554,16 @@ decided = [
     { function = "ui_next/caption_marks.py::_link_colours", in_paint = false, note = "drops each colour less than 22 apart (CIEDE2000) from either row's colour" },
 ]
 shaped_by = [
-    "446: three colours changed so every two read apart",
-    "554 (desktop #983): link colours at least 22 CIEDE2000 from the text",
+    "three colours changed so every two read apart",
+    "link colours at least 22 CIEDE2000 from the text",
 ]
 said_before = [
-    "The founder, 2026-11-17 (446's brief): \"orange colour linkage is not that distinguishable from the brown one especially the word colouring.\"",
-    "The founder, 2026-11-20 ~19:45 (554's brief): \"issue with word linkage matching font colours at times, need to make the font colours slightly more dynamic to not take same or similar colours to font colour\".",
+    "Orange and brown links can be hard to tell apart.",
+    "Keep link colours distinct from the text colours.",
 ]
 recommendation = "keep"
 why = """
-You asked for it, and it holds in every run of the seven streams that carry
+This holds in every run of the seven streams that carry
 word links. It is checked on the Classic look only: the replay does not yet
 try the other looks.
 """
@@ -695,7 +622,7 @@ decided = [
     { function = "ui_next/caption_layout.py::char_under", in_paint = false, note = "maps painted character and reading bounds to the character index, and rejects every gap" },
     { function = "ui_next/caption/canvas.py::Canvas.hit", in_paint = false, note = "searches only rows actually placed in the visible canvas" },
 ]
-shaped_by = ["369: a point on a reading belongs to its base character", "340: one composed layout supplies painting and hit-testing"]
+shaped_by = ["a point on a reading belongs to its base character", "one composed layout supplies painting and hit-testing"]
 said_before = ["The existing reading-line specification: a point over a reading is over its character."]
 recommendation = "keep"
 why = "The visible ink is the learner's target. Letting gaps or chrome count as a word would make window moves and resizing unexpectedly perform lookups."
@@ -721,7 +648,7 @@ applies = ["panel", "joined", "transcript"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow._hover", in_paint = false, note = "changes the one marked word under the pointer" },
 ]
-shaped_by = ["109 and 395: hover lookup and linked counterparts", "950: caption-block hover remains separate from word hover"]
+shaped_by = ["hover lookup and linked counterparts", "caption-block hover remains separate from word hover"]
 said_before = ["The lookup-card tests state that hover shows after the mouse rests and lets the mouse through."]
 recommendation = "keep"
 why = "One transient target makes the coming lookup unambiguous. The linked counterpart is useful context without changing the selection."
@@ -743,9 +670,9 @@ text.
 trigger = "The primary button is pressed on a word, moved beyond a click, and released."
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow._select_to", in_paint = false, note = "extends the marked range through laid rows in reading order" },
+    { function = "ui_next/caption/selection.py::CaptionSelection.extend", in_paint = false, note = "extends the marked range through laid rows in reading order" },
 ]
-shaped_by = ["358: select across captions", "459: a one-clause phrase can be saved as a sentence", "369: readings point to base characters"]
+shaped_by = ["select across captions", "a one-clause phrase can be saved as a sentence", "readings point to base characters"]
 said_before = ["The selection specification says a drag across captions selects and a right click copies it."]
 recommendation = "keep"
 why = "Selection should follow what the learner reads rather than the layout fragments used to paint it."
@@ -767,7 +694,7 @@ decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mouseReleaseEvent", in_paint = false, note = "separates a click from the selection accumulated during a drag" },
     { function = "ui_next/caption_window.py::CaptionWindow.mouseDoubleClickEvent", in_paint = false, note = "does not repeat the lookup already made by the click" },
 ]
-shaped_by = ["397 and 400: a double-click must not toggle a word twice", "459: dragging a phrase pins the phrase card"]
+shaped_by = ["a double-click must not toggle a word twice", "dragging a phrase pins the phrase card"]
 said_before = ["The transcript regression states: a double-click is one lookup and selects the word."]
 recommendation = "keep"
 why = "It preserves familiar click and selection gestures and prevents a double-click from changing learning state twice."
@@ -786,7 +713,7 @@ applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mousePressEvent", in_paint = false, note = "gives words, dividers and edges priority before creating a window drag" },
 ]
-shaped_by = ["398: every corner takes the mouse", "the caption window has no title bar, so its panel is its move handle"]
+shaped_by = ["every corner takes the mouse", "the caption window has no title bar, so its panel is its move handle"]
 said_before = ["The selection regression states that a press on no word still moves the window."]
 recommendation = "keep"
 why = "A borderless overlay needs large move targets while retaining conventional resize edges. Locking remains the explicit way to pass clicks through."
@@ -807,8 +734,8 @@ applies = ["panel"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow._restore_pointer_after_gesture", in_paint = false, note = "clears gesture ownership and re-tests hover and the cursor at the release point" },
 ]
-shaped_by = ["1524: a completed text drag left hover and the resize cursor at their previous positions"]
-said_before = ["The preview.11 report says hover and the resize cursor land in the wrong places after a drag."]
+shaped_by = ["a completed text drag left hover and the resize cursor at their previous positions"]
+said_before = ["After a drag, hover and the resize cursor could remain at the old position."]
 recommendation = "keep"
 why = "A completed gesture must not leave stale hit testing or prevent the next window gesture."
 
@@ -829,7 +756,7 @@ applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/caption_window.py::CaptionWindow.mouseMoveEvent", in_paint = false, note = "synthesises the missing release before considering movement" },
 ]
-shaped_by = ["515: macOS lost a release", "the pointer watch moves independently while the app is in the background"]
+shaped_by = ["macOS lost a release", "the pointer watch moves independently while the app is in the background"]
 said_before = ["The pointer-watch regression says a lost release never lets a move resize the window."]
 recommendation = "keep"
 why = "Continuing a stale gesture can throw the overlay across the screen or resize it by the entire distance from an old press."
@@ -854,7 +781,7 @@ decided = [
  { function = "ui_next/caption/appearance.py::caption_style", in_paint = false, note = "copies the saved language switches into every live layout" },
  { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "asks for a reading only for a switched-on row language" },
 ]
-shaped_by = ["369 and decision 0155: reading lines are a per-language switch", "395 and 427: readings also belong on translations"]
+shaped_by = ["decision 0155: reading lines are a per-language switch", "readings also belong on translations"]
 said_before = ["Reading-lines UI tests specify Chinese and Japanese readers; no Korean, Russian or Arabic romanisation port exists."]
 recommendation = "keep"
 why = "It makes absence intentional rather than silently inventing a transliteration. Add those three languages only with a dictionary-backed reading source."
@@ -873,7 +800,7 @@ decided = [
  { function = "ui_next/reading_lines.py::placed", in_paint = false, note = "centres each reading over its indexed characters" },
  { function = "ui_next/caption_layout.py::_laid_text", in_paint = false, note = "reserves reading room while wrapping" },
 ]
-shaped_by = ["364 and 369: readings reserve room and sit above their characters"]
+shaped_by = ["readings reserve room and sit above their characters"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py requires centring, separation, edge room and the same character hit target."]
 recommendation = "keep"
 why = "A detached reading teaches the wrong pronunciation; the shared layout currently keeps the invariant in every mode."
@@ -885,7 +812,7 @@ statement = "Readings are Small or Medium. Both are smaller than their word, and
 trigger = "The learner changes Reading size, or the caption text size changes."
 applies = ["panel", "joined", "transcript"]
 decided = [{ function = "ui_next/reading_lines.py::reading_font", in_paint = false, note = "derives the reading font from the row font and chosen size" }]
-shaped_by = ["369: one saved reading-size choice"]
+shaped_by = ["one saved reading-size choice"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py pins Medium above Small."]
 recommendation = "keep"
 why = "Two choices are enough to trade compact captions for legibility without allowing readings to overpower the word."
@@ -901,8 +828,8 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 trigger = "A reading is painted, including one over a linked word."
 applies = ["panel", "joined", "transcript"]
 decided = [{ function = "ui_next/caption_layout.py::_reading_colours", in_paint = false, note = "chooses and tones the colour for every placed reading" }]
-shaped_by = ["395, 431 and 532: custom, link and muted-grey reading colours"]
-said_before = ["Preview feedback asked for pinyin to match a word link and for its default to be greyish."]
+shaped_by = ["custom, link and muted-grey reading colours"]
+said_before = ["Pinyin should default to grey and optionally match its word link."]
 recommendation = "keep"
 why = "The default separates pronunciation help from caption ink while the alternatives support link tracing and personal contrast needs."
 
@@ -920,7 +847,7 @@ decided = [
  { function = "ui_next/reading_lines.py::past_only", in_paint = false, note = "filters reading units by vocabulary knowledge" },
  { function = "ui_next/caption_layout.py::CaptionLayout._ruby", in_paint = false, note = "lays out the filtered reading row" },
 ]
-shaped_by = ["395: readings past what the learner knows"]
+shaped_by = ["readings past what the learner knows"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py marks 游戏 Known and pins its pinyin going and returning."]
 recommendation = "keep"
 why = "It lets scaffolding recede by an explicit learner choice rather than by an unexplained display mode."
@@ -939,7 +866,7 @@ decided = [
  { function = "ui_next/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes a solid link mark and stores its link number" },
  { function = "ui_next/caption_layout.py::_underlines", in_paint = false, note = "draws the rounded bar below descenders" },
 ]
-shaped_by = ["151 and F14: link bars below descenders", "323: every-word, past-known and hover link choices"]
+shaped_by = ["link bars below descenders", "every-word, past-known and hover link choices"]
 said_before = ["The ink family's one-link-colour rule already pins both endpoints and their underlines."]
 recommendation = "keep"
 why = "A persistent shape identifies a link without relying on text colour alone."
@@ -960,7 +887,7 @@ decided = [
  { function = "ui_next/caption_marks.py::CaptionMarks._learning", in_paint = false, note = "chooses unfamiliar dots, deck dashes, or knownness colours" },
  { function = "ui_next/caption_marks.py::CaptionMarks._format", in_paint = false, note = "makes the two underline shapes and colours" },
 ]
-shaped_by = ["135: deck dashes differ by shape for colour-blind learners", "489: Learning load uses knownness colours instead"]
+shaped_by = ["deck dashes differ by shape for colour-blind learners", "Learning load uses knownness colours instead"]
 said_before = ["caption_marks.py documents dots only for unfamiliar words and dashes only for deck words on finished captions."]
 recommendation = "keep"
 why = "Shape plus colour distinguishes the learning states; suppressing unstable live marks prevents flicker."
@@ -982,15 +909,14 @@ decided = [
  { function = "ui_next/caption_paint.py::paint_marked_pill", in_paint = false, note = "paints a separate background behind the word and its reading" },
  { function = "ui_next/caption_layout.py::CaptionLayout.paint", in_paint = false, note = "then paints the word's existing marks" },
 ]
-shaped_by = ["323: On hover links", "369: the hover band also covers a reading"]
+shaped_by = ["On hover links", "the hover band also covers a reading"]
 said_before = ["tests/ui_next/test_reading_lines_shown.py pins a hovered word's highlight across its pinyin band."]
 recommendation = "keep"
 why = "Replacing the underline on hover would make the word's learning or link state blink out exactly when inspected."
 [rule.not_here]
 transcript = "the transcript uses its own selection and lookup interaction."
 
-# Project 1178: repaint and pacing. Keep this family in one block so concurrent
-# rulebook families can be merged without interleaving their entries.
+# Repaint and pacing
 
 [[rule]]
 id = "pacing.newness-repaints-only-its-row"
@@ -1002,17 +928,17 @@ invalidated. Newness must never repaint the whole canvas on every animation tick
 trigger = "A caption enters, leaves, or advances through the New for fade."
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption_window.py::CaptionWindow._newness", in_paint = false, note = "compares the last drawn newness per line and invalidates each changed line area; a missing old area falls back to one whole-canvas repaint" },
+    { function = "ui_next/caption/frames.py::FrameSchedule._newness", in_paint = false, note = "compares the last drawn newness per line and invalidates each changed line area; a missing old area falls back to one whole-canvas repaint" },
 ]
-shaped_by = ["821: replace the Lab's whole-canvas New for repaint on every tick with line-region invalidation"]
-said_before = ["821 recorded that a hovered word's paint arrived as the whole canvas because New for repainted everything each tick."]
+shaped_by = ["replace the Lab's whole-canvas New for repaint on every tick with line-region invalidation"]
+said_before = ["Hovering a word repainted the whole canvas because New for invalidated it on every tick."]
 recommendation = "keep"
 why = "A local ink fade has a local damage region. The whole-canvas fallback remains necessary only when the former line rectangle can no longer be found, so stale ink is never left behind."
 
 [rule.not_here]
 transcript = "the transcript has no newest-caption fade."
 
-# --- 1179: transcript and joined window ---------------------------------------
+# Transcript and joined window
 
 [[rule]]
 id = "transcript.reading-page-style"
@@ -1030,11 +956,11 @@ decided = [
     { function = "ui_next/transcript_canvas.py::CaptionLineCanvas._paint", in_paint = true, note = "lays out and draws each visible transcript line at its current width" },
 ]
 shaped_by = [
-    "project 116: the transcript has its own type, width and layout cache",
+    "the transcript has its own type, width and layout cache",
     "the current transcript implementation: STYLE is 16 px regular with a 2 px row gap",
 ]
 said_before = [
-    "The founder, 2026-11-25 ~22:12, asked for the transcript to have the same style as real-time captions.",
+    "The transcript should use the same colours and word links as live captions.",
 ]
 recommendation = "keep"
 why = "The reading page keeps its headings and spacing and uses the same caption row composition."
@@ -1059,7 +985,7 @@ decided = [
 ]
 shaped_by = ["the transcript's original page design and TranscriptColors theme"]
 said_before = [
-    "The founder, 2026-11-25 ~22:12, asked for the transcript to have the same colours as real-time captions.",
+    "The transcript should use the same colours and word links as live captions.",
 ]
 recommendation = "change"
 why = """
@@ -1095,13 +1021,12 @@ decided = [
 ]
 shaped_by = ["the transcript's older independent drawing path"]
 said_before = [
-    "The founder, 2026-11-25 ~22:12, asked for word links and relative feature parity in the transcript.",
+    "The transcript should use the same colours and word links as live captions.",
 ]
 recommendation = "change"
 why = """
-There is no written product reason for losing links in the transcript and the
-founder explicitly asked for them. Change it to consume the scene's links;
-lookup and selection can remain per-window interaction state.
+Use the scene's word links in the transcript so learners can follow the
+same links in both windows. Keep lookup and selection local to each window.
 """
 
 [rule.not_here]
@@ -1130,11 +1055,11 @@ decided = [
     { function = "ui_next/views/placement.py::columns", in_paint = false, note = "turns equal or saved shares into full-width column rectangles" },
 ]
 shaped_by = [
-    "project 109: up to three apps' caption windows side by side",
-    "project 284: learner-dragged dividers",
+    "up to three apps' caption windows side by side",
+    "learner-dragged dividers",
 ]
 said_before = [
-    "The user, 2026-11-07: caption windows could be joined into a unified window where they display three side by side.",
+    "A joined window can show three caption windows side by side.",
 ]
 recommendation = "keep"
 why = """
@@ -1163,7 +1088,7 @@ decided = [
     { function = "ui_next/joined_window.py::JoinedWindow._shares", in_paint = false, note = "rejects saved shares whose count differs from the current columns" },
     { function = "ui_next/views/placement.py::columns", in_paint = false, note = "uses equal shares when none valid are supplied" },
 ]
-shaped_by = ["project 284: remembered dividers between joined columns"]
+shaped_by = ["remembered dividers between joined columns"]
 said_before = []
 recommendation = "keep"
 why = """
@@ -1192,7 +1117,7 @@ decided = [
     { function = "ui_next/joined_window.py::JoinedWindow.show_bands", in_paint = false, note = "sets one band state, the joined controls and every column strip" },
     { function = "ui_next/joined_window.py::JoinedWindow._band_left", in_paint = false, note = "keeps the family visible for an open popover, otherwise hides it together" },
 ]
-shaped_by = ["project 109: the hover band is one band across every column"]
+shaped_by = ["the hover band is one band across every column"]
 said_before = []
 recommendation = "keep"
 why = """

@@ -222,6 +222,7 @@ class SessionRecall(QWidget):
                 header.addWidget(icon_view)
             self.heading_label = QLabel(heading, self)
             self.heading_label.setObjectName("session_page.saved_heading")
+            self.heading_label.setWordWrap(True)
             self.heading_label.setProperty("sectionHeading", True)
             header.addWidget(self.heading_label)
             self.count_badge = QLabel("0", self)

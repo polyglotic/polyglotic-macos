@@ -1,16 +1,15 @@
 """Moving and resizing caption surfaces, including the Windows-owned move loop.
 
 Qt's frameless window flag omits both ``WS_THICKFRAME`` and
-``WS_MAXIMIZEBOX``.  Those styles are what make an ordinary Windows window
+``WS_MAXIMIZEBOX``. Those styles are what make an ordinary Windows window
 eligible for edge maximise/tile, so a system move here keeps the caption's
 size while still letting Windows track the pointer outside Python's event loop.
 
 Qt hands `nativeEvent` its MSG as a shiboken ``VoidPtr``, which `ctypes.cast`
 refuses: the message is read at ``int(message)``, as the session-end filter
-reads it (`adapters.windows_session`; 0.1.15-preview.7 raised on every message
-of a move and never saw its end, polyglotic-hq 1426). A window's move state
+reads it (`adapters.windows_session`). A window's move state
 holds the window weakly, so dropping a caption window frees it at once and
-never leaves it to the cycle collector, which may run on any thread (1426).
+never leaves it to the cycle collector, which may run on any thread.
 """
 
 import ctypes
@@ -74,8 +73,9 @@ class NativeMoveAnchor:
     Windows computes each ``WM_MOVING`` rectangle incrementally from the window's
     current rectangle. When a handler snaps that rectangle back onto a preset,
     Windows anchors the next mouse report to the snapped position, so small
-    mouse movements (< ``SNAP_DISTANCE``) snap back forever and trap the window
-    (polyglotic-hq 2863). Computing the unsnapped rectangle from the drag's
+    mouse movements (< ``SNAP_DISTANCE``) snap back forever and
+    trap the window.
+    Computing the unsnapped rectangle from the drag's
     initial window origin and cumulative physical pointer travel lets a smooth
     drag escape any preset cleanly.
     """
@@ -200,7 +200,7 @@ def handle_native_move(
     `message` is the MSG's address: an int, or Qt's shiboken ``VoidPtr``.
     When `anchor` and `cursor` are given, the unsnapped rectangle is computed
     from the drag's cumulative physical pointer displacement so preset snapping
-    cannot trap incremental Win32 ``WM_MOVING`` updates (polyglotic-hq 2863)."""
+    cannot trap incremental Win32 ``WM_MOVING`` updates."""
     native = NativeMessage.from_address(int(message))  # type: ignore[arg-type]  # VoidPtr has __int__; its stub omits it
     if native.message == WM_EXITSIZEMOVE:
         finished()
@@ -318,7 +318,7 @@ class SystemMove:
 
         The joined resize shares its width across columns and paints its
         window once. Painting one column also painted a moved neighbour,
-        which made five paints for three columns (polyglotic-hq 355).
+        which made five paints for three columns.
         """
         window = self.window
         area = window._area(drag.start)

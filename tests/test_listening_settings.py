@@ -1,4 +1,5 @@
-"""Listening settings: each source's own target languages, or the session's (the server's decision 0033)."""
+"""Listening settings: each source's own target languages, or the session's (the
+server's decision 0033)."""
 
 from polyglotic_desktop.core.listening.captions import Language
 from polyglotic_desktop.core.listening.settings import (
@@ -28,7 +29,7 @@ def test_a_source_with_its_own_languages_or_none() -> None:
     assert chosen.all_targets == (EN, JA)  # each once, the targets first
 
 
-# -- each source's own spoken language (polyglotic-hq 263; the server's 0051) ----------
+# -- each source's own spoken language ----------
 
 
 def test_a_source_with_its_own_spoken_language_or_the_sessions() -> None:
@@ -41,7 +42,7 @@ def test_a_source_with_its_own_spoken_language_or_the_sessions() -> None:
 
 
 def test_the_one_language_every_window_names_or_detect() -> None:
-    """What a server from before 2026-11-09 is sent for every source."""
+    """Fields sent to servers that lack per-source language support."""
     assert agreed_language([ZH, ZH]) == ZH
     assert agreed_language([ZH, EN]) is None
     assert agreed_language([ZH, None]) is None  # one detecting: Detect

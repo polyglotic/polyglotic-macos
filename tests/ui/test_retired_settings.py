@@ -1,11 +1,4 @@
-"""The settings 0.2.0 retired with the presets and every timing but Instant
-(polyglotic-hq DECISIONS #325; 1663's U7 and its deletion map's section 1).
-
-`RETIRED` names each. `AppSettings` knows none of them, so `Settings` keeps
-each as filed and writes it back on every save, its preset as Everyday;
-and no module reads one, but the settings' version gate and the move of a
-file on another preset to Everyday's values as saved (the founder,
-2026-12-06: "Basically just want everyday mode left over on instant")."""
+"""Preserve retired settings for rollback while using supported caption modes."""
 
 import ast
 from dataclasses import fields
@@ -47,7 +40,7 @@ OTHER_USES = {
 RUNTIME_READS = {
     "connection/listening.py": {"chosen.translate_live"},
     "core/listening/display.py": {"options.link_detail"},
-    "main/__init__.py": {
+    "main/panels_and_offers.py": {
         "look.said_in_link_colours",
         "look.translation_in_link_colours",
     },
@@ -66,13 +59,13 @@ RUNTIME_READS = {
         "look.translation_in_link_colours",
     },
     "ui_next/caption/canvas.py": {"style.link_gap"},
+    "ui_next/caption/presentation.py": {"look.link_detail"},
     "ui_next/caption_layout.py": {
         "style.link_gap",
         "self.style.link_gap",
         "ink.said_in_link_colours",
         "ink.translation_in_link_colours",
     },
-    "ui_next/caption_window.py": {"look.link_detail"},
     "ui_next/panels.py": {
         "look.said_in_link_colours",
         "look.translation_in_link_colours",
@@ -296,8 +289,8 @@ def test_no_module_reads_a_retired_setting() -> None:
 
 
 def test_older_recording_modes_open_with_clipping_on() -> None:
-    """Every older recording mode opens with Clipping on (#350), the mode
-    kept as filed for a rollback; a learner's off stays off (2875)."""
+    """Enable Clipping for legacy modes unless explicitly disabled. Keep the original
+    mode for rollback."""
     assert AppSettings().audio_clipping is True
     for mode in ("sentence", "recent", "session"):
         older = AppSettings.from_stored({"audio_clip_mode": mode})

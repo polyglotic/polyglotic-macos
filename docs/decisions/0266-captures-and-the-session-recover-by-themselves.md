@@ -2,14 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, on polyglotic-hq project 557's brief (from 529's
-  architecture review, its top fix); a reversible technical choice
 
 ## Situation
 
-The user, 2026-11-20, on a preview: "it stops working randomly sometimes
-again. Not sure why it gets hung." polyglotic-hq 529 (findings B1 and B2)
-found two ways captions stopped for good, by reading the code:
+A preview sometimes stopped showing captions. Code review found two
+ways this could happen.
 
 - **A capture** (one app's, everything else, the whole system's, the mic)
   whose thread hit an error nobody foresaw - in the speech detection, the
@@ -44,7 +41,7 @@ type, never names or text:
   60 s), waiting meanwhile, not stopped. An outbox row this version can't
   read is dropped and counted (`connection.exchange`), so it can't fail
   every session.
-- **Counted in the session's summary** (polyglotic-hq 566): the
+- **Counted in the session's summary**: the
   listening session's `listening_session_ended` carries
   `capture_restarts` (each capture's `AudioCapture.restarts`, taken by
   the speech pipeline), `session_failures` and `unreadable_dropped`

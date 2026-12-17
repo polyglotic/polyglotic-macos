@@ -5,8 +5,8 @@ known or ignored (glossary). Most are never stored: they're estimated from
 the learner's known line (`levels`). Only explicit statuses are stored per
 entry, each with a source: set by the learner (a click, the vocabulary
 list), imported (later: Anki, Pleco), or estimated - pinned lookups of a
-word only assumed known turn it back to new (two: polyglotic-hq 397). The learner's own choices
-never change by themselves (project 019, agreed 2026-11-04).
+word only assumed known turn it back to new (two). The learner's own choices
+never change by themselves.
 """
 
 from dataclasses import dataclass

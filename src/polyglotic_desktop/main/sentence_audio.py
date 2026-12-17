@@ -1,4 +1,4 @@
-"""Saved sentence audio ownership and bounded Anki clip attachment (3062)."""
+"""Manage saved sentence audio and bounded Anki clip attachments."""
 
 from __future__ import annotations
 
@@ -169,7 +169,7 @@ class OwnedSentenceClips:
         self._cut_or_save(key, captions, replace=False)
 
     def replace_sentence(self, key: str, captions: CaptionRefs) -> None:
-        """Re-cut an adjusted sentence's owned clip atomically (3055/3062)."""
+        """Re-cut an adjusted sentence's owned clip atomically."""
         self._cut_or_save(key, captions, replace=True)
 
     def mark_sentence_removed(self, key: str) -> None:
@@ -234,7 +234,7 @@ def bind_history_sources(
 def mic_session_target(
     sources: _HistorySources, windows: CaptionWindows | None = None
 ) -> str | None:
-    """Pick the active non-mic source that own-speech (MIC) attaches to (#380)."""
+    """Choose the active non-mic source for the learner's own speech."""
     if windows is not None:
         for window in windows.windows.values():
             if window.choices.show_mic and window.source not in (MIC, SAMPLE):
@@ -291,7 +291,6 @@ def sync_mic_recording(
     clips.start(
         MIC,
         you_label(),
-        ClipMode.SESSION,
         session_id=wanted,
         session_origin=history.clock_origin.monotonic_s,
     )

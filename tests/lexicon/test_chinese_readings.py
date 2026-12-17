@@ -1,8 +1,4 @@
-"""Pinyin for a reading line (polyglotic-hq 364, 369; decision 0155):
-`ChineseDictionary.readings` gives a syllable for each Chinese character,
-read by the word it is in - on a small sample of real CC-CEDICT lines, and
-on the real dictionary (the folder POLYGLOTIC_REAL_DICTIONARIES names, as
-CI builds CC-CEDICT): the lone readings 364 judged on FLEURS text."""
+"""Pinyin readings for individual Chinese characters in context."""
 
 import os
 from pathlib import Path
@@ -148,8 +144,7 @@ LONE = (
     "與yǔ 载zài 載zài 占zhàn 佔zhàn 正zhèng 贾jiǎ 賈jiǎ 薄báo 转zhuǎn "
     "轉zhuǎn 作zuò 谁shéi 誰shéi"
 )
-"""364's lone readings, each judged in its FLEURS sentences: a character
-standing as a word by itself, read as it is alone."""
+"""Check each standalone character against its reading in a FLEURS sentence."""
 
 
 @pytest.fixture(scope="module")

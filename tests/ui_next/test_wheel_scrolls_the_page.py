@@ -1,10 +1,4 @@
-"""The mouse wheel scrolls the page and never changes a list, slider,
-number box or key box it passes over - on every page of the main window
-(Settings' sections and its Lab among them), a transcript's rail and a
-caption window's settings popover; a slider takes the wheel only once
-clicked into, and the keyboard works as it did (the user, 2026-11-13:
-"scrolling settings will inadvertently change many settings as you
-navigate the page"; polyglotic-hq 304, decision 0092)."""
+"""Scroll the window using the wheel (decision 0092)."""
 
 import sys
 from collections.abc import Callable, Iterator
@@ -26,10 +20,10 @@ from PySide6.QtWidgets import (
     QSlider,
     QWidget,
 )
-from tests.ui.fakes import Built
+from tests.ui.fakes import Built, WindowStore
 from tests.ui_next.made_up import OTHER_APP
 from tests.ui_next.test_caption_window import window_of
-from tests.ui_next.test_transcript_window import DISCORD, Store, Views
+from tests.ui_next.test_transcript_window import DISCORD, Views
 from tools.recorded_captions import APP
 
 from polyglotic_desktop.core.listening.sources import MIC, SourceLabel
@@ -44,11 +38,9 @@ from polyglotic_desktop.ui_next.words_page import TAB_PROGRESS, WordsPage
 A_LISTS_KEYS = (
     Qt.FocusPolicy.TabFocus if sys.platform == "darwin" else Qt.FocusPolicy.StrongFocus
 )
-"""How a list takes the keyboard once the rule has held it: by Tab and a
-click; on a Mac by Tab alone (with macOS' keyboard navigation on), as its
-own pop-up buttons do - Qt's own choice there, never the wheel's
-(polyglotic-hq 420: in the first Mac run of the suite the arrow keys still
-changed a list given the keyboard)."""
+"""How a list takes the keyboard once the rule has held it: by Tab and a click; on a
+Mac by Tab alone (with macOS' keyboard navigation on), as its own pop-up buttons do -
+Qt's own choice there, never the wheel's."""
 
 
 @pytest.fixture
@@ -198,7 +190,7 @@ def test_the_wheel_changes_nothing_on_any_page(
 
 
 def test_the_wheel_changes_nothing_on_a_transcripts_rail(qapp: QApplication) -> None:
-    store = Store()
+    store = WindowStore()
     areas = [Rect(0, 0, 1920, 1040)]
     windows = CaptionWindows(store, MIC, lambda: areas)
     windows.set_labels({APP: DISCORD, OTHER_APP: SourceLabel("Zoom", "#a5d66f")}, "")
@@ -231,8 +223,8 @@ def test_the_wheel_changes_nothing_in_a_caption_windows_popover(
         assert popover is not None and popover.isVisible()
         assert changed_by_the_wheel(popover, "the popover") == []
         window.close_settings()
-        # each list of choices open in the language chip popover: it scrolls,
-        # and what's chosen stays (655: the bar chip is the one place)
+        # each list of choices open in the language chip popover: it scrolls, and
+        # what's chosen stays
         window.toggle_languages()
         lang_popover = window.languages
         assert lang_popover is not None and lang_popover.isVisible()

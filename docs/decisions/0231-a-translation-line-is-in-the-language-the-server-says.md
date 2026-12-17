@@ -2,13 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** polyglotic-hq project 497's brief (from 490's report, finding 5); polyglotic-server decision 0097; Claude reviews before merge
 
 ## Situation
 
 A clause's translation is kept under its target, and a line already in
 the target is translated into the target's second language and kept
-under the target all the same (polyglotic-hq 427 and 432). The app worked
+under the target all the same. The app worked
 out which language such a line is written in from the caption's label
 (`captions.written_in`): a caption said in the target has its lines in
 the second language; any other, in the target.
@@ -20,9 +19,8 @@ in it ("It's not what I expected in the beginning,") has that clause's
 line in Chinese (这与我最初的预期不同。), under English. The app read it as
 English: no pinyin over it, no Traditional for a learner who reads
 Traditional, an English row's font and lookups (a Chinese word in it was
-still found by its writing, polyglotic-hq 337), and the transcript saved
-it in the English column (polyglotic-hq 490,
-`pictures/e2e-2-after-pr329.png`).
+still found by its writing), and the transcript saved
+it in the English column.
 
 ## Decision
 

@@ -1,5 +1,5 @@
 """The three shared panels' views - Languages, Timing and Look - as plain
-Python, no Qt (polyglotic-hq project 109's structure, sections 1.1 and 4).
+Python, no Qt.
 
 Each setting has one owner, and its control is drawn once: a panel is one
 widget class bound to one view, and every panel showing a value binds to
@@ -7,7 +7,7 @@ the same view - Settings > Captions, every transcript's rail - so a
 change made in one shows in all of them at once.
 
 A view holds one value and two directions:
-- **the learner's change** (a command: `set_spoken`, `set_mode`, ...): the
+- **the learner's change** (a command: `set_spoken`, `set_mode`,...): the
   value changes, every panel bound to it is told (`subscribe`), and the
   view hands the new value on (`on_change`) - `main` saves it with the
   settings, and the caption windows follow;
@@ -18,7 +18,7 @@ The views:
 - `LanguagesView` - the session's languages (`SessionLanguages`): what's
   learned, the spoken language, a second language for each language in
   use, live translation, names and slang. "Translate into" is not here:
-  each window has its own (DECISIONS.md #53);
+  each window has its own;
 - `WindowLanguageView` - one window's language and "Show my speech here"
   (`WindowLanguage`), shown under "This window" in its transcript's rail;
 - `LookView` - how every caption window looks (`CaptionLook`): the choices
@@ -106,15 +106,15 @@ class SessionLanguages:
     live_updates: bool = False
     recent_spoken: tuple[str, ...] = ()
     """The spoken languages named last, newest first (the caption windows'):
-    first in the list (polyglotic-hq 317)."""
+    first in the list."""
     mandarin_script: str | None = None
     """Mandarin's captions in "simplified" or "traditional" characters, as
-    chosen; None: as this PC reads Chinese (`traditional_here`; 375)."""
+    chosen; None: as this PC reads Chinese (`traditional_here`)."""
     traditional_here: bool = False
     """This PC reads Chinese in Traditional (Taiwan's or Hong Kong's)."""
     lyrics: bool = False
     """The Lyrics switch: music players heard on Detect in songs mode
-    (polyglotic-hq 595, decision 0287)."""
+    (decision 0287)."""
 
     @property
     def traditional(self) -> bool:
@@ -125,8 +125,8 @@ class SessionLanguages:
 
 
 def captioned(languages: SessionLanguages) -> tuple[str, ...]:
-    """The languages captions are in, each once, for Look's face rows
-    (polyglotic-hq 482): what's spoken - as chosen, or heard lately - then
+    """The languages captions are in, each once, for Look's face rows: what's spoken -
+    as chosen, or heard lately - then
     each window's language and the second ones. Mandarin shown in
     Traditional characters is "zh-hant", the faces it's drawn in."""
     found = (
@@ -197,8 +197,7 @@ class WindowLanguageView(Shared[WindowLanguage]):
 
 LINKS_WHEN_ON = WordLinks.ARROWS
 """What a caption window's word links button turns on when no other way
-of showing them was chosen (249, F9): the links with their lines (the
-user, 2026-11-17, polyglotic-hq 446: "default switch on with arrows")."""
+of showing them was chosen: the links with their lines."""
 
 
 def learning_view(
@@ -209,18 +208,16 @@ def learning_view(
     before: CaptionLook | None = None,
 ) -> CaptionLook:
     """The look with the whole learning view on, in one click - a caption
-    window's word links button (polyglotic-hq 446; the user, 2026-11-17:
-    "essentially this should be the one click default"): word links shown
+    window's word links button: word links shown
     as `links`, linked words in their link's colour in what was said and
-    in the translation, pinyin in its word link's colour (a colour the
-    learner picked stays theirs, and Grey - the default, which takes the
-    link's colour where one joins a word: 532), and the reading lines of the window's
+    in the translation, pinyin in its word link's colour (a custom colour stays fixed,
+    while Grey takes the link colour), and the reading lines of the window's
     languages (`readings`: "zh" for a Chinese window) - so a word, its
     pinyin and its translation all match.
 
     Off again: word links off, and the rest back to what it was in
     `before` (the look when the one click turned them on), as the
-    filled lines button does (372); not known (turned on in Settings, or
+    filled lines button does; not known (turned on in Settings, or
     before a restart), only word links go off."""
     if on:
         colour = look.reading_colour
@@ -277,7 +274,7 @@ class LookView(Shared[CaptionLook]):
         the way last chosen in Look, while the app runs."""
         self.unlinked: CaptionLook | None = None
         """The look as it was when a caption window's word links button
-        turned the learning view on (446), while the app runs: off puts it
+        turned the learning view on, while the app runs: off puts it
         back (`learning_view`)."""
         self._remember(saved=True)
 
@@ -286,8 +283,7 @@ class LookView(Shared[CaptionLook]):
 
     def _remember(self, saved: bool = False) -> None:
         links = self.value.word_links
-        # a saved Underline is what the button itself turned on before 446,
-        # not a way chosen: the button's next click shows the lines (446)
+        # Older settings saved the button's default even without an explicit choice.
         if links is not WordLinks.OFF and not (saved and links is WordLinks.COLOURS):
             self.links_when_on = links
 
@@ -300,12 +296,12 @@ class LookView(Shared[CaptionLook]):
         self._remember()
 
     def set_contrast(self, value: int) -> None:
-        """How strongly captions stand out (`views.tone`; 481): soft to crisp."""
+        """How strongly captions stand out (`views.tone`): soft to crisp."""
         low, high = CONTRAST_RANGE
         self.change(replace(self.value, contrast=max(low, min(high, value))))
 
     def set_language_label(self, label: LanguageLabel) -> None:
-        """When each caption names the language spoken (PARITY row 57)."""
+        """When each caption names the language spoken."""
         chosen = LanguageLabel(label)
         self.change(
             replace(
@@ -335,8 +331,8 @@ class LookView(Shared[CaptionLook]):
         self.change(replace(self.value, word_link_coverage=coverage))
 
     def set_links_shown(self, on: bool, readings: tuple[str, ...] = ()) -> None:
-        """A caption window's word links button (249, F9): the whole
-        learning view in one click (`learning_view`, 446) - word links the
+        """A caption window's word links button: the whole
+        learning view in one click (`learning_view`) - word links the
         way they were last shown, with their lines if they never were, and
         `readings`, the reading lines of the window clicked - or off,
         back to how it was before."""
@@ -353,13 +349,13 @@ class LookView(Shared[CaptionLook]):
 
     def set_reading_line(self, language: str, on: bool) -> None:
         """`language`'s reading line on or off - pinyin above Chinese, in
-        captions and translations alike (369, decision 0155)."""
+        captions and translations alike (decision 0155)."""
         now = set(self.value.reading_lines)
         now = now | {language} if on else now - {language}
         self.change(replace(self.value, reading_lines=tuple(sorted(now))))
 
     def set_reading_system(self, system: ReadingSystem) -> None:
-        """Chinese's readings in pinyin or zhuyin (395)."""
+        """Chinese's readings in pinyin or zhuyin."""
         self.change(replace(self.value, reading_system=system))
 
     def set_japanese_reading(self, reading: JapaneseReading) -> None:

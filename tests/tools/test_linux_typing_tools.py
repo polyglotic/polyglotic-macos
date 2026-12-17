@@ -1,6 +1,3 @@
-"""What 571's typing check counts as typed (tools/linux_typing_check.py) -
-the check itself runs on GitHub's Linux runners."""
-
 from tools import linux_typing_check
 
 

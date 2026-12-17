@@ -1,0 +1,8 @@
+{
+  "by": 13,
+  "date": "2026-12-16",
+  "dimension": "physical_lines",
+  "new_ceiling": 180414,
+  "prior_ceiling": 180401,
+  "reason": "Keep caption save controls reachable, restore live following and ignore callbacks after Qt teardown."
+}

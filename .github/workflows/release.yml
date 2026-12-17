@@ -1,7 +1,6 @@
 # A release: a version tag builds the app once, and that build is published
 # to each channel - once the update storage exists - recording what was
-# published (decisions 0018 and 0044; polyglotic-hq project 032's checklist
-# for D5, items 2-8).
+# published (decision records 0018 and 0044).
 #
 # What a run does is tools/package/release_plan.py's (decision 0044):
 # - a tag on main, pushed: built, packed for the alpha, published there;
@@ -12,15 +11,14 @@
 #   channel with no rebuild (tools/package/promote.py), and published;
 # - Release run by hand on a branch: a dry run as v0.0.1 - built, a
 #   promotion rehearsed on the build (.github/actions/build-and-pack, as
-#   Package's), what the publish would take checked, nothing published.
+#   Windows package's), what the publish would take checked, nothing published.
 #
 # - Started only by a tag (v0.1.0) or by hand; never by a pull request, so
 #   no one else's code runs with the release's secrets.
 # - Read-only by default; only the release job may write, and only to this
 #   repo's Releases.
-# - One job builds (or promotes) and publishes (decision 0050), so nothing
-#   a release needs passes through GitHub's artifact storage - full from
-#   2026-11-08 to 2026-12-01 (polyglotic-hq DECISIONS.md #98).
+# - Building and publishing in one job avoids depending on GitHub's
+#   available artifact storage (decision 0050).
 # - Everything pinned: actions by commit, vpk by version
 #   (.config/dotnet-tools.json), PyInstaller and every Python package by
 #   uv.lock; the checkout keeps no credentials.
@@ -31,7 +29,7 @@
 #   Release (which can't be promoted: it published nothing).
 # - The previous release is fetched from the public feed for delta packages
 #   once the repository variable UPDATE_FEED (https://updates.<domain>/) is
-#   set - for a release from main only; the daily feed check
+#   set - for a release from main only; the manual feed check
 #   (feed-check.yml) uses it too.
 # - The feed is signed and recorded as the storage serves it (decision
 #   0020): `vpk upload` merges the feed built here with the one already
@@ -41,7 +39,7 @@
 #   holds FEED_SIGNING_KEY - signs it with its channel (decision 0019) and
 #   uploads releases.<channel>.json.sig beside it. SHA256SUMS-<channel> on
 #   the tag's Release records the served feed, which the public feed and
-#   the daily feed check are compared with. Apps with the public key built
+#   the manual feed check are compared with. Apps with the public key built
 #   in (main.FEED_KEYS) refuse a feed without a signature.
 # - One GitHub Release per tag: the notes (RELEASE-NOTES.md), the build
 #   (its full package and SHA256SUMS-build, what a promotion starts from),
@@ -125,7 +123,7 @@ jobs:
             echo "A dry run: no tag, so no version's notes are required"
           fi
 
-      # Signed tags (project 032, item 7): once .github/allowed_signers holds
+      # Signed tags: once .github/allowed_signers holds
       # the user's SSH signing key, an unsigned or wrongly signed tag stops
       # the release here - a promotion's run on the tag too.
       - name: The tag's signature
@@ -160,18 +158,15 @@ jobs:
   # One job makes the release and publishes it (decision 0050): built from
   # source (a release, a hotfix, a dry run) or, for a promotion, the tag's
   # recorded build repacked - then uploaded and recorded from this job's own
-  # disk. Nothing passes through GitHub's artifact storage, which a release
-  # can't count on: it was full from 2026-11-08 to 2026-12-01 and blocks
-  # uploads at the account's $0 limit (polyglotic-hq DECISIONS.md #98). The
-  # build's steps are package.yml's (.github/actions/build-and-pack). The
+  # disk to avoid the artifact storage quota. The build uses the same
+  # steps as package.yml (.github/actions/build-and-pack). The
   # publishing steps run on a tag only: a run by hand on a branch is a dry
   # run, and stops once it has shown what the publish would take.
   release:
     name: Build or promote, then publish
     needs: tag
     if: needs.tag.outputs.build == 'true' || needs.tag.outputs.kind == 'promote'
-    # On the user's PC, as the user: a self-hosted runner (polyglotic-hq
-    # project 069, decision 0025). Never for outside contributors.
+    # Trusted releases only on this self-hosted runner (decision 0025).
     runs-on: [self-hosted, windows]
     timeout-minutes: 60
     # The upload's secrets are the `release` environment's, for a tag only
@@ -216,7 +211,7 @@ jobs:
         run: dotnet tool restore
 
       # Releases, hotfixes and dry runs build once from source using the
-      # same steps as Package. A dry run also rehearses a promotion.
+      # same steps as Windows package. A dry run also rehearses a promotion.
       - name: Build and pack (package.yml's steps)
         if: needs.tag.outputs.build == 'true'
         uses: ./.github/actions/build-and-pack
@@ -309,7 +304,7 @@ jobs:
 
       # Upload; fetch the feed back as served; check it's our merge; sign it
       # (with the key) and upload the signature; record it (decision 0020).
-      # The manual Package rehearsal runs this script against a folder.
+      # The Windows package rehearsal runs this script against a folder.
       - name: Upload, then check, sign and record the feed as served
         if: github.ref_type == 'tag' && env.HAS_R2 == 'true' && env.CHANNEL != ''
         env:

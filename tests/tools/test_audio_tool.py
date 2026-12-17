@@ -1,8 +1,3 @@
-"""The audio tool (`tools.dictionaries.audio`; polyglotic-hq 405, 418,
-424): the voice for each language that passed the listening check, the
-credit French's voice needs, Chinese's model pinned and its watermark said,
-and a long run that picks up where it was stopped."""
-
 from __future__ import annotations
 
 import math
@@ -29,9 +24,10 @@ def tone(word: str) -> tuple[Any, int]:
     return sound, RATE
 
 
-def pack(folder: Path) -> Path:
+@pytest.fixture(scope="module")
+def source(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A pack whose words are ranked, commonest first."""
-    folder.mkdir(parents=True, exist_ok=True)
+    folder = tmp_path_factory.mktemp("audio-packs")
     records = [
         EntryRecord(f"wiktes:{n}", word, "", "", ("x",), n, ())
         for n, word in enumerate(WORDS, start=1)
@@ -51,9 +47,6 @@ class Stopped(Exception):
 
 
 def test_each_language_that_passed_has_its_voice_and_licence() -> None:
-    """405's voices: the four that passed (Spanish, Italian, Portuguese,
-    English), French for the user's ear, Japanese through misaki for
-    comparison; Chinese is Chatterbox's (424)."""
     voices = {code: (s.voice, s.tag, s.g2p) for code, s in audio.VOICES.items()}
     assert voices == {
         "en": ("af_heart", "en-US", "espeak-ng"),
@@ -77,9 +70,6 @@ def test_each_language_that_passed_has_its_voice_and_licence() -> None:
 
 
 def test_chinese_is_said_by_the_pinned_chatterbox_pack_and_says_so() -> None:
-    """417: Chatterbox's zh-cmn pack (MIT), archived since August 2026 - its
-    code and weights pinned; each word followed by "。" as 417 ran it; the
-    watermark it adds named in the file. Kokoro's files say as before."""
     chinese = audio.VOICES["zh"]
     assert chinese.model == audio.CHATTERBOX and chinese.stop == "。"
     assert chinese.said_by == "Chatterbox Multilingual zh-cmn, built-in voice"
@@ -106,9 +96,6 @@ def test_chinese_is_said_by_the_pinned_chatterbox_pack_and_says_so() -> None:
 def test_a_built_in_dictionarys_words_are_said_though_it_names_no_language(
     tmp_path: Path,
 ) -> None:
-    """CC-CEDICT's file (built into the app, not a pack) names no language:
-    the voice's says it (424: the first Chinese run stopped on it)."""
-    tmp_path.mkdir(exist_ok=True)
     records = [
         EntryRecord(f"cedict:{n}", word, "", "", ("x",), n, ())
         for n, word in enumerate(("的", "我们", "中国"), start=1)
@@ -128,13 +115,11 @@ def test_a_built_in_dictionarys_words_are_said_though_it_names_no_language(
 
 
 def test_a_run_stopped_part_way_picks_up_where_it_was(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, source: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """405: a pause lost an Italian run at 9,000 of 10,000 words. Each
-    `SAVE_EVERY` words are kept; the next run says only the rest, and the
-    file is the same as one run's."""
+    """Resume at the last checkpoint and produce the same file as an uninterrupted
+    run."""
     monkeypatch.setattr(audio, "SAVE_EVERY", 2)
-    source = pack(tmp_path / "packs")
     spoken = audio.VOICES["es"]
     said: list[str] = []
 
@@ -171,8 +156,9 @@ def test_a_run_stopped_part_way_picks_up_where_it_was(
     once.close()
 
 
-def test_a_saved_run_by_another_voice_is_never_mixed_in(tmp_path: Path) -> None:
-    source = pack(tmp_path / "packs")
+def test_a_saved_run_by_another_voice_is_never_mixed_in(
+    tmp_path: Path, source: Path
+) -> None:
     out = tmp_path / "out"
     out.mkdir()
     audio.Partial(out / "wiktes.audio.partial", "someone else").close()

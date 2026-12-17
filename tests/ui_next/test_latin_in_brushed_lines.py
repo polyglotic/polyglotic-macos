@@ -1,7 +1,5 @@
-"""Only a line of Chinese's Han characters take the brush (polyglotic-hq 551:
-preview 0.1.10-preview.1 drew "focus" in "比较focus在找工作" in Ma Shan
-Zheng's own cursive letters). Its Latin letters, digits and Latin
-punctuation are in the Latin captions' face; pinyin and zhuyin over it in
+"""Only a line of Chinese's Han characters take the brush. Its Latin letters, digits
+and Latin punctuation are in the Latin captions' face; pinyin and zhuyin over it in
 the plain face behind it."""
 
 from collections.abc import Iterator
@@ -221,9 +219,7 @@ def test_a_plain_face_keeps_its_own_latin_letters(
 
 @pytest.mark.usefixtures("faces")
 def test_the_composer_measures_the_line_as_it_is_drawn() -> None:
-    """The composer measures a row as it is drawn: measured in Ma Shan
-    Zheng's narrow cursive, "focus" would overrun its line. (The poured
-    fill this also held went in 0.2.0, 2405.)"""
+    """Measuring Latin text in Ma Shan Zheng would let "focus" overrun the line."""
     engine = CaptionLayout(
         replace(CaptionStyle(), faces=(("zh", "Ma Shan Zheng Captions"),))
     )

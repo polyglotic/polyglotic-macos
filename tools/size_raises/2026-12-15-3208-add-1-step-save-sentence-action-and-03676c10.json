@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/lookup_card.py",
   "new_ceiling": 1927,
-  "reason": "3208: add 1-step Save sentence action and saved-state sync in LookupCard"
+  "reason": "add 1-step Save sentence action and saved-state sync in LookupCard"
 }

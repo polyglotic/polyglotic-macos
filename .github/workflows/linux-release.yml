@@ -1,16 +1,11 @@
-# Linux, tested without a person (polyglotic-hq 546's section 3, 574, 2845):
-# the release's own AppImage - built here as a release builds it, then started
-# as a learner starts it - checked on GitHub's hosted ubuntu-24.04 runners in
-# this private repository (DECISIONS #346, 2026-12-10). Triggered by hand only
-# (`workflow_dispatch`, once per release, inside the included minutes): the
-# release script (polyglotic-hq's publish-alpha.sh, `linux-check`) dispatches
-# it on the release ref with `version` and `channel` inputs, waits, and stops
-# on red.
+# Build and test the release AppImage on GitHub's hosted Ubuntu runners.
+# The release script dispatches this workflow on the release ref with
+# version and channel inputs and stops on failure.
 #
 # - build: the app built and packed in ubuntu:22.04 as two versions, 0.0.1
 #   and VERSION, from one build (tools/package/linux_build.sh), kept a day as
 #   `appimage-<run id>` for the jobs below. VERSION is packed as the release
-#   is (polyglotic-hq 592): beside the channel's releases already on the
+#   is: beside the channel's releases already on the
 #   update host, with the version's notes, and what the release script
 #   publishes is set apart from it (tools/package/linux_publish_set.py) and
 #   kept a day as `linux-publish-<run id>` - the AppImage under the channel's
@@ -128,7 +123,7 @@ jobs:
           uv run --no-sync python -m tools.package.release_notes "v$VERSION" --out build/version-notes.md ||
             { rm -f build/version-notes.md; echo "No notes for $VERSION: its feed has none" >> "$GITHUB_STEP_SUMMARY"; }
 
-      # Hosted runners have variable startup times (565). Report missed
+      # Hosted runners have variable startup times. Report missed
       # startup budgets and fail the build for all other problems.
       - name: Built and packed in ubuntu:22.04 (0.0.1, and VERSION as the release is, from one build)
         run: |
@@ -331,7 +326,7 @@ jobs:
           - desktop: kde
             name: KDE Plasma 6 (Fedora 45)
             parts: ""
-          - desktop: xfce  # no gnome-keyring installed: no Secret Service at all; tests on-demand speech-dispatcher (646)
+          - desktop: xfce  # no gnome-keyring installed: no Secret Service at all; tests on-demand speech-dispatcher
             name: Xfce (no keyring)
             parts: xvfb xfwm4 xfce4-panel xfconf imagemagick xdotool speech-dispatcher speech-dispatcher-espeak-ng speech-dispatcher-audio-plugins
     env:
@@ -348,8 +343,7 @@ jobs:
           name: appimage-${{ github.run_id }}
           path: appimage
 
-      # Ubuntu's archive has stalled a job's install for 20 minutes and more
-      # (571; run 44749110793): each try is cut off after 10, and tried again
+      # Bound each install attempt to ten minutes and retry archive stalls.
       - name: The desktop's parts, the sound server, the keyring and Qt's libraries
         if: ${{ matrix.parts != '' }}
         env:

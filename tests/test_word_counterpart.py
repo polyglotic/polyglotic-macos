@@ -1,4 +1,4 @@
-"""A looked-up word's counterpart (polyglotic-hq 328, `display.counterpart`):
+"""A looked-up word's counterpart:
 the words of the other row of its clause that the clause's word links join
 it to - one word, several, none, a paraphrase, right-to-left text, a link
 to punctuation; every link whether drawn or not; a word in the
@@ -195,8 +195,6 @@ def test_a_link_to_punctuation_says_nothing_and_ends_are_trimmed() -> None:
 
 
 def test_every_link_counts_drawn_or_not() -> None:
-    """Links off, key words only, a cap: what's drawn changes, not the
-    counterpart (323 thins the drawn links by what the learner knows)."""
     mine = clause(
         "这是我的电脑",
         "This is my computer",
@@ -245,7 +243,7 @@ def test_the_translation_shown_is_the_one_used() -> None:
     found = look_up(caption(already, language="en"), "like", target=EN, second=ZH)
     assert found == Counterpart("喜欢", ZH)
     kept = clause("I like it", "我喜欢", (("like", "喜欢"),), into=EN)
-    # as the server keeps it: under the target (polyglotic-hq 427)
+    # as the server keeps it: under the target
     found = look_up(caption(kept, language="en"), "like", target=EN, second=ZH)
     assert found == Counterpart("喜欢", ZH)
     back = look_up(caption(kept, language="en"), "喜欢", EN, 1, second=ZH)

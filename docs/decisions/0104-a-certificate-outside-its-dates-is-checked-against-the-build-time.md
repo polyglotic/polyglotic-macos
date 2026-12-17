@@ -2,12 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** the user, 2026-11-14 (polyglotic-hq 313): on a tester's
-  sign-in screen showing "Check this PC's date and time", with the date
-  right, "you should handle it rather than not let the user log in" - a
-  PC with a wrong date still signs in and captions, with security kept.
-  The rule and its bound are Claude's (313's brief and report); the user
-  can reverse them.
 
 ## Situation
 
@@ -139,4 +133,4 @@ Drop the try again in `tls.urlopen` and the session's `_connect` (two
 call sites) and failures on dates are refused as before; the stamp's
 `built` can stay. A signed time from our server (an Ed25519-signed
 timestamp, like the feed's) would replace the build time as the floor and
-give an upper bound too - a protocol change, proposed in 313's report.
+give an upper bound too - a protocol change.

@@ -1,8 +1,9 @@
-"""2981 sentence playback regressions. Synthetic tone, fake output, real recorder, DB and widgets."""
+"""Sentence playback with a synthetic tone, fake output and real recorder, database
+and widgets."""
 
 import json
 from collections.abc import Callable
-from datetime import UTC, datetime
+from datetime import datetime
 from threading import Event
 from types import SimpleNamespace
 
@@ -10,18 +11,17 @@ import pytest
 from PySide6.QtCore import QDeadlineTimer, Qt
 from PySide6.QtTest import QTest
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import DEMO_SOURCE as SOURCE
+from tests.ui_next.history_seed import demo_line, demo_session, history_archive
 from tests.ui_next.test_recording_playback_everywhere_2967 import (
     AREA,
     KEY,
-    SOURCE,
     _caption_update,
     _FakeSpeaker,
     _rms,
     _tone,
 )
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import CaptionKind
 from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
@@ -31,7 +31,7 @@ from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.platform.speaking import Clip, SpeakerThread
 from polyglotic_desktop.ports.clips import ClipMode
-from polyglotic_desktop.ports.history import LineRef, SessionHeader, SessionLine
+from polyglotic_desktop.ports.history import LineRef, SessionLine
 from polyglotic_desktop.ports.speaker import Voice
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_actions import LineActionKey
@@ -46,16 +46,10 @@ from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
 @pytest.fixture
 def scene(qapp, tmp_path):
-    now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    stamp = now.isoformat()
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = history_archive()
     audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
     clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=audio)
-    header = SessionHeader(
-        "review", stamp, stamp, str(SOURCE), "Demo", "en", "Demo", "", True
-    )
+    header = demo_session("review")
     words = json.dumps(
         [
             {"original": [0, 5], "start_ms": 300, "end_ms": 550},
@@ -65,29 +59,8 @@ def scene(qapp, tmp_path):
     archive.add_lines(
         header,
         [
-            SessionLine(
-                "review",
-                1,
-                stamp,
-                "Hello world",
-                "",
-                spoken_language="en",
-                start_ms=300,
-                end_ms=1100,
-                words_json=words,
-                source_id=str(SOURCE),
-            ),
-            SessionLine(
-                "review",
-                2,
-                stamp,
-                "Long line",
-                "",
-                spoken_language="en",
-                start_ms=1200,
-                end_ms=5200,
-                source_id=str(SOURCE),
-            ),
+            demo_line(header, 1, "Hello world", 300, 1100, words_json=words),
+            demo_line(header, 2, "Long line", 1200, 5200),
         ],
     )
     speaker = _FakeSpeaker()
@@ -281,10 +254,10 @@ def start_recording(scene):
     scene.clips.start(
         str(SOURCE),
         "Demo",
-        ClipMode.SESSION,
         session_id="review",
         session_origin=scene.t0,
     )
+    assert scene.clips.mode(str(SOURCE)) is ClipMode.SESSION
 
 
 def test_complete_after_pause_without_future_margin(scene):
@@ -294,20 +267,7 @@ def test_complete_after_pause_without_future_margin(scene):
     feed(scene, 0, 2.5)
     feed(scene, 8, 10.5)
     scene.archive.add_lines(
-        scene.header,
-        [
-            SessionLine(
-                "review",
-                3,
-                scene.header.started_at,
-                "Long line",
-                "",
-                spoken_language="en",
-                start_ms=9200,
-                end_ms=9900,
-                source_id=str(SOURCE),
-            )
-        ],
+        scene.header, [demo_line(scene.header, 3, "Long line", 9200, 9900)]
     )
     show_line(scene, 3)
     button = scene.shown.line_listen_button
@@ -597,17 +557,16 @@ def test_caption_gap(scene, surface):
         ] == expected, at
 
 
-def test_group_labels(qapp, tmp_path):
+def test_group_labels(qapp, clip_store):
     from contextlib import closing
     from dataclasses import replace
     from datetime import timedelta
 
     import numpy as np
-    from tests.ui_next.test_history_page import _archive, _header
+    from tests.ui_next.test_history_page import _add_legacy_recording, _header
 
     from polyglotic_desktop.ui_next.history_page import HistoryPage
 
-    store = ClipStore(tmp_path / "audio-clips.sqlite")
     speaker = _FakeSpeaker()
     first = replace(_header(), source_id="system")
     second = replace(
@@ -618,22 +577,9 @@ def test_group_labels(qapp, tmp_path):
             datetime.fromisoformat(first.started_at) + timedelta(seconds=1)
         ).isoformat(),
     )
-    with closing(_archive(tmp_path)) as archive:
-        for header, amplitude in ((first, 0.25), (second, -0.25)):
-            recorder = ClipRecorder(store, clock=lambda: 100)
-            recorder.start(
-                header.source_id,
-                header.source_id,
-                ClipMode.SESSION,
-                session_id=header.id,
-                session_origin=100,
-            )
-            recorder.frame(
-                header.source_id,
-                100,
-                np.full(VAD_SAMPLE_RATE, amplitude, dtype=np.float32),
-            )
-            recorder.close()
+    with closing(history_archive()) as archive:
+        for header, sample in ((first, 8192), (second, -8192)):
+            _add_legacy_recording(clip_store, header, sample)
             archive.add_lines(
                 header,
                 [
@@ -652,7 +598,7 @@ def test_group_labels(qapp, tmp_path):
         history = HistoryPage(archive)
 
         def playback_for(session_id):
-            audio = store.session_audio(session_id)
+            audio = clip_store.session_audio(session_id)
             return SessionPlayback(audio, speaker, lambda *_: None) if audio else None
 
         history.playback_for = playback_for

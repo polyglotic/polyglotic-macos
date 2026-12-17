@@ -1,5 +1,5 @@
 """A test that turns faulthandler off leaves it on for the tests after it
-(`tests/faulthandler_kept.py`, polyglotic-hq 1112)."""
+(`tests/faulthandler_kept.py`)."""
 
 from pathlib import Path
 

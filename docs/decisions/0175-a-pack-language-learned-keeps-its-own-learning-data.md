@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** the user, polyglotic-hq DECISIONS.md #184 (2026-11-16
-  ~03:32: "can we make save features for each dictionary too. I want them
-  all to be full dictionaries"); the shape is Claude's, for polyglotic-hq
-  project 391. Changes decision 0035's "lookups only" for a pack; 0035's
-  pipeline, 0089's entry IDs and 0122's delivery stand.
 
 ## Situation
 
@@ -14,7 +9,7 @@ Chinese and English keep learning data: the words heard and saved,
 statuses, categories, the line, an Anki deck. Every other language with a
 dictionary - a pack (0035): Russian, Vietnamese, Spanish, Japanese, French
 and each batch since - was lookups and word links only, with nothing kept.
-The user wants every dictionary to do what Chinese's and English's do.
+All dictionaries need the same capabilities as Chinese and English.
 
 What forces the choice: fourteen pack languages today and more each week;
 installed apps (0.1.6 and before) that must keep working on the same data
@@ -36,16 +31,16 @@ runs (0122); learning data whose loss a learner would not forgive.
   beside the starting language's, exactly as a second full language has
   (`LearningTools.also`, `of`): the card's status, Known, deck and Save;
   its section on Words with its categories; its Anki export; marks,
-  counts and links from its own `Knowledge` (0163). A pack's language
+  counts and links from its own `WordKnowledge` ([0163](0163-what-the-learner-knows-is-one-answer-per-word.md)). A pack's language
   that isn't learned stays a lookup with "Learn it too?", nothing kept.
 - **The pack is that learner's dictionary**: `BasicDictionary` answers
   what Learning asks of one (`facts`, `words_past`, `words_in_ranks`,
-  `merged_ids`). The tools read the pack the lookups hold *now*, so a
+  `merged_ids`). The tools read the pack the lookups hold _now_, so a
   pack replaced by a download answers at once; one removed leaves a
   dictionary that finds nothing (`lexicon.basic.absent`) while the
   learning data stays open - saved words still show, from their own text.
-- **The line is a number of words**, never a level (0163, DECISIONS
-  #176): a pack has frequency ranks only. Until the learner says, the
+- **The line is a number of words** (decision 0163). A pack has
+  frequency ranks only. Until the learner says, the
   first 1,000 are estimated known (`UNKNOWN_LEVEL_LINKS_FROM`: where the
   language's links started before it kept anything, so nothing moves on
   the day this ships). Bands are frequency cut-offs.
@@ -97,18 +92,18 @@ runs (0122); learning data whose loss a learner would not forgive.
 - Not taken: saving pack words into the starting language's file (entry
   IDs would tell them apart, but categories, the line, coverage and the
   Anki deck would be one language's - a Russian word under "HSK 3"); a
-  store per pack *file* (a pack's meanings language or version must not
+  store per pack _file_ (a pack's meanings language or version must not
   split a learner's words).
 
 ## What would make us reverse it
 
 - Learners with many languages for whom a file each is a cost: a start
   that opens ten stores (each about 5 ms empty, 60 ms at 10,000 words
-  met - 306's measure) or a backup of many files. Then one file, with
+  met) or a backup of many files. Then one file, with
   the language in each table's key.
 - Sync across PCs for every language (the server's sync per dictionary):
   that changes `DataExchange`, not this.
-- A pack language as the *starting* language (today always Chinese or
+- A pack language as the _starting_ language (today always Chinese or
   English, opened before the first paint; packs open after it): its
   tools would open first, from the same file - no data change.
 

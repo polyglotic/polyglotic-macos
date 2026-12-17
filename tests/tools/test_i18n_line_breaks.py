@@ -1,4 +1,4 @@
-"""A translation keeps its English's line breaks (2065).
+"""A translation keeps its English's line breaks.
 
 The Upgrade page's free allowance has its footnote on a line of its own
 ("...listening.*" then "*Available while capacity allows..."). Every

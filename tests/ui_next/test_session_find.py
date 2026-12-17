@@ -1,4 +1,4 @@
-"""Find through the kept transcript's search bar and real archive (rows 27 and 101)."""
+"""Search the archive through the transcript search bar."""
 
 from datetime import UTC, datetime
 from pathlib import Path
@@ -38,9 +38,7 @@ def _current_line(page: SessionPage) -> int:
 
 
 def test_find_counts_lines_and_steps_in_order_and_wraps(qapp: QApplication) -> None:
-    archive = SqliteHistory(
-        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=STARTED
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = _kept_session(archive, ("casa", "la casa", "perro", "casas"))
     page = SessionPage(archive, header)
     try:
@@ -63,9 +61,7 @@ def test_find_counts_lines_and_steps_in_order_and_wraps(qapp: QApplication) -> N
 def test_the_misheard_word_finds_a_fixed_line_and_says_as_heard(
     qapp: QApplication,
 ) -> None:
-    archive = SqliteHistory(
-        Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=STARTED
-    )
+    archive = SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER))
     header = _kept_session(archive, ("otra frase", "la cassa"))
     archive.edit_line(header.id, 11, "la casa", "", header.started_at)
     page = SessionPage(archive, header)

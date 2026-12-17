@@ -1,4 +1,4 @@
-"""`tools.samples captions` (polyglotic-hq 1891): a sample played through
+"""`tools.samples captions`: a sample played through
 the real speech pipeline and listening session against `FakeServer`, its
 caption updates written as a track the signed-out sample plays. Each time
 is the audio position the caption covers, so a fast replay writes what a
@@ -105,9 +105,6 @@ class SlowServer(FakeServer):
 def test_a_server_that_answers_late_still_gives_the_whole_track(
     tmp_path: Path,
 ) -> None:
-    """Desk desktop-fd1 (2026-12-04): a real server answers later than at
-    once; the tool waits for each finished caption it sent, not only for
-    the replay to end."""
     sample = a_sample(tmp_path)
     slow = made(sample, None, server=SlowServer())
     at_once = made(sample, None)

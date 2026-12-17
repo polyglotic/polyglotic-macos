@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 462,
   "prior_ceiling": 460,
-  "reason": "2951: split themed panel cards (panel_cards.py) and panel saved/words/chips views (panel_saved.py)"
+  "reason": "split themed panel cards (panel_cards.py) and panel saved/words/chips views (panel_saved.py)"
 }

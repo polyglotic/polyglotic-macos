@@ -1,5 +1,5 @@
-"""How well the learner knows each word, 0 to 1 (polyglotic-hq 489,
-decision 0226): where a word starts (what the learner said, the line as a
+"""How well the learner knows each word, 0 to 1: where a word starts (what the learner
+said, the line as a
 curve), what moves it and how far, the bands the user named - red,
 between, green - and that it is cheap enough for every caption word.
 Made-up words; the days are the learner's own."""
@@ -107,7 +107,7 @@ def test_the_chance_falls_smoothly_with_the_place_not_in_a_step() -> None:
     assert len(set(chances)) == len(chances)
     # either side of the line, nothing jumps: the step was 1 -> 0
     assert curve(999, 1000) - curve(1001, 1000) < 0.01
-    # 019's spread: half the line 0.82, twice it 0.18, four times 0.05
+    # Half the rank gives 0.82, twice it 0.18 and four times it 0.05.
     assert curve(500, 1000) == pytest.approx(0.82, abs=0.01)
     assert curve(2000, 1000) == pytest.approx(0.18, abs=0.01)
     assert curve(4000, 1000) == pytest.approx(0.05, abs=0.01)
@@ -329,7 +329,7 @@ def test_a_captions_words_take_a_few_microseconds_each() -> None:
         learner.knowledge.each(words)
         best = min(best, time.perf_counter() - began)
     per_word = best / len(words) * 1e6
-    # about 3 us a word on the user's PC (489); 40 is a slow CI runner's room
+    # Allow slower CI runners extra time per word.
     if not budgets_not_judged():
         assert per_word < 40, f"{per_word:.1f} us a word"
 

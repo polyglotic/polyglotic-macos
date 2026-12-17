@@ -1,4 +1,4 @@
-"""Vietnamese's own rules for its pack (polyglotic-hq 325, decision 0121):
+"""Vietnamese's own rules for its pack:
 which of Wiktionary's words are a caption's, Wiktionary's words of several
 syllables, and counting words in subtitles by the word split."""
 

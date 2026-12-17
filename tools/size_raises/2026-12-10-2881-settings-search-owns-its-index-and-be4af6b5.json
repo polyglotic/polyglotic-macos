@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 439,
   "prior_ceiling": 438,
-  "reason": "2881 Settings search owns its index and results"
+  "reason": "Settings search owns its index and results"
 }

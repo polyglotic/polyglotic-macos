@@ -1,5 +1,5 @@
-"""Word links "past what you know", measured on real captions (polyglotic-hq
-338): how many of a caption's words are linked, and every linked word the
+"""Word links "past what you know", measured on real captions: how many of a
+caption's words are linked, and every linked word the
 learner's line says they know, with why.
 
     uv run python -m tools.links_measured [zh en ru] [--lines 500 1000 ...]
@@ -24,7 +24,7 @@ learner's tools, their line and choices, the word split, the dictionary,
 `views.links`) for a learner of that language with "past what you know",
 who knows the `line` most common words - and once more with no level set
 (`--lines` takes `start`: the line every learner is estimated at until they
-set one, and every language added since 323 starts with). A basic
+set one, and every new language starts with). A basic
 dictionary's language (`--pack`) is learned beside Chinese, the main one.
 
 For each line it says how many links are drawn, and lists each drawn link

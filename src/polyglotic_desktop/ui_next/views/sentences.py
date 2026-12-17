@@ -5,7 +5,7 @@ hides the original or the links. Trimming whitespace and a live trail
 changes the offsets of the links that fit inside the saved text.
 
 `SavedLines`: which of a surface's lines are in Saved sentences - a line
-heard, not its words (polyglotic-hq 1010) - and `forget_unsaved`, which
+heard, not its words - and `forget_unsaved`, which
 keeps that up to date from the vocabulary's change events.
 
 Holds caption text: never log it.
@@ -262,7 +262,7 @@ def _links(
 
 @dataclass(frozen=True)
 class SideAloud:
-    """One side of a selection, to read aloud (polyglotic-hq 495): `kind`,
+    """One side of a selection, to read aloud: `kind`,
     what was said or the translation; `language`, the one its first clause
     is in; `stretches`, what it keeps of each clause, as `read_aloud` takes
     them; `shown`, where each stretch is in the window - its line's key and
@@ -292,7 +292,7 @@ SavedKey = tuple[SourceId, CaptionId | int]
 SavedLines = dict[SavedKey, tuple[Vocabulary, SentenceId]]
 """Live Saved sentences, by caption identity: the vocabulary each
 was saved in and its sentence. A line heard is one bookmark, so the same
-words heard twice are two, saved and unsaved apart (polyglotic-hq 1010).
+words heard twice are two, saved and unsaved apart.
 A hover or a click asks this, never the saved sentences themselves."""
 
 

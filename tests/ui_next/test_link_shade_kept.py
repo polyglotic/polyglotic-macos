@@ -1,8 +1,5 @@
-"""A word link's shade is worked out once for inks a hundredth apart
-(polyglotic-hq 590): the card stack draws its rows at alphas seldom the
-same twice as cards glide and recede, and each new alpha cost a contrast
-search at every paint - 44 % of a glide's paint time on a 5600X. Rounded
-down, the shade still reads at the ink it's drawn at."""
+"""Quantise opacity to hundredths so every paint during a glide can reuse the contrast
+calculation."""
 
 import pytest
 from PySide6.QtGui import QColor

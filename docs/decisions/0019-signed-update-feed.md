@@ -1,21 +1,15 @@
 # 0019 The signed update feed: Ed25519, checked by the app before Velopack reads it - built, switched off
 
-- **Status:** accepted (built; **on since 0.1.1, 2026-11-11**: `main.FEED_KEYS` holds the user's key, polyglotic-hq DECISIONS.md #97);
+- **Status:** accepted (enabled in 0.1.1 on 2026-11-11 via `main.FEED_KEYS`),
   what is signed and when - the feed as served, with its channel - replaced
   by [0020](0020-feed-signed-as-served.md)
 - **Date:** 2026-11-05
-- **Decided by:** the design - project 032 (section 2, option B),
-  recommended to the user for before the beta (DECISIONS.md #13, waiting
-  for the user's yes). Built ahead, switched off, by project 035 (D5) on
-  2026-11-05. Claude reviews it with the pull request. **Switching it on is
-  the user's decision #13.**
 
 ## Situation
 
 Velopack checks each package's size and SHA-256 against the feed, but
 nothing checks the feed: whoever can write the update storage, change the
-domain's DNS or misuse the upload token can serve every tester other code
-(project 032, P9-P11). Authenticode signing costs money and doesn't check
+domain's DNS or misuse the upload token can serve every tester other code. Authenticode signing costs money and doesn't check
 the feed either; Velopack accepts a local folder as its source, so the app
 can check the feed itself.
 
@@ -49,7 +43,7 @@ can check the feed itself.
 - **Library:** PyNaCl 1.6.2 (Apache-2.0; libsodium inside, ISC) for
   Ed25519 - not our own crypto. Chosen over `cryptography` 50.0.2 by size:
   measured 2026-11-05, `cryptography` added 9.9MB on disk and 3.6MB to the
-  download (81.1MB zipped, over MVP.md's 80MB budget); PyNaCl's wheel is
+  download (81.1MB zipped, over the 80MB budget); PyNaCl's wheel is
   0.24MB. `--check-install` verifies RFC 8032's first test vector, so a
   build whose libsodium doesn't load fails.
 
@@ -62,7 +56,7 @@ can check the feed itself.
 - **No money, no vendor:** unlike Authenticode, which is still wanted at
   the paid launch (SmartScreen) - the two complement each other.
 - **Full packages only:** the app checks one file it can hash; deltas
-  rebuilt by Velopack aren't re-hashed (project 032, finding 8).
+  rebuilt by Velopack aren't re-hashed.
 - **Alternatives not taken:** TUF (python-tuf) - complete (rollback,
   freeze, key thresholds) but heavy for one publisher; minisign or
   signify - the same Ed25519 idea with another file format and a tool to
@@ -74,8 +68,7 @@ can check the feed itself.
   too, and check them the same way.
 - A second publisher, or keys held offline: TUF's roles and thresholds.
 - Velopack gaining its own feed signatures: use them instead.
-- **Channel switches becoming routine** (added 2026-11-06, from
-  polyglotic-hq project 066's security pass, Low 6). The signature has no
+- **Channel switches becoming routine.** The signature has no
   expiry and no counter, so whoever holds the update storage can serve
   an *old*, genuinely signed feed. Usually that only freezes updates: the
   app installs only a newer version (`signed_feed._newer`), and

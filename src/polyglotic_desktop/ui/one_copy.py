@@ -1,6 +1,7 @@
-"""One copy of the app per user and data folder (polyglotic-hq 310, decision
-0101): a second start brings the first copy's main window forward and ends,
-before it opens the settings, the outbox, the log or a window.
+"""Run one copy per user and data folder.
+
+A second launch raises the existing window and exits before opening
+settings, the outbox, the log or a window.
 
 Two copies would share one settings file, one outbox and one learning file,
 take the hotkeys twice and both talk to the server. The copy that runs
@@ -12,7 +13,7 @@ pipe on Windows), a line each way:
 - the copy that runs: `shown` - and its main window comes forward, as the
   tray's Open brings it (restored if minimised, shown if in the tray).
 
-A start with `--lock`, `--pause` or `--hide` (polyglotic-hq 570) asks
+A start with `--lock`, `--pause` or `--hide` asks
 instead for what that hotkey does - `lock`, `pause` or `hide` - and is
 answered `done`, or `not yet` while the copy is still asking its first
 run's questions; it then ends, whatever the answer, without running
@@ -57,8 +58,7 @@ ANSWER_MS = 5_000  # a start that connects and says nothing is let go
 GREETING = b"polyglotic"
 SHOW, SHOWN = b"show", b"shown"
 COMMANDS = ("lock", "pause", "hide")
-"""What a start can ask the copy that runs to do, as its hotkey does (570):
-each the hotkey's name (`core.listening.hotkeys.Hotkey`)."""
+"""Commands use the same names as `core.listening.hotkeys.Hotkey`."""
 DONE, NOT_YET = b"done", b"not yet"
 TELL_SEC = 2.0
 """How long a start with a command waits for the copy that runs to answer."""
@@ -223,7 +223,7 @@ def not_answering() -> str:
             "open it again. If it still doesn't come up, force quit Polyglotic (⌥⌘Esc),"
             " then open it again."
         ),
-        # Linux: GNOME's and KDE's are both called System Monitor (571)
+        # GNOME and KDE both call it System Monitor.
         _tr(
             "Polyglotic is already open, but it isn't responding. Wait a moment, then "
             "open it again. If it still doesn't come up, end Polyglotic in System "

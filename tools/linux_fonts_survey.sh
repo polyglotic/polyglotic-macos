@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# The fonts a Linux desktop installs, and the interface's words in them
-# (polyglotic-hq 571): in a clean container of the distribution, only the
+# The fonts a Linux desktop installs, and the interface's words in them: in a clean container of the distribution, only the
 # fonts its desktop installs by default - Ubuntu 24.04's desktop
 # (ubuntu-desktop-minimal's and ubuntu-desktop's font packages), Fedora
 # 45's (its `fonts` group, which Workstation and the KDE edition both

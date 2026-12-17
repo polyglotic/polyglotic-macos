@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 457,
   "prior_ceiling": 456,
-  "reason": "2064: the alpha's end notice (ui_next/alpha_notice.py)"
+  "reason": "the alpha's end notice (ui_next/alpha_notice.py)"
 }

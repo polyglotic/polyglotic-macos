@@ -1,6 +1,4 @@
-"""Saved sentences searched at 5,000 and 50,000 (polyglotic-hq 459; the
-user, 2026-11-14: "probably <100ms search in a very large bank ... Maybe
-just target 5000").
+"""Saved sentences searched at 5,000 and 50,000.
 
 Made-up sentences, never a learner's: Mandarin of 6 to 40 characters drawn
 on a Zipf curve over 3,500 common characters, each with an English

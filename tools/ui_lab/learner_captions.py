@@ -1,4 +1,4 @@
-"""Timed learner caption operations, based on polyglotic-hq 590's ops590.py."""
+"""Timed learner caption operations."""
 
 from functools import partial
 

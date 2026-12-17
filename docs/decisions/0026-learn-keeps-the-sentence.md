@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-06
-- **Decided by:** polyglotic-hq project 089 (DECISIONS.md #41, A0, from
-  project 085); Claude reviews
 
 ## Situation
 

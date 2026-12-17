@@ -15,6 +15,7 @@ from PySide6.QtWidgets import QApplication, QLabel
 from tests.shell import recorder
 from tests.shell.probe import run_probe
 
+import polyglotic_desktop.main.boot as boot_module
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.releases.identity import from_stamp
@@ -58,9 +59,8 @@ def probe(work: Path, case: str, *, reopening: bool = False) -> None:
         if case == "future-settings":
             before.append(settings_path.read_bytes())
         if old_archive:
-            now = datetime.now(UTC)
-            at = now.isoformat()
-            archive = SqliteHistory(archive_path, rules=Retention(), now=now)
+            at = datetime.now(UTC).isoformat()
+            archive = SqliteHistory(archive_path, rules=Retention())
             archive.add_lines(
                 SessionHeader(
                     OLD_SESSION,
@@ -146,14 +146,14 @@ def probe(work: Path, case: str, *, reopening: bool = False) -> None:
     with pytest.MonkeyPatch.context() as patches:
         patches.setattr(recorder, "seed_data_folder", seed_profile)
         patches.setattr(recorder, "_install_main_wrappers", install)
-        patches.setattr(recorder.real_main, "_BUILD_IDENTITY", from_stamp(stamp))
+        patches.setattr(boot_module, "_BUILD_IDENTITY", from_stamp(stamp))
         if case == "uncertain-archive-owner":
             check_identity = False
             real_stat = Path.stat
 
-            def opened(path: Path, *, rules: Retention, now: datetime) -> SqliteHistory:
+            def opened(path: Path, *, rules: Retention) -> SqliteHistory:
                 nonlocal check_identity
-                archive = SqliteHistory(path, rules=rules, now=now)
+                archive = SqliteHistory(path, rules=rules)
                 check_identity = True
                 return archive
 
@@ -168,7 +168,9 @@ def probe(work: Path, case: str, *, reopening: bool = False) -> None:
 
             patches.setattr(recorder.real_main, "SqliteHistory", opened)
             patches.setattr(Path, "stat", unreadable)
-        outcome = recorder.run_scenario("normal_tray_quit", work)
+        outcome = recorder.run_scenario(
+            "normal_tray_quit", work, persistent_stores=True
+        )
     if errors:
         raise errors[0]
     assert outcome["exit_code"] == 0

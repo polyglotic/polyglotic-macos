@@ -94,7 +94,7 @@ def ended_at(caption: str, end: float) -> TranscriptionRequest:
 def test_finished_speech_waiting_behind_two_minutes_of_newer_speech_is_dropped() -> (
     None
 ):
-    """A long outage (polyglotic-hq 165): what waited longer than the server
+    """A long outage: what waited longer than the server
     keeps a lost session isn't sent minutes late; the rest goes in order."""
     pending: PendingSpeech[str] = PendingSpeech()
     pending.put(ended_at("old", 100.0), "old")
@@ -102,7 +102,7 @@ def test_finished_speech_waiting_behind_two_minutes_of_newer_speech_is_dropped()
     pending.put(ended_at("new", 250.0), "new")  # 150s after "old", 120 after "edge"
     assert drain(pending) == ["edge", "new"]
     assert pending.dropped == 1
-    # its finished caption won't come: its live caption ends (557)
+    # its finished caption won't come: its live caption ends
     assert pending.take_dropped() == ["old"] and pending.take_dropped() == []
 
 
@@ -117,7 +117,7 @@ def test_a_short_outage_keeps_every_finished_caption() -> None:
 
 def test_a_long_outage_never_holds_more_than_two_minutes_of_finished_speech() -> None:
     """Nothing is taken while the connection is down: what waits is bounded
-    as it comes, not only once it's taken (polyglotic-hq 165)."""
+    as it comes, not only once it's taken."""
     pending: PendingSpeech[str] = PendingSpeech()
     for i in range(180):  # half an hour of speech, a caption every 10s
         pending.put(ended_at(f"c{i}", 100.0 + 10 * i), f"c{i}")
@@ -126,7 +126,7 @@ def test_a_long_outage_never_holds_more_than_two_minutes_of_finished_speech() ->
 
 
 def test_cleared_nothing_waits() -> None:
-    """Dictation gave its pieces up (polyglotic-hq 299): none is sent."""
+    """Dictation gave its pieces up: none is sent."""
     pending: PendingSpeech[str] = PendingSpeech()
     pending.put(finished("d1"), "d1")
     pending.put(live("g1"), "g1")
@@ -135,7 +135,7 @@ def test_cleared_nothing_waits() -> None:
 
 
 def test_nothing_is_held_through_a_planned_maintenance_window() -> None:
-    """polyglotic-hq 319: what waits is dropped as the window's wait begins,
+    """What waits is dropped as the window's wait begins,
     and so is what comes during it - counted - then holding resumes, in
     order, with what's said after."""
     pending: PendingSpeech[str] = PendingSpeech()
@@ -146,7 +146,7 @@ def test_nothing_is_held_through_a_planned_maintenance_window() -> None:
     pending.put(finished("f2"), "f2")
     pending.put(live("g2"), "g2")
     assert len(pending) == 0 and pending.dropped == 2  # live updates aren't counted
-    assert pending.take_dropped() == ["f1", "f2"]  # their live captions end (557)
+    assert pending.take_dropped() == ["f1", "f2"]  # their live captions end
     pending.hold(True)
     pending.put(finished("f3"), "f3")
     pending.put(finished("f4"), "f4")

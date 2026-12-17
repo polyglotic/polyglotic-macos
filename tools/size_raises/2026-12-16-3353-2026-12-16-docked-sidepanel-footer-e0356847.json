@@ -2,5 +2,5 @@
   "date": "2026-12-16",
   "file": "src/polyglotic_desktop/ui_next/side_panel.py",
   "new_ceiling": 1404,
-  "reason": "3353 (2026-12-16): docked SidePanel footer container (_player_box) and glass surface propagation to Words and Saved views (DECISIONS #386)"
+  "reason": "docked SidePanel footer container (_player_box) and glass surface propagation to Words and Saved views"
 }

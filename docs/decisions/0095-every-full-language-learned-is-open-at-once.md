@@ -1,12 +1,8 @@
 # 0095 Every full language learned is open at once, each line in its own; each keeps its own learning data and categories
 
-- **Status:** accepted
+- **Status:** Accepted. Retains the language list in [0062](0062-the-languages-being-learned-are-a-list-one-full-dictionary-runs.md)
+  and removes the limit of one open full dictionary.
 - **Date:** 2026-11-14
-- **Decided by:** Claude, for polyglotic-hq project 306 (DECISIONS #110,
-  the user, 2026-11-11: "before sales open: every added language's
-  dictionary active at once on both caption lines; words saved from
-  either line"; #122's order). Reversible - a technical choice. Replaces
-  0062's "one full dictionary runs at a time"; the rest of 0062 stands.
 
 ## Situation
 
@@ -18,7 +14,7 @@ Words, the caption feed's counting - took that one. With Chinese and
 English both learned, a word on the other language's line was looked up
 in the wrong dictionary ("Chinese for it" on an English line), never
 marked, never counted, and couldn't be saved; Words had a section per
-language (250) with only ever one in it. Each full language already had
+language with only ever one in it. Each full language already had
 its own learning data file (`learning.sqlite`, `learning-en.sqlite`).
 
 ## Decision
@@ -59,10 +55,10 @@ its own learning data file (`learning.sqlite`, `learning-en.sqlite`).
   other working:** each `LearningTools` has its own `dictionary_problem`
   and set-aside file; the lookup card says so on that language's lines,
   and Home's banner names it.
-- **Deleting on this PC covers every open language** (DECISIONS #135,
-  the user, 2026-11-14): Account's "Also delete it from this PC" empties
-  each open language's file and deletes the copies set aside from each,
-  as 207 and 213 do for one. A store that can't be emptied, or a copy
+- **Deleting on this PC covers every open language.** The Account option
+  "Also delete it from this PC" empties
+  each open language's file and deletes the copies set aside from each.
+  A store that can't be emptied, or a copy
   that can't be deleted, says so for its own language (Home names it);
   the others are deleted all the same.
 

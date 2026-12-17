@@ -1,8 +1,7 @@
 """Coverage: each finished caption's tokens counted towards its day, by the
 learner's statuses as it finished - names known, the user's own mic left
 out, a join counted once, a withdrawn caption taken back - and the last 7
-days' share, with no number under 200 tokens (polyglotic-hq project 163,
-155's L2)."""
+days' share, with no number under 200 tokens."""
 
 from collections.abc import Callable
 from datetime import date, timedelta
@@ -93,7 +92,7 @@ def test_vocabulary_counts_each_finished_caption_by_the_statuses_then() -> None:
     s.vocab.set_status(eid("我"), WordStatus.KNOWN)
     _finish(s, "c1")  # 我 known; 张伟 a name; 8 new
     s.vocab.set_status(eid("和"), WordStatus.KNOWN)
-    s.vocab.set_status(eid("水果"), WordStatus.LEARNING)  # 2909: reads as Unknown
+    s.vocab.set_status(eid("水果"), WordStatus.LEARNING)  # Reads as Unknown
     _finish(s, "c2")  # 我 和 张伟 known; 水果 unknown
     assert s.vocab.coverage() == Coverage(known=2 + 4, deck=0, new=8 + 6)
     # marking a word known later doesn't change what was counted
@@ -171,7 +170,7 @@ def test_coverage_is_kept_and_deleted_with_the_learning_data() -> None:
 
 
 def test_new_words_are_those_first_heard_in_the_last_7_days() -> None:
-    """`first_heard` (polyglotic-hq 163, L5): set when a word is first heard
+    """`first_heard`: set when a word is first heard
     from what the PC played, cleared if a withdrawal takes it back."""
     s = Setup()
     _finish(s, "old", "我 去")  # 2026-11-04

@@ -1,13 +1,7 @@
 # 0126 Captions are copied as the transcript copies them, to the clipboard only
 
-- **Status:** accepted; Copy the newest caption taken out of "How it's
-  reached" (polyglotic-hq 339; the user, 2026-11-15: "I dont want copy
-  last line caption setting"), the rest unchanged
+- **Status:** accepted with "Copy the newest caption" removed from "How it's reached"
 - **Date:** 2026-11-14
-- **Decided by:** polyglotic-hq 333's brief, from the user's feedback 11
-  (2026-11-13: "Copy to clipboard on all translation/captions"); the user,
-  2026-11-14, put it in the current release. Right-click to copy is 333's
-  proposal, for the user's review.
 
 ## Situation
 
@@ -30,7 +24,7 @@ keyboard, and its settings popover opens no menu or window of its own.
   up to `CAPTION_WINDOW_LINES`; and a right-click on a caption copies that
   one, at once, without a menu (a menu would take the keyboard from the
   game). (Until 2026-11-15 a second row, Copy the newest caption, copied
-  the newest finished one; 339 took it out.) The notice line says "Copied N captions", or "Nothing to copy
+  the newest finished one. This was removed.) The notice line says "Copied N captions", or "Nothing to copy
   yet". No key: the window never has the keyboard.
 - **Where it goes:** the clipboard, nowhere else - never logged, sent or
   kept. Enforced by `tests/ui_next/test_copy_captions.py`

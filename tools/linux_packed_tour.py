@@ -1,5 +1,5 @@
-r"""The packed AppImage's tour on a Linux desktop (polyglotic-hq 574, 546's
-section 3): the release's own file, started as a learner starts it, and
+r"""The packed AppImage's tour on a Linux desktop: the release's own file, started
+as a learner starts it, and
 checked from outside it - nothing of the tour runs inside the app.
 
     uv run --no-sync python -m tools.linux_packed_tour OUT --appimage FILE
@@ -33,7 +33,7 @@ executable, run - and:
   naming this file, valid by `desktop-file-validate`;
 - **the tray** (`--tray yes`): its menu read over D-Bus by another process
   as the desktop's tray reads it (`tools/linux_tray_menu.py`) - Pause and
-  Quit there, Dictation not (546's slice 8) - Pause clicked there pauses the
+  Quit there, Dictation not - Pause clicked there pauses the
   speech sent, and Quit there ends the app;
 - **the save dialogs** (`--dialogs`): Save transcript's and the export for
   Anki's, each opened by pressing the app's buttons as a screen reader
@@ -92,7 +92,7 @@ CARD_CLOSE_RIGHT_INSET = 25
 CARD_BUTTON_TOP_Y = 19
 """Top-bar button centre from the pinned card's top edge (top 8 + half 11)."""
 VOICE_PEAK_DBFS = -40.0
-"""Minimum peak loudness on speech-dispatcher's stream to count as audible (591)."""
+"""Minimum peak loudness on speech-dispatcher's stream to count as audible."""
 VOICE_WAIT_SEC = 10.0
 """Seconds to wait for speech-dispatcher to start on demand or speak a word."""
 ANKI_EXPORT_BUTTON = "Anki deck (.apkg)"
@@ -107,7 +107,7 @@ def runner_only() -> None:
     if os.environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith(
         "linux"
     ):
-        sys.exit("574: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
 
 
 def check(name: str, ok: object, detail: object = "") -> bool:
@@ -651,7 +651,7 @@ def everything_and_mic(
 
 def home_in_its_scheme(scheme: str, pictures: Pictures, packed: Packed) -> None:
     """Home, dark or light as the desktop prefers (the settings portal's
-    `color-scheme`, 571): brought forward by a second start, as the
+    `color-scheme`): brought forward by a second start, as the
     launcher does (the app started in the tray), with the full-screen
     window beneath ended first (`POLYGLOTIC_BENEATH_PID`); then its mean
     luminance in the desktop's picture. The screen behind is black, so a
@@ -714,7 +714,7 @@ def _click(x: int, y: int) -> None:
 
 
 def the_voice(pictures: Pictures) -> None:
-    """The packed AppImage says a word on demand (polyglotic-hq 646):
+    """The packed AppImage says a word on demand:
     1. before any word card opens, speech-dispatcher is not running;
     2. clicking a captioned word pins LookupCard and starts speech-dispatcher;
     3. clicking Say it plays audible speech on speech-dispatcher's stream."""

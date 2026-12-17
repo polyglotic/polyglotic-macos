@@ -1,13 +1,12 @@
-"""The new main window and Home's states (polyglotic-hq project 109's
-structure, sections 5, 7 and 10.5), held to their budgets: the app picker
-with 0, 1 and 3 apps, with one app and everything else the PC plays
-(polyglotic-hq DECISIONS.md #59), and with everything the PC plays; Home at the
+"""The new main window and Home's states, held to their budgets: the app picker
+with 0, 1 and 3 apps, with one app and everything else the PC plays, and with
+everything the PC plays; Home at the
 window's minimum (760 x 520) and wide (1600 x 900), neither with a
 horizontal scrollbar; a page switch cold and warm; a theme change; signed
-out, paused, and a notice on the banner (109's section 7) - the dictionary out
-(199), the learning data set aside at the start and found damaged since
-(206); a planned maintenance window the day before and during it, its
-times in the PC's zone, named (319, 542).
+out, paused, and a notice on the banner - the dictionary out, the learning data set
+aside at the start and found damaged since; a planned maintenance window the day
+before and during it, its
+times in the PC's zone, named.
 
 Built as `main` builds it - the settings (in memory), made-up apps with
 sound, the caption windows, the panels and `main.Hub`.
@@ -118,7 +117,7 @@ DEVICES = SoundDevices(
     "{out-1}",
     "{in-1}",
 )
-"""Made-up speakers and mics for Home's Sound (polyglotic-hq 372): none of
+"""Made-up speakers and mics for Home's Sound: none of
 the PC's own is listed in a picture."""
 
 
@@ -134,7 +133,7 @@ def hub(
     panels = Panels(desktop.settings, windows)
     assert desktop.apps is not None
     built = Hub(desktop, windows, panels, desktop.apps, per_app=True)
-    built.list_devices = lambda: DEVICES  # Home's Sound (372): made up
+    built.list_devices = lambda: DEVICES  # Home's Sound: made up
     follow_settings(windows, desktop, _Sources())  # type: ignore[arg-type]
     desktop.settings.changed.connect(
         lambda: follow_settings(windows, desktop, _Sources())  # type: ignore[arg-type]
@@ -167,7 +166,7 @@ def no_horizontal_scrollbar(built: Hub) -> None:
 
 def picker_none(lab: Lab) -> QWidget:
     """Nothing chosen: a learner who stopped everything (a new learner
-    captions everything the PC plays since 484: `everything`)."""
+    captions everything the PC plays: `everything`)."""
     built = hub(lab, {"whole_system": False})
     no_horizontal_scrollbar(built)
     return built.window
@@ -180,7 +179,7 @@ def picker_no_apps(lab: Lab) -> QWidget:
 
 
 def sample(lab: Lab) -> QWidget:
-    """Nothing playing on a first run: Home offers the sample (176), and
+    """Nothing playing on a first run: Home offers the sample, and
     says "Stop the sample" while it's on."""
     built = hub(lab, {"learning": "zh", "whole_system": False}, apps=QuietApps())
     built.sources = sources = sources_with_sample(FakePipeline(), built.apps)
@@ -199,8 +198,7 @@ def sample(lab: Lab) -> QWidget:
 
 
 def sample_ended(lab: Lab) -> QWidget:
-    """The sample played to its end (203's item 5, option B; polyglotic-hq
-    208): offered again, with the next step - an app of the learner's own.
+    """The sample played to its end: offered again, with the next step - an app of the learner's own.
     Its window stays for lookups (not drawn here)."""
     built = hub(lab, {"learning": "zh", "whole_system": False}, apps=QuietApps())
     built.sources = sources = sources_with_sample(FakePipeline(), built.apps)
@@ -213,7 +211,7 @@ def sample_ended(lab: Lab) -> QWidget:
 
 
 def start_with_windows(lab: Lab) -> QWidget:
-    """After a good session: "Start Polyglotic with Windows?", once (176)."""
+    """After a good session: "Start Polyglotic with Windows?", once."""
     built = hub(lab, {"apps": ["Discord"]})
     built.home.offer_start_with_windows()
     lab.pump()
@@ -222,7 +220,7 @@ def start_with_windows(lab: Lab) -> QWidget:
 
 
 def update_ready(lab: Lab) -> QWidget:
-    """An update downloaded (polyglotic-hq 299): a quiet card under the
+    """An update downloaded: a quiet card under the
     state - "Version X is ready", what's new in two lines, Restart now and
     Later."""
     built = hub(lab, {"apps": ["Discord"], "level_line_dismissed": True})
@@ -247,7 +245,7 @@ def update_ready(lab: Lab) -> QWidget:
 
 
 def update_metered(lab: Lab) -> QWidget:
-    """An update found on a metered connection (polyglotic-hq 345): not
+    """An update found on a metered connection: not
     downloaded by itself - its size, why it waits, Download anyway and
     Later."""
     built = hub(lab, {"apps": ["Discord"], "level_line_dismissed": True})
@@ -313,7 +311,7 @@ def picker_full(lab: Lab) -> QWidget:
 
 
 def everything_else(lab: Lab) -> QWidget:
-    """One app and everything else (project 139): its row after the app's,
+    """One app and everything else: its row after the app's,
     the switch on, "1 app + everything else", and the Add list greyed with
     the reason."""
     built = hub(lab, {"apps": ["Discord"], "targets": ["en"]})
@@ -337,7 +335,7 @@ def everything_else(lab: Lab) -> QWidget:
 
 
 def everything(lab: Lab) -> QWidget:
-    """Everything the PC plays - a new learner's first launch (484): what
+    """Everything the PC plays - a new learner's first launch: what
     it takes in, and the apps playing to caption one instead with one click."""
     built = hub(lab, {})
     built.desktop.set_connection(ConnectionState.LISTENING)
@@ -347,7 +345,7 @@ def everything(lab: Lab) -> QWidget:
 def at_minimum(lab: Lab) -> QWidget:
     """Narrowed from its usual size to the least it opens at (960 x 680
     times the text size, 248; `roomy_size` - no longer its minimum, which
-    is `at_floor`'s, polyglotic-hq 586): nothing scrolls sideways."""
+    is `at_floor`'s): nothing scrolls sideways."""
     built = hub(lab, {"apps": ["Discord", "Video Player", "Web Browser"]})
     built.window.resize(*roomy_size())
     lab.pump()
@@ -414,7 +412,7 @@ def theme_change(lab: Lab) -> QWidget:
         )
     # chosen where it's chosen: Settings on show, the window's biggest page;
     # then a page not shown since, restyled as it's shown - a first show
-    # in that theme (polyglotic-hq 355)
+    # in that theme
     for mode, name in looks * 2:
         window.go_to("settings")
         lab.pump()
@@ -477,7 +475,7 @@ def server_busy(lab: Lab) -> QWidget:
 def unreachable(why: Unreachable, lab: Lab) -> QWidget:
     """Waiting to try again, and why the server can't be reached: what's
     wrong, whose side it's on and what to do, then the countdown - in
-    place of a bare "Reconnecting" (polyglotic-hq 251). Timed between two
+    place of a bare "Reconnecting". Timed between two
     causes, not through Listening: two drops would put "Connection
     unstable" on the banner."""
     built = hub(lab, {"apps": ["Discord"], "targets": ["en"]})
@@ -497,9 +495,9 @@ def unreachable(why: Unreachable, lab: Lab) -> QWidget:
 
 
 def maintenance(when: datetime, lab: Lab) -> QWidget:
-    """A planned maintenance window (319): the day before, Home's banner;
+    """A planned maintenance window: the day before, Home's banner;
     during it, its title (and so the tray's) and no banner beside it -
-    the times in the PC's zone, named once a line (542)."""
+    the times in the PC's zone, named once a line."""
     in_lab_zone(lab)
     built = hub(lab, {"apps": ["Discord"], "targets": ["en"]})
     built.home.state._wall_clock = lambda: when
@@ -538,7 +536,7 @@ LEVEL_SET_ASIDE: dict[str, object] = {
 
 
 def level_line(lab: Lab) -> QWidget:
-    """No level set yet - the first run doesn't ask (polyglotic-hq 293):
+    """No level set yet - the first run doesn't ask:
     one quiet line under the state asks for it."""
     built = hub(lab, {"apps": ["Discord"], "targets": ["en"]}, tools=sample_tools())
     built.desktop.set_connection(ConnectionState.LISTENING)
@@ -551,7 +549,7 @@ def level_line(lab: Lab) -> QWidget:
 
 def dictionary_out(lab: Lab) -> QWidget:
     """Listening, the learner's dictionary damaged: the banner says so and
-    how to fix it (polyglotic-hq 199)."""
+    how to fix it."""
     built = hub(
         lab,
         LEVEL_SET_ASIDE,
@@ -573,8 +571,7 @@ SET_ASIDE = SetAsideLearningData(
 
 def learning_set_aside(lab: Lab) -> QWidget:
     """Listening, the learner's learning data set aside at the start: the
-    banner says so, names the file and says the words are coming back
-    (polyglotic-hq 206)."""
+    banner says so, names the file and says the words are coming back."""
     tools = sample_tools()
     tools.learning_set_aside = SET_ASIDE  # as `main` hands the store's over
     built = hub(
@@ -591,7 +588,7 @@ def learning_set_aside(lab: Lab) -> QWidget:
 def learning_unsaved(lab: Lab) -> QWidget:
     """Listening, the learner's learning data found damaged since the start:
     the banner says nothing is kept until a restart, which brings the words
-    back (polyglotic-hq 206)."""
+    back."""
     tools = sample_tools()
     built = hub(
         lab,
@@ -606,7 +603,7 @@ def learning_unsaved(lab: Lab) -> QWidget:
 
 
 def home_last_session(lab: Lab) -> QWidget:
-    """Home with the clickable History-backed Recent sessions card (1032 §3)."""
+    """Home with the clickable History-backed Recent sessions card."""
     built = hub(lab, {"apps": ["Discord"], "level_line_dismissed": True})
     built.home.show_recent_sessions(
         (
@@ -690,11 +687,11 @@ STATES = [
         ("signed_out", signed_out),
         ("paused", paused),
         ("server_busy", server_busy),
-        # the server can't be reached: ours, and no telling whose (251)
+        # the server can't be reached: ours, and no telling whose
         ("server_down", partial(unreachable, Unreachable.DOWN)),
         ("cant_reach", partial(unreachable, Unreachable.NO_ANSWER)),
         ("notice", notice),
-        # planned maintenance (319): the evening before, and during it (542)
+        # planned maintenance: the evening before, and during it
         (
             "maintenance_ahead",
             partial(maintenance, datetime(2026, 11, 20, 9, tzinfo=UTC)),

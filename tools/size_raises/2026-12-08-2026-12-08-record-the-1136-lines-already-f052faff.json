@@ -2,5 +2,5 @@
   "date": "2026-12-08",
   "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
   "new_ceiling": 1136,
-  "reason": "2026-12-08 Record the 1136 lines already present on promoted sandbox 693e54883726"
+  "reason": "Record the 1136 lines already present on promoted sandbox 693e54883726"
 }

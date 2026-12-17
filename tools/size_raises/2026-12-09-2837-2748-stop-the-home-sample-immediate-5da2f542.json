@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142279,
   "prior_ceiling": 142271,
-  "reason": "2837/2748: stop the Home sample immediately on source change"
+  "reason": "stop the Home sample immediately on source change"
 }

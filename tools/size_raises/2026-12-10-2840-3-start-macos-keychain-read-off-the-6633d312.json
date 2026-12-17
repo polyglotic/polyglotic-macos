@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/main/__init__.py",
   "new_ceiling": 9947,
-  "reason": "2840/3: start macOS Keychain read off the interface thread"
+  "reason": "start macOS Keychain read off the interface thread"
 }

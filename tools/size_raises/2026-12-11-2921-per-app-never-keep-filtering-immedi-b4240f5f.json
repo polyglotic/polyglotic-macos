@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 150226,
   "prior_ceiling": 150154,
-  "reason": "2921: per-app never-keep filtering, immediate excluded clip deletion, and Record button sync with can_record_live"
+  "reason": "per-app never-keep filtering, immediate excluded clip deletion, and Record button sync with can_record_live"
 }

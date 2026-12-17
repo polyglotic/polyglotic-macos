@@ -1,11 +1,4 @@
-"""The split classes keep their method order (859's S7).
-
-Splitting a class into mixins changes its `__mro__`: a mixin listed in the
-wrong place shadows a method, and a mixin with its own `__init__`, its own
-`super().__init__` or its own `.connect(` wiring splits one start-up into
-several. This holds today's `__mro__` of the eight classes R1 cuts and, by
-AST, keeps mixin modules free of those three.
-"""
+"""Guard method resolution order when splitting classes."""
 
 from __future__ import annotations
 

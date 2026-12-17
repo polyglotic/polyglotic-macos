@@ -1,10 +1,10 @@
 """Established text: the start of a live caption the server says is final
-(desktop decision 0228; polyglotic-server decision 0095, polyglotic-hq 494).
+(desktop decision 0228; polyglotic-server decision 0095).
 
 A live `caption_update` may say how much of the caption's start two live
 updates in a row agreed on (`established`, protocol.md): on live's speech
 model the finished caption changes 2.6 % of such text, against 13-18 % of
-a live update's last word (polyglotic-hq 487). So the app shows it as final
+a live update's last word. So the app shows it as final
 before the caption is finished:
 
 - **Drawn as final:** the established part of a live caption is drawn as a
@@ -16,10 +16,8 @@ before the caption is finished:
   update the speech model heard differently - changes words that were
   shown as established, the words that took their place are recoloured for
   a moment (`CORRECTION_SEC`), then drawn as usual. The newer hearing wins,
-  as for any update: established text is not held against it (when a
-  later live update disagreed with established text, the finished caption
-  sided with it 53 times in 64 on 487's conversation trace - polyglotic-hq
-  494). Words the learner's settled text keeps (`settling`) never change,
+  as for any update: established text is not held against it. Words the learner's
+  settled text keeps (`settling`) never change,
   so they are never corrected.
 - **Counting:** characters (code points) of the clauses' originals counted
   in order, as if joined with nothing between them - the protocol's count,
@@ -39,7 +37,7 @@ from polyglotic_desktop.core.listening.captions import Clause
 CORRECTION_SEC = 1.5
 """How long a quiet correction's words keep their colour: long enough to
 catch from the corner of an eye, short enough not to call for reading
-again (487's mock-up faded it over 1.2 s)."""
+again."""
 
 Span = tuple[int, int]
 """Characters `[start, end)` of the clauses' originals counted in order."""
@@ -81,7 +79,7 @@ def kept_established(
     `shown`, never ending inside a word. A settled word the update heard
     differently is passed over, not a stop: cut there, everything after it
     stayed unestablished until the caption finished - on Steady's cards,
-    until every caption on the card had (polyglotic-hq 1070)."""
+    until every caption on the card had."""
     heard, now = said(update), said(shown)
     count = max(0, min(established, len(heard)))
     if now[:count] == heard[:count]:

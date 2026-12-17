@@ -1,10 +1,5 @@
 """What the learner knows of each word in one language: one model, one
-query (polyglotic-hq 1721 §2.6, unit 2402; it joins 349's one answer per
-word, 373, and 489's chance, decision 0226 - the user, DECISIONS #170 and
-#176, 2026-11-16, and 2026-11-18: "every word has a colour based on your
-knowledge of the language ... red (or completely unknown) ... green
-(mastered word). everything in between represents exposure or partial
-knowledge").
+query (decision 0226).
 
 Every surface asks `WordKnowledge.known(word)` and reads the answer
 (`Known`): the word's status (new, learning, known, ignored - the
@@ -33,8 +28,8 @@ anything about the word answers:
    known (`lookups.TURNS_NEW_AFTER`; kept as a status "new" whose source
    is "estimated", `Vocabulary.looked_up`). Likely.
 2. **A name** is ignored: never pointed out, coloured or counted - unless
-   the learner said otherwise. Links place it as any word (338).
-3. **A number written as a word of numerals** (二十): known (360). Likely.
+   the learner said otherwise. Links place it as any word.
+3. **A number written as a word of numerals** (二十): known. Likely.
 4. **The line**: within it, known - likely if the learner set it, a guess
    while it is the app's starting line; placed past it, new.
 5. **Nothing**: a word nothing places is new, as a guess.
@@ -58,8 +53,8 @@ needs no link, and starts at its place on the curve.
 | Ignored, or a name | not coloured | - |
 
 A placed word's chance falls smoothly with its place: 0.5 at the line
-(019: the line is where the learner knows about half the words), with
-`SLOPE` = 2.13, 019's simulation's spread. Where the curve and the status
+(the line is where the learner knows about half the words), with
+`SLOPE` = 2.13, the simulated spread. Where the curve and the status
 meet they agree: within the line is 0.5 or more, past it under 0.5. A
 compound is no rarer than `PARTS_FACTOR` times its rarest part (输掉 is the
 83,039th word in CC-CEDICT's list, but 输 the 2,836th and 掉 the 987th),
@@ -103,7 +98,7 @@ from polyglotic_desktop.core.shared import EntryFacts, EntryId, WordStatus
 
 SLOPE = 2.13
 """How steeply the chance falls with a word's place, per natural-log step
-of it: 1.702 / 0.8 - 019's simulation's word-by-word spread as a logistic."""
+of it: 1.702 / 0.8 - the simulated word-by-word spread as a logistic."""
 
 SAID_KNOWN = 4.0
 IMPORTED_KNOWN = 3.0
@@ -123,7 +118,7 @@ part (a guess, to tune: rarer than its parts, not much rarer)."""
 
 UNPLACED = 30_000
 """A word nothing places is taken as this rare: red for a learner of a
-few thousand words, between for a near-native one (489, real captions)."""
+few thousand words, between for a near-native one."""
 
 LEVEL_KNOWN, LEVEL_NEW = 2.0, -2.0
 """A line kept in a scheme that says no number of words has no curve."""
@@ -156,9 +151,7 @@ MASTERED_FROM = 0.85
 STATUS_BY_RANK = False
 """Whether a word's status reads a line kept as a level by rank too, as
 links and the chance do. False keeps what a learner who set nothing sees
-(their starting line is HSK 3's level): no visible change until it is
-measured on real captions and shown to the founder (DECISIONS #176 (a),
-2026-11-16). True: one reading everywhere."""
+(their starting line is HSK 3's level). True: one reading everywhere."""
 
 
 def _logit(p: float) -> float:
@@ -172,7 +165,7 @@ _LOW, _HIGH = _logit(LOWEST), _logit(HIGHEST)
 
 class Confidence(IntEnum):
     """How sure a status is. Three grades, not a number: nothing measured
-    yet would tell 0.7 from 0.8 (349)."""
+    yet would tell 0.7 from 0.8."""
 
     GUESS = 1  # the app's own assumption
     LIKELY = 2  # follows from what the learner said in general, or did
@@ -350,9 +343,9 @@ class WordKnowledge:
 
     def needs_no_link(self, word: EntryFacts, links_from: int | None = None) -> bool:
         """Whether the word is one the learner knows too well to link to
-        its translation (word links "past what I know", 323): the same
+        its translation (word links "past what I know"): the same
         question as if their line were at `links_from`, if they moved where
-        links start. A name is placed as any word is (338). Asked of every
+        links start. A name is placed as any word is. Asked of every
         word a caption paints, so it reads the status alone, as
         `Known.known` does, and makes no `Known`."""
         status = self._answer(word, links_from, False, True)[0]
@@ -403,7 +396,7 @@ class WordKnowledge:
             return own.status, Confidence.LIKELY, Reason.LOOKED_UP
         if names and word.is_name:
             return WordStatus.IGNORED, Confidence.GUESS, Reason.NAME
-        if word.is_number:  # 二十, as 20 is (polyglotic-hq 360)
+        if word.is_number:  # 二十, as 20 is
             return WordStatus.KNOWN, Confidence.LIKELY, Reason.NUMBER
         return self._by_line(word, as_if_knowing, by_rank)
 

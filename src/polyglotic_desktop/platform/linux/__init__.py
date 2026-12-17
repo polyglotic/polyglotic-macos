@@ -1,4 +1,4 @@
-"""Linux's adapters (decision 0038; polyglotic-hq 546, 547, 550).
+"""Linux's adapters (decision 0038).
 
 The app runs as an X11 program, through XWayland on Wayland desktops.
 
@@ -21,7 +21,7 @@ The app runs as an X11 program, through XWayland on Wayland desktops.
   their Linux executables, and those listed before they play;
 - `devices.py` - the outputs and mics, by the server's names;
 - `hints.py` - light or dark (the settings portal) and a metered
-  connection (NetworkManager), as the desktop says them over D-Bus (571);
+  connection (NetworkManager), as the desktop says them over D-Bus;
 - `menu_entry.py` - the app's own menu entry and icon, written by the
   AppImage at each start (Velopack installs none);
 - `on_top.py` - the caption windows, popovers and card above everything
@@ -29,7 +29,7 @@ The app runs as an X11 program, through XWayland on Wayland desktops.
 - `hotkeys.py` and `shortcut_portal.py` - X11 keyboard grabs and the
   Wayland shortcut for the speaker hold key;
 - `startup.py` - starting at sign-in: an XDG autostart entry for the
-  AppImage, off until the learner turns it on (571).
+  AppImage, off until the learner turns it on.
 
 Native libraries and the session bus load on first use.
 """

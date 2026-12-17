@@ -1,10 +1,8 @@
 # Our Thai words
 
-The app's own terms in Thai, said one way in every string. The original
-machine draft (polyglotic-hq 294, 2026-11-13, by Claude) received a complete
-critical language pass in project 874 on 2026-11-24. A native speaker should
-review the wording recorded in [review/review-th.md](review/review-th.md).
-Projects 874 and 971 refreshed the catalog for 0.1.12 on 2026-11-26.
+Use these Thai terms consistently throughout the interface. The 0.1.12
+machine draft has had a language review. A native speaker should
+check the wording in [review-th.md](review/review-th.md).
 Correct a term here first, then every string using it.
 
 How the Thai is written: neutral and polite without particles (no ครับ/ค่ะ),

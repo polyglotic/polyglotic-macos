@@ -1,5 +1,4 @@
-"""Starting at sign-in on a Mac (polyglotic-hq 428; `ports.startup`, as
-`platform/windows/startup.py` is Windows'): the app as a login item,
+"""Starting at sign-in on a Mac: the app as a login item,
 through ServiceManagement's `SMAppService.mainAppService` (macOS 13 and
 later; the app needs 14.2). No administrator, and System Settings >
 General > Login Items lists it and can turn it off.
@@ -60,7 +59,7 @@ class LoginItem:
             if on:
                 code = self._service.register()
             elif self._service.status() in (NOT_REGISTERED, NOT_FOUND):
-                return  # nothing to take away (never added: NOT_FOUND, 428's run)
+                return  # nothing to take away (never added: NOT_FOUND)
             else:
                 code = self._service.unregister()
         except OSError as error:

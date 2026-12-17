@@ -2,14 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** project 016 (build project D2), 2026-11-04, choosing
-  between the options its brief listed; Claude reviews it with the pull
-  request.
 
 ## Situation
 
-Speech detection runs Silero VAD v6.2 on ONNX Runtime (polyglotic-hq MVP.md;
-project 005). The app needs the model file at run time, the installer (D5)
+Speech detection runs Silero VAD v6.2 on ONNX Runtime.
+The app needs the model file at run time, the installer (D5)
 must include it, and the tests need it. The full model,
 `silero_vad.onnx`, is 2,327,524 bytes; the repo's large-file check stops
 anything over 500KB. Silero also publishes `silero_vad_16k_op15.onnx`,
@@ -42,7 +39,7 @@ anything over 500KB. Silero also publishes `silero_vad_16k_op15.onnx`,
     step from GitHub, and tests needing the model would need the network.
     More moving parts for 1.3MB.
   - *The `silero-vad` package from PyPI:* it carries the model, but depends
-    on torch, which the app avoids (project 005).
+    on torch, which the app avoids.
   - *The full 2.3MB model:* no benefit at 16kHz (above).
 
 ## What would make us reverse it

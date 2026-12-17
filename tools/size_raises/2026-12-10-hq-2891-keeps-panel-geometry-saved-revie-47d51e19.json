@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 443,
   "prior_ceiling": 438,
-  "reason": "HQ 2891 keeps panel geometry, saved review, word occurrences and routing outside the caption modules"
+  "reason": "keeps panel geometry, saved review, word occurrences and routing outside the caption modules"
 }

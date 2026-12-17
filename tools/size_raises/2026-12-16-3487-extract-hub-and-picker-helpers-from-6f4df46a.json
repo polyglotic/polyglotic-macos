@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 481,
   "prior_ceiling": 479,
-  "reason": "3487: extract Hub and picker helpers from main/__init__.py"
+  "reason": "extract Hub and picker helpers from main/__init__.py"
 }

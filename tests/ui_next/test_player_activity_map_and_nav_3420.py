@@ -1,19 +1,20 @@
-"""Tests for Track 1 (3420): player speech/silence activity map, saved markers, and smart 750 ms navigation."""
+"""Tests for Track 1: player speech/silence activity map, saved markers, and smart 750
+ms navigation."""
 
 from __future__ import annotations
 
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import numpy as np
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtTest import QTest
-from PySide6.QtWidgets import QApplication
+from PySide6.QtWidgets import QApplication, QWidget
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import history_archive
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import (
@@ -23,7 +24,6 @@ from polyglotic_desktop.app.transcript_player import (
     adjacent_caption_start,
     caption_activity_segments,
 )
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -39,6 +39,7 @@ from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.line_karaoke import LineSpeaker
 from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
+from polyglotic_desktop.ui_next.session_timeline import caption_density
 from polyglotic_desktop.ui_next.side_panel import SidePanel
 from polyglotic_desktop.ui_next.transcripts import Transcripts
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -93,15 +94,12 @@ def _recorded_audio(
 
 
 def _seed_session(
-    tmp_path: Path,
     *,
     lines: list[tuple[int, str, str, int | None, int | None]] | None = None,
     saved_lines: set[int] | None = None,
 ) -> tuple[SqliteHistory, SessionHeader, set[int]]:
     start = datetime(2026, 12, 12, 9, 33, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=start
-    )
+    archive = history_archive()
     header = SessionHeader(
         "s1",
         start.isoformat(),
@@ -139,12 +137,10 @@ def _seed_session(
 
 @contextmanager
 def _docked_panel_with_recording(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> Iterator[tuple[SidePanel, SessionPlayback, SqliteHistory]]:
     start = datetime(2026, 12, 12, 9, 33, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "panel_history.db", rules=Retention(KeepFor.FOREVER), now=start
-    )
+    archive = history_archive()
     header = SessionHeader(
         "sess-3420",
         start.isoformat(),
@@ -266,7 +262,7 @@ def test_adjacent_caption_start_smart_750ms_threshold() -> None:
     # In silence before the first caption -> None.
     assert adjacent_caption_start(ranges, 500, -1) is None
 
-    # On first caption (> 750 ms vs <= 750 ms): both go to first caption start when past start.
+    # On first caption: both go to first caption start when past start.
     assert adjacent_caption_start(ranges, 2_000, -1) == 1_000
     assert adjacent_caption_start(ranges, 1_500, -1) == 1_000
     assert adjacent_caption_start(ranges, 1_000, -1) is None
@@ -286,10 +282,21 @@ def test_caption_activity_segments_merge_and_clip_to_recorded_ranges() -> None:
     )
 
 
-def test_history_session_page_smart_left_right_and_buttons(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    archive, header, saved = _seed_session(tmp_path)
+def test_caption_density_counts_overlaps_and_separate_captions_per_bucket() -> None:
+    spans = ((0, 100), (200, 300), (200, 250), (220, 250), (310, 320), (350, 370))
+    assert caption_density(spans, 400, 4) == (1, 0, 3, 2)
+    assert caption_density((), 400, 4) == (0, 0, 0, 0)
+
+
+def test_caption_density_clamps_and_keeps_exact_boundaries_half_open() -> None:
+    spans = ((-50, 100), (100, 100), (150, 120), (299.5, 600), (400, 500))
+    assert caption_density(spans, 400, 4) == (1, 0, 1, 1)
+    assert caption_density(spans, 0, 2) == (0, 0)
+    assert caption_density(spans, 400, 0) == ()
+
+
+def test_history_session_page_smart_left_right_and_buttons(qapp: QApplication) -> None:
+    archive, header, saved = _seed_session()
     speaker = _SpySpeaker()
     playback = SessionPlayback(_recorded_audio(), speaker, lambda *_: None)
     page = SessionPage(
@@ -359,10 +366,8 @@ def test_history_session_page_smart_left_right_and_buttons(
         archive.close()
 
 
-def test_side_panel_smart_left_right_and_saved_markers(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    with _docked_panel_with_recording(qapp, tmp_path) as (panel, player, _archive):
+def test_side_panel_smart_left_right_and_saved_markers(qapp: QApplication) -> None:
+    with _docked_panel_with_recording(qapp) as (panel, player, _archive):
         assert player.timeline._caption_activity == (
             (1_000.0, 4_000.0),
             (8_000.0, 12_000.0),
@@ -467,6 +472,47 @@ def test_timeline_renders_activity_gaps_and_saved_markers_across_themes(
         assert isinstance(speech_px, QColor)
         assert speech_px.rgba() != silence_px.rgba()
         assert marker_px.rgba() != bg_px.rgba()
+
+        player.set_caption_ranges(
+            ((1_000, 5_000), (9_000, 18_000), (14_000, 18_000), (14_000, 18_000))
+        )
+        player.set_saved_positions((15_000,))
+        player.timeline.setValue(500)
+        timeline = player.timeline
+        image = QImage(timeline.size(), QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.transparent)
+        timeline.render(image, renderFlags=QWidget.RenderFlag.DrawChildren)
+        y = timeline._handle_rect(500).center().y()
+
+        def bar_x(ms: int) -> int:
+            return left + 3 * round(span * ms / 20_000 / 3)
+
+        sparse, dense = bar_x(3_000), bar_x(16_000)
+        assert (
+            0
+            < image.pixelColor(sparse, y + 2).alpha()
+            < image.pixelColor(dense, y + 2).alpha()
+        )
+        assert image.pixelColor(sparse, y + 3).alpha() == 0
+        assert image.pixelColor(dense, y + 4).alpha() > 0
+        assert image.pixelColor(dense + 1, y + 4) == image.pixelColor(dense, y + 4)
+        assert image.pixelColor(dense + 2, y + 4).alpha() == 0
+        for ms in (6_500, 10_000):
+            assert image.pixelColor(bar_x(ms), y + 2).alpha() == 0
+        assert image.pixelColor(bar_x(6_500), y).alpha() > 0
+        tick = round(left + span * 0.75)
+        gold = QColor("#d97706" if mode.endswith("light") else "#fbbf24")
+        assert all(image.pixelColor(tick, row) == gold for row in range(y - 5, y - 1))
+        assert image.pixelColor(tick - 1, y - 3) != gold
+        assert image.pixelColor(tick + 2, y - 3) != gold
+
+        timeline.setSliderPosition(19_000)
+        unplayed = image.pixelColor(dense, y + 2)
+        image.fill(Qt.GlobalColor.transparent)
+        timeline.render(image, renderFlags=QWidget.RenderFlag.DrawChildren)
+        played = image.pixelColor(dense, y + 2)
+        assert played.alpha() == unplayed.alpha() and played != unplayed
+        assert image.pixelColor(tick, y - 3) == gold
     finally:
         player.close()
         style.use(previous_theme)

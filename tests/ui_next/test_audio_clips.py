@@ -28,7 +28,7 @@ def test_no_record_control_shows_while_recording_is_hidden(qapp: QApplication) -
 def test_record_is_labelled_record_and_stop_with_its_source(
     qapp: QApplication,
 ) -> None:
-    """Record names what it does and whose audio, and has no clip menu (2875)."""
+    """Record names what it does and whose audio, and has no clip menu."""
     window = window_of(qapp, captions=0, recording_available=True)
     try:
         button = window.record_button

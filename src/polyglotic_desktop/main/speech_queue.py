@@ -43,7 +43,7 @@ class SpeechQueue:
         self._speech_ready()
 
     def dictation_forget(self) -> None:
-        """Discard unsent pieces when dictation gives them up (polyglotic-hq 299)."""
+        """Discard unsent pieces when dictation gives them up."""
         with self._lock:
             self._waiting.clear()
 

@@ -1,17 +1,14 @@
-"""W1, the caption window's states (polyglotic-hq project 109's structure,
-section 2; the user's minimal strip and settings popover, 2026-11-07),
+"""W1, the caption window's states,
 held to their budgets: idle, hovered, narrow (320 px: the label
 shortens), the settings popover,
-Original only, locked, scrolled back, paused, a notice, every notice
-(087 section 5.5's words, one window each), empty, its first
-seconds (new, or put back by Reset position: DECISIONS.md #56), Strip, my
+Original only, locked, scrolled back, paused, a notice, every notice, empty, its first
+seconds (new, or put back by Reset position), Strip, my
 speech shown, the listening mark (in each timing - Steady, under Quick
 preview's line, under a live update - and still, with Windows' animations
-off: polyglotic-hq 260), Quick preview's line, three windows at the
+off), Quick preview's line, three windows at the
 start, the first window's set-up (and its spoken languages open), the
-bar's language chip open (polyglotic-hq 465), and the line a few minutes
-before a planned maintenance window, its times in the PC's zone, named
-(polyglotic-hq 542).
+bar's language chip open, and the line a few minutes
+before a planned maintenance window, its times in the PC's zone, named.
 
 Every window is over 1,000 made-up captions (it keeps its 150), at the
 default size on a 1920 x 1040 work area. Timed: a resize step (the top
@@ -19,7 +16,7 @@ edge, then a side), a text size step, a new caption, a language switch,
 the hover band, a move step, the listening mark's frame and a new
 caption while it shows, and new captions sliding into place - each
 arrival and every frame of its slide, in Panel and in Strip (step and
-slide, polyglotic-hq 267).
+slide).
 """
 
 from dataclasses import replace
@@ -97,7 +94,7 @@ LAB_ZONE = QTimeZone(
 )
 """Melbourne's summer zone, made up: a planned maintenance window's
 times and zone are pictured alike whatever the PC's zone and the
-season (polyglotic-hq 542)."""
+season."""
 PLANNED = Maintenance(
     datetime(2026, 11, 20, 19, tzinfo=UTC),  # 06:00-07:30 AEDT on the 21st
     datetime(2026, 11, 20, 20, 30, tzinfo=UTC),
@@ -210,8 +207,8 @@ class _Clock:
 
 
 def sliding_in(lab: Lab, shown: CaptionWindow, updates: list[CaptionUpdate]) -> None:
-    """New captions arriving - step and slide, the default (D, polyglotic-hq
-    DECISIONS.md #104; 267): each arrival, its slide worked out and its
+    """New captions arriving - step and slide, the default (D): each arrival, its
+    slide worked out and its
     first frame drawn, within a new caption's budget; then each frame of
     its slide, a frame's time apart, within a frame's budget, to its rest.
     The lab's windows are always shown, which skips arrivals, so this one
@@ -282,7 +279,7 @@ def idle(lab: Lab) -> QWidget:
 
 
 def arriving(lab: Lab) -> QWidget:
-    """New captions arriving (step and slide: D, with B's step; 267): every
+    """New captions arriving (step and slide: D, with B's step): every
     frame of their slides timed; photographed once they're in."""
     shown = window(lab)
     sliding_in(lab, shown, finished(3, APP, start=CAPTIONS))
@@ -433,7 +430,7 @@ def hint_panel(lab: Lab) -> QWidget:
 
 
 def caption_hovered(lab: Lab) -> QWidget:
-    """Pointer hovering a caption block (polyglotic-hq 950): soft theme-matched
+    """Pointer hovering a caption block: soft theme-matched
     tint over that caption alone and floating Save/Copy icon buttons on its
     margin, without shifting caption layout."""
     shown = _learning_window(lab)
@@ -443,7 +440,7 @@ def caption_hovered(lab: Lab) -> QWidget:
 
 
 def caption_saved(lab: Lab) -> QWidget:
-    """A saved caption at rest (polyglotic-hq 1017 / 2854): resting filled
+    """A saved caption at rest: resting filled
     bookmark in the reserved trailing gutter, no hover pill, no HH:MM."""
     shown = _learning_window(lab)
     _show_lines(lab, shown)
@@ -457,7 +454,7 @@ def caption_saved(lab: Lab) -> QWidget:
 
 def copied_toast(lab: Lab) -> QWidget:
     """The themed "Copied to clipboard" toast over a caption window after
-    copying a caption (polyglotic-hq 950)."""
+    copying a caption."""
     shown = window(lab)
     shown.canvas.repaint()
     target = shown.canvas.placed[-1][2].center()
@@ -505,7 +502,7 @@ def caption_info_off(lab: Lab) -> QWidget:
 
 def settings_popover(lab: Lab) -> QWidget:
     shown = window(lab)
-    shown.windows = 2  # Join windows shows (a stub until 109's step 8)
+    shown.windows = 2  # Join windows shows
     hovered(lab, shown)
 
     def toggle() -> None:
@@ -524,7 +521,7 @@ def settings_popover(lab: Lab) -> QWidget:
 def pick_app(lab: Lab) -> QWidget:
     """Its settings with the apps it can caption open - found ones, then
     browsers and the main apps before they play - and what to do when an
-    app isn't there (F12, 249). Made-up apps; none of the PC's."""
+    app isn't there. Made-up apps; none of the PC's."""
     shown = window(lab)
     shown.app_choices = lambda: [
         AppChoice("Discord.exe", "Discord", AppState.PLAYING),
@@ -634,7 +631,7 @@ def overflow_lines(lab: Lab, size: float, choice: LongLines) -> QWidget:
 
 
 def locked(lab: Lab) -> QWidget:
-    """Just locked: it says how to unlock (F10, 249)."""
+    """Just locked: it says how to unlock."""
     shown = window(lab)
     shown.set_locked(True)
     new_captions(lab, [shown])
@@ -642,7 +639,7 @@ def locked(lab: Lab) -> QWidget:
 
 
 def locked_later(lab: Lab) -> QWidget:
-    """Locked a while: only the corner says the hotkey, faintly (F10, 249)."""
+    """Locked a while: only the corner says the hotkey, faintly."""
     shown = window(lab)
     shown.set_locked(True)
     shown.show_notice("", 0.0)  # the moment it said so has passed
@@ -666,7 +663,7 @@ def scrolled_back(lab: Lab) -> QWidget:
 
 
 def scrollbar(lab: Lab) -> QWidget:
-    """Overlay scroll bar revealed by scrolling (951): scrolled back with
+    """Overlay scroll bar revealed by scrolling: scrolled back with
     the thin theme-coloured bar shown at full opacity on the right edge."""
     shown = window(lab)
     pos = QPointF(shown.width() / 2, shown.height() / 2)
@@ -682,8 +679,7 @@ def scrollbar(lab: Lab) -> QWidget:
     )
     QApplication.sendEvent(shown, wheel)
     shown._bar_idle_timer.stop()
-    shown._bar_idle_until = None
-    shown._bar_fade_start = None
+    shown.frames.cancel_bar_fade()
     shown.scroll_bar.set_opacity(1.0)
     lab.pump()
     assert shown.scroll_bar.isVisible() and shown.scroll_bar.maximum() > 0
@@ -716,7 +712,7 @@ def notice_kept(lab: Lab) -> QWidget:
 
 def maintenance_soon(lab: Lab) -> QWidget:
     """A few minutes before a planned maintenance window: its line, its
-    times in the PC's zone and the zone named once (polyglotic-hq 542)."""
+    times in the PC's zone and the zone named once."""
     in_lab_zone(lab)
     shown = window(lab)
     shown.show_notice(maintenance_words.soon_line(PLANNED))
@@ -727,7 +723,7 @@ def maintenance_soon(lab: Lab) -> QWidget:
 
 def maintenance_during(lab: Lab) -> QWidget:
     """During a planned maintenance window: the notice says until when, in
-    the PC's zone, named (polyglotic-hq 563, 542's proposal) - at a fixed
+    the PC's zone, named - at a fixed
     time in it, so the picture is the same any day."""
     in_lab_zone(lab)
     real = maintenance_words.wall_clock
@@ -775,8 +771,8 @@ class _Sheet(QWidget):
 
 NOTICES: list[tuple[Notice | None, float | None, bool, str | None]] = [
     (Notice.RECONNECTING, 4.0, False, None),
-    (Notice.SERVER_BUSY, 24.0, False, None),  # the server full (208)
-    # why the server can't be reached (251): ours, counting; the learner's, Home
+    (Notice.SERVER_BUSY, 24.0, False, None),  # the server full
+    # why the server can't be reached: ours, counting; the learner's, Home
     (Notice.CANT_REACH, 8.0, False, None),
     (Notice.BLOCKED, None, False, None),
     (Notice.NOT_SIGNED_IN, None, False, None),
@@ -790,8 +786,7 @@ state, the retry's seconds, today's free minutes used, a brief notice."""
 
 
 def notices(lab: Lab) -> QWidget:
-    """Every notice on its line, a window each (087 section 5.5's words;
-    109's section 2, part 5) - the same words as Home's banner and state."""
+    """Every notice on its line, a window each - the same words as Home's banner and state."""
     shown = []
     for state, retry_in, minutes_used, brief in NOTICES:
         each = window(lab, captions=40)
@@ -822,14 +817,14 @@ def empty(lab: Lab) -> QWidget:
 
 def everything_empty(lab: Lab) -> QWidget:
     """Everything the PC plays before its first caption - a new learner's
-    first window (484): anything the PC plays is captioned here."""
+    first window: anything the PC plays is captioned here."""
     shown = window(lab, captions=0, source=WHOLE_SYSTEM)
     hovered(lab, shown)
     return shown
 
 
 def new_window(lab: Lab) -> QWidget:
-    """Its first seconds, not hovered (DECISIONS.md #56): new, or just put
+    """Its first seconds, not hovered: new, or just put
     back by Reset position, with nothing to read yet, it shows its panel
     and whose captions appear there - then fades as an idle window does."""
     shown = window(lab, captions=0)
@@ -843,14 +838,14 @@ def my_speech(lab: Lab) -> QWidget:
     resize_steps(lab, shown)
     hovered(lab, shown)
     # photographed taller: at the default height the hover band covers the
-    # "You" label, the one mark of the mic's line on the canvas (123)
+    # "You" label, the one mark of the mic's line on the canvas
     shown.resize(shown.width(), 300)
     lab.pump()
     return shown
 
 
 def respoken(lab: Lab) -> QWidget:
-    """Lines the learner said again for the app (polyglotic-hq 567): marked
+    """Lines the learner said again for the app: marked
     re-spoken on their label, under the app's name though labels are off."""
     shown = CaptionWindow(
         "lab", APP, WindowChoices(), LABELS[APP], None, mic=MIC, areas=_areas
@@ -870,7 +865,7 @@ def respoken(lab: Lab) -> QWidget:
 def _select(lab: Lab, shown: CaptionWindow, to: RowKind) -> CaptionWindow:
     """Words selected from part way through the third caption from the
     end (or the oldest in view) to part way through the newest's first clause on side `to`, as a
-    drag leaves them (polyglotic-hq 358)."""
+    drag leaves them."""
     shown.canvas.repaint()
     lines = [line for line, _, _ in shown.canvas.placed]
     first, last = lines[-min(3, len(lines))], lines[-1]
@@ -884,7 +879,7 @@ def _select(lab: Lab, shown: CaptionWindow, to: RowKind) -> CaptionWindow:
 
 def selected(lab: Lab) -> QWidget:
     """Words selected across three captions, what was said alone, in a
-    clause a row with word links in colours (358): the highlight sits
+    clause a row with word links in colours: the highlight sits
     behind the text and its links."""
     look = CaptionLook(word_links=WordLinks.COLOURS)
     return _select(lab, window(lab, look=look), RowKind.ORIGINAL)
@@ -895,13 +890,13 @@ def listening(lab: Lab) -> QWidget:
     shown.set_listening(True)
     lab.pump()
     mark_frames(lab, shown)
-    new_captions(lab, [shown])  # captions keep coming while it shows (260)
+    new_captions(lab, [shown])  # captions keep coming while it shows
     return shown
 
 
 def mark_frames(lab: Lab, shown: CaptionWindow) -> None:
     """The listening mark's sweep: its frames, each within a frame's
-    budget - it's shown in every timing now, over anything (260)."""
+    budget - it's shown in every timing now, over anything."""
     rect = shown.canvas.mark_rect
     assert rect is not None, "the listening mark isn't drawn"
     lab.time(
@@ -921,7 +916,7 @@ def _live(shown: CaptionWindow) -> None:
 
 def listening_preview(lab: Lab) -> QWidget:
     """Quick preview: its dim line, and the mark under it until the
-    finished caption lands (260)."""
+    finished caption lands."""
     shown = window(lab, look=CaptionLook(preview=True))
     _live(shown)
     shown.set_listening(True)
@@ -991,13 +986,13 @@ FACES = (
         "Shall we play together this weekend, okay?",
     ),
 )
-"""One caption in each default face (polyglotic-hq 482): what was said in
+"""One caption in each default face: what was said in
 Chinese, Thai, Vietnamese, Arabic, Hindi, Russian and Spanish, each over
 its English."""
 
 
 def faces(lab: Lab, look: CaptionLook | None = None) -> QWidget:
-    """Show a finished caption in each language's default face (482)."""
+    """Show a finished caption in each language's default face."""
     shown = window(lab, captions=0)
     if look is not None:
         shown.set_look(look)
@@ -1026,7 +1021,7 @@ def faces_light(lab: Lab) -> QWidget:
         background=paper.background,
         opacity=paper.opacity,
         # its labels are 3.7-3.9:1 on paper, under the 4.5:1 the checks ask:
-        # not the faces' (482 reports it); the preset states scroll theirs away
+        # not the faces'; the preset states scroll theirs away
         show_language=False,
         show_source=False,
     )
@@ -1111,11 +1106,10 @@ def recording(lab: Lab, *, gap: bool) -> QWidget:
         def play_clip(self, load, sounding, ended, fallback=None) -> None:
             ended(False)
 
-    now = datetime(2026, 12, 13, tzinfo=UTC)
-    stamp = now.isoformat()
+    stamp = datetime(2026, 12, 13, tzinfo=UTC).isoformat()
     folder = TemporaryDirectory(prefix="3029-")
     archive = SqliteHistory(
-        Path(folder.name) / "demo.db", rules=Retention(KeepFor.FOREVER), now=now
+        Path(folder.name) / "demo.db", rules=Retention(KeepFor.FOREVER)
     )
     windows = CaptionWindows(None, MIC, _areas)
     windows.set_labels(LABELS, "You")
@@ -1198,7 +1192,7 @@ def recording(lab: Lab, *, gap: bool) -> QWidget:
 
 
 def _first_window(lab: Lab) -> tuple[CaptionWindows, CaptionWindow]:
-    """A new PC's first caption window: it asks its languages (465)."""
+    """A new PC's first caption window: it asks its languages."""
     windows = CaptionWindows(None, MIC, _areas, offer_set_up=True)
     # A golden is a fresh learner even when an earlier state named languages.
     windows.stored.recent_spoken = ()
@@ -1213,7 +1207,7 @@ def _first_window(lab: Lab) -> tuple[CaptionWindows, CaptionWindow]:
 
 
 def set_up(lab: Lab) -> QWidget:
-    """The first caption window sets itself up (465, 449's 3A): its three
+    """The first caption window sets itself up: its three
     language choices filled in, and Start captions."""
     _, shown = _first_window(lab)
     asked = shown.set_up
@@ -1222,7 +1216,7 @@ def set_up(lab: Lab) -> QWidget:
 
 
 def first_heard(lab: Lab) -> QWidget:
-    """A new PC's first caption window once captions come (478): it shows
+    """A new PC's first caption window once captions come: it shows
     my speech from the start, so the learner's own lines are there, as
     "You", beside the app's - and the first caption closed the set-up."""
     windows, shown = _first_window(lab)
@@ -1237,7 +1231,7 @@ def first_heard(lab: Lab) -> QWidget:
 
 
 def set_up_spoken(lab: Lab) -> QWidget:
-    """The set-up with They speak's languages open inside it (465)."""
+    """The set-up with They speak's languages open inside it."""
     _, shown = _first_window(lab)
     asked = shown.set_up
     assert asked is not None
@@ -1250,7 +1244,7 @@ def set_up_spoken(lab: Lab) -> QWidget:
 
 def languages_chip(lab: Lab) -> QWidget:
     """A later window's bar: "Detect → English ▾" opened - the three
-    language rows and Start new windows like this (465)."""
+    language rows and Start new windows like this."""
     shown = window(lab)
     hovered(lab, shown)
 
@@ -1269,7 +1263,7 @@ def languages_chip(lab: Lab) -> QWidget:
 
 def lyrics(lab: Lab) -> QWidget:
     """A music player's window on Detect, its language chip opened: the
-    Lyrics switch under They speak, on (polyglotic-hq 595, decision 0287) -
+    Lyrics switch under They speak, on (decision 0287) -
     a row no other window has."""
     shown = window(lab)
     shown.set_labels({**LABELS, APP: SourceLabel("Spotify", "#1ed760")}, "You")
@@ -1287,7 +1281,7 @@ def lyrics(lab: Lab) -> QWidget:
 def three_windows(lab: Lab) -> QWidget:
     windows = CaptionWindows(None, MIC, _areas)
     # three on their own, as a learner who chose Separate windows has them:
-    # windows start joined (polyglotic-hq 554; joined: `joined_window.py`)
+    # windows start joined (`joined_window.py`)
     windows.stored.joined = JoinedChoices(on=False, chosen=True)
     windows.set_labels(LABELS, "You")
     sources = [APP, SourceId("app-2"), SourceId("app-3")]
@@ -1305,8 +1299,8 @@ def three_windows(lab: Lab) -> QWidget:
 
 
 def bar(lab: Lab) -> CaptionWindow:
-    """The caption bar's one way out, Transcript (row 5; 1673 carried
-    1326, which moved Saved sentences into the transcript's Saved tab)."""
+    """The caption bar's one way out, Transcript (row 5, with Saved sentences in
+    the transcript's Saved tab)."""
     shown = window(lab, captions=8)
     hovered(lab, shown)
     return shown

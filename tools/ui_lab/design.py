@@ -1,5 +1,5 @@
 """The design detector: Impeccable's deterministic rules, translated for Qt
-(polyglotic-hq 347; desktop decision 0140).
+(desktop decision 0140).
 
 Impeccable (pbakaus/impeccable) checks a web page's rendered DOM against
 rules a design director would hold it to. Here the same questions are asked
@@ -16,7 +16,7 @@ from the stylesheet:
 - **font_family:** text named in a family the interface doesn't use
   (`FAMILIES`). Captions and the lookup card's words are judged too. Text
   that names no family is in the application's font, which isn't judged:
-  on Windows that's Segoe UI, offscreen on Linux "Sans Serif" (357).
+  on Windows that's Segoe UI, offscreen on Linux "Sans Serif".
 - **text_overlap:** text drawn over other text (Impeccable's text-occlusion).
 - **target_size:** a control smaller than 24 x 24 px (WCAG 2.2, 2.5.8).
 - **accent_count:** more than `MOST_ACCENTS` saturated hues in one window,
@@ -46,8 +46,8 @@ text goes into a finding only as `checks._excerpt` allows.
 The gate fails on **new** findings only: those not in `BASELINE`
 (`design_baseline.json`, state, rule and widget), the findings accepted when
 the detector came, to be worked down. A widget is keyed by its object name
-and the Qt class it's built on, not its own class (`qt_classes`): 343's
-`QLabel` -> `Text` made 124 known findings look new (polyglotic-hq 357). `python -m tools.ui_lab design` writes
+and the Qt class it's built on, not its own class (`qt_classes`): `QLabel` ->
+`Text` made 124 known findings look new. `python -m tools.ui_lab design` writes
 `design.md` for the judge; `design --accept` rewrites the baseline.
 """
 
@@ -136,8 +136,8 @@ FAMILIES = frozenset(
     }
 )
 """The families the interface names first (its fonts' lists, the captions'
-and the lookup card's by script; the captions' faces by language, 482; and
-a caption weight's own face: 481)."""
+and the lookup card's by script; the captions' faces by language; and
+a caption weight's own face)."""
 RADII = (2, 3, 6, 8, 9, 10, 12)
 """Corner radii in px: the stylesheet's."""
 MOST_RADII = 5
@@ -231,7 +231,7 @@ def corner_radius(path: QPainterPath) -> float | None:
     height: a shape, not a corner) - and for a drawing that isn't one box
     with four corners: an icon's outline (`ui_next.glyphs`: a lock, a
     speaker and its wave, two chain links) has curves, and no corner to
-    hold to the scale (polyglotic-hq 376: 25 of the first run's 34 radius
+    hold to the scale (25 of the first run's 34 radius
     findings were the caption window's icons)."""
     radii = []
     pieces = 0
@@ -594,8 +594,8 @@ def _seen(piece: TextPiece, window: QWidget) -> QRectF:
 
 
 PINNED_OVER = ("PinnedCard", "look.preview_band")
-"""What's pinned over a page's text as it scrolls: the card's name (470),
-Look's preview (1110)."""
+"""What's pinned over a page's text as it scrolls: the card's name,
+Look's preview."""
 
 
 def _overlaps(window: QWidget, pieces: list[TextPiece]) -> list[Finding]:
@@ -606,7 +606,7 @@ def _overlaps(window: QWidget, pieces: list[TextPiece]) -> list[Finding]:
         for b, seen_b in shown[i + 1 :]:
             if a.widget is b.widget:
                 continue
-            # A pinned heading - or Look's pinned preview (polyglotic-hq 1110) -
+            # A pinned heading - or Look's pinned preview -
             # deliberately covers title/description text that scrolls
             # underneath it. Ignore only that actual stacking case: children
             # in the same card, and controls raised above the card, remain
@@ -1020,7 +1020,7 @@ def key(state: str, finding: Finding, classes: dict[str, str] | None = None) -> 
 
 def baseline(path: Path | None = None) -> frozenset[str]:
     """The accepted findings' keys (`BASELINE`, read when asked), each
-    with its widget's class as Qt's (`on_qt`): a key kept before 360 named
+    with its widget's class as Qt's (`on_qt`): an older key named
     its own."""
     path = path or BASELINE
     if not path.exists():

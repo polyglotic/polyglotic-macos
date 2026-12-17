@@ -1,5 +1,5 @@
-"""Korean words to what a dictionary lists them by (core.lexicon.korean_forms;
-polyglotic-hq 510): particles off a noun, endings off a verb or an
+"""Korean words to what a dictionary lists them by (core.lexicon.korean_forms):
+particles off a noun, endings off a verb or an
 adjective, the least cut off first."""
 
 from polyglotic_desktop.core.lexicon.korean_forms import bases, bases_after_bracket
@@ -77,7 +77,7 @@ def test_more_irregular_stems_contractions_and_adverbs() -> None:
 
 
 def test_particles_on_particles_come_off_in_turn() -> None:
-    """A particle after a particle or the copula (polyglotic-hq 516): 월까지이다
+    """A particle after a particle or the copula: 월까지이다
     is 월 + 까지 + 이다; 것인지는 것 + 인지 + 는."""
     assert "월" in bases("월까지이다")
     assert "것" in bases("것인지는")
@@ -96,7 +96,7 @@ def test_more_endings_the_probe_met() -> None:
 
 def test_a_particle_alone_is_looked_up_as_the_dictionarys_particle() -> None:
     """After a quote or a bracket a particle stands alone ('브로드사이드'라고):
-    the dictionary lists it with a hyphen, -라고 (polyglotic-hq 516)."""
+    the dictionary lists it with a hyphen, -라고."""
     assert bases("라고")[0] == "-라고"
     assert bases("에서")[0] == "-에서"
     assert bases("는다")[0] == "-는다"  # an ending
@@ -105,7 +105,7 @@ def test_a_particle_alone_is_looked_up_as_the_dictionarys_particle() -> None:
 
 def test_hae_is_hadas_before_any_other_stem() -> None:
     """했다 and 해 are 하다's (하 + 였, 하 + 여): 해다, a rare spelling, had
-    come first and 했다 opened on "newborn baby" (polyglotic-hq 516)."""
+    come first and 했다 opened on "newborn baby"."""
     assert bases("했다").index("하다") < bases("했다").index("해다")
     assert bases("해서").index("하다") < bases("해서").index("해다")
     assert bases("냈다").index("내다") < bases("냈다").index("나다")  # 내 + 었
@@ -118,8 +118,8 @@ def test_only_a_particle_that_comes_last_is_taken_off_another() -> None:
 
 def test_a_common_noun_of_one_syllable_with_its_particle_is_the_noun() -> None:
     """일을, 물을, 집을 are 일 (work), 물 (water), 집 (house) with 을: they
-    had opened on 일다 (to rise), 묻다 (to ask), 집다 (to pick up)
-    (polyglotic-hq 516). A stem in ㄹ takes no ending in 으 (살다 + 을 is
+    had opened on 일다 (to rise), 묻다 (to ask), 집다 (to pick up). A stem in ㄹ takes no
+    ending in 으 (살다 + 을 is
     살, not 살을), so 말을 is never 말다's; 먹은 and 먹는 stay 먹다's."""
     assert bases("일을")[0] == "일"
     assert bases("물을")[0] == "물"
@@ -132,7 +132,7 @@ def test_a_common_noun_of_one_syllable_with_its_particle_is_the_noun() -> None:
 
 def test_a_particle_after_a_bracket_is_the_words_before_it() -> None:
     """'파티마 대성당(성지)이' - the split cuts 이 off at the bracket: it is
-    the subject particle, -이, not 이 ("this") (polyglotic-hq 516)."""
+    the subject particle, -이, not 이 ("this")."""
     from polyglotic_desktop.adapters.spaced_split import SpacedSplit
 
     line = "대성당(성지)이 있다. 그 이 사람"

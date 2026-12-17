@@ -1,24 +1,8 @@
-"""Copying any text a learner can see (polyglotic-hq 343; the user,
-2026-11-15: "drag and select and ctrl c / right click to copy").
+"""Selection and clipboard handling for labels and painted text.
 
-- **A label** (`Text`): its words selected with the mouse, then
-  Ctrl+C once it's been clicked, or the right-click menu - Copy (what's
-  selected, or all of it when nothing is) and Select all, in the interface
-  language. It takes the keyboard only from a click, never from Tab, and
-  links in it still open. `controls.label` makes every label so; a label
-  inside something a click anywhere on works (Home's rows of apps to add)
-  isn't.
-- **Painted text** (`TextSelection`): text a window paints itself, such as
-  the lookup card's, selected by a drag across it - across its lines and
-  within them - and given back as the learner reads it, in order.
-- **On a window that never takes the keyboard** (`copy_quietly`): a
-  right-click copies the selection at once, with "Copied" by the mouse - no
-  menu, which would take the mouse from the game under it - and never the
-  keyboard. The lookup card's, and for the caption windows' (polyglotic-hq
-  340).
-
-Only the clipboard: nothing copied is logged, sent or kept (captions and
-words are content).
+Labels use Qt's text selection. `TextSelection` reconstructs reading
+order across painted fragments. Keep copied words and captions on the
+clipboard only. Never log, send or persist them.
 """
 
 import math
@@ -94,8 +78,8 @@ _WIDTH_CHANGES = frozenset(
 
 
 class Measured(QLabel):
-    """A label whose wrapped lines keep to a readable length (`MEASURE`;
-    polyglotic-hq 376): in a 720 px column a 12 px note ran to 120
+    """A label whose wrapped lines keep to a readable length (`MEASURE`): in a 720 px
+    column a 12 px note ran to 120
     characters a line. Only a label that wraps, starts at the left and is in
     a layout; at any text size, since the measure is the font's.
 
@@ -262,13 +246,13 @@ class Text(Measured):
     Selectable from when the mouse first comes to it (`ready`), not before:
     a selectable label lays its words out as a document, about 0.2 ms
     each, and the main window starts with over 250 of them - within a
-    400 ms budget (DECISIONS.md #53). Then it takes the keyboard from a
+    400 ms budget. Then it takes the keyboard from a
     click (Qt's `ClickFocus`), never from Tab."""
 
     def ink_links(self) -> None:
         """Its links in the theme's text colour, underlined as Qt draws
-        them - not Qt's own blue, 2:1 on the dark theme's cards
-        (polyglotic-hq 377). In the markup: under a stylesheet a label's
+        them - not Qt's own blue, 2:1 on the dark theme's cards. In the markup: under
+        a stylesheet a label's
         palette doesn't reach its links. Again whenever the window is
         styled again: a theme change."""
         text = self.text()
@@ -348,11 +332,7 @@ def copy_label(found: QLabel) -> None:
 
 
 def copy_quietly(text: str, at: QPoint | None, over: QWidget) -> None:
-    """`text` to the clipboard - nowhere else - and "Copied to clipboard" in
-    a themed toast near `at` (or the bottom of `over`'s window when None):
-    what a right-click on a selection or Ctrl+C does on a window that never
-    takes the keyboard. No menu: a menu would take the mouse until it closed,
-    and over a game that's the game's."""
+    """Copy directly so a context menu cannot grab the mouse over a game."""
     QGuiApplication.clipboard().setText(text)
     say_copied(at, over)
 
@@ -383,13 +363,8 @@ TYPING = (QLineEdit, QTextEdit, QPlainTextEdit, QAbstractSpinBox)
 
 
 def copy_key_is_ours(event: QKeyEvent, selection_window: QWidget | None = None) -> bool:
-    """`event` is Ctrl+C for a window that never has the keyboard (a
-    caption window's selection): pressed while one of this app's windows
-    has it, but not into a text field, nor where words are selected of
-    their own (a label, a transcript: `hasSelectedText`) - Ctrl+C there
-    copies those. The caption's own `hasSelectedText` describes the painted
-    selection passed as `selection_window`, so it remains ours after that
-    window takes focus."""
+    """A focused caption can own the painted selection. Yield to text
+    inputs and to other widgets with their own selection."""
     return (
         event.matches(QKeySequence.StandardKey.Copy)
         and not event.isAutoRepeat()

@@ -2,18 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, for polyglotic-hq project 549 (brief: "Sound
-  playing, nothing heard as speech" made visible). Adds to decision 0255
-  (the caption timelines) and reads decision 0254 (the reset after 5 s);
-  replaces neither.
 
 ## Situation
 
-The user's problem report of 2026-11-20 18:11 ("Another long hang", 0.1.9,
-the whole system and the mic): in their caption log nothing at all was
-*sent* for 28.2 s (18:03:07-18:03:35), 23.9 s and 16.5 s, while answers and
+In 0.1.9 with whole-system and mic capture, the caption log showed gaps
+of 28.2 s, 23.9 s and 16.5 s with nothing *sent*, while answers and
 drawing around those gaps were instant. Either nothing was said, or speech
-detection had stopped hearing it - project 536 found Silero's state,
+detection had stopped hearing it - tests showed Silero's state,
 carried through a song's band, stopped it hearing the singing (decision
 0254 now forgets it after 5 s).
 
@@ -58,7 +53,7 @@ silence from deafness.
 
 ## Why
 
-Project 549 ran the app's detector over project 536's CC BY files, the
+A test ran the app's detector over the same CC BY files, the
 state carried through sound heard as not speech (as before decision 0254)
 and forgotten after 5 s (now), with the stretches counted as above:
 
@@ -71,15 +66,15 @@ and forgotten after 5 s (now), with the stretches counted as above:
 | FLEURS English, a band 10 dB under it | 8, longest 28.0 s | 8, longest 28.0 s, 0 |
 | FLEURS speech without music | 0 | 0 |
 
-So a stretch shows exactly the gaps the user saw (talk under music: 28-30 s
+So a stretch shows the reported gaps (talk under music: 28-30 s
 with the speech unheard), the reset shortens most of them, and "heard just
 after the reset" was never seen on the two instrumentals. What the numbers can't say
 on their own is whether a stretch held speech: an instrumental and a missed
 speaker both make one. Its levels, its resets and what ended it are the
 evidence; the trace is what makes the question answerable at all.
 
-Not counted in the stretch's record: Silero's speech probability. Project
-536 found it near 0 on singing carried through a band, the case this is
+Silero's speech probability is omitted from the stretch's record. It was
+near 0 on singing carried through a band, the case this is
 for, so it wouldn't have told the two apart.
 
 ## What would make us reverse it

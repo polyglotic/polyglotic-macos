@@ -27,11 +27,12 @@ from PySide6.QtWidgets import (
     QToolButton,
 )
 from tests.shell import recorder
-from tests.shell.probe import run_probe
+from tests.shell.probe import read_result, run_probe, send_result
 from tests.shell.test_live_retention import OTHER, PLAYER, choose
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 from tests.ui_next.history_delete import confirm_delete
 
+import polyglotic_desktop.main.capture_setup as capture_module
 import polyglotic_desktop.main.session_retention as live_retention
 from polyglotic_desktop.adapters.run_health import CleanShutdown
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -53,6 +54,17 @@ from polyglotic_desktop.ui_next.views.caption_window import END_CARD_SEC
 BURST = np.tile(PCM.astype(np.float32) / 32768, 12)
 ABRUPT_EXIT = 73
 PLAYER_KNOWN = "Synthetic Video"
+SAVE_LEARNING = {"crash", "crash-undo", "quit-keep", "quit-discard"}
+SINGLE_LAUNCH_CASES = {
+    "audio-active",
+    "audio-start",
+    "absent-excluded-record",
+    "known-name-stops-record",
+    "mid-session-unexclude-record",
+    "non-app-whole-system",
+    "non-app-everything-else",
+    "non-app-stored-keys",
+}
 EXCLUSION_EDITS = {
     "exclude-home": (),
     "exclude-settings": (PLAYER,),
@@ -113,7 +125,9 @@ def _callback_name(step: Callable[[], None]) -> str:
     return getattr(step, "__qualname__", None) or repr(step)
 
 
-def probe(work: Path, case: str, *, reopened: bool) -> None:
+def probe(
+    work: Path, case: str, *, reopened: bool, identities: dict[str, Any], abrupt: bool
+) -> None:
     seed = recorder.seed_data_folder
     install_wrappers = recorder._install_main_wrappers
     make_server = recorder.FakeServer
@@ -129,7 +143,14 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
     io_threads: dict[str, set[int]] = {}
     caption_thread = get_ident()
     data = work / "data"
-    identities = work / "identities.json"
+
+    def remember(**values: Any) -> None:
+        identities.update(values)
+        # Publish before arming the fault. The child must still exit at the
+        # exact crash boundary, even when it is on the audio worker.
+        if abrupt:
+            send_result(identities)
+
     two_apps = case in EXCLUSION_EDITS or case in {
         "crash",
         "crash-undo",
@@ -173,6 +194,8 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         if case == "non-app-stored-keys"
         else []
     )
+
+    save_learning = case in SAVE_LEARNING
 
     def seed_profile(path, *, settings=None, **kwargs) -> None:
         if not reopened:
@@ -288,8 +311,8 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         if (
             crash_armed.is_set()
             and not errors
-            and identities.exists()
-            and session == json.loads(identities.read_bytes())["a"]
+            and identities
+            and session == identities["a"]
         ):
             os._exit(ABRUPT_EXIT)
         discard_clip(self, session)
@@ -303,7 +326,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             "excluded-sqlite-crash",
             "desk-away",
         }:
-            patch.setattr(main_mod, "APP_CHECK_MS", 150)
+            patch.setattr(capture_module, "APP_CHECK_MS", 150)
 
         def answer_quit() -> None:
             modal = QApplication.activeModalWidget()
@@ -347,8 +370,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             and case not in {"excluded-record", "desk-away", "never-before-play-use"}
         ):
             if case == "excluded-sqlite-crash":
-                saved_ids = json.loads(identities.read_bytes())
-                excluded_id = saved_ids["excluded"]
+                excluded_id = identities["excluded"]
                 second_now = interface.windows.windows.get(OTHER)
                 neighbor_now = (
                     history.session_id_for(second_now.source)
@@ -373,7 +395,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                     f"{remaining_files!r}"
                 )
                 return
-            ids = json.loads(identities.read_bytes())
+            ids = identities
             if case == "never-before-play-check":
                 desktop.show_window()
                 hub.window.go_to("home")
@@ -671,11 +693,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             assert second is not None
             ref_b = publish(second, "never-before-play-b", "Eligible neighbor")
             assert ref_b is not None
-            identities.write_text(
-                json.dumps(
-                    {"a": history.session_id_for(first.source), "b": ref_b.session_id}
-                )
-            )
+            remember(a=history.session_id_for(first.source), b=ref_b.session_id)
             return
 
         def _visible_keep_pill(key: str) -> QToolButton | None:
@@ -781,9 +799,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             _press_record(first)
             assert clips.mode(first.source) == ClipMode.SESSION
             excluded_id = history.session_id_for(first.source)
-            identities.write_text(
-                json.dumps({"excluded": excluded_id}), encoding="utf-8"
-            )
+            remember(excluded=excluded_id)
             t0 = clips.clock()
             clips.frame(first.source, t0, BURST)
             clips.frame(first.source, t0 + len(BURST) / VAD_SAMPLE_RATE, BURST)
@@ -883,9 +899,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             clips.frame(first.source, clips.clock(), BURST)
             clips.drain()
             QApplication.processEvents()
-            identities.write_text(
-                json.dumps({"a": session, "b": b.session_id, "record": recording})
-            )
+            remember(a=session, b=b.session_id, record=recording)
             return
         if case == "excluded-record":
             assert PLAYER in desktop.settings.value.history_never_keep_from
@@ -930,7 +944,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             files = _recording_bytes(data, history.session_id_for(first.source))
             observed["a_files"] = sorted(name.rsplit(".", 1)[-1] for name in files)
             observed["b_files"] = sorted(name.rsplit(".", 1)[-1] for name in b_files)
-            (work / "excluded-record-observed.json").write_text(json.dumps(observed))
+            print("RECORD OBSERVATION", json.dumps(observed), flush=True)
             assert not files, (
                 f"Persistently excluded source wrote {sorted(path.split('.')[-1] for path in files)}"
             )
@@ -962,7 +976,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             ids["b"] = reference.session_id
             clips.drain()
 
-        if case in {"crash", "crash-undo", "quit-keep", "quit-discard"}:
+        if save_learning:
             assert desktop.tools is not None and line is not None
             vocabulary = desktop.tools.vocabulary
             word = "synthetic-computer"
@@ -991,7 +1005,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             )
             assert list(clips.store.playback(saved.id))
             ids.update(word=word, sentence=saved.id)
-        identities.write_text(json.dumps(ids), encoding="utf-8")
+        remember(**ids)
 
         _wait_for(
             lambda: _visible_keep_pill(PLAYER) is not None,
@@ -1253,7 +1267,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
                 fresh = history.line_for("fresh-caption")
                 assert fresh is not None
                 ids["fresh"] = fresh.session_id
-                identities.write_text(json.dumps(ids))
+                remember(**ids)
             finally:
                 release_replay.set()
             _wait_for(lambda: chip.text() == "Kept", "Undo did not complete")
@@ -1354,6 +1368,9 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
         (SessionAudioWriter, "close"),
     )
     with pytest.MonkeyPatch.context() as patch:
+        recorder.recording_outputs(
+            patch, persist_settings=case not in SINGLE_LAUNCH_CASES
+        )
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(recorder, "FakeServer", observe_server)
@@ -1370,7 +1387,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
 
             def fail_once(self):
                 nonlocal failed_once
-                if identities.exists() and not failed_once:
+                if identities and not failed_once:
                     failed_once = True
                     raise OSError("synthetic transient seal failure")
                 return seal(self)
@@ -1429,7 +1446,7 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             write = SessionAudioWriter.write
 
             def slow_replayed_audio(self, samples):
-                if identities.exists():
+                if identities:
                     time.sleep(1.5)
                 return write(self, samples)
 
@@ -1448,7 +1465,10 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
             for owner, method in observed:
                 patch.setattr(owner, method, watch_io(owner, method))
         result = recorder.run_scenario(
-            "normal_tray_quit", work, prepared_dictionaries=True
+            "normal_tray_quit",
+            work,
+            persistent_stores=save_learning,
+            record_quit=False,
         )
 
     if errors:
@@ -1477,33 +1497,55 @@ def probe(work: Path, case: str, *, reopened: bool) -> None:
 def _run_case(
     tmp_path: Path, case: str, *, abrupt: bool = False, reopen: bool = False
 ) -> None:
-    for stage in ("live", "reopen") if reopen else ("live",):
-        _run_child(tmp_path, case, stage, abrupt=abrupt and stage == "live")
+    identities = _run_child(tmp_path, case, "live", abrupt=abrupt)
+    if reopen:
+        _run_child(tmp_path, case, "reopen", identities=identities)
 
 
-def _run_child(tmp_path: Path, case: str, stage: str, *, abrupt: bool = False) -> None:
-    # Reopens share this case's dictionaries, including cases that start
-    # from a copy of the excluded profile and have no live stage of their own.
-    dictionaries = tmp_path / "dictionaries"
-    if not dictionaries.exists():
-        recorder.make_sample_dictionaries(dictionaries)
-    child = run_probe(__file__, tmp_path, case, stage)
+def _run_child(
+    tmp_path: Path,
+    case: str,
+    stage: str,
+    *,
+    abrupt: bool = False,
+    identities: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    child = run_probe(
+        __file__,
+        tmp_path,
+        case,
+        "interrupt" if abrupt else stage,
+        stdin=json.dumps(identities or {}),
+    )
+    if case == "excluded-record":
+        print(child.stdout)
     expected_code = ABRUPT_EXIT if abrupt else 0
     assert child.returncode == expected_code, (
         f"Child {case!r} ({stage}) exited {child.returncode} "
         f"(expected {expected_code})\n{child.stdout}{child.stderr}"
     )
+    return read_result(child.stdout)
 
 
 @pytest.fixture
-def recording_work(tmp_path: Path, recording_seed: Path) -> Path:
-    shutil.copytree(recording_seed, tmp_path / "data")
-    return tmp_path
+def discard_work(
+    recording_work: Path,
+    case: str,
+    empty_learning_store: bytes,
+    empty_clip_store: bytes,
+) -> Path:
+    # Saved words and sentence audio must survive the interrupted process.
+    # Start with compact, schema-free databases so the app still creates both.
+    if case in SAVE_LEARNING:
+        data = recording_work / "data"
+        (data / "learning.sqlite").write_bytes(empty_learning_store)
+        (data / "audio-clips.sqlite").write_bytes(empty_clip_store)
+    return recording_work
 
 
 @pytest.mark.parametrize("case", ["crash", "crash-undo", "crash-before-caption"])
-def test_restart_resolves_home_discard(recording_work: Path, case: str) -> None:
-    _run_case(recording_work, case, abrupt=True, reopen=True)
+def test_restart_resolves_home_discard(discard_work: Path, case: str) -> None:
+    _run_case(discard_work, case, abrupt=True, reopen=True)
 
 
 @pytest.mark.parametrize("case", ["audio-active", "audio-start"])
@@ -1538,7 +1580,11 @@ def _excluded_profile(
 
 @pytest.fixture
 def excluded_home(tmp_path: Path, _excluded_profile: Path) -> Path:
-    shutil.copytree(_excluded_profile, tmp_path / "data")
+    # Restart with all persisted state, including any leftover audio. The shell
+    # opens fresh logs itself and has no use for the previous process's logs.
+    shutil.copytree(
+        _excluded_profile, tmp_path / "data", ignore=shutil.ignore_patterns("logs")
+    )
     return tmp_path
 
 
@@ -1551,8 +1597,8 @@ def test_home_and_settings_share_exclusions_across_restarts(
 
 
 @pytest.mark.parametrize("case", ["quit-only", "quit-keep", "quit-discard"])
-def test_quit_under_ask_with_pending_discard(recording_work: Path, case: str) -> None:
-    _run_case(recording_work, case, reopen=True)
+def test_quit_under_ask_with_pending_discard(discard_work: Path, case: str) -> None:
+    _run_case(discard_work, case, reopen=True)
 
 
 @pytest.mark.parametrize("case", ["undo-ack-caption", "undo-ack-audio"])
@@ -1572,12 +1618,7 @@ def test_desk_two_apps_and_undo_during_expiry(recording_work):
 
 
 def test_desk_record_after_persistent_exclusion(excluded_home):
-    try:
-        _run_child(excluded_home, "excluded-record", "reopen")
-    finally:
-        receipt = excluded_home / "excluded-record-observed.json"
-        if receipt.exists():
-            print("RECORD OBSERVATION", receipt.read_text(), flush=True)
+    _run_child(excluded_home, "excluded-record", "reopen")
 
 
 @pytest.mark.parametrize(
@@ -1588,14 +1629,16 @@ def test_2903_storage_and_restart(recording_work: Path, case: str) -> None:
 
 
 def test_2903_excluded_app_stops_playing(excluded_home: Path) -> None:
-    _run_child(excluded_home, "desk-away", "reopen")
-    _run_child(excluded_home, "desk-away-check", "reopen")
+    identities = _run_child(excluded_home, "desk-away", "reopen")
+    _run_child(excluded_home, "desk-away-check", "reopen", identities=identities)
 
 
 def test_home_never_keep_before_app_plays(recording_work: Path) -> None:
     _run_child(recording_work, "never-before-play-set", "live")
-    _run_child(recording_work, "never-before-play-use", "reopen")
-    _run_child(recording_work, "never-before-play-check", "reopen")
+    identities = _run_child(recording_work, "never-before-play-use", "reopen")
+    _run_child(
+        recording_work, "never-before-play-check", "reopen", identities=identities
+    )
 
 
 def test_excluded_app_absent_at_launch_cannot_record(recording_work: Path) -> None:
@@ -1610,15 +1653,22 @@ def test_end_card_after_sqlite_undo_retry(recording_work: Path) -> None:
     _run_case(recording_work, "sqlite-undo-retry", reopen=True)
 
 
+@pytest.fixture
+def controls_work(disposable_store_dir: Path, recording_seed: Path) -> Path:
+    # These single-launch checks inspect only menu and button state.
+    shutil.copytree(recording_seed, disposable_store_dir / "data")
+    return disposable_store_dir
+
+
 @pytest.mark.row(76)
 @pytest.mark.parametrize(
     "case",
     ["non-app-whole-system", "non-app-everything-else", "non-app-stored-keys"],
 )
 def test_whole_system_and_everything_else_never_keep(
-    recording_work: Path, case: str
+    controls_work: Path, case: str
 ) -> None:
-    _run_child(recording_work, case, "live")
+    _run_child(controls_work, case, "live")
 
 
 def test_excluded_recording_deleted_despite_sqlite_failure_and_crash(
@@ -1628,10 +1678,18 @@ def test_excluded_recording_deleted_despite_sqlite_failure_and_crash(
 
 
 def test_record_button_matches_can_record_live_after_mid_session_unexclude(
-    recording_work: Path,
+    controls_work: Path,
 ) -> None:
-    _run_child(recording_work, "mid-session-unexclude-record", "live")
+    _run_child(controls_work, "mid-session-unexclude-record", "live")
 
 
 if __name__ == "__main__":
-    probe(Path(sys.argv[1]), sys.argv[2], reopened=sys.argv[3] == "reopen")
+    identities = json.load(sys.stdin)
+    probe(
+        Path(sys.argv[1]),
+        sys.argv[2],
+        reopened=sys.argv[3] == "reopen",
+        identities=identities,
+        abrupt=sys.argv[3] == "interrupt",
+    )
+    send_result(identities)

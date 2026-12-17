@@ -1,8 +1,3 @@
-"""On GitHub's own Mac runner a median is held to twice its budget
-(decision 0195, polyglotic-hq 421): 395's pinyin caption took a median of
-4.1 and 5.0 ms against its 4 ms there. Everywhere else, and every run, as
-before."""
-
 import sys
 
 import pytest
@@ -11,7 +6,7 @@ from tests.budget_judge import Sampled, fits
 
 from polyglotic_desktop.perf import budgets
 
-OVER = Sampled(runs=(5.0, 5.0, 5.0, 9.1))  # 421's second try, roughly
+OVER = Sampled(runs=(5.0, 5.0, 5.0, 9.1))
 
 
 def test_on_githubs_mac_a_median_may_take_twice_its_budget(

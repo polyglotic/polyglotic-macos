@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 354 (found by 350, finding 3), within
-  the agreed plan: `main_window.FLOOR`'s promise that every page fits it
-  without a horizontal scrollbar.
 
 ## Situation
 
@@ -65,8 +62,7 @@ app's Larger, 125 % with Largest).
 - One fix in the shared parts reaches every language, text size and
   future page; a fix per language would be undone by the next string.
   Translations aren't shortened.
-- Wrapping keeps every word of a control. Eliding was the alternative the
-  brief allowed for labels; nothing needed it.
+- Wrapping keeps every word of a control. No label needed truncation.
 - A wrapping row (rather than a row that switches to a column) keeps a
   row's look wherever it fits, which is every size but the small screens.
 

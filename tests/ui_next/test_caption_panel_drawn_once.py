@@ -1,9 +1,6 @@
-"""A caption window's panel - its rounded, translucent background - is
-drawn once for its size, colour, edge and the screen's scale, and copied
-on every paint after (polyglotic-hq 406: drawn on every live update, it took
-1.0 ms of new_caption's 4 ms on CI's Linux runner, and 0.26 ms on Windows;
-copied, 0.05-0.07 ms). The copy is the same pixels as the drawing.
-Offscreen, made-up captions."""
+"""A caption window's panel - its rounded, translucent background - is drawn once for
+its size, colour, edge and the screen's scale, and copied on every paint after. The
+copy is the same pixels as the drawing. Offscreen, made-up captions."""
 
 import math
 from collections.abc import Iterator
@@ -17,8 +14,8 @@ from PySide6.QtWidgets import QApplication
 from tests.ui_next.made_up import live_update
 from tests.ui_next.test_caption_window import window_of
 
-from polyglotic_desktop.ui_next.caption import canvas
-from polyglotic_desktop.ui_next.caption.canvas import (
+from polyglotic_desktop.ui_next.caption import panel_paint
+from polyglotic_desktop.ui_next.caption.panel_paint import (
     copies_exactly,
     draw_panel,
     panel_picture,
@@ -30,13 +27,13 @@ from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 def drawn(monkeypatch: pytest.MonkeyPatch) -> list[QSize]:
     """Each time the panel is drawn (not copied): the size it was for."""
     sizes: list[QSize] = []
-    real = canvas.panel_picture
+    real = panel_paint.panel_picture
 
     def counted(size: QSize, *rest: object) -> object:
         sizes.append(size)
         return real(size, *rest)  # type: ignore[arg-type]
 
-    monkeypatch.setattr(canvas, "panel_picture", counted)
+    monkeypatch.setattr(panel_paint, "panel_picture", counted)
     return sizes
 
 
@@ -131,10 +128,7 @@ def test_the_copy_is_the_same_pixels_as_the_drawing(
 def test_a_scaled_or_recording_painter_gets_the_drawing_not_the_copy(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A picture copied through a scale is smoothed, not drawn (the UI lab
-    shows three windows at half size), and a recording - the lab's design
-    check reads the shapes drawn - has no shape in a copy (406's first UI
-    lab run: 3,702 pixels off in one golden, 25 corner findings)."""
+    """Scaling a cached image smooths its edges. Compare against a direct paint."""
     for ratio in (1.0, 1.5):
         image = QImage(40, 40, QImage.Format.Format_ARGB32_Premultiplied)
         image.setDevicePixelRatio(ratio)
@@ -153,13 +147,13 @@ def test_a_scaled_or_recording_painter_gets_the_drawing_not_the_copy(
     painter.end()
     window = window_of(qapp, captions=2)
     seen: list[bool] = []
-    real = canvas.copies_exactly
+    real = panel_paint.copies_exactly
 
     def spied(painter: QPainter) -> bool:
         seen.append(real(painter))
         return seen[-1]
 
-    monkeypatch.setattr(canvas, "copies_exactly", spied)
+    monkeypatch.setattr(panel_paint, "copies_exactly", spied)
     small = QImage(480, 260, QImage.Format.Format_ARGB32_Premultiplied)
     painter = QPainter(small)
     painter.scale(0.5, 0.5)  # as the lab's screen draws its windows

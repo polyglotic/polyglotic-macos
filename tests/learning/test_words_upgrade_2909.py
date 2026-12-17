@@ -1,16 +1,5 @@
-"""Upgrade test from a 2902-snapshot SQLite profile across two languages (2909).
-
-Verifies:
-- Saved words, notes, saved sentences, explicit Known/Ignored statuses, and
-  Anki export records survive untouched across both languages.
-- `deck_words` rows are copied into `saved_words` once, leaving `deck_words`
-  read-only (nothing new written to it).
-- `"learning"` statuses read as Saved + Unknown (`WordStatus.NEW`), and the
-  app stops writing `"learning"`.
-- Unsaving a merged word does not resurrect it on reopen.
-- Merged words get History `"Heard in"` links like saved words (#351 Q2), and
-  unsaving deletes those links (A6).
-"""
+"""Upgrade a two-language SQLite profile and verify that saved data survives and legacy
+deck rows migrate exactly once."""
 
 from __future__ import annotations
 
@@ -68,7 +57,7 @@ def _facts_for(dictionary: ChineseDictionary | EnglishDictionary):
 def _seed_2902_profile(
     zh_path: Path, en_path: Path, zh_dict: ChineseDictionary, en_dict: EnglishDictionary
 ) -> dict[str, EntryId]:
-    """Create a realistic 2902-snapshot two-language SQLite profile before 2909."""
+    """Seed a two-language profile using the old schema."""
     now = datetime(2026, 12, 1, 10, 0, tzinfo=UTC)
     computer = zh_dict.lookup("电脑")[0]
     football = zh_dict.lookup("足球")[0]
@@ -141,7 +130,7 @@ def _seed_2902_profile(
     finally:
         zh_store.close()
 
-    # Clear the merge sentinel written by vocab_seed so the profile is pure 2902-snapshot
+    # Clear the merge sentinel so the profile still needs migration.
     with sqlite3.connect(zh_path) as db:
         db.execute("DELETE FROM set_words WHERE name = ?", ("deck_merged",))
         db.execute(
@@ -230,7 +219,6 @@ def test_upgrade_from_2902_snapshot_two_languages_merges_once_and_keeps_all_data
     assert zh_deck_before == [(ids["football"], "足球")]
     assert en_deck_before == [(ids["run"], "run")]
 
-    # Open both languages in 2909-agy
     zh_store = SqliteLearningStore(zh_path)
     en_store = SqliteLearningStore(en_path)
     try:
@@ -330,8 +318,6 @@ def test_upgrade_from_2902_snapshot_two_languages_merges_once_and_keeps_all_data
 def test_merged_deck_words_get_history_heard_in_links_and_unsave_forgets_them(
     tmp_path: Path,
 ) -> None:
-    """#351 Q2 + A6: merged deck_words get History 'Heard in' links when heard,
-    and unsaving removes those History links."""
     zh_dict = ChineseDictionary(chinese_sample())
     en_dict = EnglishDictionary(english_sample())
     zh_path = tmp_path / "learning-zh.sqlite"
@@ -355,7 +341,7 @@ def test_merged_deck_words_get_history_heard_in_links_and_unsave_forgets_them(
         lambda _h, _l: None,
         enabled=True,
         store_factory=lambda: SqliteHistory(
-            history_path, rules=Retention(KeepFor.FOREVER), now=now
+            history_path, rules=Retention(KeepFor.FOREVER)
         ),
         saved_words=find_saved,
     )
@@ -383,7 +369,7 @@ def test_merged_deck_words_get_history_heard_in_links_and_unsave_forgets_them(
         recorder.finished_caption(header, 1, now, update, 0.0, False)
         recorder.flush()
 
-        reader = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=now)
+        reader = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             heard = reader.heard_in(football)
             assert [h.line.original for h in heard] == ["足球比赛开始了"]
@@ -394,7 +380,7 @@ def test_merged_deck_words_get_history_heard_in_links_and_unsave_forgets_them(
         # A6: unsaving forgets its History heard_in links
         recorder.forget_heard(football)
         recorder.flush()
-        reader2 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER), now=now)
+        reader2 = SqliteHistory(history_path, rules=Retention(KeepFor.FOREVER))
         try:
             assert reader2.heard_in(football) == []
         finally:

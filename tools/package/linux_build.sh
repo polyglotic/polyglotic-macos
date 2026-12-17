@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# The Linux build (polyglotic-hq 550; desktop decision 0259): the app packed
+# The Linux build (desktop decision 0259): the app packed
 # as one Velopack AppImage, inside an Ubuntu 22.04 container so it runs on
 # glibc 2.35 and newer (Ubuntu 22.04+, Debian 12+, Fedora, Mint 21+). A
 # PyInstaller build runs only on the glibc it was built on or newer, and
-# PySide6 6.12's wheels need 2.34 (546's plan, 1.7).
+# PySide6 6.12's wheels need 2.34.
 #
 #   docker run --rm -v "$PWD:/w" -w /w ubuntu:22.04 \
 #     bash tools/package/linux_build.sh TAG CHANNEL OUT [VERSION...]
@@ -17,7 +17,7 @@
 # VERSION   the versions to pack the one build as, in order (default: TAG's);
 #           two for the update rehearsal (linux_update_rehearsal.sh)
 #
-# RELEASE_FROM (polyglotic-hq 592), the update host's address: the last
+# RELEASE_FROM, the update host's address: the last
 # VERSION is packed as the release is - into OUT/release, beside the
 # channel's published releases (`vpk download`; none yet is fine), so its
 # feed lists them and a delta is made from the newest, as Windows' build
@@ -27,7 +27,7 @@
 # The dictionaries come built (build/dictionaries: tools.dictionaries.build,
 # the same on every OS). In the image, from Ubuntu's archive: libxcb-cursor0
 # and the xcb libraries Qt's X11 plugin needs, which PyInstaller then
-# bundles (no desktop is sure to have libxcb-cursor0: 547); squashfs-tools,
+# bundles (no desktop is sure to have libxcb-cursor0); squashfs-tools,
 # zstd (for the deltas) and .NET 10 (DOTNET_ROOT) for vpk, at the version
 # .config/dotnet-tools.json pins; uv's own Python at the exact version the Mac's build uses. The
 # container's environment is its own (/opt/venv), never the checkout's
@@ -66,7 +66,7 @@ uv run --no-sync python -c "import sys, PySide6; print('python', sys.version.spl
 
 echo "== the app, built ($tag, $channel)"
 mkdir -p "$out"
-# a rehearsal channel (`linux-x64-rehearsal`, polyglotic-hq 640) keeps a
+# a rehearsal channel (`linux-x64-rehearsal`) keeps a
 # protocol channel in release.json so no real install follows it, while
 # Velopack stamps the rehearsal channel into sq.version for its signed feed
 stamp_channel=$channel

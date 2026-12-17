@@ -1,7 +1,7 @@
-"""Stress marks over Russian (polyglotic-hq 511): its own switch in Settings
-> Readings, a mark over the stressed vowel of what was said in Russian
-and of a translation into Russian, from the Russian pack once it's here,
-learned or not (1010). Offscreen, made-up captions and a made-up pack."""
+"""Stress marks over Russian: its own switch in Settings > Readings, a mark over the
+stressed vowel of what was said in Russian and of a translation into Russian, from the
+Russian pack once it's here, learned or not. Offscreen, made-up captions and a made-up
+pack."""
 
 from collections.abc import Iterator
 from pathlib import Path
@@ -11,7 +11,7 @@ import shiboken6
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtWidgets import QApplication
 from tests.lexicon.test_stress import RUSSIAN
-from tests.ui.fakes import tools_beside
+from tests.ui.fakes import close_learner_dictionaries, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui.test_dictionary_fallbacks import pack
 from tests.ui_next.made_up import EN
@@ -51,10 +51,17 @@ def close_made() -> None:
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
-def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningTools]:
-    folder = dictionaries(tmp_path / "dictionaries")
-    ru, ru_file = main.open_pack(pack(folder, "wiktru-en", "ru", RUSSIAN), "ru")
-    data = tmp_path / "data"
+@pytest.fixture(scope="module")
+def russian_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    folder = dictionaries(tmp_path_factory.mktemp("stress") / "dictionaries")
+    return pack(folder, "wiktru-en", "ru", RUSSIAN)
+
+
+def tools_with(
+    data: Path, learned: tuple[str, ...], russian_pack: Path
+) -> Iterator[LearningTools]:
+    folder = russian_pack.parent
+    ru, ru_file = main.open_pack(russian_pack, "ru")
     found, store = main.learner_tools(folder, True, data, {"ru": ru})
     languages = LearningLanguages.of("en", learned)
     beside = tools_beside(found, folder, data, languages)
@@ -67,19 +74,24 @@ def tools_with(tmp_path: Path, learned: tuple[str, ...]) -> Iterator[LearningToo
         close_made()
         for each in (store, *(s for _, s in beside)):
             each.close()
+        close_learner_dictionaries(found)
         ru_file.close()
 
 
 @pytest.fixture
-def learner(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def learner(
+    qapp: QApplication, memory_learning_data: Path, russian_pack: Path
+) -> Iterator[LearningTools]:
     """English main; Russian learned, its pack here."""
-    yield from tools_with(tmp_path, ("ru",))
+    yield from tools_with(memory_learning_data, ("ru",), russian_pack)
 
 
 @pytest.fixture
-def looker(qapp: QApplication, tmp_path: Path) -> Iterator[LearningTools]:
+def looker(
+    qapp: QApplication, memory_learning_data: Path, russian_pack: Path
+) -> Iterator[LearningTools]:
     """Russian's pack here, but only Chinese learned."""
-    yield from tools_with(tmp_path, ("zh",))
+    yield from tools_with(memory_learning_data, ("zh",), russian_pack)
 
 
 def over(shown: CaptionWindow, kind: RowKind) -> list[str]:
@@ -133,9 +145,8 @@ def test_a_mark_over_a_translation_into_russian(learner: LearningTools) -> None:
 
 
 def test_the_pack_alone_marks_russian_not_learned(looker: LearningTools) -> None:
-    """Russian not learned, its pack here: its stress is still marked
-    (polyglotic-hq 1010, as Japanese and Cantonese). Until then the pack
-    alone marked nothing."""
+    """Russian not learned, its pack here: its stress is still marked. Until then the
+    pack alone marked nothing."""
     assert reading_lines.reader(looker, "ru") is not None
     shown = window(looker, STRESS)
     for n in range(3):
@@ -162,9 +173,7 @@ def test_the_switch_is_saved() -> None:
 
 
 def test_a_mark_sits_on_its_letter_and_keeps_no_band(learner: LearningTools) -> None:
-    """511's first look drew the mark in the reading line's small size over
-    a band above the line: a dot, far from its vowel. It is an accent on
-    the letter now, in the text's own size, and the row needs no band."""
+    """The tone mark needs to stay close to its vowel."""
     shown = window(learner, STRESS)
     for n in range(3):
         shown.view.apply(

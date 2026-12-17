@@ -1,13 +1,5 @@
-"""The words of the OS the app runs on (polyglotic-hq 409): where a string
-says PC or Windows, a Mac shows its own, and Windows' text is unchanged.
-The guard: every interface string that says PC or Windows has a Mac
-counterpart through `pc_or_mac` - unless it's for a feature the Mac build
-hides - and no Mac counterpart says PC or Windows. Since 451 it hears
-Windows' other words too: the tray (a Mac's icon sits in the menu bar),
-Task Manager, the Win key and Right Ctrl; and a shortcut with Ctrl says
-Command's on a Mac. Since 571 Linux has its own words where the PC's name
-Windows itself - its Settings, Task Manager, the tray (GNOME has none
-without an extension) - through `pc_mac_or_linux`."""
+"""The interface uses platform-specific names for the computer and operating
+system."""
 
 import ast
 import re
@@ -58,15 +50,15 @@ HIDDEN_ON_LINUX = {
     "Version {version}, from the Microsoft Store, which keeps it up to date.",
     # Linux has its own line before it (home.py: "the only choice on Linux")
     "instead of apps (the only choice on this version of Windows)",
-    # Linux has no speech settings to open: the card says why there's no
-    # voice, with no button (lookup_card._no_voice, 591)
+    # Linux has no speech settings to open: the card says why there's no voice, with
+    # no button
     "Opens Windows' Settings, where voices are added",
     # Linux's own line before it (pack_row.py: on_linux)
     "Paused: Windows says this connection is metered. {size} left to download.",
 }
-"""Strings naming Windows that Linux never shows, and why (571)."""
+"""Strings naming Windows that Linux never shows, and why."""
 LINUX_HIDES_PREFIXES = (
-    "No {language} voice on this PC yet. Windows adds",  # Linux's own (591)
+    "No {language} voice on this PC yet. Windows adds",  # Linux's own
     "Hold {key} and speak; let go, and your words are typed where",  # Dictation topic
     "Turn on Dictation in Settings > Dictation, or in the tray menu.",  # slice 8
     "Click, then press the key or combination you want to hold:",  # slice 8
@@ -90,7 +82,7 @@ def test_a_mac_reads_its_own_words(
 def test_linux_reads_its_own_words_where_the_pcs_name_windows(
     monkeypatch: pytest.MonkeyPatch, module: object
 ) -> None:
-    """A third set for Linux (571); the PC's words otherwise (550)."""
+    """A third set for Linux; the PC's words otherwise."""
     pick = module.pc_mac_or_linux  # type: ignore[attr-defined]
     monkeypatch.setattr(sys, "platform", "win32")
     assert pick("PC", "Mac", "Linux") == "PC"
@@ -158,7 +150,7 @@ def test_every_pc_string_has_a_mac_one() -> None:
         ),
         ("Drücke Strg+Alt+H.", "Drücke ⌃⌘H."),  # German's translation
         ("Ctrl+Alt+D", "Ctrl+Alt+D"),  # dictation's key: not one of the hotkeys
-        # Qt's Ctrl is Command on a Mac (451)
+        # Qt's Ctrl is Command on a Mac
         ("Bigger captions (Ctrl+wheel)", "Bigger captions (⌘+wheel)"),
         ("Größere Schrift (Strg+Mausrad)", "Größere Schrift (⌘+Mausrad)"),
         (
@@ -170,7 +162,7 @@ def test_every_pc_string_has_a_mac_one() -> None:
 def test_a_mac_names_the_hotkeys_its_own_way(
     monkeypatch: pytest.MonkeyPatch, text: str, mac: str
 ) -> None:
-    """Control+Command on a Mac (polyglotic-hq 428), in every language."""
+    """Control+Command on a Mac, in every language."""
     monkeypatch.setattr(sys, "platform", "win32")
     assert os_words.hotkeys_here(text) == text
     monkeypatch.setattr(sys, "platform", "darwin")
@@ -195,8 +187,7 @@ def test_a_mac_names_the_hotkeys_its_own_way(
 def test_linux_names_its_own_hotkeys(
     monkeypatch: pytest.MonkeyPatch, text: str, linux: str
 ) -> None:
-    """Ctrl+Alt+Shift on Linux (polyglotic-hq 570, decision 0293), in every
-    language."""
+    """Ctrl+Alt+Shift on Linux (decision 0293), in every language."""
     monkeypatch.setattr(sys, "platform", "linux")
     assert os_words.platform() is Platform.LINUX
     assert os_words.hotkeys_here(text) == linux
@@ -219,8 +210,8 @@ def test_each_os_tells_core_its_own(
 def test_no_text_names_windows_hotkeys_on_a_mac(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Every text that names Ctrl+Alt+L, P or H (Help's topics and fixes,
-    Home's paused line, the lock button's tip) says ⌃⌘ on a Mac (428)."""
+    """Every text that names Ctrl+Alt+L, P or H (Help's topics and fixes, Home's
+    paused line, the lock button's tip) says ⌃⌘ on a Mac."""
     from polyglotic_desktop.core.listening.check import Problem
     from polyglotic_desktop.ui_next import help_page, home
     from polyglotic_desktop.ui_next.caption_window import lock_tip
@@ -234,8 +225,8 @@ def test_no_text_names_windows_hotkeys_on_a_mac(
 
 
 def test_every_ctrl_shortcut_is_said_the_macs_way() -> None:
-    """A text naming a shortcut with Ctrl ("Ctrl+wheel", "Ctrl+C") goes
-    through `hotkeys_here`, so a Mac says Command's (polyglotic-hq 451)."""
+    """A text naming a shortcut with Ctrl ("Ctrl+wheel", "Ctrl+C") goes through
+    `hotkeys_here`, so a Mac says Command's."""
     alone = []
     for path in sorted(SOURCE.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -260,10 +251,10 @@ def _hidden_on_linux(text: str) -> bool:
 
 
 def test_every_windows_string_has_linux_words() -> None:
-    """Every interface string naming Windows itself - its Settings, Task
-    Manager, the tray, the Win key, the Store - has Linux's own words through
-    `pc_mac_or_linux`, unless Linux never shows it (HIDDEN_ON_LINUX, with
-    why); and no Linux text names them (571)."""
+    """Every interface string naming Windows itself - its Settings, Task Manager, the
+    tray, the Win key, the Store - has Linux's own words through `pc_mac_or_linux`,
+    unless Linux never shows it (HIDDEN_ON_LINUX, with why); and no Linux text names
+    them."""
     alone, linux_says_windows = [], []
     for path in sorted(SOURCE.rglob("*.py")):
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -290,12 +281,11 @@ def test_every_windows_string_has_linux_words() -> None:
 
 
 def test_linux_names_no_windows_place(monkeypatch: pytest.MonkeyPatch) -> None:
-    """What a learner reads on Linux - Help's topics and fixes, Home's lines,
-    a caption window's notices and lock tips, the tray's note, a second
-    start that gets no answer, the fall-back from apps - names Home and
-    "quit Polyglotic", never Windows' Settings, Task Manager or the tray,
-    which GNOME doesn't have without an extension (571). The PC's words on
-    Windows are unchanged."""
+    """What a learner reads on Linux - Help's topics and fixes, Home's lines, a
+    caption window's notices and lock tips, the tray's note, a second start that gets
+    no answer, the fall-back from apps - names Home and "quit Polyglotic", never
+    Windows' Settings, Task Manager or the tray, which GNOME doesn't have without an
+    extension. The PC's words on Windows are unchanged."""
     from polyglotic_desktop.core.listening.check import Problem
     from polyglotic_desktop.main import fell_back_text
     from polyglotic_desktop.ui.one_copy import not_answering

@@ -1,5 +1,5 @@
 """Per-machine UI lab baselines, budget scaling, unknown-machine reporting,
-and per-machine timing records (DECISIONS #355 and #356, project 2977)."""
+and per-machine timing records."""
 
 from __future__ import annotations
 

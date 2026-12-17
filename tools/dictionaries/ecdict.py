@@ -4,7 +4,7 @@ commonest words, with its inflections and a frequency rank.
 Columns used: word, phonetic, translation (Chinese meanings, lines
 separated by a literal `\\n`), tag (exam lists), bnc and frq (frequency
 ranks in two corpora), exchange (inflections). Never read: `collins` and
-`oxford` (from publishers' products - project 008), nor `definition`,
+`oxford` (from publishers' products), nor `definition`,
 `detail`, `audio`.
 """
 
@@ -100,7 +100,7 @@ def frequency_ranks(rows: Iterable[EcdictRow]) -> dict[str, int]:
 MISSING_FORMS = {"am": "be"}
 """Forms ECDICT hasn't got in lower case: it has "am" only as "AM" (with
 be's meaning), and be's own list of forms leaves it out - so a caption's
-"am" was in neither English dictionary (polyglotic-hq 447's top-200 check)."""
+"am" was in neither English dictionary."""
 IN_CAPITALS = frozenset(
     {
         *("TV", "UK", "OK", "ST", "USA", "PC", "CD", "DJ", "DIY", "VIP", "IQ"),
@@ -112,7 +112,7 @@ IN_CAPITALS = frozenset(
 )
 """Entries ECDICT has only in capitals whose meaning is what the word means
 in lower case, among wordfreq's commonest 15,000: a caption's "tv", "ok"
-or "uk" was in no dictionary (polyglotic-hq 462, 463). Each is found in
+or "uk" was in no dictionary. Each is found in
 lower case as well (`lower_case_forms`). Chosen by a person, not by rule:
 trying every lower-case word in capitals opened "alice" on ALICE (a
 computing term), "pm" on PM (出纳员, a cashier), "adams" on ADAMS rather
@@ -133,8 +133,8 @@ def lower_case_forms(kept: set[str]) -> dict[str, str]:
 NOT_FORMS = frozenset({"number", "evening", "feed"})
 """Words ECDICT makes a form of a word they aren't a form of: its "number"
 says "0:numb" (numb's comparative), so a caption's "number" opened numb,
-麻木的, in both English dictionaries (polyglotic-hq 463's top-500 check);
-"evening" opened even (polyglotic-hq 464) and "feed" fee."""
+麻木的, in both English dictionaries;
+"evening" opened even and "feed" fee."""
 
 OWN_FIRST = frozenset(
     {
@@ -147,7 +147,7 @@ OWN_FIRST = frozenset(
 """Forms whose own entry is the meaning they're commonly used in: "a bit"
 is 一点, not a bite; "later" is 以后, not "more late"; "training" isn't
 train, 火车. Each opens on its own entry, its lemma's second, and a caption
-counts it for its own entry (polyglotic-hq 464). Chosen by a person from
+counts it for its own entry. Chosen by a person from
 the commonest 2,000 forms with entries of their own, where UD English-EWT
 names the form itself as its lemma more often than ECDICT's lemma (or
 uses "later" as an adverb, 66 of 70). Not "left": EWT's are leave's 70
@@ -192,7 +192,7 @@ lense's, (Lense)人名; "herpes" herpe's, "ramen" raman's, "bonkers"
 bonker's, "andes" ande's, "dickens" dicken's, "witted" witt's, "courtier"
 courty's. As names, those words would never be counted as heard. And
 "jock", a word first (苏格兰高原地方的士兵), then 乔克（男子名）. Found by a
-person among the commonest 50,000 words (polyglotic-hq 464)."""
+person among the commonest 50,000 words."""
 
 
 def names(rows: Iterable[EcdictRow], lemmas: Mapping[str, str]) -> dict[str, str]:
@@ -202,7 +202,7 @@ def names(rows: Iterable[EcdictRow], lemmas: Mapping[str, str]) -> dict[str, str
     never counted as heard) and "Mary" finds its own entry. Their first
     line names them, as a noun; not a form of another word ("weeks":
     威克斯（姓氏）, and week's), nor a word ECDICT has capitalised too,
-    nor one of `NOT_NAMES`. The entry keeps its ID (polyglotic-hq 464)."""
+    nor one of `NOT_NAMES`. The entry keeps its ID."""
     rows = list(rows)
     written = {row.word for row in rows}
     return {
@@ -259,7 +259,7 @@ def lemmas(rows: Iterable[EcdictRow], kept: set[str]) -> dict[str, str]:
     list of forms ("p:ran/i:running/3:runs"), then each form's own "0:",
     which wins unless another lemma that lists the form is the likelier
     one (`_likelier_listing`): ECDICT's "does" says "0:doe", and "do"
-    lists it (polyglotic-hq 462). `NOT_FORMS` have none."""
+    lists it. `NOT_FORMS` have none."""
     rows = list(rows)
     by_word = {row.word: row for row in rows}
     listed: dict[str, list[tuple[str, str]]] = {}

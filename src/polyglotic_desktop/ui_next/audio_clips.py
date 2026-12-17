@@ -91,7 +91,7 @@ class RecordButton(QToolButton):
 
 
 class ClipSettings(Card):
-    """Clipping's switch and the saved audio (#349): Record's session audio
+    """Clipping's switch and the saved audio: Record's session audio
     lives in History, so only clips are listed here."""
 
     clipping_chosen = Signal(bool)

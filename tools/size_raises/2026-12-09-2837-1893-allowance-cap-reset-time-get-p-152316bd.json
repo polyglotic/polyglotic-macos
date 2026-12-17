@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142365,
   "prior_ceiling": 142287,
-  "reason": "2837/1893: allowance cap reset time, Get Plus link, and notice wrapping"
+  "reason": "allowance cap reset time, Get Plus link, and notice wrapping"
 }

@@ -1,7 +1,6 @@
-"""A live update re-measures only the clause that changed, and the composer
-finds its line breaks by bisection (polyglotic-hq 1941; 1720's findings 9
-and 10): the same composition, with fewer measurements and fewer steps.
-Made-up captions; the real caption window for the measuring, a fixed-pitch
+"""A live update re-measures only the clause that changed, and the composer finds its
+line breaks by bisection: the same composition, with fewer measurements and fewer
+steps. Made-up captions; the real caption window for the measuring, a fixed-pitch
 stand-in for the fonts for the breaks."""
 
 import math

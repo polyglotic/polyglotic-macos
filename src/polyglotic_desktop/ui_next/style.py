@@ -1,23 +1,14 @@
 """The new interface's look for its own windows: a theme's colours as
 tokens, and a stylesheet scoped to one window - never the application's
-(decision 0031: `QApplication.setStyleSheet` restyled every widget in the
-app on a theme change, 180 ms).
+(decision 0031: `QApplication.setStyleSheet` restyled every widget in the app on a
+theme change).
 
-The theme itself - Margin, Glaze or Signal, light or dark (decision 0029)
-- is today's `ui.theme`'s: `main` hands its colours over as a `Theme`
-(this package can't import `ui`). The stylesheet is today's, in the
-theme's colours, with the same object names (`Card`, `PageTitle`,
-`Segmented`, `kind="primary"`, ...) - so today's pages, handed to the new
-main window until they move over (109's step 6), look as they did - plus
-the new parts' few. Painted parts (a switch, a status dot) read
-`current()` when they paint, so a theme change repaints them and lays out
-nothing.
+`main` passes the colours from `ui.theme` as a `Theme` (decision 0029).
+The stylesheet matches widget object names. Painted controls read
+`current()` at paint time so theme changes need no new layout.
 
-**Text size** follows Windows' (Settings > Accessibility > Text size; 135's
-proposal A) times the app's own (Settings > App > Text size: Smaller,
-Normal, Larger, Largest - polyglotic-hq 292, decision 0084; its steps
-since decision 0244, Normal 1.3 times the text before there was a
-choice): one factor,
+**Text size** combines Windows' accessibility setting with the app's
+text size (decision 0084 and decision 0244) in one factor,
 `text_scale()`. `main` reads Windows' from the system font as Qt reads it
 (`text_scale_of`) and the app's from the settings (`use_app_text_size`).
 Every size the interface sets for its text, or for room that holds text,
@@ -68,7 +59,7 @@ SCRIPT_FACES = {
     "hi": ["Nirmala UI"],
 }
 """An interface language's own script's faces on Windows, put before the
-Chinese ones (polyglotic-hq 294): a Japanese interface's kanji in a
+Chinese ones: a Japanese interface's kanji in a
 Japanese face, never YaHei's Chinese shapes; Hangul, Thai and Devanagari
 in Windows' own interface faces for them."""
 
@@ -81,8 +72,8 @@ def script_faces(language: str, system: str = sys.platform) -> list[str]:
     """An interface language's own script's faces, before the Chinese ones:
     Windows' (`SCRIPT_FACES`), then this OS's (`fonts.also`) - on Linux a
     Japanese interface's kanji in Noto Sans CJK JP, never in the Chinese
-    face its list names next (Noto Sans CJK SC), whose shapes are China's
-    (polyglotic-hq 571); on a Mac in Hiragino Sans."""
+    face its list names next (Noto Sans CJK SC), whose shapes are China's; on a Mac in
+    Hiragino Sans."""
     script = INTERFACE_SCRIPTS.get(language, "")
     return [*SCRIPT_FACES.get(language, []), *fonts.also(script, system)]
 
@@ -93,8 +84,7 @@ def _ui_families(traditional: bool, language: str = "") -> list[str]:
     its Chinese (`_chinese`, and another OS's). Another OS's Latin face
     comes before the script's, as Segoe UI does on Windows: on Linux a
     Japanese or Korean interface's Latin letters were in Noto Sans CJK's,
-    and a Hindi one's in Noto Sans Devanagari's, beside Noto Sans
-    (polyglotic-hq 571's fonts check)."""
+    and a Hindi one's in Noto Sans Devanagari's, beside Noto Sans."""
     chinese, others = _chinese(traditional)
     return [
         "Segoe UI Variable Text",
@@ -122,14 +112,14 @@ _WITH_SYMBOLS = (
 def use_interface_language(language: str, listed: bool = True) -> None:
     """The interface's Chinese in its own script's font: Traditional's
     (JhengHei, Taiwan's glyph shapes) before Simplified's (YaHei) for a
-    Traditional interface. Set once at start, before the first window
-    (polyglotic-hq 156). And its symbols from SYMBOLS (`use_symbols`), and
+    Traditional interface. Set once at start, before the first window. And its symbols
+    from SYMBOLS (`use_symbols`), and
     its Chinese faces behind every font (`use_chinese_behind_every_font`).
 
     `listed=False`: behind the fonts the interface names only, which asks
     nothing of Windows' fonts - `main` at start, while they're read on a
     thread of their own (`fonts_ahead`); it calls this again, whole, once
-    they're read and before any text is drawn (polyglotic-hq 322)."""
+    they're read and before any text is drawn."""
     global _UI_FAMILY_CSS
     traditional = language == "zh_TW"
     use_symbols()
@@ -159,10 +149,10 @@ def use_chinese_behind_every_font(
     """The interface's Chinese faces (`_chinese`) behind every family Qt
     has and every one the interface names (`QFont.insertSubstitution`), so
     Chinese in a font list with no Chinese face of its own - what names no
-    font (Qt's own Segoe UI), a menu, a tooltip, a dialog, today's pages,
+    font (Qt's own Segoe UI), a menu, a tooltip, a dialog,
     any new widget - is in the interface's Chinese face, not whatever
     Windows finds: MS UI Gothic, a Japanese one, in a Windows locale that
-    isn't Chinese, Japanese or Korean (polyglotic-hq 176, 198, 215). Set at
+    isn't Chinese, Japanese or Korean. Set at
     start, before any text is drawn: Qt keeps the fonts behind a family as
     it first found them.
 
@@ -176,8 +166,7 @@ def use_chinese_behind_every_font(
     anything else behind a family; the faces' order follows the interface
     (changed, the old order goes). `own`: the interface language's own
     script's faces (`script_faces`), before the Chinese ones - a Japanese
-    interface's menus draw their kanji in a Japanese face (polyglotic-hq
-    294).
+    interface's menus draw their kanji in a Japanese face.
 
     `listed=False`: only the families the interface names. Listing Qt's
     families is the first use of Windows' fonts, and waits for them to be
@@ -200,8 +189,8 @@ def ui_font() -> QFont:
     window, its settings popover: its widgets and what it paints take them,
     at whatever size they set. Qt's own for a widget that names no font is
     Windows' Segoe UI alone, so Chinese came from whatever face Windows
-    found: MS UI Gothic, a Japanese one, in an English locale
-    (polyglotic-hq 176, 198). Only the families: the size is still the
+    found: MS UI Gothic, a Japanese one, in an English locale. Only the families: the
+    size is still the
     widget's or the application's."""
     font = QFont()
     font.setFamilies(list(UI_FAMILIES))
@@ -214,13 +203,13 @@ def use_symbols() -> None:
     before it, and the fonts tried for it are that script's: after
     Chinese text, Chinese fonts, which lack ▾ - so "收藏到 ▾" drew a box
     offscreen (the UI lab), and on Windows came from whatever font
-    Windows found (MS UI Gothic, a Japanese one, on the user's PC)
-    (polyglotic-hq 170, 176). Never twice: Qt keeps one of each."""
+    Windows found (MS UI Gothic, a Japanese one, on one Windows installation). Never
+    twice: Qt keeps one of each."""
     for family in _WITH_SYMBOLS:
         QFont.insertSubstitution(family, SYMBOLS)
 
 
-# Margin, dark: today's default window theme (ui.theme.MARGIN.dark)
+# Margin, dark: the default window theme (ui.theme.MARGIN.dark)
 MARGIN_DARK = {
     "BG": "#11151d",
     "SIDEBAR": "#141922",
@@ -253,7 +242,7 @@ SIDEBAR_SECTION_TOKENS: Mapping[str, str] = {
     "history": "NAV_HISTORY",
     "account": "NAV_ACCOUNT",
 }
-"""Main sidebar sections and their theme hue tokens (polyglotic-hq 964)."""
+"""Main sidebar sections and their theme hue tokens."""
 
 SIDEBAR_PILL_ALPHA = 0.16
 """Alpha ratio (0–1, range 0.10–0.22) for the selected sidebar pill's tint of
@@ -279,7 +268,7 @@ SIDEBAR_LIVE_HOVER_ALPHA = 0.22
 @dataclass(frozen=True)
 class Theme:
     """A window theme's colours by token (`BG`, `TEXT`, `ACCENT`, ...: the
-    names of today's `ui.theme.Palette`) and its heading face."""
+    names of `ui.theme.Palette`) and its heading face."""
 
     tokens: Mapping[str, str] = field(default_factory=lambda: dict(MARGIN_DARK))
     heading_family: str = "Literata"
@@ -314,17 +303,12 @@ TEXT_SCALES = (1.0, 2.25)
 doesn't shrink the interface (text never under 12 px: the UI lab)."""
 APP_TEXT_SIZES = {"smaller": 1.0, "normal": 1.3, "larger": 1.45, "largest": 1.75}
 """Settings > App > Text size: each step's factor, on top of Windows'
-(decision 0084), the base 13 px text at 13, 17, 19 and 23 px. Shifted up
-by decision 0244 (polyglotic-hq 524, the user, 2026-11-19: "normal should
-be between larger to largest"): Normal, the default, between 0.1.9's
-Larger (1.2) and Largest (1.45); Smaller is 0.1.9's Normal, the interface
-as it was before there was a choice; Larger is 0.1.9's Largest; Largest
-is new, and still fits the main window's floor (a 1366 x 768 laptop at
-150 %: the UI lab's `w4_pages_at_floor`, up to its `FLOOR_SCALE`, 1.8)."""
+(decision 0084), the base 13 px text at 13, 17, 19 and 23 px.
+The scale follows decision 0244. The UI lab checks that pages still
+fit at the minimum window size (`w4_pages_at_floor`)."""
 SMALLEST_PX = 12
 """No text is drawn smaller, at any text size (the UI lab's `small_text`).
-No step is under 1.0 since decision 0244 (0.1.9's Smaller was 0.9), so
-this only holds if one ever is again."""
+All size steps are at least 1.0 (decision 0244)."""
 
 _text_scale = 1.0
 _app_text_size = APP_TEXT_SIZES["normal"]
@@ -457,9 +441,7 @@ def tick(colour: str) -> str:
 
 def _indicators(t: Theme) -> str:
     """Check boxes' and radio buttons' boxes in the theme's colours, not
-    Windows' (polyglotic-hq 425: the consent screen's were drawn for
-    Windows' light or dark mode - on a window in the other, 1.1:1 against
-    its background, unseen). Their edge is TEXT_DIM and a checked one is
+    Windows'. Their edge is TEXT_DIM and a checked one is
     filled with ACCENT, each at least 3:1 against the window and its cards
     (WCAG 2.2's 1.4.11; tests/ui/test_check_boxes.py). As big as Windows
     11's own: 20 px with the edge, at 100 %."""
@@ -488,15 +470,15 @@ QCheckBox::indicator:checked:disabled {{ background: {TEXT_FAINT}; border-color:
 """
 
 
-CAPTION_BADGE_RADIUS = 8
+CAPTION_BADGE_RADIUS = 6
 CAPTION_BADGE_INSET = (3, 8)
 """Logical pixels, 0–12. Round the state badge and leave space around its words."""
 
 
 def page_colour(t: Theme) -> str:
     """A page's background in theme `t` (`#Page`), and what's pinned over
-    it: the pinned card's name, Look's pinned preview (polyglotic-hq 1110)."""
-    return t["BG"] if t.dark else t["SURFACE"]
+    it: the pinned card's name, Look's pinned preview."""
+    return t["BG"]
 
 
 def button_faces(
@@ -521,48 +503,41 @@ def button_faces(
 """
 
 
+_LISTENING_TINT = 0.10
+"""Home hue fraction (0.08 to 0.14) marking the active source panel."""
+
+_BUTTON_SHADE = 0.11
+"""Ink fraction (0.08 to 0.14) at the top of each button, visible even at the scroll boundary."""
+
+
 def _buttons(t: Theme) -> str:
-    """The four button faces shared by the desktop surfaces."""
+    """A shallow top edge keeps actions visible down to the bottom of a viewport."""
     buttons = ("QPushButton", "QToolButton")
-    return "".join(
-        button_faces(
-            selectors,
-            fill=t[fill],
-            hover=t[hover],
-            pressed=t[pressed],
-            edge=t[edge],
-            focus=t["FOCUS"],
-        )
-        for selectors, fill, hover, pressed, edge in (
-            (buttons, "SURFACE_2", "SURFACE_3", "BORDER", "BORDER"),
-            (
-                tuple(f'{button}[kind="quiet"]' for button in buttons),
-                "SURFACE",
-                "SURFACE_2",
-                "SURFACE_3",
-                "BORDER",
-            ),
-            (
-                ('QToolButton[kind="icon"]',),
-                "SURFACE",
-                "SURFACE_2",
-                "SURFACE_3",
-                "BORDER",
-            ),
-            (
-                tuple(f'{button}[kind="primary"]' for button in buttons),
-                "ACCENT",
-                "ACCENT_HOVER",
-                "TEXT_DIM",
-                "ACCENT",
-            ),
-        )
+    secondary = button_faces(
+        buttons,
+        fill=t["SURFACE_2"],
+        hover=t["SURFACE_3"],
+        pressed=t["BORDER"],
+        edge="transparent",
+        focus=t["FOCUS"],
     )
+    primary = button_faces(
+        tuple(f'{button}[kind="primary"]' for button in buttons),
+        fill=t["ACCENT"],
+        hover=t["ACCENT_HOVER"],
+        pressed=t["TEXT_DIM"],
+        edge="transparent",
+        focus=t["FOCUS"],
+    )
+    return f"""
+{secondary}
+QPushButton, QToolButton {{ border-top-color: {rgba(t["TEXT"], _BUTTON_SHADE)}; }}
+{primary}
+"""
 
 
 def stylesheet(t: Theme) -> str:
-    """A window's stylesheet in theme `t`'s colours, its text at the text
-    size now (`px`): today's, and the new parts'."""
+    """A window stylesheet using theme `t` and the current text scale."""
     BG, SIDEBAR, SURFACE = t["BG"], t["SIDEBAR"], t["SURFACE"]
     SURFACE_2, SURFACE_3, BORDER = t["SURFACE_2"], t["SURFACE_3"], t["BORDER"]
     TEXT, TEXT_DIM, TEXT_FAINT = t["TEXT"], t["TEXT_DIM"], t["TEXT_FAINT"]
@@ -586,12 +561,12 @@ def stylesheet(t: Theme) -> str:
 QWidget {{ color: {TEXT}; font-size: {px(13)}px; font-family: {_UI_FAMILY_CSS}; }}
 QMainWindow, QDialog, QTabWidget {{ background: {BG}; }}
 #Page, #Content {{ background: {content}; }}
-QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: 1px solid {BORDER}; padding: 4px 6px; }}
+QToolTip {{ background: {SURFACE_2}; color: {TEXT}; border: none; padding: 4px 6px; border-radius: 8px; }}
 #Card {{ background: transparent; border: none; }}
-#Card[homePanel="true"], QFrame[homePanel="true"] {{
-    background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px;
+#Card[homePanel="true"], QFrame[homePanel="true"], #Card[wordsPanel="true"] {{
+    background: {SURFACE}; border: none; border-radius: 12px;
 }}
-#Card[homePanel="true"][listening="true"], QFrame[homePanel="true"][listening="true"] {{ border-color: {t["NAV_HOME"]}; }}
+#Card[homePanel="true"][listening="true"], QFrame[homePanel="true"][listening="true"] {{ background: {rgba(t["NAV_HOME"], _LISTENING_TINT)}; }}
 #CaptionIdle {{
     color: {TEXT_DIM}; background: {SURFACE_2};
     border-radius: {CAPTION_BADGE_RADIUS}px; font-weight: 600;
@@ -630,7 +605,7 @@ QPushButton[kind="primary"]:pressed:enabled, QToolButton[kind="primary"]:pressed
     color: {readable_on(ACCENT_TEXT, TEXT_DIM)};
 }}
 QPushButton[kind="primary"]:disabled, QToolButton[kind="primary"]:disabled {{
-    background: {SURFACE_2}; border-color: {BORDER}; color: {TEXT_FAINT};
+    background: {SURFACE_2}; border-color: transparent; color: {TEXT_FAINT};
 }}
 QPushButton[kind="startCaptioning"] {{
     background: {t["SUCCESS"]}; color: {readable_on(TEXT, t["SUCCESS"])};
@@ -659,7 +634,7 @@ QToolButton[kind="icon"]:checked {{ background: {SURFACE_3}; }}
 QToolButton[kind="icon"]:checked:hover:enabled {{ background: {BORDER}; }}
 QToolButton[kind="icon"]:checked:pressed:enabled {{ background: {SURFACE_2}; }}
 QToolButton[inlineEdit="true"] {{
-    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 2px;
+    background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 2px;
 }}
 QToolButton[inlineEdit="true"]:hover:enabled {{ background: {SURFACE_3}; }}
 QToolButton[inlineEdit="true"]:pressed:enabled {{ background: {BORDER}; }}
@@ -680,10 +655,10 @@ QPushButton[kind="ghost"]:focus, QToolButton[kind="ghost"]:focus {{ border-color
 QPushButton:disabled, QToolButton:disabled,
 QPushButton[kind="quiet"]:disabled, QToolButton[kind="quiet"]:disabled,
 QPushButton[kind="ghost"]:disabled, QToolButton[kind="ghost"]:disabled {{ color: {TEXT_FAINT}; }}
-QPushButton[kind="small"] {{ padding: 2px 8px; border-radius: 6px; }}
+QPushButton[kind="small"] {{ padding: 2px 8px; }}
 QPushButton[kind="name"] {{
     background: transparent; border: 1px solid transparent;
-    text-align: left; padding: 1px 3px; font-weight: 600;
+    text-align: left; padding: 1px 4px; font-weight: 600;
 }}
 QPushButton[kind="name"]:hover:enabled {{ background: {SURFACE_2}; }}
 QPushButton[kind="name"]:pressed:enabled {{ background: {SURFACE_3}; }}
@@ -702,13 +677,15 @@ QLineEdit, QComboBox, QPlainTextEdit {{
 }}
 QLineEdit {{ placeholder-text-color: {TEXT_DIM}; }}
 QLabel {{ selection-background-color: {MARKER}; selection-color: {TEXT}; }}
-QComboBox[kind="chip"] {{ padding: 2px 8px; border-radius: 10px; }}
+QComboBox[kind="chip"] {{ padding: 2px 8px; }}
+/* Menu mode polishes a temporary QMenu on every combo palette change. */
+QComboBox[drop="own"] {{ combobox-popup: 0; }}
 QComboBox[drop="own"]::drop-down {{ border: none; background: transparent; width: {px(22)}px; }}
 QComboBox[drop="own"]::down-arrow {{ image: none; width: 0px; height: 0px; }}
 QLineEdit:focus, QComboBox:focus, QPlainTextEdit:focus {{ border: 1px solid {FOCUS}; }}
-QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; }}
+QComboBox QAbstractItemView {{ background: {SURFACE_2}; border: 1px solid {BORDER}; selection-background-color: {MARKER}; selection-color: {TEXT}; }}
 QTextBrowser {{
-    background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 10px; padding: 8px;
+    background: {SURFACE}; border: none; border-radius: 12px; padding: 8px;
     selection-background-color: {MARKER}; selection-color: {TEXT};
 }}
 QScrollArea {{ background: transparent; border: none; }}
@@ -717,7 +694,7 @@ QTabBar {{ background: transparent; border: none; }}
 QTabBar::tab {{ background: transparent; border: none; color: {TEXT_DIM}; padding: 8px 16px; }}
 QTabBar::tab:selected {{ background: transparent; border: none; color: {TEXT}; border-bottom: 2px solid {ACCENT}; }}
 QTabBar::tab:hover {{ background: transparent; border: none; }}
-QTableWidget {{ background: {SURFACE}; border: 1px solid {BORDER}; gridline-color: {BORDER}; }}
+QTableWidget {{ background: {SURFACE}; border: none; border-radius: 12px; gridline-color: {BORDER}; }}
 QHeaderView::section {{ background: {SURFACE_2}; color: {TEXT_DIM}; border: none; padding: 5px; }}
 QFileDialog QTreeView, QFileDialog QListView {{
     background: {SURFACE}; alternate-background-color: {SURFACE_2};
@@ -736,7 +713,7 @@ QCheckBox {{ spacing: 8px; }}
 /* the first run's code box and language list: their edges at least 3:1 (425, 658) */
 #SignInDialog QLineEdit {{ border-color: {TEXT_FAINT}; }}
 #SignInDialog QLineEdit:focus {{ border-color: {FOCUS}; }}
-#LanguagePicker QListWidget {{ border-color: {TEXT_FAINT}; }}
+#LanguagePicker QListWidget {{ border: 1px solid {TEXT_FAINT}; }}
 #LanguagePicker QListWidget:focus {{ border-color: {FOCUS}; }}
 #Sidebar {{ background: {SIDEBAR}; }}
 {sidebar_live}
@@ -757,7 +734,7 @@ QPushButton[startCaptions="true"]:hover:enabled, QPushButton[liveStrip="true"]:h
     border-color: {t["SUCCESS"]};
 }}
 QToolButton[liveStop="true"] {{
-    background: transparent; border: 1px solid transparent; border-radius: 6px; padding: 0;
+    background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0;
 }}
 QToolButton[liveStop="true"]:hover {{ background: {rgba(t["DANGER"], 0.16)}; border-color: {rgba(t["DANGER"], 0.55)}; }}
 QToolButton[liveStop="true"]:pressed {{ background: {rgba(t["DANGER"], 0.26)}; }}
@@ -793,7 +770,7 @@ QPushButton[liveBar="true"]:pressed {{
 QPushButton[liveBar="true"]:focus {{
     border: 1px solid {FOCUS};
 }}
-#study\\.header {{ background: {SURFACE}; border-bottom: 1px solid {BORDER}; }}
+#study\\.header {{ background: {SURFACE}; border: none; }}
 #study\\.title {{ font-size: {px(15)}px; font-weight: 600; }}
 #study\\.live_badge {{ color: {readable_on(t["SUCCESS"], SURFACE)}; font-weight: 600; font-size: {px(12)}px; }}
 #study\\.live_badge[ended="true"] {{ color: {TEXT_DIM}; }}
@@ -818,53 +795,57 @@ QSlider::sub-page:horizontal {{ background: {ACCENT}; border-radius: 2px; }}
 QSlider::handle:horizontal {{
     width: 16px; height: 16px; margin: -6px 0; border-radius: 8px; background: {TEXT};
 }}
-QListWidget, ArchiveList {{ background: {SURFACE_2}; border: 1px solid {BORDER}; border-radius: 8px; padding: 4px; }}
-QListWidget::item, ArchiveList::item {{ padding: 6px 8px; border-radius: 6px; }}
+QListWidget, ArchiveList {{ background: {SURFACE}; border: 1px solid transparent; border-radius: 12px; padding: 4px; }}
+QListWidget:focus, ArchiveList:focus {{ border-color: {FOCUS}; }}
+QListWidget::item, ArchiveList::item {{ padding: 6px 8px; border-radius: 8px; }}
 QListWidget::item:hover, ArchiveList::item:hover {{ background: {SURFACE_3}; }}
 QListWidget::item:selected, ArchiveList::item:selected {{ background: {rgba(ACCENT, 0.22)}; color: {TEXT}; }}
-QListWidget#HistoryList {{ background: transparent; border: none; padding: 0px; }}
-QListWidget#HistoryList::item {{ padding: 0px; border-radius: 10px; }}
+QListWidget#HistoryList {{ border: none; padding: 0px; }}
+QListWidget#HistoryList::item {{ padding: 0px; border-radius: 8px; }}
 QListWidget#HistoryList::item:hover, QListWidget#HistoryList::item:selected {{ background: transparent; }}
-QWidget#history\\.keep_question {{ background: {SURFACE_2}; border-radius: 8px; }}
+QWidget#history\\.keep_question {{ background: {SURFACE}; border-radius: 12px; }}
 QScrollBar:vertical {{ background: transparent; width: 10px; margin: 2px; }}
 QScrollBar::handle:vertical {{ background: {SURFACE_3}; border-radius: 3px; min-height: 30px; }}
 QScrollBar::handle:vertical:hover {{ background: {TEXT_FAINT}; }}
 QScrollBar::add-line, QScrollBar::sub-line, QScrollBar::add-page, QScrollBar::sub-page {{
     background: none; height: 0;
 }}
-QMenu {{ background: {SURFACE}; border: 1px solid {BORDER}; padding: 6px; border-radius: 8px; }}
-QMenu::item {{ padding: 7px 22px 7px 12px; border-radius: 6px; }}
+QMenu {{ background: {SURFACE}; border: none; padding: 6px; border-radius: 12px; }}
+QMenu::item {{ padding: 7px 22px 7px 12px; border-radius: 8px; }}
 QMenu::item:selected {{ background: {SURFACE_2}; }}
 QMenu::separator {{ height: 1px; background: {BORDER}; margin: 5px 4px; }}
-QFrame[banner="true"] {{ background: {SURFACE_2}; border: none; border-radius: 9px; }}
-#Segmented, QFrame[segmented="true"] {{ background: {SURFACE_2}; border: none; border-radius: 9px; }}
+QFrame[banner="true"] {{ background: {SURFACE_2}; border: none; border-radius: 12px; }}
+#Segmented, QFrame[segmented="true"] {{ background: {SURFACE_2}; border: none; border-radius: 8px; }}
 #Segmented QPushButton {{
-    background: transparent; border: none; border-radius: 6px; padding: 6px 12px; color: {TEXT_DIM};
+    background: transparent; border: none; border-radius: 8px; padding: 6px 12px; color: {TEXT_DIM};
 }}
 QFrame[segmented="true"] QPushButton {{
-    background: transparent; border: none; border-radius: 6px; padding: 4px 6px; color: {TEXT_DIM};
+    background: transparent; border: none; border-radius: 8px; padding: 4px 6px; color: {TEXT_DIM};
 }}
 #Segmented QPushButton:hover, QFrame[segmented="true"] QPushButton:hover {{ color: {TEXT}; }}
 #Segmented QPushButton:checked, QFrame[segmented="true"] QPushButton:checked {{
     background: {SURFACE_3}; color: {TEXT};
 }}
 QFrame[segmented="true"] QPushButton:disabled {{ color: {TEXT_FAINT}; }}
-QToolButton[chip="true"] {{ padding: 2px 7px; border-radius: 10px; }}
+QToolButton[chip="true"] {{ background: transparent; border: 1px solid transparent; padding: 2px 8px; }}
+QToolButton[chip="true"]:hover:enabled {{ background: {SURFACE_2}; }}
+QToolButton[chip="true"]:checked {{ background: {SURFACE_3}; color: {TEXT}; }}
+QToolButton[chip="true"]:focus {{ border-color: {FOCUS}; }}
 QToolButton[chip="true"]::menu-indicator {{ image: none; width: 0px; }}
-QToolButton[mark="true"] {{ padding: 2px 5px; border-radius: 10px; color: {TEXT_FAINT}; }}
+QToolButton[mark="true"] {{ padding: 2px 5px; border-radius: 8px; color: {TEXT_FAINT}; }}
 QPushButton[switch="true"] {{
-    background: transparent; border: 1px solid transparent; border-radius: 6px;
+    background: transparent; border: 1px solid transparent; border-radius: 8px;
     text-align: left; padding: 3px 42px 3px 8px; font-weight: 600;
 }}
 QPushButton[switch="true"]:hover {{ background: {SURFACE_2}; }}
 #AppRow {{ background: transparent; border: none; }}
-#AddRow {{ background: transparent; border-radius: 6px; }}
+#AddRow {{ background: transparent; border-radius: 8px; }}
 #AddRow:hover {{ background: {SURFACE_2}; }}
 #AddRow:disabled QLabel {{ color: {TEXT_FAINT}; }}
 #AddRow QPushButton[kind="primary"]:disabled {{ background: {SURFACE_2}; color: {TEXT_FAINT}; }}
 QPushButton[lastSessionRow="true"] {{
     background: {SURFACE_2}; border: 1px solid transparent;
-    border-radius: 10px; padding: 0px; text-align: left;
+    border-radius: 8px; padding: 0px; text-align: left;
 }}
 QPushButton[lastSessionRow="true"]:hover {{ background: {SURFACE_3}; }}
 QPushButton[lastSessionRow="true"]:focus {{ border-color: {FOCUS}; }}
@@ -878,7 +859,7 @@ QWidget#words\\.sentence[selected="true"] {{
 QWidget#words\\.sentence:focus {{ border: 1px solid {FOCUS}; }}
 QWidget#words\\.sentence[lit="true"] {{ background: {SURFACE_2}; }}
 QWidget#words\\.sentence_undo {{
-    background: {SURFACE}; border: 1px solid {BORDER}; border-radius: 8px;
+    background: {SURFACE}; border: none; border-radius: 12px;
 }}
 QFrame[settingsRow="true"][lit="true"], QWidget[settingsRow="true"][lit="true"] {{
     background: {rgba(MARKER, 0.25)}; border-radius: {_SETTINGS_ROW_RADIUS}px;

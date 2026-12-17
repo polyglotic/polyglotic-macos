@@ -5,7 +5,7 @@
 > To inspect a file, run `git show d0dfc6eac9:src/polyglotic_desktop/<path>`
 > using the listed path without its line number.
 
-Project 873 refreshed the interface against 0.1.12 on 2026-11-26. Open the named control in Vietnamese and compare the current wording with the alternative in context. Start with the five translations marked as drafts.
+Open the named control in Vietnamese and compare the current wording with the alternative in context. Start with the five translations marked as drafts.
 
 ## 1. Account
 

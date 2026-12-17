@@ -3,8 +3,8 @@
 protocol.md, `error` `processing_failed`: a finished caption failed on the
 server, and the app counts it dropped. One can be a one-off. When the
 speech model stopped mid-session, every finished caption failed - 8 in
-90 s - while Home said Listening and the caption windows stayed blank
-(polyglotic-hq 145). `FAILING_AFTER` failed in a row, with no caption
+90 s - while Home said Listening and the caption windows stayed blank.
+`FAILING_AFTER` failed in a row, with no caption
 between, is said on the caption windows and Home until a caption arrives
 again (the model is back) or the session's state changes.
 """

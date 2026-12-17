@@ -15,8 +15,7 @@ an MSIX (decision 0056).
   publishes ("The Microsoft Store will automatically re-sign your MSIX/AppX
   packages", Microsoft Learn, "App package requirements for MSIX app",
   updated 2026-08-24).
-- `--rehearsal` packs it as another app, for an install on this PC
-  (polyglotic-hq projects/README.md): its own identity and name, no Start
+- `--rehearsal` packs it as another app, for an install on this PC: its own identity and name, no Start
   menu entry, and a command (`polyglotic-rehearsal`) that starts it with
   arguments - `--data` and `--credentials` of its own. `--sign` signs it
   with a test certificate, for sideloading only.
@@ -24,7 +23,7 @@ an MSIX (decision 0056).
   else but the package's own.
 
 The Store identity uses the three values assigned in Partner Center's
-Product identity page (polyglotic-hq project 264).
+Product identity page.
 """
 
 from __future__ import annotations

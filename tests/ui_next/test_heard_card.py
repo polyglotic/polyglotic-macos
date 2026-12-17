@@ -1,9 +1,6 @@
-"""Words' "What you've heard" (polyglotic-hq project 163): coverage of the
-last 7 days with its reference lines in 155's words - never
-"comprehension" - and no number under 200 words heard; the tiles side by
-side only when there's room. Made-up learning, in memory; offscreen."""
+"""Coverage of the last seven days describes words heard."""
 
-from collections.abc import Iterator, Mapping
+from collections.abc import Mapping
 
 import pytest
 from PySide6.QtCore import QEvent, Qt
@@ -32,16 +29,6 @@ from polyglotic_desktop.ui_next.heard_card import (
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.word_bands import BY_FREQUENCY, BY_LEVEL, WordBands
 from polyglotic_desktop.ui_next.words_page import WordsPage
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def settle() -> None:
@@ -151,7 +138,7 @@ def test_words_shows_listening_as_captions_come(
     page.show()
     settle()
     vocabulary = tools.vocabulary
-    for _ in range(31):  # 30 gaps of 2 s: one minute
+    for _ in range(31):  # one minute
         vocabulary.listened("video")
         vocabulary._clock.advance(seconds=2)  # type: ignore[attr-defined]
     page.select_tab(2)
@@ -340,7 +327,7 @@ def test_words_shows_the_summary_line_and_words_met(
     assert "0" in _visible_texts(summary)
     page.select_tab(0)
     tools.vocabulary.caption_finished("c1", tools.words_in("研究生命电脑"), False)
-    # Refresh must never show Progress over Sentences (1258).
+    # Refresh must never show Progress over Sentences.
     page.refresh()
     assert not summary.isVisible() and "3 met" not in _visible_texts(page)
     page.select_tab(2)

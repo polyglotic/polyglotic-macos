@@ -1,6 +1,4 @@
-"""The app tour's stand-ins take what the app hands its OS adapters
-(polyglotic-hq 443: the Mac tour failed at the start when `main` began
-handing the speaker its recordings, decision 0133)."""
+"""The app tour's stand-ins take what the app hands its OS adapters."""
 
 import dataclasses
 import inspect

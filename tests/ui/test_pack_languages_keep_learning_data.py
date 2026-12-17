@@ -1,10 +1,5 @@
-"""A pack language learned keeps learning data of its own (polyglotic-hq
-391, DECISIONS #184, decision 0175; the user, 2026-11-16: "can we make save
-features for each dictionary too. I want them all to be full
-dictionaries"): Spanish learned with its pack here, a word on a Spanish
-line is looked up, given a status and saved in Spanish's own learning data
-file - as Chinese's and English's are in theirs. Not learned, it is a
-lookup only, as before. Made-up text, a fake pack; offscreen."""
+"""Keep learning data separate for each pack language across restarts and pack changes
+(decision 0175)."""
 
 from pathlib import Path
 from typing import Self
@@ -16,7 +11,6 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.lexicon.test_basic import SPANISH, FakeSplit, record
 from tests.ui.fakes import Built, MemorySettingsStore, tools_beside, tools_for
-from tests.ui.test_check_install import sample_dictionaries
 
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.sqlite_dictionary import write_dictionary
@@ -76,16 +70,17 @@ def test_a_pack_language_opens_once_it_is_learned_and_its_pack_is_here() -> None
     assert packs_beside(LearningLanguages(), {"es"}) == ()
 
 
-def test_each_language_has_its_own_learning_data_file(tmp_path: Path) -> None:
-    assert main.learning_file(tmp_path, "zh").name == "learning.sqlite"
-    assert main.learning_file(tmp_path, "en").name == "learning-en.sqlite"
-    assert main.learning_file(tmp_path, "es").name == "learning-es.sqlite"
+def test_each_language_has_its_own_learning_data_file() -> None:
+    data = Path("data")
+    assert main.learning_file(data, "zh").name == "learning.sqlite"
+    assert main.learning_file(data, "en").name == "learning-en.sqlite"
+    assert main.learning_file(data, "es").name == "learning-es.sqlite"
 
 
 def test_main_opens_a_learned_pack_languages_learning_data_beside_the_others(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     basic = {"es": spanish_pack(), "ja": spanish_pack()}
     tools, store = main.learner_tools(folder, True, data, basic)
@@ -121,9 +116,9 @@ def test_a_pack_language_not_learned_is_a_lookup_only(qapp: QApplication) -> Non
 
 
 def test_a_learned_pack_languages_word_has_a_status_and_the_actions(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_learning_data: Path
 ) -> None:
-    with Opened(tmp_path, {"es": spanish_pack()}) as opened:
+    with Opened(memory_learning_data, {"es": spanish_pack()}) as opened:
         tools, spanish = opened.tools, opened.spanish
         assert not tools.is_basic("es") and tools.of("es") is spanish
         lookup = Lookup(tools)
@@ -132,8 +127,7 @@ def test_a_learned_pack_languages_word_has_a_status_and_the_actions(
         assert card.shows is Shows.ENTRY
         assert card.basic  # still marked: a pack's meanings
         assert card.language == "es"
-        # casa is within the line the learner is assumed to know: one click
-        # alone keeps it known (#752, DECISIONS #187)
+        # A single lookup must not override assumed knowledge.
         assert card.status is WordStatus.KNOWN and card.actions
         assert card.context == LINE and card.found_at is None
         # the lookup is kept in Spanish's data, not English's
@@ -160,12 +154,11 @@ def test_a_pack_word_is_saved_in_its_own_languages_learning_data(
         assert saved.source_sentence == "vengo a casa"
         assert tools.vocabulary.saved_word(CASA) is None  # not English's
         assert lookup.card().saved
-        # known already (assumed by the line, #752): Known turns it new, again known
         assert lookup.known() is not None
         assert lookup.card().status is WordStatus.NEW
         assert lookup.known() is not None
         assert lookup.card().status is WordStatus.KNOWN
-        assert lookup.add_to_deck() is not None  # toggles Saved off (2909)
+        assert lookup.add_to_deck() is not None
         assert not lookup.card().saved
         assert lookup.add_to_deck() is not None  # toggles Saved back on
         assert lookup.card().saved
@@ -248,9 +241,9 @@ def test_languages_remove_and_undo_keep_the_pack_words_and_relative_slot(
 
 
 def test_an_inflected_form_is_saved_as_its_entry(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_learning_data: Path
 ) -> None:
-    with Opened(tmp_path, {"es": spanish_pack()}) as opened:
+    with Opened(memory_learning_data, {"es": spanish_pack()}) as opened:
         lookup = Lookup(opened.tools)
         lookup.show("supe", LookupContext("lo supe"), pinned=True, language="es")
         vocabulary = opened.spanish.vocabulary
@@ -263,12 +256,10 @@ def test_an_inflected_form_is_saved_as_its_entry(
 
 
 def test_a_pack_languages_line_is_a_number_of_words_from_the_start(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_learning_data: Path
 ) -> None:
-    """A pack has ranks, no levels (DECISIONS #176): until the learner says
-    how many words they know, the first 1,000 are estimated known - where
-    its links started before it kept anything."""
-    with Opened(tmp_path, {"es": spanish_pack()}) as opened:
+    """Estimate knowledge from rank until the learner supplies a vocabulary size."""
+    with Opened(memory_learning_data, {"es": spanish_pack()}) as opened:
         vocabulary = opened.spanish.vocabulary
         assert vocabulary.line is None
         assert vocabulary.knowledge.known_words == 1000
@@ -286,10 +277,10 @@ def test_a_pack_languages_line_is_a_number_of_words_from_the_start(
 
 
 def test_a_pack_replaced_during_the_run_is_the_dictionary_from_then_on(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_learning_data: Path
 ) -> None:
     basic = {"es": spanish_pack()}
-    with Opened(tmp_path, basic) as opened:
+    with Opened(memory_learning_data, basic) as opened:
         spanish = opened.spanish
         assert spanish.lookup("gato") == []
         newer = FakeDictionaryFile(
@@ -301,10 +292,10 @@ def test_a_pack_replaced_during_the_run_is_the_dictionary_from_then_on(
 
 
 def test_a_pack_removed_leaves_the_saved_words_and_finds_nothing(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, memory_learning_data: Path
 ) -> None:
     basic = {"es": spanish_pack()}
-    with Opened(tmp_path, basic) as opened:
+    with Opened(memory_learning_data, basic) as opened:
         tools, spanish = opened.tools, opened.spanish
         lookup = Lookup(tools)
         lookup.show("casa", LINE, pinned=True, language="es")

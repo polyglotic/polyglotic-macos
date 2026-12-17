@@ -1,5 +1,4 @@
-"""952: Chinese captions default to each OS's plain CJK UI face while keeping
-explicit brush/calligraphy choices from existing saved settings."""
+"""Use the platform's CJK interface font and preserve saved font choices."""
 
 import json
 from pathlib import Path
@@ -111,9 +110,8 @@ def test_empty_default_marker_moves_to_the_new_plain_default() -> None:
 def test_a_picked_brush_face_stays_on_disk_and_the_window_draws_the_plain_one(
     saved_faces: dict[str, str], language: str, expected: str
 ) -> None:
-    """The script font menu went with the Look editors (decision 0306;
-    REMOVALS.md): the face picked is kept in the file, never deleted, and
-    the caption window draws the language's own plain face."""
+    """Preserve the saved face even when the caption window uses the default (decision
+    0306)."""
     stored = {"caption_faces": saved_faces, "changed": ["caption_faces"]}
     store = MemorySettingsStore(stored)
     loaded = Settings(store).value

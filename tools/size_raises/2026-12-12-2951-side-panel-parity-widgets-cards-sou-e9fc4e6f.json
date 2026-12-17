@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 162735,
   "prior_ceiling": 161040,
-  "reason": "2951: side panel parity widgets, cards, source chips, words expansion, and P routing (2908 unit 3)"
+  "reason": "side panel parity widgets, cards, source chips, words expansion, and P routing"
 }

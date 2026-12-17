@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 470,
   "prior_ceiling": 469,
-  "reason": "2975: measure listening and restart capture before reconnecting after unsent speech."
+  "reason": "measure listening and restart capture before reconnecting after unsent speech."
 }

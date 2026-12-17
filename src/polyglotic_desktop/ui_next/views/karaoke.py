@@ -7,6 +7,7 @@ directly and reused across Transcript, History and Saved sentences.
 from __future__ import annotations
 
 import json
+from collections.abc import Iterator
 from functools import lru_cache
 from typing import TYPE_CHECKING
 
@@ -82,16 +83,14 @@ def karaoke_fill(
     return (*rgb, MIN_ALPHA)
 
 
-def _word_spans(raw: str, limit: int) -> list[WordSpan]:
-    from polyglotic_desktop.app.transcript_player import WordSpan
-
+def word_timings(raw: str, limit: int) -> Iterator[tuple[int, int, int, int]]:
+    """Validated character and millisecond ranges, before display or playback ordering."""
     try:
         entries = json.loads(raw)
     except (TypeError, ValueError, RecursionError):
-        return []
+        return
     if not isinstance(entries, list):
-        return []
-    words: list[WordSpan] = []
+        return
     for entry in entries:
         if not isinstance(entry, dict):
             continue
@@ -107,7 +106,16 @@ def _word_spans(raw: str, limit: int) -> list[WordSpan]:
             and type(end) is int
             and start < end
         ):
-            words.append(WordSpan((span[0], span[1]), start, end))
+            yield span[0], span[1], start, end
+
+
+def playback_word_spans(raw: str, limit: int) -> list[WordSpan]:
+    """Order validated words by playback time, keeping input order on ties."""
+    from polyglotic_desktop.app.transcript_player import WordSpan
+
+    words = [
+        WordSpan((a, b), start, end) for a, b, start, end in word_timings(raw, limit)
+    ]
     words.sort(key=lambda word: word.start_ms)
     return words
 
@@ -147,7 +155,7 @@ def saved_sentence_timings(
     offset = 0 if source == text else source.find(text)
     if offset < 0:
         return whole
-    raw_words = _word_spans(words_json, len(source))
+    raw_words = playback_word_spans(words_json, len(source))
     if not raw_words:
         return whole
     if clip_start_ms is not None:

@@ -1,4 +1,4 @@
-"""Russian's own rules for its pack (polyglotic-hq 298): stress marks off
+"""Russian's own rules for its pack: stress marks off
 the written forms and onto the reading, ё spelled е, a headword's listed
 forms sorted into inflections and words of their own, participles
 declined. End to end on a pack: `test_packs`."""

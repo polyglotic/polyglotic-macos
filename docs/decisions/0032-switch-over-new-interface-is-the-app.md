@@ -1,13 +1,8 @@
 # 0032 The switch-over: the new interface is the app; today's main window and overlays go
 
-- **Status:** accepted
+- **Status:** Accepted. Retains the Qt and painting choices in [0031](0031-interface-rebuilt-in-qt-widgets-beside-today.md)
+  but separates the switch to the new interface from the package rename.
 - **Date:** 2026-11-07
-- **Decided by:** Claude, on polyglotic-hq project 132's brief (109's
-  build order, step 9: "the developer switch becomes the default, the old
-  `ui/` removed"), under the user's go-ahead for the rebuild (DECISIONS.md
-  #53, 2026-11-07). Replaces the last part of decision 0031's point 2 ("one
-  change deletes `ui/`, renames `ui_next/` to `ui/` and removes the
-  switch"); the rest of 0031 stands.
 
 ## Situation
 
@@ -17,7 +12,7 @@ switch, today's main window was still built (hidden) because `DesktopApp`
 kept the app's state on it, and today's overlays' lock and hide were the
 commands everything used. Decision 0031 planned one change that deletes
 `ui/`, renames `ui_next/` to `ui/` and removes the switch. But the UI
-judge's second pass (polyglotic-hq project 131) is changing `ui_next/`
+judge's second pass is changing `ui_next/`
 files at the same time, one pull request per concern, and a rename of
 every file would collide with each of them.
 
@@ -56,16 +51,14 @@ every file would collide with each of them.
   than built and hidden at every start.
 - Deferring the rename keeps this change reviewable (deletions and a
   slimmer `DesktopApp`) and keeps the UI judge's pull requests mergeable.
-  Not taken: renaming now (every one of 131's pull requests would
+  Not taken: renaming now (every one of the pending pull requests would
   conflict); moving `ui/`'s pieces into `ui_next/` now (the same, for
   fewer files, and no reader is helped by it until the rename).
 
 ## What would make us reverse it
 
-- A feature found missing from the new interface that the old one had
-  (polyglotic-hq project 109's feature map, checked in project 132) and
-  can't be added quickly - the old one would be brought back from git
-  history behind the switch, not kept alive here.
+- If a missing feature can't be added quickly, restore the old interface
+  from Git history behind the switch.
 - The rename still not done a few weeks after the judge's last pass: a
   sign that the two packages are settling in as permanent.
 
@@ -73,7 +66,7 @@ every file would collide with each of them.
 
 - **The old interface back:** revert this change's pull requests; nothing
   else depends on its absence (the settings file still holds every key
-  today's interface read - polyglotic-hq RELEASING.md section 5 - so an
+  today's interface read so an
   older build reads it).
 - **The rename:** `git mv` and import updates, about an hour, with the
   import-linter contracts' module names.

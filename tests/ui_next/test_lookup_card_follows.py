@@ -1,10 +1,8 @@
-"""An open lookup card follows its word's caption (polyglotic-hq 1111): a
-word hovered while its caption was still being spoken, or before its
-translation came, says "Here:" as soon as the caption has it - no new
-caption, no new hover. The same lookup, drawn again once where it is; a
-word no longer shown, or other words at its place, change nothing.
-Offscreen, made-up captions (a made-up Korean word: no learner's text), the
-sample dictionary."""
+"""An open lookup card follows its word's caption: a word hovered while its caption
+was still being spoken, or before its translation came, says "Here:" as soon as the
+caption has it - no new caption, no new hover. The same lookup, drawn again once where
+it is; a word no longer shown, or other words at its place, change nothing. Offscreen,
+made-up captions (a made-up Korean word: no learner's text), the sample dictionary."""
 
 from collections.abc import Callable
 from typing import Any
@@ -77,9 +75,8 @@ def _hovered(shown: CaptionWindow, shared: LookupCard, text: str) -> None:
 def test_a_korean_word_says_here_once_its_caption_finishes(
     windows: CaptionWindows, qapp: QApplication
 ) -> None:
-    """Hovered while spoken: no dictionary and no "Here:" - an empty card,
-    the founder's report (2026-11-29). Finished: "Here:" at once, with no
-    new caption and no mouse move."""
+    """A hovered live word without a dictionary entry gains context as soon as the
+    caption finishes."""
     shown, shared = window(windows), card(windows)
     _arrive(windows, qapp, live("ko-1111", EAT, language=KO))
     _hovered(shown, shared, "토리밥")

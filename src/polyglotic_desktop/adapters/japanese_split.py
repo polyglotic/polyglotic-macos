@@ -8,13 +8,12 @@ units the small dictionary knows. Particles, auxiliaries and symbols are
 words too (a hover still finds は or ます) but not *content* words.
 
 Each word carries Sudachi's reading of it in its line, in katakana
-(`SplitWord.kana`), for furigana (`core.lexicon.furigana`; polyglotic-hq
-370 and 511) - with the small dictionary's known misreadings put right
+(`SplitWord.kana`), for furigana (`core.lexicon.furigana`) - with the small
+dictionary's known misreadings put right
 (`READ_AS`, `AFTER_A_NAME`).
 
 Sudachi (Apache-2.0) loads its dictionary in about 0.1 s; it's imported
-only when the Japanese pack is used (polyglotic-hq project 164 measured
-its install size).
+only when the Japanese pack is used.
 """
 
 from __future__ import annotations
@@ -28,7 +27,6 @@ from typing import Any
 from polyglotic_desktop.ports.word_split import SplitWord
 
 # Sudachi's first part-of-speech level for words with meaning of their own
-# (the set polyglotic-hq project 157's coverage probe counted)
 CONTENT = frozenset({"名詞", "動詞", "形容詞", "副詞", "形状詞", "連体詞", "感動詞"})
 NOT_WORDS = frozenset({"補助記号", "空白"})  # punctuation, spaces
 
@@ -40,12 +38,12 @@ READ_AS = {
 }
 """Sudachi small's reading of a word, where everyday speech reads it
 otherwise: 日本 is にほん far more often than にっぽん, 私 わたし, not the
-formal わたくし, and 明日 あした (polyglotic-hq 370's and 511's checks) -
+formal わたくし, and 明日 あした -
 or where furigana writes what is spelt, not what is said: 言う いう."""
 AFTER_A_NAME = {"人": "ジン", "川": "ガワ"}
 """A suffix read so after a place's or people's name (a proper noun, a
 word in katakana, or 外国): Sudachi small reads 日本人 and アラブ人 with
-にん and アマゾン川 with かわ - 8 of its 24 misses on 370's sentences.
+にん and アマゾン川 with かわ.
 After a common noun it keeps its own reading (管理人 にん). And 日 after
 a day's name is び: Sudachi small reads 月曜日 げつようひ."""
 _KATAKANA = re.compile(r"[ァ-ヺー・]+")

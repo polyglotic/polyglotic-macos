@@ -1,9 +1,8 @@
 """The review sheet (tools/i18n/review.py): a native reviewer's spreadsheet
 out of a translation file and back - corrections in and reviewed, "ok"
-marks reviewed, a broken placeholder refused (polyglotic-hq 156)."""
+marks reviewed, a broken placeholder refused."""
 
 import csv
-import shutil
 from pathlib import Path
 
 from tools.i18n import __main__ as i18n
@@ -23,8 +22,7 @@ def _fill(sheet: Path, rows: list[dict[str, str]]) -> None:
 
 
 def test_a_sheet_goes_out_and_its_corrections_come_back(tmp_path: Path) -> None:
-    language_file = tmp_path / "polyglotic_zh_CN.ts"
-    shutil.copy(i18n.ts_path("zh_CN"), language_file)
+    language_file = i18n.ts_path("zh_CN")
     sheet = tmp_path / "review.csv"
     count = review.write_sheet(language_file, sheet)
     rows = _rows(sheet)

@@ -1,4 +1,4 @@
-"""Which strings a screen shows (tools/ui_lab/seen.py; polyglotic-hq 294):
+"""Which strings a screen shows (tools/ui_lab/seen.py):
 a listening translator notes what's asked and translates nothing, and a
 string counts where its own words are on screen, its `{names}` and count
 standing for anything."""

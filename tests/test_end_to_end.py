@@ -88,12 +88,7 @@ def test_replayed_speech_comes_back_as_captions() -> None:
 
 @pytest.mark.timing
 def test_the_samples_first_caption_comes_within_seconds() -> None:
-    """polyglotic-hq 176: Home's sample, through the whole path - the real
-    speech detection (Silero), Instant's rules (the only timing since 0.2.0,
-    polyglotic-hq DECISIONS #325), a stand-in server - shows its first
-    caption a few seconds after
-    it's turned on, not whenever the learner finds something to play. The
-    stand-in answers at once; the real models add about 0.2 s (145)."""
+    """Exercise the built-in sample through speech detection and caption delivery."""
     import time
 
     from polyglotic_desktop.core.listening.timing import INSTANT_RULES

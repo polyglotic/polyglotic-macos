@@ -1,4 +1,4 @@
-"""The AppImage's own menu entry and icon on Linux (polyglotic-hq 561):
+"""The AppImage's own menu entry and icon on Linux:
 written by `platform/linux/menu_entry` at each start, since Velopack's
 AppImage installs none. The packed app writing them for real is checked
 by `tools/package/linux_update_rehearsal.sh` on GitHub's Ubuntu runner."""
@@ -48,7 +48,7 @@ def entry_text(env: dict, name: str = "io.polyglotic.Polyglotic") -> str:
 
 def test_the_appimage_writes_its_own_menu_entry_and_icon(tmp_path: Path) -> None:
     """Velopack's AppImage installs nothing: no menu entry, so the app could
-    only be started from the file manager (550). Each start writes it."""
+    only be started from the file manager. Each start writes it."""
     env = appimage_here(tmp_path)
     found, told = identified(env, tmp_path)
     assert found == "io.polyglotic.Polyglotic" and told == [found]
@@ -119,5 +119,5 @@ def test_exec_quotes_the_path_as_the_spec_asks(path: str, line: str) -> None:
     assert menu_entry.exec_line(path) == line
 
 
-def test_a_manifest_that_cant_be_read_is_the_released_apps(tmp_path: Path) -> None:
-    assert menu_entry.read_pack(tmp_path) == ("Polyglotic", "Polyglotic")
+def test_a_manifest_that_cant_be_read_is_the_released_apps(test_profile: Path) -> None:
+    assert menu_entry.read_pack(test_profile) == ("Polyglotic", "Polyglotic")

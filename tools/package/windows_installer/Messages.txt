@@ -1,0 +1,22 @@
+en|Install here|Choose another folder|Choose an empty folder you can write to.|Couldn’t start the installer.
+cs|Nainstalovat sem|Vybrat jinou složku|Vyberte prázdnou složku s právem zápisu.|Instalační program se nepodařilo spustit.
+de|Hier installieren|Anderen Ordner auswählen|Wählen Sie einen leeren Ordner mit Schreibzugriff.|Das Installationsprogramm konnte nicht gestartet werden.
+es|Instalar aquí|Elegir otra carpeta|Elige una carpeta vacía en la que puedas escribir.|No se pudo iniciar el instalador.
+fil|I-install dito|Pumili ng ibang folder|Pumili ng bakanteng folder kung saan ka makakapag-save.|Hindi masimulan ang installer.
+fr|Installer ici|Choisir un autre dossier|Choisissez un dossier vide accessible en écriture.|Impossible de lancer le programme d’installation.
+hi|यहाँ इंस्टॉल करें|कोई और फ़ोल्डर चुनें|ऐसा खाली फ़ोल्डर चुनें जिसमें आप फ़ाइलें सहेज सकें।|इंस्टॉलर शुरू नहीं हो सका।
+id|Instal di sini|Pilih folder lain|Pilih folder kosong yang dapat Anda tulisi.|Penginstal tidak dapat dimulai.
+it|Installa qui|Scegli un’altra cartella|Scegli una cartella vuota con permessi di scrittura.|Impossibile avviare il programma di installazione.
+ja|ここにインストール|別のフォルダーを選択|書き込み可能な空のフォルダーを選択してください。|インストーラーを起動できませんでした。
+ko|여기에 설치|다른 폴더 선택|쓰기 권한이 있는 빈 폴더를 선택하세요.|설치 프로그램을 시작할 수 없습니다.
+ms|Pasang di sini|Pilih folder lain|Pilih folder kosong yang boleh ditulis.|Pemasang tidak dapat dimulakan.
+nl|Hier installeren|Andere map kiezen|Kies een lege map waarin u kunt schrijven.|Het installatieprogramma kon niet worden gestart.
+pl|Zainstaluj tutaj|Wybierz inny folder|Wybierz pusty folder z prawem zapisu.|Nie udało się uruchomić instalatora.
+pt|Instalar aqui|Escolher outra pasta|Escolha uma pasta vazia com permissão de gravação.|Não foi possível iniciar o instalador.
+ru|Установить здесь|Выбрать другую папку|Выберите пустую папку с правом записи.|Не удалось запустить программу установки.
+th|ติดตั้งที่นี่|เลือกโฟลเดอร์อื่น|เลือกโฟลเดอร์ว่างที่คุณมีสิทธิ์เขียน|ไม่สามารถเริ่มโปรแกรมติดตั้งได้
+tr|Buraya yükle|Başka bir klasör seç|Yazma izniniz olan boş bir klasör seçin.|Yükleyici başlatılamadı.
+uk|Установити тут|Вибрати іншу папку|Виберіть порожню папку з правом запису.|Не вдалося запустити програму інсталяції.
+vi|Cài đặt tại đây|Chọn thư mục khác|Chọn một thư mục trống mà bạn có quyền ghi.|Không thể khởi động trình cài đặt.
+zh|安装到此处|选择其他文件夹|请选择可写入的空文件夹。|无法启动安装程序。
+zh-TW|安裝於此|選擇其他資料夾|請選擇可寫入的空資料夾。|無法啟動安裝程式。

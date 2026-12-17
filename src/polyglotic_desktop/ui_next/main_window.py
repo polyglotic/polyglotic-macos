@@ -1,20 +1,19 @@
-"""W4, the new main window: a sidebar and one page at a time (polyglotic-hq
-project 109's structure, sections 7 and 10.5; wireframes 6 and 6.1).
+"""The main window: a sidebar and one page at a time.
 
-- **The sidebar** (200 px, 184 when narrow) shows live sources above Home.
+- **The sidebar** (200 px) shows live sources above Home.
   The top pages follow `SIDEBAR_ORDER`, with Settings, Help and Quit below.
   The top bar also returns to the live sources from any page except Study.
 - **The pages** sit in one column at most 720 px wide, centred - the
   extra width is margin (Words' table may use up to 960). It opens at
-  1000 x 740, at least 960 x 680 times the text size (`roomy_size`, 248's
-  section 2.1: a Settings section fits without scrolling at the common
-  sizes), kept to the screen - or at the size the learner left it
+  1000 x 740, at least 960 x 680 times the text size (`roomy_size`, a Settings section
+  fits without scrolling at the common sizes), kept to the screen - or at the size the
+  learner left it
   (`fit_to`'s `kept`). Its minimum, what an edge can make it, is 760 x 520
   (`minimum_size`), where every page still fits without a horizontal
   scrollbar up to `FLOOR_SCALE` - wider with the text above that, and
   kept to a small screen: a minimum of 960 x 680 times the text size was
   the size it opened at from the Normal text size up, so the arrows
-  showed on every edge and none made it smaller (polyglotic-hq 586).
+  showed on every edge and none made it smaller.
   Switching pages keeps each page's scroll position.
 - **Text size** is Windows' times the app's own (`style.text_scale`):
   the text, the sidebar (when wide), the columns and the size it opens at
@@ -30,17 +29,17 @@ project 109's structure, sections 7 and 10.5; wireframes 6 and 6.1).
   restyles the sidebar and the page on show at once, and each other page
   as it's next shown (`go_to`): Qt restyles every widget under a changed
   stylesheet, shown or not, and Home is 128 of the window's 857 widgets
-  (decision 0148, polyglotic-hq 355). The window paints its own
+  (decision 0148). The window paints its own
   background; painted parts read the tokens when they paint. A page that
   shows one part of itself at a time (Settings' sections) can take the
   stylesheet on its parts instead (`InParts`, decision 0152). After the
   start (`main` waits a second), each page not on show gets the stylesheet
   ahead, one page per turn of the event loop (`style_ahead`), so a first
-  click on it doesn't wait for it (decision 0158, polyglotic-hq 367).
+  click on it doesn't wait for it (decision 0158).
 
 Closing the window keeps the app in the tray. `main` uses `hidden_to_tray`
 to explain that once. On desktops without a tray (such as GNOME without
-its extension), `main` handles `closed_without_tray` (polyglotic-hq 571).
+its extension), `main` handles `closed_without_tray`.
 """
 
 import math
@@ -100,21 +99,19 @@ from polyglotic_desktop.ui_next.resize_handle import CURSORS, ResizeHandle
 
 ROOMY = (960, 680)
 """The least it opens at, at 100 % text size (`roomy_size`), where the
-screen has room: 248's, so a Settings section fits (F11). Not its minimum
-(polyglotic-hq 586)."""
+screen has room, so a Settings section fits without scrolling."""
 FLOOR = (760, 520)
 """Its minimum (`minimum_size`) up to `FLOOR_SCALE`, and the least it is
 kept to on a small screen (`fit_to`) - every page still fits it without a
 horizontal scrollbar: a 1920 x 1080 laptop at 150 % has 1280 x 672 for
-it, too short for ROOMY with the title bar (polyglotic-hq 133: its foot
-went under the taskbar)."""
+it, too short for ROOMY with the title bar."""
 MAC_FLOOR = (560, 360)
 FLOOR_SCALE = 1.8
 """The largest text size (Windows' times the app's) every page fits FLOOR
 at, the UI lab's `w4_pages_at_floor` checks: Windows' 150 % with the
 app's Larger, 125 % with its Largest. Larger still - Windows' 200 % - the
-Words tables and the caption preview are wider than the floor's page
-(polyglotic-hq 354's report): the minimum grows with the text there."""
+Words tables and the caption preview are wider than the floor's page: the minimum
+grows with the text there."""
 SIZE = (1000, 740)
 """Its size at first, if the screen has room (`fit_to`)."""
 FRAME = 40
@@ -137,10 +134,8 @@ SIDEBAR_GLYPHS = {
 """Decorative marks for every named sidebar destination."""
 
 SIDEBAR_ORDER = ("home", "words", "learning", "history", "account")
-"""The sidebar's top group, top to bottom, in page keys (`learning` is named
-Languages): crosswalk row 41, signed 2026-12-04 - whatever order `main`
-adds the pages in (History comes last, from `new_interface`). A key not
-listed goes after them, in the order it was added."""
+"""Sidebar order, independent of the order in which `main` adds pages.
+Unlisted pages follow these in insertion order."""
 
 
 def _sidebar_rank(key: str) -> int:
@@ -187,7 +182,7 @@ def sidebar_icon_colour(
     checked: bool = False,
     hovered: bool = False,
 ) -> QColor:
-    """Icon ink for a sidebar item (polyglotic-hq 964).
+    """Icon ink for a sidebar item.
 
     Main sections take their theme hue token (soft at rest, lifted slightly on
     hover, full strength when selected). Footer actions keep a brighter neutral
@@ -265,7 +260,7 @@ class SidebarQuitButton(QToolButton):
 class InParts(Protocol):
     """A page that takes the window's stylesheet on its parts, not on
     itself: Settings shows one section in six, and a stylesheet on the page
-    restyled all 481 of its widgets (polyglotic-hq 355, decision 0152)."""
+    restyled all 481 of its widgets (decision 0152)."""
 
     def use_sheet(self, sheet: str) -> None:
         """`sheet` on what it shows now; on any other part when it's shown."""
@@ -284,7 +279,7 @@ def minimum_size() -> tuple[int, int]:
     it - before it's kept to the screen: FLOOR, every page fitting it
     without a horizontal scrollbar, up to FLOOR_SCALE; above it FLOOR's
     width grown as the text grows past it. Never taller: every page and
-    the sidebar scroll down (polyglotic-hq 524)."""
+    the sidebar scroll down."""
     if QApplication.platformName() == "cocoa":
         return MAC_FLOOR
     grown = max(1.0, style.text_scale() / FLOOR_SCALE)
@@ -302,7 +297,7 @@ def _tr(text: str) -> str:
 
 
 class Centred(QWidget):
-    """A page that scrolls by itself (today's), kept to a centred column of
+    """A page that scrolls by itself, kept to a centred column of
     at most `width` px plus its own margins - at the text size now, again
     after a restyle."""
 
@@ -330,8 +325,7 @@ class Centred(QWidget):
 
 class EnterClicks(QObject):
     """Enter (or Return) on a button clicks it, as Space does: Qt's buttons
-    take Enter only in a dialog, so on the sidebar it did nothing
-    (polyglotic-hq 133)."""
+    take Enter only in a dialog, so on the sidebar it did nothing."""
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if (
@@ -355,7 +349,7 @@ class MainWindow(QMainWindow):
     """Closed, not quit: it was hidden and the app runs on in the tray."""
     closed_without_tray = Signal()
     """Closed where the desktop has no tray (`no_tray`): still shown - `main`
-    asks the first time, then hides it or quits (polyglotic-hq 571)."""
+    asks the first time, then hides it or quits."""
     text_size_changed = Signal()
     """The text size changed while it ran - Windows' (`follows_text_size`)
     or the app's own (`set_app_text_size`): the window is restyled; `main`
@@ -370,7 +364,7 @@ class MainWindow(QMainWindow):
     def __init__(self, quit_action: QAction) -> None:
         super().__init__()
         self.keep_in_tray = False  # closing hides it (the tray sets this)
-        self.no_tray = False  # closing is `main`'s to answer (571)
+        self.no_tray = False  # closing is `main`'s to answer
         self.follows_text_size = False  # `main`: Windows' changes followed
         self.setWindowTitle("Polyglotic")
         self.setObjectName("main_window")
@@ -386,8 +380,7 @@ class MainWindow(QMainWindow):
         self.sidebar.setObjectName("Sidebar")
         self.sidebar.setFixedWidth(style.px(SIDEBAR))
         # its column scrolls in a window shorter than it - the floor at the
-        # Largest text size (polyglotic-hq 524: the pages' buttons were
-        # squashed, their words cut) - and fills a taller one, the foot at
+        # Largest text size - and fills a taller one, the foot at
         # the bottom
         self.side_column = QWidget()
         self.side_column.setObjectName("SidebarColumn")
@@ -520,7 +513,7 @@ class MainWindow(QMainWindow):
             self._give(shown)  # not yet polished: nothing restyled
         # each other page gets it when `go_to` first shows it (`_styled`):
         # every page with a sheet of its own, polished when the window is
-        # first shown, cost the start about 30 ms (polyglotic-hq 357)
+        # first shown, cost the start about 30 ms
         self.pages[key] = shown
         self.stack.addWidget(shown)
         if place is None:
@@ -702,8 +695,7 @@ class MainWindow(QMainWindow):
 
     def _restyle_shown(self) -> None:
         """The stylesheet now (theme and text size) on the parts shown: the
-        sidebar, the page on show and the dialogs it has; each other page
-        gets it when next shown (`go_to`)."""
+        sidebar, current page and visible dialogs."""
         before, self.sheet = self.sheet, style.stylesheet(self.theme)
         self.sidebar.setStyleSheet(self.sheet)
         self.live_bar.setStyleSheet(self.sheet)
@@ -716,7 +708,21 @@ class MainWindow(QMainWindow):
                 and child.isWindow()
                 and child.styleSheet() == before
             ):
-                child.setStyleSheet(self.sheet)
+                if child.isVisible():
+                    child.setStyleSheet(self.sheet)
+                else:
+                    child.setProperty("pendingSheet", before)
+                    child.installEventFilter(self)
+
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if event.type() == QEvent.Type.Show and isinstance(watched, QWidget):
+            previous = watched.property("pendingSheet")
+            if previous is not None:
+                watched.removeEventFilter(self)
+                watched.setProperty("pendingSheet", None)
+                if watched.parent() is self and watched.styleSheet() == previous:
+                    self._styled(watched)
+        return super().eventFilter(watched, event)
 
     def _styled(self, part: QWidget) -> None:
         """`part` with the stylesheet now, if it has another (a page not
@@ -729,8 +735,8 @@ class MainWindow(QMainWindow):
         """Each page not on show with the stylesheet now, one page per turn
         of the event loop, so no turn waits for them all: `main` calls it a
         second after the start (decision 0158). Its first show then restyles
-        nothing - Words' took 20 ms more with it at 10,000 words met
-        (polyglotic-hq 367). A page shown first got it then (`go_to`); one
+        nothing - Words' took 20 ms more with it at 10,000 words met. A page shown
+        first got it then (`go_to`); one
         added later, or restyled by a theme change later, gets it as before."""
         self._ahead = list(self.pages)
         self._style_next()
@@ -837,12 +843,12 @@ class MainWindow(QMainWindow):
 
     def fit_to(self, area: QRect, kept: tuple[int, int] | None = None) -> None:
         """Its first size and place: `kept` - the size the learner left it
-        at (polyglotic-hq 586) - or else `SIZE` (`roomy_size` at a large
+        at - or else `SIZE` (`roomy_size` at a large
         text size), or less on a small screen - never under its minimum
         kept to the screen (`FLOOR` at least) - in the middle of `area` (a
         screen's work area, the taskbar left out). At 150 %, a 1920 x 1080
         laptop has 1280 x 672 for it, and 1,000 x 740 put its foot - Help,
-        Quit - under the taskbar (polyglotic-hq 133)."""
+        Quit - under the taskbar."""
         least = self._keep_minimum_to(area)
         room = area.width() - FRAME, area.height() - FRAME
         roomy = roomy_size()
@@ -878,8 +884,7 @@ class MainWindow(QMainWindow):
         text size; narrower than NARROW, SIDEBAR_AT_MINIMUM. And on a small
         screen - narrower than the usual first size (`SIZE`) - at a large
         text size only as wide as its words need, at least 184, so the page
-        keeps the room to fit without scrolling sideways (polyglotic-hq
-        354: at the Largest text size it took 267 of the 760 px floor).
+        keeps the room to fit without scrolling sideways.
         Wider, the page's column keeps its lines to a readable length."""
         compact = QApplication.platformName() == "cocoa" and width < FLOOR[0]
         self.logo.setVisible(not compact)
@@ -911,7 +916,7 @@ class MainWindow(QMainWindow):
             event.ignore()
             self.hide()
             self.hidden_to_tray.emit()
-        elif self.no_tray:  # nowhere to run on in: `main` says (571)
+        elif self.no_tray:  # nowhere to run on in: `main` says
             event.ignore()
             self.closed_without_tray.emit()
         else:

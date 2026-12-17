@@ -1,6 +1,4 @@
-"""The feedback form (offscreen) and where it opens from (project 053): the kind,
-the text, a reply address (needed to work with us), the log shown before
-it's sent; one click from the tray, Home and Account. Made-up text only."""
+"""Exercise the feedback form and its entry points offscreen."""
 
 import os
 from pathlib import Path
@@ -64,9 +62,7 @@ def test_a_problem_attaches_the_log_and_shows_it_first(qapp: QApplication) -> No
 
 
 def test_suggestion_is_retired_from_the_old_feedback_form(qapp: QApplication) -> None:
-    """Project 955: suggestions live in the unified Report a problem / Make a
-    suggestion dialog; the old feedback form keeps problem, question and
-    work-with-us."""
+    """Suggestions use the combined reporting dialog."""
     form = dialog("question")
     values = [form.kind.itemData(i) for i in range(form.kind.count())]
     assert values == ["problem", "question", "work_with_us"]
@@ -250,8 +246,7 @@ def test_the_form_opened_to_work_with_us_needs_a_reply(qapp: QApplication) -> No
 
 
 def test_tab_leaves_the_text_box(qapp: QApplication) -> None:
-    """QA 278, by keyboard only: Tab in the text box typed a tab character
-    instead of going on to what's below it."""
+    """Tab must move focus out of the text field."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
@@ -385,11 +380,7 @@ def test_a_suggestion_is_counted_once_only_after_success(qapp: QApplication) -> 
 def test_on_a_screen_too_short_for_it_the_middle_scrolls_and_nothing_is_cut(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 999: at 200 % text size on a short screen the form was
-    taller than the screen, and the note under it was squeezed 20 px short,
-    cutting its first and last lines. What's between the title and Send
-    scrolls now, as Report a problem's does, and every note has its lines'
-    height."""
+    """Keep the form and its note accessible on a short screen at 200% text size."""
     form = dialog()
     big = QFont(form.font())
     big.setPixelSize(big.pixelSize() * 2 if big.pixelSize() > 0 else 26)

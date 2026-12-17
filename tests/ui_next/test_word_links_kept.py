@@ -1,5 +1,5 @@
-"""Word links stay visible across close-language flips, size changes, resizes,
-and settled live-to-finished transitions (polyglotic-hq 2878)."""
+"""Word links stay visible across close-language flips, size changes, resizes, and
+settled live-to-finished transitions."""
 
 from __future__ import annotations
 

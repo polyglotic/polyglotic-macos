@@ -1,4 +1,4 @@
-"""The session says why the server can't be reached, each case made to happen (polyglotic-hq 251).
+"""The session says why the server can't be reached, each case made to happen.
 
 The listening session against a stand-in for each: a closed port (the
 server down), a name that never resolves (`.invalid`, RFC 6761 - DNS
@@ -14,7 +14,6 @@ import asyncio
 import json
 import socket
 import threading
-from collections.abc import Iterator
 from typing import Any
 
 import pytest
@@ -79,13 +78,6 @@ def http(status: str, body: str = "<html>error</html>") -> bytes:
     ).encode()
 
 
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
-
-
 def closed_port() -> int:
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
@@ -136,8 +128,7 @@ def test_a_proxy_or_firewall_answering_instead(server: FakeServer, answer: str) 
     try:
         with Harness(server, url=f"http://127.0.0.1:{raw.port}") as app:
             assert waiting(app).unreachable is Unreachable.BLOCKED
-        # still signed in (polyglotic-hq 288: Cloudflare's 403 to every
-        # installed copy on 2026-11-11 signed none of them out)
+        # A proxy's 403 must leave the learner signed in.
         assert app.store.load() is not None
     finally:
         raw.stop()
@@ -232,7 +223,7 @@ def test_a_restart_is_said_until_the_server_is_back() -> None:
 
 
 def test_a_close_1001_the_server_didnt_announce_isnt_said_as_a_restart() -> None:
-    """368: a close 1001 with no `server_restarting` before it - not our
+    """A close 1001 with no `server_restarting` before it - not our
     server's way of restarting - read as "restarting" for three minutes of
     refused tries. Now: tried again first, then each refused try is what it
     is (can't reach), never a restart."""

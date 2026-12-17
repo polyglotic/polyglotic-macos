@@ -1,4 +1,4 @@
-"""Planned maintenance: when the app says it, and how it waits (polyglotic-hq 319, decision 0110).
+"""Planned maintenance: when the app says it, and how it waits (decision 0110).
 
 Polyglotic's server tells the app of a planned maintenance window - in
 `welcome`, and in a `maintenance` message when it is set, moved or

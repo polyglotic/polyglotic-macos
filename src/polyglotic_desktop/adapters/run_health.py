@@ -5,7 +5,7 @@ process metadata and is removed only after orderly shutdown has completed.
 Its run id is the same random id the run's first log line and its crash
 trace's first line carry (`app_log.RUN_LOG`, `crash_trace.header`), so the
 next start offers that run's evidence and no other run's; the id itself
-never leaves the PC (polyglotic-hq 1009).
+never leaves the PC.
 The freeze watch asks the interface for a heartbeat and, when it misses one,
 writes Python frame locations (never locals) using :mod:`faulthandler`.
 """
@@ -126,7 +126,7 @@ def hard_exit(code: int) -> None:
     On Windows by `TerminateProcess`, which skips the libraries' unloading:
     `os._exit` runs it, and with the interface thread hung in a part Qt's
     crashed there (an access violation, exit 0xC0000005, not `code`), on
-    GitHub's Windows machine (polyglotic-hq 1009). The log's lines are
+    GitHub's Windows machine. The log's lines are
     already written (each record is flushed), and the trace is unbuffered.
     Elsewhere `os._exit`."""
     if sys.platform == "win32":
@@ -204,7 +204,7 @@ def _is_polyglotic_process(
     module/path.
 
     Windows never goes near ``os.kill``: there it sends Ctrl+C to, or
-    terminates, whatever process now has that id (polyglotic-hq RULES #50).
+    terminates, whatever process now has that id.
     It asks for the image of a process still running instead.
     """
     if process_id <= 0:

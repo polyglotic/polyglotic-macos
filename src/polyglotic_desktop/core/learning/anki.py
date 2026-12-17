@@ -1,6 +1,5 @@
-"""Words for Anki as a CSV file (MVP.md; projects 015 and 089) - and
-saved sentences (polyglotic-hq 459: "Anki card Front and back should be
-similar to how words works now"): a sentence's note has its own GUID
+"""Words for Anki as a CSV file (MVP.md) - and
+saved sentences: a sentence's note has its own GUID
 (`sentence_guid`), what was said on the front with its saved words in
 `<b>`, and on the back the same with its key word links underlined, each
 link its own colour on both sides (`LINK_COLOURS`), then the translation
@@ -22,8 +21,8 @@ files", read 2026-11-06):
   with (a column can name them per row instead);
 - `#tags column:3`: the column of space-separated tags.
 
-There is no `#columns:` line naming the columns (polyglotic-hq 237, from
-223's QA). With names, Anki maps a note type's fields to the columns of
+There is no `#columns:` line naming the columns. With names, Anki maps a note
+type's fields to the columns of
 the same name, and its first field to column 1 whatever that column's name
 (rslib's CSV metadata, 26.09.4). In an Anki whose collection began in
 another language, Basic has another name (问答题, 基本型, Einfach) and so
@@ -40,7 +39,7 @@ type of the learner's own, mapped in the import dialog. The sentence has
 the word in `<b>`; every text is escaped, because the file says it holds
 HTML.
 
-The word is column 1 and the GUID the last (polyglotic-hq project 162), so
+The word is column 1 and the GUID the last, so
 a note type's first field gets the word, never the GUID. A file written
 before, with the GUID first, says so in its own header and still finds
 its notes.
@@ -68,7 +67,7 @@ not when the file was written: Anki updates a note it has only from a
 newer one ("update if newer", its import screen's default), so exporting
 an unchanged word again leaves the learner's own edits to its note - the
 Notes field, their tags, Anki's "leech" and "marked" - as they are, and a
-word that changed updates (polyglotic-hq project 162). An update replaces
+word that changed updates. An update replaces
 the whole note, the learner's edits with it.
 """
 
@@ -94,7 +93,7 @@ HEADERS = (
     "#deck:Polyglotic",
     "#tags column:3",
 )
-COLUMNS = (  # the columns in order - named in Help, not in the file (237)
+COLUMNS = (  # the columns in order - named in Help, not in the file
     "Front",
     "Back",
     "Tags",
@@ -305,7 +304,7 @@ def anki_csv(
     return out.getvalue()
 
 
-# -- saved sentences (polyglotic-hq 459) ---------------------------------------------
+# -- saved sentences ---------------------------------------------
 
 SENTENCE_TAG = f"{TAG}::sentence"
 """A saved sentence's tag, besides `TAG`: Anki's browser

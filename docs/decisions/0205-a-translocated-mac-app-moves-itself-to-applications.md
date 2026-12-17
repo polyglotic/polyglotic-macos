@@ -2,21 +2,14 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** Claude, a reversible technical choice inside the user's
-  "the Mac updates itself" request (polyglotic-hq 430's top next, 433's
-  brief).
 
 ## Situation
 
-Since decision 0202 the Mac updates itself through Velopack. But macOS
-runs a downloaded (quarantined) app that's opened anywhere other than where
-Finder moved it - typically straight from Downloads, after Safari unzipped
-it - from a read-only copy at a random path,
-`/private/var/folders/.../AppTranslocation/<UUID>/d/Polyglotic.app` (App
-Translocation, macOS 10.12 and later). Velopack 1.2.161 doesn't look for
-it: its apply step would try to replace that copy, and the tester would
-silently never update. The site's steps say "Move Polyglotic to
-Applications, then open it there", but nothing in the app checked.
+Opening a downloaded app in place can start a read-only copy under
+`AppTranslocation`. [Velopack](0202-the-mac-updates-itself-through-velopack.md)
+cannot update that copy. [Distribution signing](0313-mac-distribution-signing.md)
+checks whether the app can open. The updater still needs a writable
+installation.
 
 ## Decision
 
@@ -38,19 +31,18 @@ Applications, then open it there", but nothing in the app checked.
 
 ## Why
 
-- **The quarantine attribute comes off** because otherwise macOS would
-  translocate the app again, even in Applications: only a move in Finder
-  clears translocation. The learner already chose Open Anyway for this
-  copy, and the bundle's signature is unchanged; an update Velopack
-  installs carries no quarantine either (0202). The well-known LetsMove
-  library, used by many Mac apps outside the App Store, does the same.
-- **Asked once**, as "Start Polyglotic with Windows?" is (polyglotic-hq 176):
+- **The quarantine attribute comes off** after the learner accepts
+  the move, so the app can reopen at the chosen location without
+  another translocation. The move leaves the bundle signature intact.
+  [Learner checks](0243-the-mac-is-checked-as-a-learners-mac.md)
+  verify the offer, move and restart.
+- **Asked once**, as "Start Polyglotic with Windows?" is:
   a learner who says Not now still has the steps in the box and the help
   page, and isn't nagged at every start.
 - **Before the first run**, because moving restarts the app: better before
   the learner answers anything.
 - **Not taken:** quitting with only an explanation (leaves the work to the
-  learner, the failure the brief names); moving silently (moves a file the
+  learner); moving silently (moves a file the
   learner didn't ask us to move); a `.dmg` with an Applications shortcut
   (still translocated if opened from the mounted image, and needs its own
   build work - a possible later addition).
@@ -59,15 +51,12 @@ Applications, then open it there", but nothing in the app checked.
 
 - Velopack detecting translocation itself and moving the app (then this
   is redundant).
-- A Developer ID and notarised, stapled releases where macOS no longer
-  translocates opened-in-place apps for us, or a `.pkg` installer that puts
-  the app in Applications.
+- A change to macOS that stops translocation for downloaded apps,
+  or an installer that puts the app in Applications.
 - Testers reporting that the move or the restart fails on their Macs.
 
 ## How we'd reverse it
 
-Delete `platform/macos/translocation.py`, `ui/move_to_applications.py`,
-the `Translocation` port, `OsAdapters.translocation`,
-`main.moved_to_applications` and its call, and the `applications_offered`
-setting (an unknown key in a settings file is kept and ignored), with
-their tests and the seven strings.
+Retire the [startup offer](../../src/polyglotic_desktop/main/releases_and_notices.py),
+its UI, platform adapter and port together. Check how older settings
+containing `applications_offered` load and save before dropping that field.

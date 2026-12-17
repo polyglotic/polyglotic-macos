@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146077,
   "prior_ceiling": 145975,
-  "reason": "2026-12-10, HQ 2869: share live persisted local bindings across caption and Words key handlers and keep ordinary text copying available."
+  "reason": "share live persisted local bindings across caption and Words key handlers and keep ordinary text copying available."
 }

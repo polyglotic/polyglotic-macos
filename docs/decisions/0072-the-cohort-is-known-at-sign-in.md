@@ -1,11 +1,8 @@
 # 0072 The account's cohort is known the moment a code signs in
 
-- **Status:** accepted
+- **Status:** Accepted. Keeps the cohort rules in [0067](0067-alpha-testers-report-a-problem-with-everything-attached.md)
+  and applies them at sign-in as well as on `welcome`.
 - **Date:** 2026-11-11
-- **Decided by:** polyglotic-hq project 279's brief (from project 275's
-  report, its "next" projects), 2026-11-11. Claude reviews it with the
-  pull request. Replaces what decision 0067 said about where the cohort
-  comes from ("with every session's `welcome`").
 
 ## Situation
 

@@ -1,8 +1,7 @@
 """The dictionary files: one SQLite file per dictionary (why: decision 0009).
 
 `SqliteDictionary` reads one for core (the `DictionaryFile` port), and
-`GuardedDictionary` reads the learner's without ever stopping the app
-(polyglotic-hq 199); `write_dictionary` writes one, for
+`GuardedDictionary` reads the learner's without ever stopping the app; `write_dictionary` writes one, for
 `tools/dictionaries`. They live here so the format has one owner. The files are plain, unlocked SQLite, as the
 sources' share-alike licences require: anyone can open them.
 
@@ -21,7 +20,7 @@ Tables:
 - `merged`: old entry ID -> the entry ID it was merged into (decision 0007).
 - `form_readings`: written form -> how that form itself is said, where the
   dictionary marks it apart from its entries' headwords (Russian's stress:
-  "руку" is "ру́ку"). Added in format 1 (polyglotic-hq 298): an older app
+  "руку" is "ру́ку"). Added in format 1: an older app
   ignores it, and a file without it has no form readings.
 - `sense_classes`: reviewed class masks by entry number and gloss ordinal.
   Optional and versioned separately within format 1.
@@ -78,7 +77,7 @@ commonest, by the lists `info` names under "frequency_source" - a
 headword's entries share one rank, so a rank is a word; an inflected form
 counts for its lemma's entry; None where the lists never met the word (a
 name, a rare word). "ranked_entries" says how many entries have one. A file
-without "ranks" (built before polyglotic-hq 325) has ranks if any entry has
+without "ranks" has ranks if any entry has
 one, and a basic pack's then counted entries, not words."""
 
 SCHEMA = """
@@ -172,10 +171,9 @@ class SqliteDictionary:
     """One dictionary file, opened read-only. Safe to open on a background
     thread and use from several at once: each thread reads through a
     connection of its own - two threads sharing one got each other's rows
-    (polyglotic-hq 220: 8,578 wrong answers in 40,000 reads, as the read
+    (8,578 wrong answers in 40,000 reads, as the read
     ahead and the interface thread read at the start) - and `close`, from
-    any thread, never closes one under a query (`ReadConnections`;
-    polyglotic-hq 995: a replaced pack closed under a read ended the app)."""
+    any thread, never closes one under a query (`ReadConnections`)."""
 
     def __init__(self, path: Path, *, traditional_glosses: bool = False) -> None:
         if not path.is_file():
@@ -213,7 +211,7 @@ class SqliteDictionary:
         )
         self._form_readings = "form_readings" in tables and bool(
             self._db.execute("SELECT 1 FROM form_readings LIMIT 1").fetchone()
-        )  # a file written before 298 hasn't the table
+        )  # a legacy file hasn't the table
         self._traditional_glosses = (
             traditional_glosses
             and "traditional_meanings" in tables
@@ -461,7 +459,7 @@ class SqliteDictionary:
 
 class GuardedDictionary:
     """The learner's dictionary file, which never stops the app (a
-    `DictionaryFile`; polyglotic-hq 199). A file that can't be opened -
+    `DictionaryFile`). A file that can't be opened -
     missing, cut off, the wrong format, unreadable - leaves the dictionary
     *out*: every query answers nothing (no entries, no forms), so captions
     run without word marks or counting, and lookups say why (`problem`).

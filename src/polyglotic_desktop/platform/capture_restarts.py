@@ -1,6 +1,6 @@
-"""A capture that fails tries again by itself, and the log says so (polyglotic-hq 557, decision 0266).
+"""A capture that fails tries again by itself, and the log says so (decision 0266).
 
-polyglotic-hq 529 (B1): a capture thread that hit an error nobody foresaw
+A capture thread that hit an error nobody foresaw
 - in the speech detection or the timing its callback runs, say - ended for
 good with nothing in the log, and the "no captions?" check then said
 nothing was playing; an app whose capture failed to open was never tried
@@ -64,7 +64,7 @@ class CaptureThread:
         self._stop = threading.Event()
         self._capturing: str | None = None
         self._error: str | None = None
-        self._restarts = 0  # failures it tried again after (566)
+        self._restarts = 0  # failures it tried again after
 
     @property
     def capturing(self) -> str | None:

@@ -1,7 +1,6 @@
-"""A wrapped label's lines keep to a readable length (polyglotic-hq 376):
-in the main window's 720 px column a 12 px note ran to 120 characters a
-line. The label is no wider than the measure, at the left of the room its
-layout gives it. Offscreen."""
+"""A wrapped label's lines keep to a readable length: in the main window's 720 px
+column a 12 px note ran to 120 characters a line. The label is no wider than the
+measure, at the left of the room its layout gives it. Offscreen."""
 
 from collections.abc import Iterator
 
@@ -54,7 +53,7 @@ def test_a_wide_note_is_as_wide_as_the_measure_at_the_left(column: QWidget) -> N
     assert lines(note) >= one_line / note.measure()  # as tall as its lines
 
 
-@pytest.mark.windows_only  # Segoe UI's widths: Linux's fallback font is wider per character (train 2's Linux run)
+@pytest.mark.windows_only  # Linux's fallback font is wider than Segoe UI.
 def test_the_longest_line_is_about_seventy_characters(column: QWidget) -> None:
     note = controls.label(LONG, "Faint", wrap=True)
     shown(column, note, 700)
@@ -182,7 +181,7 @@ def test_a_links_address_isnt_a_word(column: QWidget) -> None:
     assert note.width() == note.measure()
 
 
-@pytest.mark.windows_only  # Segoe UI's widths: Linux's fallback font is wider per character (train 2's Linux run)
+@pytest.mark.windows_only  # Linux's fallback font is wider than Segoe UI.
 def test_a_word_over_the_measure_stays_on_the_line(column: QWidget) -> None:
     note = controls.label("word", wrap=True)
     shown(column, note, 2000)

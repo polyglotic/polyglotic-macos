@@ -110,25 +110,20 @@ class OsAdapters:
     """Everything an output plays, and a mic: the device chosen by its id
     (None: Windows' default, also while the one chosen is unplugged)."""
     outputs_playing: Callable[[], int | None]
-    """How many outputs play sound now (None: Windows can't say), for the
-    caption log's line on each mic-bleed check (polyglotic-hq 290)."""
+    """Active output count for mic bleed checks, or None if unknown."""
     credentials: Callable[[str | None], CredentialStore]
     """The device token's store: a named one (`credentials_entry`), else the
     app's."""
     hotkeys: Callable[[Mapping[str, Callable[[], None]]], Hotkeys]
     sound_out: Callable[[], SoundOut]
-    """Plays the sample aloud (176)."""
+    """Play the sample aloud."""
     speaker: Callable[[Recordings], SpeakerThread] | None
-    """Says a looked-up word aloud in one of the OS's own voices (polyglotic-hq
-    286, decision 0077) - or the word's recording where a pack has one
-    (decision 0133): the `Speaker` port on a thread of its own. None where
-    the OS has none: the word card offers no voice, recorded words
-    included."""
+    """Play word recordings first (decision 0133), then fall back to an OS
+    voice (decision 0077). Without a speaker the card offers neither."""
     start_at_sign_in: Callable[[str], StartWithWindows] | None
-    """The app, at this executable, starting when the learner signs in (176).
-    None where the OS has none: Home never offers it."""
+    """Offer launch at sign-in only when the OS supports it."""
     copy_lock: Callable[[str], CopyLock]
-    """The lock the one copy for this name holds (polyglotic-hq 310)."""
+    """Single-instance lock for this app name."""
     let_to_front: LetToFront
     keys: KeyState
     on_top: Callable[[], OnTop]
@@ -145,8 +140,7 @@ class OsAdapters:
     hold_key: Callable[
         [str, Callable[[], None], Callable[[], None], Callable[[], None]], HoldKey
     ]
-    """Dictation's key, held (polyglotic-hq 283, 289): the key as kept, and
-    what to call when it goes down, comes up, and is part of a shortcut."""
+    """Bind dictation key press, release and shortcut callbacks."""
     type_text: TypeText
     keyboard_window: KeyboardWindow
     type_text_for: Callable[[str, int], bool]
@@ -167,39 +161,27 @@ class OsAdapters:
     window_is_ours: Callable[[int], bool] = lambda _window: False
     clipboard_typing: bool = False
     typing_permission: TypingPermission | None = None
-    """The OS's leave to type, where it asks for one: a Mac's Accessibility
-    (polyglotic-hq 438). None on Windows, which asks none."""
+    """Accessibility permission for typing on macOS."""
     mic_permission: MicPermission | None = None
-    """The OS's leave to hear the microphone, where it asks the learner: a
-    Mac's (polyglotic-hq 478). None on Windows, which asks none."""
+    """Microphone access on platforms that require an explicit request."""
     common_apps: tuple[CommonApp, ...] = ()
     """Browsers and the main apps a caption window lists before they play."""
     app_category: Callable[[str], SourceCategory] = lambda name: SourceCategory.OTHER
-    """The category of the app of a name (its executable's; a Mac's bundle
-    id) on the known-apps list, playing or not: a music player's window is
-    heard on Detect (polyglotic-hq 568)."""
+    """Classify known apps even when silent so music players can use Detect."""
     app_name: Callable[[str], str | None] = lambda _source: None
     """The app label the picker uses for a known app, also when closed."""
     sound_devices: Callable[[], SoundDevices] = SoundDevices
-    """The speakers and mics plugged in, for Home's Sound (polyglotic-hq 372)."""
+    """Audio devices for Home's Sound controls."""
     metered: Callable[[], bool] = lambda: False
-    """Whether the OS calls the connection metered: a dictionary pack's
-    download asks first on one (decision 0122), and an update found waits
-    for the learner (polyglotic-hq 345)."""
+    """On metered connections, ask before downloading dictionary packs
+    (decision 0122) or updates."""
     system_mode: Callable[[], str | None] | None = None
-    """The OS's own light or dark ("light", "dark", None: no preference)
-    where Qt doesn't read it: Linux's settings portal (polyglotic-hq 571).
-    None: Qt's (Windows, the Mac). Like this PC follows it (`theme.os_mode`)."""
+    """Read the Linux portal's theme preference when Qt cannot detect it."""
     translocation: Callable[[], Translocation] | None = None
-    """Whether macOS runs the app from a temporary copy it can't update
-    itself in, and the move to Applications (polyglotic-hq 433). None where
-    an OS has no such thing (Windows)."""
+    """Detect a translocated Mac app and offer to move it to Applications."""
     unlock_spot: bool = False
-    """Whether a locked caption window's corner must keep taking the mouse
-    for resting on its lock to offer Unlock (`UnlockSpot.catch`): where the
-    app can't read the mouse over another app's window - Linux on a Wayland
-    desktop, where it's an X11 program (polyglotic-hq 547, 570). False: the
-    mouse is read anywhere (Windows, a Mac, an Xorg session)."""
+    """Keep the unlock corner interactive where the app cannot track the
+    pointer over other windows, as on Wayland."""
     qt_platform: str | None = None
     """The Qt platform the app's windows need on this OS, whatever the
     session would pick (`use_qt_platform`): Linux's `xcb` - the app is an
@@ -208,14 +190,10 @@ class OsAdapters:
     packed app carries no other. None: Qt's own choice (Windows, a Mac)."""
     platform_kind: str | None = None
     dictation: bool = True
-    """Whether dictation is offered at all: False where the OS has none yet
-    (Linux, until polyglotic-hq 546's slice 8) - the tray, Settings and Help
-    don't show it and its key isn't taken (574)."""
+    """Hide dictation controls and leave the key free when unsupported."""
     list_voices_at_start: bool = True
-    """Whether to list the OS's voices shortly after start
-    (`VOICES_AFTER_START_MS`): False on Linux (polyglotic-hq 646), where
-    listing them starts speech-dispatcher and its never-paused dummy stream -
-    instead, voices are listed only when a card first asks."""
+    """Defer voice enumeration on Linux until requested because starting
+    speech-dispatcher opens a persistent audio stream."""
 
 
 QT_PLATFORM_KEPT = ("offscreen", "minimal")
@@ -265,11 +243,8 @@ def use_file_dialogs(platform: str | None) -> None:
 def leave_packed_environment(
     system: str = sys.platform, environ: MutableMapping[str, str] | None = None
 ) -> None:
-    """First thing at a start, on Linux: every program the app starts - the
-    browser a link opens above all - gets the library path from outside
-    the packed app, not the app's own folder that PyInstaller's loader put
-    there (`platform.linux.system.leave_packed_environment`; polyglotic-hq
-    561). Nothing to do elsewhere: Windows and the Mac set no such path."""
+    """Restore the system library path for processes launched from the
+    bundled Linux app, including the browser."""
     if system.startswith("linux"):
         from polyglotic_desktop.platform.linux import system as linux
 
@@ -292,12 +267,8 @@ def programs_library_path(environ: Mapping[str, str] | None = None) -> str:
 
 
 def os_adapters(system: str = sys.platform) -> OsAdapters:
-    """The adapters of the OS this runs on (`system`: `sys.platform`'s
-    name) - the one place that picks them, imported only now, so the rest
-    of the app (and its tests) load on any OS. Raises `NoOsAdapters` naming
-    what's missing where there are none yet (polyglotic-hq 171: macOS and
-    Linux; macOS's since 409, capturing nothing until 411's; Linux's since
-    550)."""
+    """Import only the current platform's adapters. Raise `NoOsAdapters`
+    for an unsupported system."""
     if system == "darwin":
         return macos_adapters()
     if system.startswith("linux"):
@@ -395,14 +366,7 @@ def os_adapters(system: str = sys.platform) -> OsAdapters:
 
 
 def macos_adapters() -> OsAdapters:
-    """The Mac's (polyglotic-hq 409, 411, 428, 429): its own system, Keychain
-    and one copy; its capture - Core Audio taps and the mic - with the apps
-    playing, the sound devices and the known apps; its hotkeys (Carbon),
-    voices (AVFoundation) and login item (ServiceManagement); the caption
-    windows over full-screen apps and every Space; dictation's key and its
-    words typed; Esc and clicks elsewhere, read (`keys`); and what the Mac
-    build doesn't have yet saying so through its port
-    (`platform/macos/not_yet`)."""
+    """Build the macOS adapters."""
     from polyglotic_desktop.platform.macos import (
         apps,
         capture,
@@ -441,9 +405,7 @@ def macos_adapters() -> OsAdapters:
         on_up: Callable[[], None],
         on_other: Callable[[], None],
     ) -> HoldKey:
-        """Dictation's key - and, the first time it's taken during a run
-        without the Accessibility permission its words are typed with,
-        macOS's box asking for it (polyglotic-hq 429)."""
+        """Request Accessibility permission when binding dictation."""
         text_input.allowed()
         return hold_key.MacHoldKey(key, on_down, on_up, on_other)
 
@@ -491,18 +453,7 @@ def macos_adapters() -> OsAdapters:
 
 
 def linux_adapters() -> OsAdapters:
-    """Linux's (polyglotic-hq 546, 547, 550, 561): its own system, the
-    desktop's keyring and one copy; one app at a time, everything else,
-    everything the PC plays and the mic through the sound server
-    (libpulse), with the apps playing, the known apps and the sound
-    devices; the caption windows above everything as override-redirect
-    windows; light or dark and a metered connection as the desktop says
-    them over D-Bus (571); the hotkeys where the session lets an X11 app
-    take them (570, decision 0293); a word said in a pack's recording, else
-    the system's basic voice, speech-dispatcher, and Home's sample played
-    aloud through the sound server (591); starting at sign-in as an XDG
-    autostart entry (571); and what the first Linux build doesn't have yet
-    saying so through its port (`platform/linux/not_yet`): dictation."""
+    """Build Linux adapters with X11 hotkeys where supported (decision 0293)."""
     from polyglotic_desktop.platform.linux import (
         apps,
         capture,
@@ -560,13 +511,11 @@ def linux_adapters() -> OsAdapters:
 
     def start_at_sign_in(executable: str) -> StartWithWindows:
         found = startup.XdgAutostart(executable)
-        found.follow()  # while it's on, a moved AppImage still starts (571)
+        found.follow()  # Keep sign-in working when the AppImage moves.
         return found
 
     def speaker(recordings: Recordings) -> SpeakerThread:
-        """The recordings, then speech-dispatcher's voices (591), imported
-        only now: never on the start's path. Without speech-dispatcher the
-        recordings still play."""
+        """Load voices on demand. Recordings work without speech-dispatcher."""
         from polyglotic_desktop.platform.linux import sound, voices
         from polyglotic_desktop.platform.recorded_voices import RecordedVoices
         from polyglotic_desktop.platform.speaking import SpeakerThread
@@ -599,7 +548,6 @@ def linux_adapters() -> OsAdapters:
         on_top=on_top.LinuxOnTop,
         foreground_watch=not_yet.NoForegroundWatch,
         light_taskbar=hints.light_panel,
-        # the menu entry and icon, written by the AppImage itself (561)
         taskbar_identity=partial(
             menu_entry.taskbar_identity, icon=icons.ICONS / "polyglotic.svg"
         ),
@@ -612,7 +560,7 @@ def linux_adapters() -> OsAdapters:
         seconds_since_launch=linux.seconds_since_launch,
         hold_key=hold,
         dictation=False,
-        list_voices_at_start=False,  # 646: start speech-dispatcher on demand
+        list_voices_at_start=False,  # Start speech-dispatcher on demand.
         type_text=not_yet.type_nothing,
         keyboard_window=text_input.keyboard_window,
         type_text_for=paste,

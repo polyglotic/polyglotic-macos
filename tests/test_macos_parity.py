@@ -1,4 +1,4 @@
-"""The Mac's hotkeys, voices and login item (polyglotic-hq 428): each one's
+"""The Mac's hotkeys, voices and login item: each one's
 logic on any OS, through fakes of Carbon and ServiceManagement; what
 touches macOS itself is `macos_only` (the macOS job's tests part), and
 tools/macos_parity_checks.py presses the keys, hears the voice and has
@@ -37,7 +37,7 @@ from polyglotic_desktop.ports.speaker import Voice
 
 def mac(letter: str) -> str:
     """⌃⌘ and the letter, as kept: Qt's names, "ctrl" Command and "win"
-    Control on a Mac (polyglotic-hq 429)."""
+    Control on a Mac."""
     return f"ctrl+win+{letter.lower()}"
 
 
@@ -105,7 +105,7 @@ def test_a_combination_another_app_has_is_said_and_the_rest_work(
         {mac(k): partial(pressed.append, k) for k in "LPH"}, carbon=carbon
     )
     assert keys.start() == [mac("H")]
-    assert "⌃⌘H" in caplog.text  # the log names it, as on Windows (291)
+    assert "⌃⌘H" in caplog.text  # the log names it, as on Windows
     carbon.press("L")
     assert pressed == ["L"]
 
@@ -147,7 +147,7 @@ def test_stop_gives_every_hotkey_back() -> None:
 
 
 def test_any_key_with_modifiers_is_a_hotkey_but_a_modifier_alone() -> None:
-    """polyglotic-hq 567: the learner's own keys, placed as dictation's."""
+    """The learner's own keys, placed as dictation's."""
     carbon = FakeCarbon()
     MacHotkeys({"shift+f9": lambda: None}, carbon=carbon).start()
     assert [(c, m) for c, m, _ in carbon.registered.values()] == [(101, 0x200)]
@@ -279,7 +279,7 @@ def test_yes_registers_and_no_unregisters() -> None:
 
 @pytest.mark.parametrize("status", [startup.NOT_REGISTERED, startup.NOT_FOUND])
 def test_no_with_nothing_registered_asks_nothing(status: int) -> None:
-    """GitHub's Mac said NOT_FOUND (3) for an app never added (2026-11-17)."""
+    """GitHub's Mac said NOT_FOUND (3) for an app never added."""
     service = FakeService(status)
     startup.LoginItem("x", service).set_enabled(False)
     assert service.calls == []
@@ -362,10 +362,6 @@ def test_a_words_buffers_become_a_clip(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_a_buffer_it_cant_read_ends_the_wait_but_not_macos_calls(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The run that crashed (2026-11-17, GitHub's Mac): a word given up on
-    let its block go while macOS still called it. A problem now ends the
-    wait, but the word isn't over until macOS's empty buffer - the block
-    is kept until then (`MacVoices._blocks`)."""
     made = voices._Made()
     monkeypatch.setattr(voices.objc, "send", FakeBuffers([0.5], common=2))  # Float64
     made.add(1)
@@ -387,10 +383,6 @@ class FakeBlock:
 def test_every_word_is_made_with_one_block_that_lives_on(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """GitHub's Mac, 2026-11-17: each word had a block of its own, freed
-    once the word was over - and macOS, releasing it later, crashed the
-    next word (SIGSEGV on its own thread, twice). One block now serves
-    every word; one macOS may still call is retired with its own word."""
     FakeBlock.made = []
     monkeypatch.setattr(voices.objc, "Block", FakeBlock)
     speech = voices.MacVoices()
@@ -412,13 +404,6 @@ def test_every_word_is_made_with_one_block_that_lives_on(
 
 
 class FakeVoiceLookup:
-    """`AVSpeechSynthesisVoice` as GitHub's Mac answered a running process on
-    2026-11-17 (polyglotic-hq 452): its voices changed, and the id it had
-    given Samantha was known neither by id nor in its list. `known` are
-    the ids `voiceWithIdentifier:` still gives; `listed` the voices
-    `speechVoices` names now (object: id, name, language); `usual` the
-    voice `voiceWithLanguage:` gives (0: none)."""
-
     def __init__(
         self,
         known: dict[str, int],
@@ -474,10 +459,6 @@ def test_a_voice_macos_still_knows_is_asked_for_by_id(
 def test_a_voice_whose_id_macos_changed_is_found_by_name_and_language(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """GitHub's Mac, 2026-11-17: macOS's voices changed under the process
-    (165 listed, a second later 180) and Samantha's id was gone by id and
-    from the list - the word ended unsaid. The same voice is used under its
-    new id."""
     listed = {
         101: ("com.apple.voice.compact.en-GB.Daniel", "Daniel", "en-GB"),
         102: ("com.apple.voice.compact.en-AU.Samantha", "Samantha", "en-AU"),

@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 148753,
   "prior_ceiling": 148664,
-  "reason": "2883 gives shared and overlay buttons a visible edge, with hover, press and focus states."
+  "reason": "gives shared and overlay buttons a visible edge, with hover, press and focus states."
 }

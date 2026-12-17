@@ -1,5 +1,5 @@
-"""The device token's keyring on Linux, read once a run (polyglotic-hq 561,
-decision 0269): a locked keyring shows its password box at most once, and
+"""The device token's keyring on Linux, read once a run: a locked keyring shows its
+password box at most once, and
 the app's later questions - many on its interface thread - are answered
 from that read. The real locked keyring is `linux_desktop`, in a session
 of its own (`.github/workflows/linux.yml`)."""
@@ -120,7 +120,7 @@ def test_two_threads_asking_at_once_read_it_once() -> None:
 def test_a_locked_keyring_is_asked_once_and_bounded() -> None:
     """gnome-keyring, its login collection locked, and nobody to answer its
     box: the first question waits at most for the box, and comes back not
-    signed in; the next ones don't ask again (561)."""
+    signed in; the next ones don't ask again."""
 
     entry = f"Polyglotic/test-561-{uuid.uuid4().hex[:8]}"
     nowhere = CountedKeyring(NoKeyring("unused"))

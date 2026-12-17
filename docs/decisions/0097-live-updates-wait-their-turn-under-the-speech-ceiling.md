@@ -2,19 +2,18 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-14
-- **Decided by:** Claude, on polyglotic-hq project 307's brief (the user, 2026-11-14: "get it to work on all the other outstanding tasks"); a reversible technical choice, reviewed with the pull request
 
 ## Situation
 
 The server takes at most 600 seconds of audio a minute from an account,
 live updates and finished speech together (its protocol.md, Limits; its
-decisions 0036 and 0061). Over that it refuses live updates; finished
+decision records 0036 and 0061). Over that it refuses live updates; finished
 speech is never refused to make room for them.
 
 A live update sends its piece's speech so far again, so Live updates sends
 far more audio than is spoken. Measured with the app's own speech detection
 and timing rules on FLEURS read speech (English, 74% speech) and on speech
-without a pause, seconds of audio a minute (polyglotic-hq 307):
+without a pause, seconds of audio a minute:
 
 | Apps talking | Every | Read speech | Without a pause |
 |---|---|---|---|
@@ -23,18 +22,17 @@ without a pause, seconds of audio a minute (polyglotic-hq 307):
 | 3 | 0.75 s | 693 wanted, 595 taken | 1,008 wanted, 619 taken |
 | 3 | 1.5 s | 390 | 509 |
 
-Three apps at 0.75 s - the founder's own setup - want more than the
+Three apps at 0.75 s require more than the
 ceiling. The server's window is the last 60 seconds, so its refusals come
 in a block: once the minute is full every live update is refused until
 enough of it has aged out, and only finished captions arrive meanwhile.
-QA batch 7 (polyglotic-hq 300) saw 75 of 409 live updates refused; this
+QA batch 7 saw 75 of 409 live updates refused; this
 measurement, 129 of 796 on read speech (the longest stretch with every
 one refused: 10.6 s) and 567 of 1,186 without a pause (28.9 s). The
 learner was told nothing and the app logged a WARNING for each.
 
-Sending less audio doesn't close the gap on its own: project 307 built a
-rule that sends only a caption's tail and measured it on the real models
-(its report). Where it was safe for accuracy it saved 11 to 17% of live
+Sending less audio alone doesn't close the gap. A test on the real models
+sent only a caption's tail. Where accuracy held, it saved 11 to 17% of live
 updates' audio; three apps talking without a pause need 40% less.
 
 ## Decision
@@ -53,7 +51,7 @@ updates' audio; three apps talking without a pause need 40% less.
   source that stops talking gives up its turn.
 - 90%, not 100%: the server counts a frame by the larger of its seconds
   and its bytes (2,600 a second), which came to as much as 3% over the
-  app's count in Mandarin (polyglotic-hq 307), and the two windows don't
+  app's count in Mandarin, and the two windows don't
   start together.
 - The ceiling is `SPEECH_SECONDS_PER_MINUTE` (600, the protocol's);
   `CaptionTiming.speech_ceiling` is there to set from `welcome`'s

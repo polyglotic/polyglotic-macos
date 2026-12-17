@@ -1,11 +1,4 @@
-"""Tests a shared cloud machine can't judge are skipped there (polyglotic-hq
-1784): wall-clock `timing` budgets, and `internet` tests.
-
-A shared machine's clock is shared too: Claude's cloud sessions reported
-about 28 budget failures on every whole-suite run, each also red at the
-base, and every builder and desk spent calls proving they weren't its own.
-Codex Cloud set `CODEX_CI` and skipped them; nothing else did.
-`tests/conftest.py` calls `skip_where_shared` from its collection hook."""
+"""Skip timing and internet tests on shared cloud runners."""
 
 from __future__ import annotations
 
@@ -15,9 +8,7 @@ from collections.abc import Mapping, Sequence
 import pytest
 
 SHARED_RUNNER = "POLYGLOTIC_SHARED_RUNNER"
-"""Set to `1` on a shared cloud machine (a Claude cloud session): its
-`timing` and `internet` tests are skipped, as on Codex Cloud. The UI lab and
-timing jobs leave it unset so they can judge budgets."""
+"""Set to 1 on shared cloud runners."""
 
 CODEX_CI = "CODEX_CI"
 """Codex Cloud's own: offline and shared, so the same skips."""

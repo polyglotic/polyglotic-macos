@@ -1,6 +1,5 @@
 """Which of Qt's input method plugins the app asks for on Linux, so Chinese,
-Japanese and Korean can be typed into its own boxes (polyglotic-hq 571;
-decision 0279).
+Japanese and Korean can be typed into its own boxes (decision 0279).
 
 The app carries Qt's IBus plugin and compose's, not Fcitx's: Fcitx5's own
 Qt plugin is built against Qt's private API and loads only into the Qt it
@@ -16,7 +15,7 @@ application is made:
 - **nothing asked for** (a session that names no input method): IBus's
   where IBus is installed - GNOME runs it - then compose's, Qt's own
   default. Without this the app had compose alone, and pinyin typed
-  "nihao" (571's runs);
+  "nihao";
 - **anything else** (`ibus`, `xim`, `none`): as asked.
 """
 

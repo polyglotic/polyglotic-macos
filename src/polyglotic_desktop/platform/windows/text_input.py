@@ -1,4 +1,4 @@
-"""Dictation's text typed into the program that has the keyboard (polyglotic-hq 283, decision 0073).
+"""Dictation's text typed into the program that has the keyboard (decision 0073).
 
 The design: each character sent as a Unicode key event (Windows' input
 call with `KEYEVENTF_UNICODE`), so the program gets the character itself
@@ -8,13 +8,10 @@ keeps it), and the letters aren't real key presses, so W, A, S and D typed
 into a game don't move the player. A program running as administrator
 ignores input from one that isn't (UIPI), and Windows doesn't say so.
 
-**The one file that may send input.** polyglotic-hq's guard refuses any
-code that sends input to the desktop, and allows it here alone (the user,
-2026-11-11, DECISIONS #116). `unicode_events` builds the events and
+**The one file that may send input.** `unicode_events` builds the events and
 `type_text` sends them in one call, so nothing else typed at the same
 moment lands between the characters. No test types for real: tests pass
-`send`, and the test run's `_send_input` sends nothing (polyglotic-hq 1784,
-`tests/conftest.py`).
+`send`, and the test run's `_send_input` sends nothing (`tests/conftest.py`).
 
 `keyboard_window` is the foreground window: dictation types only into the
 one that had the keyboard when the speech was cut. Never logs the text.

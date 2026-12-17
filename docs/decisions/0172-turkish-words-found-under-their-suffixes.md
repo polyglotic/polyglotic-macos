@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, for polyglotic-hq project 388 (DECISIONS #175:
-  every language paired with English, by popularity). Reversible.
 
 ## Situation
 
@@ -11,7 +9,7 @@ Turkish builds a word from a stem and a row of suffixes (evlerimizde: ev +
 ler + imiz + de, "in our houses"). Wiktionary's tables list about a hundred
 forms of each noun and nine hundred of each verb, but no participles,
 verbal nouns, passives or "can", and no case after them. The installed app
-has no simplemma (decision 0123), so 380's Turkish pack found 79-80 % of
+has no simplemma (decision 0123), so the Turkish pack found 79-80 % of
 the probe's words there (92 % from source) and was held back. Two of
 Wiktionary's habits made it worse: a causative or verbal noun with its own
 meaning ("araştırmak: causative of araşmak: to research") was read as a
@@ -47,7 +45,7 @@ frequency list writes, so İngiltere and İngilizce had no rank and were cut.
 
 ## Why
 
-- Measured on the pinned sources (polyglotic-hq 388): the probe 93.4 %
+- Measured on the pinned sources: the probe 93.4 %
   in the installed app (was 78.8 %), above the 90 % floor; on 229 FLEURS
   sentences the probe never saw, 3.4 % of the distinct words found by
   guesses were wrong and another 3.4 % found a related word (bağıntı,

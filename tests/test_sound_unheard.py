@@ -1,7 +1,4 @@
-"""Sound without speech (platform.sound_unheard; polyglotic-hq 549, decision 0256):
-the stretches where a source played sound that speech detection never
-heard as speech, counted from its frames - and, on recorded songs and
-speech under music, how the reset after 5 s (decision 0254) shortens them."""
+"""Report sustained sound when speech detection produces no captions."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -175,8 +172,7 @@ def _stretches(
     """The stretches of sound without speech in `name`, fed as Windows'
     capture delivers it (10 ms at a time) - with the state carried through
     sound heard as not speech, as before decision 0254, if `carried`; and
-    without the lower threshold under a steady bed of sound (decision 0267,
-    polyglotic-hq 558) unless `bed`."""
+    without the lower threshold under a steady bed of sound unless `bed`."""
     if carried:
         monkeypatch.setattr(speech_detection, "_QUIET_RESET_FRAMES", 10**9)
     if not bed:
@@ -214,7 +210,7 @@ def test_the_stretches_show_on_the_old_detector_and_shrink_with_the_reset(
     longest_carried: float,
     longest_afresh: float,
 ) -> None:
-    """polyglotic-hq 549 (536's CC files, `tests/audio/README.md`): carried
+    """Carried
     through the band, one long stretch with nothing heard as speech and no
     reset in it; with the reset, shorter stretches, each with the reset in
     it, and at least one ended by speech heard within a second of it - the

@@ -1,6 +1,7 @@
 """Check that local History stays out of the ordinary reporting paths."""
 
 import sys
+from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -8,21 +9,19 @@ import pytest
 from PySide6.QtWidgets import QCheckBox
 from tests.shell import recorder
 from tests.shell.probe import run_probe
+from tests.ui_next.history_seed import history_archive, save_history
 
 from polyglotic_desktop.adapters.feedback_files import FeedbackFolder
 from polyglotic_desktop.adapters.problem_report_files import ProblemReportFolder
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.connection.feedback import FeedbackSender
 from polyglotic_desktop.connection.problem_reports import ProblemReportSender
-from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.problem_report import ProblemReportDialog
 
 
 def probe(work: Path) -> None:
     marker = "SYNTHETIC-LOCAL-ARCHIVE-3167"
-    now = datetime.now(UTC)
-    at = now.isoformat()
+    at = datetime.now(UTC).isoformat()
     header = SessionHeader("old", at, at, "video", "app", "en", marker, marker, True)
     line = SessionLine(
         header.id,
@@ -44,11 +43,9 @@ def probe(work: Path) -> None:
             settings={**(settings or {}), "history_enabled": True, "cohort": "alpha"},
             **kwargs,
         )
-        archive = SqliteHistory(data / "history.db", rules=Retention(), now=now)
-        try:
+        with closing(history_archive()) as archive:
             archive.add_lines(header, [line])
-        finally:
-            archive.close()
+            save_history(archive, data / "history.db")
 
     def install(main_mod, log, state, *, on_exec, **kwargs) -> None:
         def open_and_report(app) -> None:
@@ -93,7 +90,9 @@ def probe(work: Path) -> None:
         patches.setattr(recorder, "_install_main_wrappers", install)
         patches.setattr(FeedbackSender, "_send_all", lambda self: None)
         patches.setattr(ProblemReportSender, "_send_all", lambda self: None)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario(
+            "normal_tray_quit", work, persistent_stores=True
+        )
     if errors:
         raise errors[0]
     assert receipt["exit_code"] == 0 and visited == ["problem", "suggestion"]

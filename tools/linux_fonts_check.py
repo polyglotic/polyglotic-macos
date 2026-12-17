@@ -1,5 +1,5 @@
 r"""The interface's words in every language, laid out in the fonts a Linux
-installs (polyglotic-hq 546, 571): run where a distribution's own fonts
+installs: run where a distribution's own fonts
 are installed - Ubuntu 24.04's desktop's, Fedora 45's - and nothing else.
 
     python -m tools.linux_fonts_check OUT
@@ -142,7 +142,7 @@ def installed_families() -> list[str]:
 
 def main(argv: list[str]) -> int:
     if not sys.platform.startswith("linux"):
-        sys.exit("571: Linux's fonts are read on Linux")
+        sys.exit("Linux's fonts are read on Linux")
     if argv[:1] == ["--one"]:
         print(json.dumps(one(argv[1]), ensure_ascii=False))
         return 0

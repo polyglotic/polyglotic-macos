@@ -1,5 +1,4 @@
-"""W2, the transcript window's states (polyglotic-hq project 109's
-structure, section 3), held to their budgets: 1,000 lines with the rail
+"""W2, the transcript window's states, held to their budgets: 1,000 lines with the rail
 closed and open, searching (with matches, and none), empty, scrolled back,
 my speech with an ordinary corrected line, paused, at its minimum
 size, the rail as a popover there, and a word looked up (the card the
@@ -324,7 +323,7 @@ def scrolled_back(lab: Lab) -> QWidget:
 
 
 def respoken(lab: Lab) -> QWidget:
-    """Lines the learner said again for the app (polyglotic-hq 567): theirs,
+    """Lines the learner said again for the app: theirs,
     marked re-spoken in the heading."""
     found = Transcript(APP, EN, mic=MIC, clock=made_up_clock())
     updates = finished(CAPTIONS, APP)
@@ -463,7 +462,7 @@ class _Together(QWidget):
 
 
 def word_links(lab: Lab) -> QWidget:
-    """Live Transcript window with the word-links toggle enabled (2942)."""
+    """Live Transcript window with the word-links toggle enabled."""
     found = Transcript(APP, EN, mic=MIC, clock=made_up_clock())
     zh = Language("zh")
     samples = (

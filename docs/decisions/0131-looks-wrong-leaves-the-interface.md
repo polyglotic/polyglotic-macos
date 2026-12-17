@@ -1,38 +1,32 @@
-# 0131 "Looks wrong?" leaves the interface; the protocol and the server keep the recheck
+# 0131 Keep caption refresh after removing “Looks wrong?”
 
-- **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** the user, 2026-11-15 ~06:55: "get rid of the looks wrong report button."; polyglotic-hq project 339's brief
-
-## Situation
-
-"Looks wrong?" (project 101) let a learner send a finished line's
-held speech to the server's best models and compare the two versions. It
-was reachable four ways: a pill on a hovered finished caption in a
-caption window, the same on a hovered transcript line, the transcript
-line's right-click menu, and Ctrl+Alt+W (the newest finished line), which
-Settings > App listed among the hotkeys. The user asked for it to go.
+- **Status:** Accepted. The comparison interface and comparison code are gone.
 
 ## Decision
 
-- **Gone from the interface:** the caption window's and the transcript's
-  hover pill, the transcript line menu's item, Ctrl+Alt+W (it is no
-  longer registered with Windows, and Settings no longer lists it), and
-  the comparison card (`ui/looks_wrong.py`) with the wiring in `main`
-  that sent a line, counted a closed comparison and passed the answer on.
-  Help's "What we keep" no longer names it.
-- **The listening session still carries rechecks.** Only the active
-  capture pipeline holds the recent audio in memory
-  ([0027](0027-recent-speech-store.md)). Reusing the session avoids
-  opening a second connection. The server owns the binary frame and
-  `recheck_result` contract.
-- **Continuation refresh** uses that path. When a change to the first
-  part invalidates a combined caption, [the listener](../../src/polyglotic_desktop/main/qt_listener.py)
-  requests the later part's audio alone. It skips missing audio and
-  duplicate requests, expires pending requests after 30 seconds and
-  ignores stale or failed answers. Only the display receives the result.
-  Retrying would send audio again without a new request.
+“Looks wrong?” once let a learner send a finished line to the best model,
+compare two versions and choose one. The caption and transcript actions,
+comparison card and Ctrl+Alt+W shortcut have been removed.
+[The application test](../../tests/ui/test_desktop_app.py) checks that
+the command stays out of the interface.
 
-[The app test](../../tests/ui/test_desktop_app.py) checks that no
-comparison command remains. [The wiring test](../../tests/ui/test_main_wiring.py)
-checks which audio goes out and that a newer answer wins.
+The [listening session](../../src/polyglotic_desktop/connection/session.py)
+still carries a binary recheck request and its result. Reusing the session
+avoids opening another connection for audio already held by the
+[recent speech store](0027-recent-speech-store.md). The server owns this
+[protocol](../../AGENTS.md#the-protocol).
+
+## Current use
+
+If the first part of a displayed continuation changes independently,
+[the listener](../../src/polyglotic_desktop/main/qt_listener.py) can request
+the second part's own audio by caption ID. A later answer or withdrawal
+wins over a pending refresh. A failed or expired request cannot replace
+the line. Only the display consumes the result. The refresh does not emit
+the old comparison's `line_flagged` event.
+
+[Wiring tests](../../tests/ui/test_main_wiring.py) check which audio is
+sent and what happens if a newer answer arrives first. Reintroducing a
+learner-facing comparison would need a new interaction and a review of
+what it sends and keeps.

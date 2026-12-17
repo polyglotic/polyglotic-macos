@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 168542,
   "prior_ceiling": 168540,
-  "reason": "2978: forward JoinedWindow navigation keys to all columns without short-circuiting"
+  "reason": "forward JoinedWindow navigation keys to all columns without short-circuiting"
 }

@@ -1,6 +1,4 @@
-"""The first screen's yes at start (polyglotic-hq 185): the
-tester agreement, or no further; asked again only for new words; and the
-papers' addresses on the same domain as the server's."""
+"""Require agreement on first run and ask again only when the terms change."""
 
 from datetime import UTC, datetime
 from urllib.parse import urlsplit
@@ -18,9 +16,8 @@ from tests.ui.first_run_script import (
 )
 
 from polyglotic_desktop.core.shared import papers
-from polyglotic_desktop.main import (
-    SERVER,
-    UPDATES,
+from polyglotic_desktop.main.cli import SERVER, UPDATES
+from polyglotic_desktop.main.first_window import (
     FirstChoice,
     NotAgreed,
     first_run,
@@ -81,8 +78,8 @@ def domain(address: str) -> str:
 
 
 def test_the_website_is_on_the_servers_domain() -> None:
-    """Bought, the domain changes in main's SERVER and UPDATES and in papers'
-    SITE together (decision 0015)."""
+    """Keep the server, updates and legal documents on the same domain (decision
+    0015)."""
     assert domain(papers.SITE) == domain(SERVER) == domain(UPDATES)
     for page in (
         papers.PRIVACY_NOTICE,

@@ -2,20 +2,14 @@
 
 - **Status:** accepted; replaces the steps in [0084](0084-the-apps-own-text-size-multiplies-windows.md) (the rest of it stands)
 - **Date:** 2026-11-20
-- **Decided by:** the user (polyglotic-hq 524's brief, 2026-11-19 ~05:00:
-  "next release make larger or largest the default app text size. then
-  shift the scale again. essentially normal should be between larger to
-  largest"); polyglotic-hq 524 built it and chose the factors; Claude
-  reviews
 
 ## Situation
 
 0084 gave the app its own text size, on top of Windows' Text size:
 Smaller, Normal, Larger, Largest (0.9, 1.0, 1.2, 1.45), Normal the
 default and the interface as it had been. Testers still found the app's
-text small at Normal. The user wants the default between Larger and
-Largest, and the whole scale moved with it, so Smaller is still a step
-down and Largest a step up.
+text small at Normal. The whole scale needs to shift so Smaller remains
+a step down and Largest a step up.
 
 ## Decision
 
@@ -41,7 +35,7 @@ down and Largest a step up.
   as `app_text_size` on their steps; the new version reads that key and
   never writes it, so the same name never means two sizes, and a learner
   who goes back to 0.1.9 finds the size they had there (unknown keys are
-  kept on every save, 107).
+  kept on every save).
 - **Untouched sizes follow the default.** `interface_text_size` is in
   `FOLLOW_DEFAULT` (0220): not in the record of changes, it is the
   version running's Normal. A file whose `app_text_size` is Normal counts
@@ -96,7 +90,7 @@ the nearest-step table, every kind of file from before),
 
 ## Why
 
-- The user asked for the default between Larger and Largest. 1.3 is the
+- 1.3 is the
   step whose base text (17 px) sits between 0.1.9's Larger (16 px) and
   Largest (19 px); 1.35 rounds to 18 px, a pixel from Largest.
 - Moving every step keeps the choice useful: Smaller is the interface as
@@ -105,8 +99,8 @@ the nearest-step table, every kind of file from before),
 - A new key rather than the old one re-read: a file can't say which
   version's steps `"larger"` meant, and a marker beside it would be one
   more key for the same thing. The same reason 0220 records changes.
-- Normal from 0.1.9 follows the default: the brief says so, and it is
-  the only reading a file allows - 0.1.9 saved Normal for every learner.
+- Normal from 0.1.9 follows the default because that version saved Normal
+  for every learner.
 - Tests at the design sizes rather than each test's numbers rewritten for
   1.3: about 35 tests named 1.0's sizes, many in files other projects own
   (the caption window's, the transcript's); they test a mechanism at a

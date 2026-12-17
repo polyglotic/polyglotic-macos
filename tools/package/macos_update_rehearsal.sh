@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# A Mac updating itself, rehearsed on GitHub's Mac (polyglotic-hq 430;
-# decision 0202), as package.yml rehearses Windows' (361, 402): the built
+# A Mac updating itself, rehearsed on GitHub's Mac (decision 0202), as package.yml rehearses Windows': the built
 # Polyglotic.app packed as 0.0.1 and as 0.0.2 into one feed in a folder;
 # 0.0.1's portable zip unzipped into ~/Applications as a tester would; the
 # copy finds and downloads 0.0.2 from the folder (`--check-install

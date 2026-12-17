@@ -2,7 +2,7 @@
 
 wordfreq blends subtitles (SUBTLEX, OpenSubtitles), Wikipedia, books
 (Google Books Ngram), web text and more into one frequency per word form,
-frozen at about 2021. Project 019 prefers it to ECDICT's own columns,
+frozen at about 2021. We prefer it to ECDICT's own columns,
 whose corpus isn't named.
 
 Only `wordfreq/data/large_<language>.msgpack.gz` is read (English for
@@ -11,7 +11,7 @@ wordfreq has no large list of, `small_<language>` (Indonesian, Korean,
 Turkish, Hindi, Malay, Danish, Filipino, Persian, Greek, Hungarian and
 Romanian among the caption languages) - from the package's wheel as a zip
 archive; its code is never run. A small list stops at about 20,000-30,000
-words; polyglotic-hq 374 measured it against the large one in English and
+words; Tests compared it against the large one in English and
 Spanish: the same top 1,000 (99.8 % and 98.3 %) and top 5,000 (99.3 % and
 97.4 %). That file is a gzipped
 MessagePack list: a header (`{"format": "cB", "version": 1}`), then one
@@ -36,8 +36,7 @@ SIZES = ("large", "small")
 """The lists read, the first the wheel has."""
 CODES = {"tl": "fil"}
 """A caption language's wordfreq code, where it differs: the app calls
-Filipino "tl" (the speech server's and kaikki's code), wordfreq "fil"
-(polyglotic-hq 387)."""
+Filipino "tl" (the speech server's and kaikki's code), wordfreq "fil"."""
 
 
 class _Reader:

@@ -1,6 +1,4 @@
-"""The English respelling (polyglotic-hq 449, 471): the user's six
-examples exactly, the long i, the pick among CMUdict's pronunciations and
-the heteronyms. Offline: a few lines of CMUdict, as it writes them."""
+"""Check English respelling and pronunciation choices with a small CMUdict sample."""
 
 from pathlib import Path
 

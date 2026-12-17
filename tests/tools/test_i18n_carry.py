@@ -1,12 +1,12 @@
 """Translations carried across an English rewrite remain safe drafts."""
 
 import io
-import subprocess
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
+from tests.tools.git_repo import commit_base, git
 from tools.i18n import __main__ as i18n
 from tools.i18n import carry, extract, ts
 
@@ -109,12 +109,6 @@ def test_map_format_and_moved_context(tmp_path: Path) -> None:
     )
 
 
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", *args], cwd=repo, check=True, capture_output=True, encoding="utf-8"
-    )
-
-
 def _tracked_module(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, before: str
 ) -> Path:
@@ -122,18 +116,7 @@ def _tracked_module(
     source.mkdir(parents=True)
     module = source / "home.py"
     module.write_text(before, encoding="utf-8")
-    _git(tmp_path, "init", "-q")
-    _git(tmp_path, "add", ".")
-    _git(
-        tmp_path,
-        "-c",
-        "user.name=Test",
-        "-c",
-        "user.email=test@example.invalid",
-        "commit",
-        "-qm",
-        "base",
-    )
+    commit_base(tmp_path, monkeypatch, "src")
     monkeypatch.setattr(extract, "REPO", tmp_path)
     monkeypatch.setattr(extract, "SOURCE", source)
     return module
@@ -220,7 +203,7 @@ def test_git_reads_utf8_from_a_renamed_module(
     before = _WRAPPER + 'def label():\n    return _tr("日本語の設定")\n'
     module = _tracked_module(tmp_path, monkeypatch, before)
     renamed = module.with_name("新 home.py")
-    _git(tmp_path, "mv", str(module), str(renamed))
+    git(tmp_path, "mv", str(module), str(renamed))
     renamed.write_text(before.replace("日本語の設定", "日本語の表示"), encoding="utf-8")
     old_path = module.relative_to(tmp_path).as_posix()
     new_path = renamed.relative_to(tmp_path).as_posix()

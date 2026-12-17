@@ -180,7 +180,7 @@ def test_no_answer_in_time_gives_the_pieces_up() -> None:
 
 def test_no_server_gives_everything_up_at_once() -> None:
     """The session can't be answered (the server out of reach): what waits
-    is given up now, not after `ANSWER_WITHIN_SEC` (polyglotic-hq 299)."""
+    is given up now, not after `ANSWER_WITHIN_SEC`."""
     d = ids()
     d.press(0.0)
     d.release(1.0)
@@ -209,7 +209,7 @@ def test_live_updates_and_strangers_are_ignored() -> None:
 
 def test_a_language_set_is_the_texts_whatever_the_server_labels_it() -> None:
     """Set to English, it's typed as English even when the server labels the
-    line otherwise; Detect follows the label. Spelling is as heard (1871)."""
+    line otherwise; Detect follows the label. Spelling is as heard."""
     d = ids()
     for _ in range(2):
         d.press(0.0)
@@ -272,12 +272,12 @@ def test_fillers_stay_in_other_languages() -> None:
 
 
 def test_australian_spelling_only_when_asked_and_only_for_english() -> None:
-    """Retired (1871, DECISIONS #301): nothing asks for it now, in any language."""
+    """Retired: nothing asks for it now, in any language."""
     assert dictated_text(["My favorite color."], EN) == "My favorite color. "
     assert dictated_text(["color"], Language("es")) == "color "
 
 
-# -- Australian spelling, retired: typed as heard (1871) -----------------------------
+# -- Australian spelling, retired: typed as heard -----------------------------
 
 
 def heard(text: str) -> str:

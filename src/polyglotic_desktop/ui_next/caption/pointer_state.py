@@ -1,6 +1,6 @@
 """Pointer hits, text selection and drags in a caption window."""
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from PySide6.QtCore import QPointF
 
@@ -17,20 +17,12 @@ class _PointerHit:
     character: CharacterHit | None
 
 
-@dataclass
+@dataclass(frozen=True, slots=True)
 class _Selecting:
-    """A press on text: a word click looks it up; a drag within its clause
-    and side selects a phrase from it, a drag beyond (`across`) selects
-    across lines, clauses and captions (358) - character by character,
-    never snapped to words (polyglotic-hq 395). `anchor`: the character
-    pressed on; `press`: where; `moved`: whether the mouse has gone
-    `QApplication.startDragDistance()` from there (till then, a click)."""
+    """The pressed character and its word, or punctuation without a lookup."""
 
     word: Marked
     anchor: int
-    press: QPointF = field(default_factory=QPointF)
-    across: bool = False
-    moved: bool = False
     lookup: bool = True
 
 

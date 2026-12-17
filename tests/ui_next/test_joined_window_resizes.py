@@ -1,15 +1,13 @@
-"""A joined window stays where it is put and resizes from every edge
-(polyglotic-hq 586; the user, 2026-11-21: "Conversation mode can't even be
-resized"). On a private desktop a bottom centre joined window sat at the
-screen's left - placed again from its first column's centre, half its width
-left - so it couldn't widen. The joined minimum now fits each column's
-chip icon (polyglotic-hq 635)."""
+"""A joined window stays where it is put and resizes from every edge. On a private
+desktop a bottom centre joined window sat at the screen's left - placed again from its
+first column's centre, half its width left - so it couldn't widen. The joined minimum
+now fits each column's chip icon."""
 
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.ui_next.test_joined_window import Store
+from tests.ui.fakes import WindowStore
 from tools.recorded_captions import APP, MIC
 
 from polyglotic_desktop.core.listening.sources import SourceId, SourceLabel
@@ -26,7 +24,7 @@ THIRD_APP = SourceId("app-3")
 
 @pytest.fixture
 def windows(qapp: QApplication) -> Iterator[CaptionWindows]:
-    found = CaptionWindows(Store({"targets": ["en"]}), MIC, lambda: [QHD])
+    found = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, lambda: [QHD])
     found.set_labels(
         {
             APP: SourceLabel("Discord", "#4dd0e1"),

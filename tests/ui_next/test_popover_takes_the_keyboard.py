@@ -1,9 +1,4 @@
-"""On Linux a caption window's settings popover takes the keyboard while
-it's open (polyglotic-hq 570): the app, an X11 program, hears no key or
-click meant for a Wayland app, so Esc and a click elsewhere reach the
-popover only as its own Esc and its losing the keyboard. 570's runs on
-GitHub's runners (GNOME 46 and 51, KDE 6.8) found a window that takes the
-keyboard closed on both, where a real Qt.Popup and today's popover didn't."""
+"""On Linux the settings popover needs keyboard focus while open."""
 
 from collections.abc import Iterator
 
@@ -97,9 +92,7 @@ def test_on_windows_and_a_mac_it_never_takes_the_keyboard(
 
 
 def test_it_stays_clear_of_its_window_where_there_s_room() -> None:
-    """On Linux its caption window is drawn above it (an override-redirect
-    window over an ordinary one): 570's run on GNOME 51 and KDE 6.8 showed
-    the popover's last rows under the window when it was moved in over it."""
+    """On Linux an override-redirect caption window can cover an ordinary popover."""
     area = Rect(0, 0, 1920, 1080)
     own = QRect(480, 690, 960, 300)  # the caption window, low on the screen
     button = QRect(1340, 695, 36, 30)  # its settings button, in its strip

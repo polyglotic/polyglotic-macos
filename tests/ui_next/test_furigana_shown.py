@@ -1,10 +1,8 @@
-"""Furigana above Japanese (polyglotic-hq 511, 383's brief): its own switch
-in Settings > Readings, drawn over what was said in Japanese and over a
-translation into Japanese, from the Japanese pack's word split once
-it's here, learned or not (1010) - with pinyin's size, words and
-colour; and the one-time hint tells a Japanese learner of it.
-Offscreen, made-up captions and a made-up pack (its word split is the
-real one, Sudachi small)."""
+"""Furigana above Japanese: its own switch in Settings > Readings, drawn over what was
+said in Japanese and over a translation into Japanese, from the Japanese pack's word
+split once it's here, learned or not - with pinyin's size, words and colour; and the
+one-time hint tells a Japanese learner of it. Offscreen, made-up captions and a
+made-up pack (its word split is the real one, Sudachi small)."""
 
 import time
 from collections.abc import Iterable, Iterator
@@ -15,7 +13,7 @@ import pytest
 from PySide6.QtCore import QPointF, QRectF
 from PySide6.QtGui import QFont, QGlyphRun
 from PySide6.QtWidgets import QApplication, QLabel
-from tests.ui.fakes import MemorySettingsStore, tools_beside
+from tests.ui.fakes import MemorySettingsStore, close_learner_dictionaries, tools_beside
 from tests.ui.test_dictionaries_together import dictionaries
 from tests.ui_next.made_up import EN, at_one_moment
 from tests.ui_next.reading_window import readings, window
@@ -54,12 +52,15 @@ FURIGANA = CaptionLook(reading_lines=("ja",))
 SAID = "友達と東京で飲みました"
 
 
+@pytest.fixture(scope="module")
+def reading_dictionaries(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    return dictionaries(tmp_path_factory.mktemp("furigana") / "dictionaries")
+
+
 def tools_with(
-    tmp_path: Path, learned: tuple[str, ...], japanese_reading_pack: Path
+    data: Path, learned: tuple[str, ...], japanese_reading_pack: Path, folder: Path
 ) -> Iterator[LearningTools]:
-    folder = dictionaries(tmp_path / "dictionaries")
     ja, ja_file = main.open_pack(japanese_reading_pack, "ja")
-    data = tmp_path / "data"
     found, store = main.learner_tools(folder, True, data, {"ja": ja})
     languages = LearningLanguages.of("en", learned)
     beside = tools_beside(found, folder, data, languages)
@@ -67,23 +68,34 @@ def tools_with(
     yield found
     for each in (store, *(s for _, s in beside)):
         each.close()
+    close_learner_dictionaries(found)
     ja_file.close()
 
 
 @pytest.fixture
 def learner(
-    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+    qapp: QApplication,
+    memory_learning_data: Path,
+    japanese_reading_pack: Path,
+    reading_dictionaries: Path,
 ) -> Iterator[LearningTools]:
     """English main; Japanese learned, its pack here."""
-    yield from tools_with(tmp_path, ("ja",), japanese_reading_pack)
+    yield from tools_with(
+        memory_learning_data, ("ja",), japanese_reading_pack, reading_dictionaries
+    )
 
 
 @pytest.fixture
 def looker(
-    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+    qapp: QApplication,
+    memory_learning_data: Path,
+    japanese_reading_pack: Path,
+    reading_dictionaries: Path,
 ) -> Iterator[LearningTools]:
     """Japanese's pack here, but only Chinese learned."""
-    yield from tools_with(tmp_path, ("zh",), japanese_reading_pack)
+    yield from tools_with(
+        memory_learning_data, ("zh",), japanese_reading_pack, reading_dictionaries
+    )
 
 
 def said_in_japanese(shown: CaptionWindow) -> None:
@@ -129,9 +141,8 @@ def test_furigana_over_a_translation_into_japanese(learner: LearningTools) -> No
 
 
 def test_the_pack_alone_reads_japanese_not_learned(looker: LearningTools) -> None:
-    """Japanese not learned, its pack here: its line still has its kana
-    (polyglotic-hq 1010: a tester's mixed stream showed none over Japanese,
-    for people who don't read it). Until then the pack alone read nothing."""
+    """Japanese not learned, its pack here: its line still has its kana. Until then
+    the pack alone read nothing."""
     assert reading_lines.reader(looker, "ja") is not None
     shown = window(looker, FURIGANA)
     said_in_japanese(shown)
@@ -332,8 +343,8 @@ def test_the_old_furigana_switch_migrates_and_reopens_consistently(
 
 
 def test_a_compound_look_edit_keeps_every_nonreading_change_on_reopen() -> None:
-    """The live look choices (contrast, word links) both stick; a retired
-    one (opacity, the panel colour) isn't written from the look (0306)."""
+    """Save contrast and word links without writing retired opacity or panel
+    colour settings (decision 0306)."""
     store = MemorySettingsStore({})
     settings = Settings(store)
     edited = replace(
@@ -677,9 +688,7 @@ def test_a_japanese_learner_is_told_of_furigana_once(learner: LearningTools) -> 
 def test_past_what_you_know_leaves_the_known_words_plain(
     learner: LearningTools,
 ) -> None:
-    """383's "Past what you know": with the learner's line at 250 words,
-    東京 (200th) is known and goes plain; 友達 (300th) and 飲む (400th)
-    keep theirs."""
+    """At 250 known words, 東京 loses its reading while 友達 and 飲む keep theirs."""
     learner.of("ja").vocabulary.set_known_words(250)
     learner.set_choices(LanguageChoices(), {"ja": LanguageChoices(links_from=500)})
     shown = window(
@@ -690,9 +699,8 @@ def test_past_what_you_know_leaves_the_known_words_plain(
 
 
 def test_furigana_reaches_over_the_kana_after_its_kanji(qapp: QApplication) -> None:
-    """511's real captions read 必 ずしも: かなら, wider than 必, pushed the
-    kana away. It reaches over half the kana now, as Japanese ruby does -
-    and still takes its whole room before a kanji (not kana)."""
+    """かなら, wider than 必, pushed the kana away. It reaches over half the kana now, as
+    Japanese ruby does - and still takes its whole room before a kanji (not kana)."""
     font = QFont()
     font.setPixelSize(28)
     over_kana = reading_lines.ruby("必ずしも", [Reading(0, 1, "かなら")], font)

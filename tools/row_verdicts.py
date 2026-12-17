@@ -1,4 +1,4 @@
-"""Per-row verdicts for the 0.2.0 parity rows on one commit (1802).
+"""Per-row verdicts for the 0.2.0 parity rows on one commit.
 
 Prints every row in the row file once, in its order, as ``PASS``, ``FAIL``,
 ``NO-EVIDENCE``, ``WITHDRAWN`` or ``RETIRED``, followed by the tests (or reason) behind
@@ -13,7 +13,7 @@ Inputs:
 
 - ``--rows``: the committed row list, ``tools/parity_rows_0_2_0.json``:
   ``{"rows": [1, ..., 120], "withdrawn": {"<row>": "<decision>"}}``.
-  Claude signs withdrawals; they live only in that data.
+  Withdrawals require sign-off; they live only in that data.
 - ``--tests`` (default ``tests``): scanned with ``ast``, not imported, for
   ``@pytest.mark.row(N)`` on test functions, on ``Test*`` classes and in a
   module's ``pytestmark`` (one mark or a list). Every integer argument of a
@@ -23,7 +23,7 @@ Inputs:
   too), joined by ``classname`` (the dotted path from the ``tests``
   directory's parent, plus ``.Class``) and ``name`` (``[...]`` stripped, so
   every parametrized case counts).
-- ``--matrix`` and ``--evidence`` (together, optional): 1206's picture half.
+- ``--matrix`` and ``--evidence`` (together, optional): the picture half.
   A row then also needs ``tools.parity_evidence.check()`` to report nothing
   for it. Its messages are keyed by their ``row N`` prefix; a message that
   names no row (an invalid index record, a stale producer manifest) counts
@@ -270,7 +270,7 @@ def case_status(outcomes: list[str]) -> str:
 def picture_gaps(
     matrix: Path, evidence: Path, commit: str
 ) -> dict[int | None, list[str]]:
-    """1206's ``check()`` messages by row; ``None`` holds those naming no row."""
+    """``check()`` messages by row; ``None`` holds those naming no row."""
     try:
         _, messages, _ = parity_evidence.check(matrix, evidence, commit)
     except parity_evidence.InputError as exc:

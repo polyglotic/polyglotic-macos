@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 174003,
   "prior_ceiling": 173977,
-  "reason": "3250: Cocoa Return/Keypad Enter QListWidget activation in HistoryPage and SessionPage"
+  "reason": "Cocoa Return/Keypad Enter QListWidget activation in HistoryPage and SessionPage"
 }

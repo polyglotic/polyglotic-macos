@@ -2,26 +2,21 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude (polyglotic-hq 418), on the user's word of
-  2026-11-16 16:59 (DECISIONS #191): Spanish, Italian and Portuguese audio
-  publish once an app plays it, French by the user's ear later.
-- **Updated** 2026-11-16 (polyglotic-hq 423), before it merged: the app
-  that plays it is **0.1.7**, not 0.1.8 - the user, ~23:00: "Can't you
-  deploy everything into 0.1.7?". The riders' `min_app` is 0.1.7. While
-  DECISIONS #192 is open, the recordings come by themselves after their
+- **Compatibility** with recordings starts at 0.1.7. The riders'
+  `min_app` is 0.1.7. Recordings download automatically after their
   dictionary, and Learning's offer names both sizes before the download
   ("9.4 MB to download, then 29.0 MB of recorded words").
 
 ## Situation
 
-Decision 0133 made a full dictionary a pack plus riders. 341 built the
-riders (desktop #650-#653), named inside the pack's entry in the signed
+Decision 0133 made a full dictionary a pack plus riders. Each rider
+(desktop #650-#653) is named inside the pack's entry in the signed
 list and stamped with the pack's version, published with the pack. By
 2026-11-16 the packs were already out (version 2026.11.16, min app
-0.1.7), and the recorded words for three languages were ready (405). An
+0.1.7), and the recorded words for three languages were ready. An
 app from before the player (0.1.6 and older) must keep its packs. Only an app that
 plays the recordings should download them. The meanings riders (#650) are
-still held (DECISIONS #171), so only the audio half goes to main.
+still held, so only the audio half goes to main.
 
 ## Decision
 

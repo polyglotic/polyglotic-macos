@@ -1,7 +1,4 @@
-"""The OS is picked in one place (decision 0038, polyglotic-hq 179): `main`
-loads without any OS's adapters - so it, and the tests that import it, load
-on macOS and Linux too - and asks `os_adapters` for them when it starts,
-which says what's missing on an OS that has none yet."""
+"""`main` must load without OS adapters and select them only at startup."""
 
 import subprocess
 import sys
@@ -19,8 +16,7 @@ WINDOWS_ONLY = (
 
 
 def test_main_loads_without_any_os_adapters() -> None:
-    """Before 179, `main` imported every Windows module at the top: 41 test
-    files couldn't be collected on Linux (171's probe)."""
+    """Eager Windows imports prevent test collection on other platforms."""
     script = (
         "import sys, polyglotic_desktop.main\n"
         f"print('\\n'.join(m for m in sys.modules if m.startswith({WINDOWS_ONLY!r})))"
@@ -32,8 +28,6 @@ def test_main_loads_without_any_os_adapters() -> None:
 
 
 def test_an_os_without_adapters_is_told_what_is_missing() -> None:
-    """FreeBSD, say; macOS has its own since 409, Linux since 550
-    (tests/test_macos_adapters.py, tests/test_linux_adapters.py)."""
     with pytest.raises(NoOsAdapters) as error:
         os_adapters("freebsd14")
     assert "freebsd14" in str(error.value) and "platform" in str(error.value)
@@ -70,17 +64,15 @@ def test_windows_only_tests_are_skipped_off_windows(
 def test_whose_copy_is_asked_without_failing_where_an_os_has_no_adapters(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """`main` asks whether it's the Microsoft Store's copy before anything
-    else (decision 0056). Where the OS has no adapters yet that's None, not
-    an error, so `--check-install` still runs and reports what's missing
-    (CI's Linux job found the error on 2026-11-09)."""
-    from polyglotic_desktop import main
+    """The early Microsoft Store check must tolerate missing OS adapters
+    so `--check-install` can report what's missing."""
+    import polyglotic_desktop.main.boot as boot_module
 
     def none_here() -> None:
         raise NoOsAdapters("none here")
 
-    monkeypatch.setattr(main, "os_adapters", none_here)
-    assert main.store_copy_here() is None
+    monkeypatch.setattr(boot_module, "os_adapters", none_here)
+    assert boot_module.store_copy_here() is None
 
 
 @pytest.mark.parametrize(
@@ -89,7 +81,7 @@ def test_whose_copy_is_asked_without_failing_where_an_os_has_no_adapters(
 def test_macos_only_tests_are_skipped_off_macos(
     monkeypatch: pytest.MonkeyPatch, system: str, skipped: int
 ) -> None:
-    """409: the Keychain's and macOS's own calls, run by the macOS job."""
+    """Exercise Keychain and native calls on macOS."""
     marked = Item(windows_only=False, macos_only=True)
     monkeypatch.setattr(sys, "platform", system)
     conftest.pytest_collection_modifyitems(

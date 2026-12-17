@@ -1,14 +1,4 @@
-"""The tray on Linux, and a desktop with none (polyglotic-hq 571).
-
-- On Linux the desktop's tray shows the tray's menu itself - KDE's and
-  GNOME's AppIndicator from what Qt hands them over D-Bus, an X11 tray at
-  the click - so the menu is the tray's (`setContextMenu`), and the app
-  never opens a second one of its own.
-- Where the desktop has no tray (GNOME without its extension), closing the
-  main window doesn't leave the app running unseen and unsaid: the first
-  time a box says it runs on and offers Quit; after that it just hides,
-  and comes back from the launcher.
-"""
+"""Check Linux tray behavior and the fallback when a desktop has no tray."""
 
 from collections.abc import Iterator
 
@@ -51,9 +41,7 @@ def a_tray_here(monkeypatch: pytest.MonkeyPatch, linux: bool) -> None:
 def test_on_linux_the_tray_has_the_menu_and_shows_it_itself(
     desktop: DesktopApp, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Before 571 the menu was never the tray's: KDE's tray then asked the
-    app to open one at a point XWayland may not know, and GNOME's
-    AppIndicator had none to show."""
+    """Let the desktop tray position its own menu under XWayland."""
     a_tray_here(monkeypatch, linux=True)
     opened: list[bool] = []
     monkeypatch.setattr(desktop, "show_tray_menu", lambda: opened.append(True))
@@ -91,9 +79,7 @@ def test_every_item_of_the_menu_is_an_action_a_desktop_can_draw(
 def test_where_the_os_has_no_dictation_the_tray_offers_none(
     desktop: DesktopApp,
 ) -> None:
-    """571 found Linux's tray offering "Dictation (preview)", whose key the
-    app would then say another program has: until 546's slice 8 neither it
-    nor its languages show there (574); everything else does."""
+    """Hide dictation when the platform cannot register its shortcut."""
     shown = lambda: [
         a.text().split("	")[0]
         for a in desktop.tray_menu.actions()

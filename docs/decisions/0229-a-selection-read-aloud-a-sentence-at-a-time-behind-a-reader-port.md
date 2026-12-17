@@ -2,11 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** polyglotic-hq project 495, from 488's design and
-  measurements; DECISIONS #212 (the user, 2026-11-18 ~07:08, "go with
-  defaults": Windows' voices first, Kokoro later after a GPL-free study, GPU
-  voices only where the PC has none). Claude reviews it with the pull
-  request.
 
 ## Situation
 
@@ -53,7 +48,7 @@ voice (Kokoro on the PC) streams a chunk at a time and is planned next.
 - **Per-chunk hush:** the hush can't be cut short once told (0077's
   `SpeechPipeline.hush` keeps spans); telling it per chunk bounds what a
   stopped reading costs the captions to one sentence.
-- **Per-chunk making** is what a streaming voice (Kokoro, 488: first sound
+- **Per-chunk making** is what a streaming voice (Kokoro produced first sound
   in 0.13-0.84 s chunked against 1.0-2.9 s whole) needs; Windows' voices
   make a sentence in 8-90 ms (measured 2026-11-18 on the user's PC), so
   they lose nothing by it.

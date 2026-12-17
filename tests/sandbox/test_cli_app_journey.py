@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 import pytest
 from tests.shell.test_shell_net import record_in_subprocess
@@ -10,7 +11,7 @@ from tests.test_command_line import run_desktop
 
 
 def test_the_normal_cli_starts_the_app_and_grabs_its_main_window(
-    tmp_path: Path,
+    linux_startup: dict[str, Any],
 ) -> None:
     """The public module entry and synthetic startup both reach their boundaries."""
     cli = run_desktop("--help")
@@ -18,12 +19,11 @@ def test_the_normal_cli_starts_the_app_and_grabs_its_main_window(
     assert cli.stderr == ""
     assert cli.stdout.startswith("usage: python -m polyglotic_desktop.main")
 
-    startup = record_in_subprocess("linux_start_to_quit", tmp_path)
-    automatic = startup["notes"]["automatic_fonts"]
+    automatic = linux_startup["notes"]["automatic_fonts"]
 
-    assert startup["exit_code"] == 0
-    assert startup["start"][0] == "leave_packed_environment"
-    assert "desktop.show_window" in startup["start"]
+    assert linux_startup["exit_code"] == 0
+    assert linux_startup["start"][0] == "leave_packed_environment"
+    assert "desktop.show_window" in linux_startup["start"]
     assert automatic["dictionary_held"] is True
     assert automatic["direct"] == ["packs/v1/list.signed"]
     assert automatic["injected"][0] == "packs/v1/list.signed"
@@ -33,12 +33,12 @@ def test_the_normal_cli_starts_the_app_and_grabs_its_main_window(
     }
     assert automatic["registered_families"] == ["PT Sans"]
     assert automatic["repainted"] is True
-    grab = startup["notes"]["main_window_grab"]
+    grab = linux_startup["notes"]["main_window_grab"]
     assert grab["is_null"] is False
     assert grab["width"] > 0
     assert grab["height"] > 0
-    assert startup["notes"]["pack_worker_shutdown"] == ["packs", "fonts"]
-    assert "windows_deleted" in startup["stop"]
+    assert linux_startup["notes"]["pack_worker_shutdown"] == ["packs", "fonts"]
+    assert "windows_deleted" in linux_startup["stop"]
 
 
 def test_the_cli_installs_a_signed_dictionary_and_reopens_it_offline(
@@ -53,13 +53,13 @@ def test_the_cli_installs_a_signed_dictionary_and_reopens_it_offline(
     tiny_pack(built)
     tiny_pack(built, meanings="zh")
     assert publish(monkeypatch, signed, built) == 0
-    url = tmp_path / "dictionary-fixture-url.txt"
     installed = tmp_path / "run/dictionaries/packs/wiktru-en-2026.11.14.sqlite"
     assert not installed.exists()
 
     with StandIn(signed) as online:
-        url.write_text(online.base, encoding="utf-8")
-        first = record_in_subprocess("signed_dictionary_install", tmp_path)
+        first = record_in_subprocess(
+            "signed_dictionary_install", tmp_path, pack_feed=online.base
+        )
         assert "pack_journey_error" not in first["notes"], first["notes"]
         assert any(
             path == "packs/files/wiktru-en-2026.11.14.sqlite.gz" and status == 200
@@ -69,8 +69,9 @@ def test_the_cli_installs_a_signed_dictionary_and_reopens_it_offline(
 
     with StandIn(tmp_path / "offline") as offline:
         offline.faults.status["packs/v1/list.signed"] = 503
-        url.write_text(offline.base, encoding="utf-8")
-        second = record_in_subprocess("signed_dictionary_cold_reopen", tmp_path)
+        second = record_in_subprocess(
+            "signed_dictionary_cold_reopen", tmp_path, pack_feed=offline.base
+        )
         assert "pack_journey_error" not in second["notes"], second["notes"]
         assert all(status >= 400 for _, _, status in offline.requests)
 

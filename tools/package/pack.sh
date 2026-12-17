@@ -36,7 +36,7 @@ if [ $# -lt 4 ] || [ $# -gt 6 ]; then
   exit 2
 fi
 version=$1 channel=$2 packdir=$3 outdir=$4 icon=${5:-} notes=${6:-}
-# Who the pack is (polyglotic-hq 1045): the flavour's pack ID, title and
+# Who the pack is: the flavour's pack ID, title and
 # vpk --shortcuts (none for the release: Velopack's own, the desktop's and
 # the Start menu's), from POLYGLOTIC_BUILD_FLAVOUR - refused when the app's
 # own stamp in PACKDIR names another flavour (tools/package/pack_identity.py)
@@ -45,7 +45,7 @@ id='' title='' shortcuts=()
 eval "$identity"
 [ -n "$id" ] && [ -n "$title" ] || { echo "pack.sh: no pack identity" >&2; exit 1; }
 
-# A Mac (polyglotic-hq 430; decision 0202), on a Mac only (Velopack can't
+# A Mac (decision 0202), on a Mac only (Velopack can't
 # pack one elsewhere): the full package, the portable zip testers download
 # first - Polyglotic.app with Velopack's UpdateMac and sq.version in it, so
 # it can update itself - and the channel's feed; no .pkg installer, which
@@ -72,7 +72,7 @@ macos-*)
     ${SIGNING_KEYCHAIN:+--keychain "$SIGNING_KEYCHAIN"}
   exit
   ;;
-# Linux (polyglotic-hq 550; 547's spike), on Linux only (PyInstaller's folder
+# Linux, on Linux only (PyInstaller's folder
 # is built there): one AppImage, the full package and the channel's feed.
 # Velopack's AppImage carries the static AppImage runtime, so it runs with
 # no libfuse2 (only fusermount3), and updates itself by moving the new file
@@ -101,3 +101,16 @@ dotnet vpk pack --packId "$id" --packVersion "$version" --aumid "$id.Desktop" \
   ${shortcuts[@]+"${shortcuts[@]}"} \
   ${icon:+--icon "$icon"} ${notes:+--releaseNotes "$notes"} --runtime win-x64 \
   --channel "$channel" --outputDir "$outdir" --noPortable
+
+setup="$outdir/$id-$channel-Setup.exe"
+stage=$(mktemp -d)
+trap 'rm -rf "$stage"' EXIT
+mv "$setup" "$stage/Setup.exe"
+cp "$(dirname "$0")"/windows_installer/*.{cs,csproj,txt} "$stage/"
+if [ -f "$icon" ]; then cp "$icon" "$stage/Setup.ico"; fi
+(
+  cd "$stage"
+  dotnet publish Installer.csproj -c Release -r win-x64 --self-contained true \
+    --output publish -p:InstallerId="$id" -p:InstallerTitle="$title" -p:Version="$version"
+)
+mv "$stage/publish/Installer.exe" "$setup"

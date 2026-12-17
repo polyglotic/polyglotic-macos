@@ -1,8 +1,4 @@
-"""Telling the learner their dictionary is out (polyglotic-hq 199): one
-notice on Home's banner - after what's happening now, in 176's
-one-message order - and a line in Help's check, both in the lookup card's
-words, from the start or from when a query finds the file damaged.
-Made-up apps, the sample dictionary, offscreen."""
+"""The dictionary notice yields to the current activity on Home."""
 
 from collections.abc import Iterator
 
@@ -89,9 +85,7 @@ def test_out_later_home_says_so_once_its_found(
 def test_it_comes_after_whats_happening_now(
     qapp: QApplication, problem: Problem
 ) -> None:
-    """176's one-message order: captions failing, then a brief notice,
-    then today's minutes used, then an unstable connection (165), then the
-    dictionary - lookups only, and it stays until it's repaired."""
+    """Home shows one notice at a time in priority order."""
     problem.problem = DictionaryProblem.MISSING
     hub, _ = built(qapp, problem)
     state = hub.home.state

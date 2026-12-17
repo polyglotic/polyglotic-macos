@@ -1,20 +1,11 @@
-"""At start and after signing in, listening comes before the start-up sync
-(`Connection.follow_listening`; polyglotic-hq project 042, Low 9): a sync
-session's `hello` already out when listening began made two sessions on the
-server for a moment, and with another PC of the account listening, one was
-refused `too_many_sessions`.
-
-And a listening session opens only once something is chosen to caption
-(`main.captioning` and `Connection.follow_listening`; project 061, from 051):
-the first run starts paused (DECISIONS.md #25), and a session then held
-one of the account's places on the server for nothing."""
+"""Listening starts before sync so one launch cannot occupy two server slots.
+An idle desktop leaves its listening slot free.
+"""
 
 import time
-from collections.abc import Iterator
 from typing import cast
 from unittest.mock import sentinel
 
-import pytest
 from PySide6.QtWidgets import QApplication
 from tests.fake_server import FakeServer, wait_until
 from tests.test_connection import AT, WORD, App
@@ -24,7 +15,7 @@ from tests.ui.fakes import FakeAppList, MemorySettingsStore
 from polyglotic_desktop.connection.client import Connection
 from polyglotic_desktop.connection.session import ListeningSession
 from polyglotic_desktop.core.shared import WordSaved
-from polyglotic_desktop.main import captioning
+from polyglotic_desktop.main.listening_control import captioning
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 
@@ -99,9 +90,7 @@ def test_the_session_opens_once_something_is_chosen_and_closes_when_nothing_is()
 
 
 def test_dictation_opens_a_session_while_it_needs_one_and_lets_it_go() -> None:
-    """Nothing captioned: the dictation key opens a listening session
-    (polyglotic-hq 283), which closes once dictation no longer needs it -
-    and a change of settings meanwhile doesn't close it."""
+    """A dictation-only session closes when dictation finishes."""
     connection = Recording()
     dictating = True
     connection.follow_listening(
@@ -128,8 +117,7 @@ def test_dictation_opens_a_session_while_it_needs_one_and_lets_it_go() -> None:
 def test_a_session_opened_by_picking_an_app_says_connecting_at_once(
     qapp: QApplication,
 ) -> None:
-    """Home said "Stopped" - the session closed when the last app went -
-    for the moment after + until the new session's first word (145)."""
+    """Clear Stopped as soon as a source is added."""
     desktop = DesktopApp(
         MemorySettingsStore({"whole_system": False}), None, FakeAppList()
     )
@@ -146,13 +134,6 @@ def test_a_session_opened_by_picking_an_app_says_connecting_at_once(
     )
     assert desktop.connection is ConnectionState.SIGN_IN_NEEDED
     desktop.close()
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 def test_only_the_listening_session_opens_and_it_syncs(server: FakeServer) -> None:

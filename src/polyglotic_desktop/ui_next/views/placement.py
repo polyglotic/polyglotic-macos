@@ -1,5 +1,5 @@
 """Where a caption window goes, and how it moves and resizes - plain
-geometry, no Qt (polyglotic-hq project 109's structure, 10.1 and 10.3).
+geometry, no Qt.
 
 Sizes are logical pixels. A window has a **position preset** - an anchor
 and an alignment: Bottom left, Bottom centre, Top centre - or is "where I
@@ -7,16 +7,18 @@ put it" (`CUSTOM`), which only a drag that doesn't snap makes it.
 
 - **Resizing** moves the edges dragged and nothing else: the opposite edge
   or corner stays put, so a window hugging the bottom of the screen never
-  grows off it (108's bug 2). A centred preset resizes both sides equally,
+  grows off it. A centred preset resizes both sides equally,
   so it stays centred and keeps its preset; a resize never changes the
   preset. The drag stops at the minimum size and at the work area's edge.
+
 - **Moving** is clamped to the work area. Within `SNAP` pixels of a
   preset's place the window snaps there and takes that preset; dropped
   anywhere else it is "where I put it".
+
 - **At the start** a saved place whose centre is on no screen goes back to
   its preset; one partly off a screen is pulled back onto it.
 
-- **A joined window** (109's 2a, 10.6) takes the place and height of the
+- **A joined window** takes the place and height of the
   window the command came from and the windows' widths together, clamped
   to the screen; its width divides equally between its columns, each at
   least `MIN_COLUMN` wide.
@@ -97,22 +99,20 @@ EDGE_MARGIN = 40
 """Pixels from the work area's left (Bottom left) and top (Top centre)."""
 BOTTOM_MARGIN = 90
 """Pixels between a bottom preset's window and the work area's bottom
-(today's overlays': above a video player's controls)."""
+(above a video player's controls)."""
 STACK_GAP = 12
 """Pixels between windows stacked at the start, so three never overlap."""
 DEFAULT_HEIGHT = 300
 """A new window's height: two real captions whole at the default text size
 and width - FLEURS's median sentence (about 120 characters of English, or
 40 of Chinese) and its translation take 108-138 px each at 960 px wide,
-two with the gap and padding 284 px (polyglotic-hq 158). 180 px, the
-proof of concept's, held one (145)."""
+two with the gap and padding 284 px."""
 LEAST_DEFAULT_HEIGHT = 180
-"""On a short screen, a new window is never lower than this (the height
-before 158)."""
+"""On a short screen, a new window is never lower than this."""
 STACKED = 3
 """Windows that stack at the start without overlapping (three apps)."""
 MAX_DEFAULT_WIDTH = 960
-"""A first window is half the work area wide, up to this (today's)."""
+"""A first window is half the work area wide, up to this."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -198,7 +198,7 @@ def resized(
     y anchored as for any window) - while it is centred on `area`: one
     that isn't (a joined window placed against the screen's side) widens
     from where it is, as any other, rather than stopping at twice its
-    nearer side's room (polyglotic-hq 586). Stops at `minimum` and at
+    nearer side's room. Stops at `minimum` and at
     `area`'s edges."""
     x, width = start.x, start.width
     if edges & (Edge.LEFT | Edge.RIGHT):
@@ -256,13 +256,13 @@ def snapped(rect: Rect, area: Rect) -> tuple[Rect, Preset]:
 
 
 MIN_COLUMN = 320
-"""A joined window's narrowest column, in pixels (109's 10.6)."""
+"""A joined window's narrowest column, in pixels."""
 
 
 def joined(start: Rect, preset: Preset, width: int, area: Rect) -> Rect:
     """A joined window `width` wide at `start`'s place and height (the
     window the command came from): a centred preset keeps its centre, any
-    other its left edge; clamped to `area` (109's 2a)."""
+    other its left edge; clamped to `area`."""
     width = max(1, min(width, area.width))
     x = round(start.x + start.width / 2 - width / 2) if preset.centred else start.x
     return clamped(Rect(x, start.y, width, start.height), area)
@@ -273,7 +273,7 @@ def columns(
 ) -> list[tuple[int, int]]:
     """`count` columns across `width`: each one's left edge and width.
     `shares`: each column's share of the width, as the learner dragged the
-    dividers (polyglotic-hq 284) - equal without them, or if they're not
+    dividers - equal without them, or if they're not
     one a column; the first ones take the pixels left over."""
     if count < 1:
         return []

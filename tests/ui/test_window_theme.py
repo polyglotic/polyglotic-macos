@@ -1,6 +1,5 @@
-"""Margin in light, dark and system modes, including older settings.
-Every text pair must be readable and page titles use the heading face.
-Offscreen (polyglotic-hq projects 054 and 098)."""
+"""Check contrast and heading fonts in each Margin mode, including saved legacy
+themes."""
 
 from dataclasses import asdict
 
@@ -97,9 +96,7 @@ def test_the_focus_ring_shows_on_every_surface(p: theme.Palette) -> None:
 def test_sidebar_section_hues_and_footer_icons_clear_contrast_in_both_themes(
     p: theme.Palette,
 ) -> None:
-    """964: every sidebar icon meets WCAG 1.4.11 (>= 3:1) against the sidebar
-    at rest, on hover, and when selected; selected pills keep label text >= 4.5:1
-    and footer actions stay neutral and brighter than TEXT_FAINT."""
+    """Check sidebar icon contrast at rest, on hover and when selected."""
     hues = {
         section: getattr(p, token)
         for section, token in style.SIDEBAR_SECTION_TOKENS.items()

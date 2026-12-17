@@ -1,28 +1,26 @@
-# 0264 Presets hold the caption settings, and every change is saved into the one in use
+# 0264 Read 0.1.x preset files as Everyday
 
-- **Status:** 0.1.x storage and [tracking plan](../../tests/tracking_plan/tracking-plan.yaml).
-  [0283](0283-a-preset-changes-only-when-its-saved.md) changed saving.
-  Since 0.2.0 the only setup is Everyday with Instant.
 - **Date:** 2026-11-20
-- **Decided by:** the user asked for presets (polyglotic-hq 556's brief, 2026-11-20 ~20:00: "These user presets should save everytime they are customised within that preset"); Claude answered the design's questions the same evening (polyglotic-hq 556's DESIGN.md, section 9), for the user to review
+- **Status:** Historical preset identity in the [tracking plan](../../tests/tracking_plan/tracking-plan.yaml).
+  [0283](0283-a-preset-changes-only-when-its-saved.md) changed how edits were saved. The file layout still matters
+  after [preset retirement](0246-steady-is-word-by-word-and-the-default-quick-preview-retires.md).
 
 ## Decision
 
-0.1.x copied the selected preset's values into flat settings. Each reader
-could keep using the same fields. The preset maps held differences so
-untouched settings could follow a new default. The session summary used
-a preset category and limited setting values. A learner's own preset
-name stayed on the device.
+Choosing a preset in 0.1.x copied its values into flat settings. Existing
+readers and older builds could use those fields directly. A separate map
+stored only each preset's overrides so untouched settings could follow
+[new defaults](0220-every-feature-on-for-a-new-learner.md).
 
-## Upgrading to 0.2.0
+The flat fields can therefore be Video's settings, even when a learner
+customised Everyday. In 0.2.0 [settings migration](../../src/polyglotic_desktop/ui/settings.py)
+restores Everyday's saved overrides for retained preset fields when leaving
+a recognised built-in or custom preset. Missing overrides follow the
+default. Everyday and unknown presets keep the flat values.
 
-[Settings](../../src/polyglotic_desktop/ui/settings.py) keeps the flat values
-when the file names Everyday, no preset or an unknown preset. For another
-built-in or a learner's own preset, `_on_everyday` applies Everyday's
-saved changes over defaults for the fields in `PRESET_HELD`.
-
-Saving preserves the maps and writes `preset` as `everyday`. A missing
-`built_ins` gets version 7 so the old reader recognises the file and
-doesn't invent a Custom preset with older defaults.
-[The rollback tests](../../tests/ui/test_retired_settings.py) cover each
-case.
+A save writes `preset` as `everyday`, supplies `built_ins` version 7 when
+absent and preserves existing version and preset maps. Otherwise a 0.1.x
+reader could mistake these settings for a pre-preset file and create a
+Custom preset with older defaults. [Video migration](../../tests/ui/test_retired_video_settings.py)
+and [rollback tests](../../tests/ui/test_retired_settings.py) cover both
+the active settings and the untouched maps.

@@ -1,5 +1,4 @@
-"""The shared panels' states (polyglotic-hq project 109's structure,
-section 4), held to their budgets: Languages as Settings > Captions'
+"""The shared panels' states, held to their budgets: Languages as Settings > Captions'
 Speech and in a transcript's rail ("This window") - and a word-links
 change made in one panel reaching every panel and three caption windows
 (a click: 30 ms).
@@ -88,7 +87,7 @@ SESSION = SessionLanguages(
 
 def speech(lab: Lab) -> QWidget:
     """Settings > Captions' Speech: the session's languages, without
-    what's learned or live translation (261)."""
+    what's learned or live translation."""
     view = LanguagesView(SESSION)
     panel = LanguagesPanel(view, speech=True)
     shown = page(lab, style.px(HALF), panel)

@@ -3,7 +3,7 @@
 set -euo pipefail
 [[ "$(uname -s)" == Darwin && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
 out="out/${1:?evidence folder name}"
-export POLYGLOTIC_BUILD_FLAVOUR=preview # its own identity throughout (polyglotic-hq 1045)
+export POLYGLOTIC_BUILD_FLAVOUR=preview # its own identity throughout
 mkdir -p "$out"
 uv run --no-sync python -m tools.package.macos_preview_qa "$out"
 uv run --no-sync python -m tools.dictionaries.build

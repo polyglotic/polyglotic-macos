@@ -10,7 +10,7 @@ import os
 
 # numpy's OpenBLAS reserves a working buffer per CPU thread as it loads:
 # about 480 MB of committed memory on a 16-thread PC, two thirds of what
-# the app used (polyglotic-hq project 136, 2026-11-07). The app does no
+# the app used. The app does no
 # linear algebra - its arrays are audio - so one thread is plenty. Set here
 # because every entry point imports this package before anything imports
 # numpy; a value already in the environment is kept.

@@ -35,7 +35,7 @@ class StandInCapture:
     def error(self) -> str | None:
         return self._error
 
-    restarts = 0  # never fails (566)
+    restarts = 0  # never fails
 
     def feed(self, start: float, seconds: float, loudness: float = 0.1) -> None:
         assert self.on_audio is not None

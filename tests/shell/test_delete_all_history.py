@@ -17,10 +17,9 @@ from tests.shell.deletion import history_settings, seed_audio, seed_sessions
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
 from tests.ui_next.history_delete import delete_row
+from tests.ui_next.history_seed import history_archive, save_history
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
-from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
@@ -56,12 +55,13 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
             return
         seed(path, settings=history_settings(settings), **kwargs)
         file = path / "history.db"
-        with closing(SqliteHistory(file, rules=Retention(), now=now)) as archive:
+        with closing(history_archive()) as archive:
             seed_sessions(archive, at, ORIGINAL, UNMARKED, KEPT, UNDO, kept=KEPT)
             archive.edit_line(KEPT, 1, EDITED, EDITED, at)
             archive.add_mark(SessionMark(KEPT, 1, "sentence", "saved", 0, 6))
             archive.add_heard(KEPT, [("saved-word", 1)])
             archive.index_search_chunk()
+            save_history(archive, file)
         with closing(sqlite3.connect(file)) as db:
             assert db.execute("PRAGMA journal_mode=WAL").fetchone()[0] == "wal"
         assert ORIGINAL.encode() in file.read_bytes()
@@ -185,7 +185,9 @@ def probe(work: Path, *, fail_audio: bool, reopening: bool) -> None:
         patch.setattr(recorder, "seed_data_folder", seed_profile)
         patch.setattr(recorder, "_install_main_wrappers", install)
         patch.setattr(SessionAudio, "delete", delete_recording)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        receipt = recorder.run_scenario(
+            "normal_tray_quit", work, persistent_stores=True
+        )
     if failures:
         print(f"Delete History fixture: {failures[0]}", file=sys.stderr)
         raise failures[0]

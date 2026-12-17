@@ -1,27 +1,26 @@
-"""Words' word detail (2874, 1017 §3): opened from Saved words, Repeated or
-Your words, with Back, and "Heard in" from saved sentences and kept
-session lines. The sentences and the session are invented."""
+"""Words' word detail: opened from Saved words, Repeated or Your words, with Back, and
+"Heard in" from saved sentences and kept session lines. The sentences and the session
+are invented."""
 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolButton, QWidget
-from tests.ui_next.test_words import entry, page, settle, tools, windows_deleted
+from tests.ui_next.history_seed import history_archive
+from tests.ui_next.test_words import entry, page, settle, tools
 from tests.ui_next.test_words_sentences import originals, save
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.ports.history import SessionHeader, SessionLine
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
+__all__ = ["page", "tools"]  # the fixtures, shared
 
 NOW = datetime(2026, 12, 10, 4, tzinfo=UTC)
 
@@ -34,10 +33,10 @@ def saved_computer(tools: LearningTools) -> EntryId:
     return computer
 
 
-def kept_session(path: Path, word: str) -> SqliteHistory:
+def kept_session(word: str) -> SqliteHistory:
     """A kept session whose lines 3 and 5 History linked to `word` as it
     wrote them (the recorder's path: `add_lines` with its links)."""
-    archive = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=NOW)
+    archive = history_archive()
     header = SessionHeader(
         "kept", NOW.isoformat(), None, "video", "Video Player", "zh", "", "", True
     )
@@ -95,11 +94,11 @@ def test_choosing_all_saved_words_leaves_the_word_view(
 
 
 def test_heard_in_lists_saved_sentences_and_kept_session_lines(
-    qapp: QApplication, page: WordsPage, tools: LearningTools, tmp_path: Path
+    qapp: QApplication, page: WordsPage, tools: LearningTools
 ) -> None:
     save(tools, "我的电脑又卡了", "My computer froze again")
     computer = saved_computer(tools)
-    archive = kept_session(tmp_path / "history.db", computer)
+    archive = kept_session(computer)
     opened: list[tuple[str, int]] = []
     page.use_history_lines(archive)
 
@@ -136,10 +135,10 @@ def test_heard_in_lists_saved_sentences_and_kept_session_lines(
 
 
 def test_sentence_source_line_opens_transcript_without_arrow_icon(
-    qapp: QApplication, page: WordsPage, tools: LearningTools, tmp_path: Path
+    qapp: QApplication, page: WordsPage, tools: LearningTools
 ) -> None:
     computer = saved_computer(tools)
-    archive = kept_session(tmp_path / "history.db", computer)
+    archive = kept_session(computer)
     opened: list[tuple[str, int]] = []
     page.use_history_lines(archive)
 
@@ -169,7 +168,7 @@ def test_sentence_source_line_opens_transcript_without_arrow_icon(
 
 
 def test_one_heard_in_lists_saved_from_line_first_then_others_each_once(
-    qapp: QApplication, page: WordsPage, tools: LearningTools, tmp_path: Path
+    qapp: QApplication, page: WordsPage, tools: LearningTools
 ) -> None:
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
@@ -180,7 +179,7 @@ def test_one_heard_in_lists_saved_from_line_first_then_others_each_once(
         "computer",
         LookupContext("电脑坏了", "The computer broke"),
     )
-    archive = kept_session(tmp_path / "history.db", computer)
+    archive = kept_session(computer)
     opened: list[tuple[str, int]] = []
     page.use_history_lines(archive)
 
@@ -224,7 +223,7 @@ def test_back_forgets_the_tab_once_the_word_view_is_left(
 
 
 def test_repeated_badge_count_is_exact_past_300(qapp: QApplication) -> None:
-    """A4 exact keep_hearing_count + B1 Unknown sorted by Most heard."""
+    """Use exact hearing counts to sort unknown words by Most heard."""
     from tests.learning.fakes import Clock, MemoryLearningStore
     from tests.lexicon.sample import chinese_sample
 
@@ -269,9 +268,7 @@ def test_repeated_badge_count_is_exact_past_300(qapp: QApplication) -> None:
         settle()
 
 
-def test_progress_change_opens_languages_level_list(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_progress_change_opens_languages_level_list(qapp: QApplication) -> None:
     from tests.ui.fakes import FakeAppList, MemorySettingsStore, chinese_tools
 
     from polyglotic_desktop import main

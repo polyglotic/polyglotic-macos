@@ -1,8 +1,8 @@
 """Dictionary entries, and the level schemes a learner picks from.
 
 A dictionary entry is one headword with its reading and meanings,
-identified by an entry ID (glossary). For known words (polyglotic-hq
-MVP.md) each entry also has a frequency rank and levels, so that at first
+identified by an entry ID (glossary). For known words each entry also has a
+frequency rank and levels, so that at first
 run "words at or below my level" can count as known, and a name flag, so
 names aren't shown as unfamiliar.
 """
@@ -51,12 +51,12 @@ HSK_2025 = LevelScheme(
     "hsk-2025",
     "HSK 3.0 (2025 exam syllabus)",
     ("1", "2", "3", "4", "5", "6", "7-9"),
-    # cumulative, from the syllabus via the hsk30 package (project 019, 2026-11-04)
+    # cumulative, from the syllabus via the hsk30 package
     sizes=(300, 500, 1000, 2000, 3600, 5400, 11000),
 )
 """HSK 3.0's exam syllabus, published 2025-11 and in force from 2026-07 -
 what learners are tested on: about 300 words at level 1, 11,000 by 7-9.
-The level picker's default for Chinese learners (the user, 2026-11-04)."""
+The level picker's default for Chinese learners."""
 
 HSK_2021 = LevelScheme(
     "hsk-2021",
@@ -73,14 +73,13 @@ ENGLISH_FREQUENCY = LevelScheme(
     ("1,000", "2,000", "3,000", "5,000", "8,000", "12,000", "20,000"),
     cutoffs=(1000, 2000, 3000, 5000, 8000, 12000, 20000),
 )
-"""English frequency bands by headword (not word family), proposed by
-project 018 on 2026-11-04 - project 019 may refine them."""
+"""English frequency bands by headword (not word family)."""
 
 SCHEMES = {scheme.id: scheme for scheme in (HSK_2025, HSK_2021, ENGLISH_FREQUENCY)}
 
 DEFAULT_CHINESE_SCHEME = HSK_2025
 """The scheme the level picker starts on for Chinese learners: the 2025
-exam syllabus, chosen by the user on 2026-11-04. English learners have one
+exam syllabus. English learners have one
 scheme, `ENGLISH_FREQUENCY`."""
 
 
@@ -109,14 +108,6 @@ class DictionaryEntry:
     frequency_rank: int | None = None
     levels: tuple[tuple[str, int], ...] = ()
     is_name: bool = False
-    spoken_rank: int | None = None
-    """Its rank in speech, where the pack ranks it rarer (`spoken`)."""
-    is_filler: bool = False
-    """A hesitation sound or interjection (`spoken`)."""
-    spells_a_number: bool = False
-    """A number spelled out in letters (`spoken`)."""
-    names_capitalised: bool = False
-    """Its language capitalises a word inside a sentence only for a name."""
     sense_classes: tuple[SenseClasses, ...] = ()
     sense_prefixes: tuple[int, ...] = ()
     sense_dialects: tuple[str, ...] = ()
@@ -129,10 +120,6 @@ class DictionaryEntry:
         *,
         is_name: bool,
         reading: str | None = None,
-        spoken_rank: int | None = None,
-        is_filler: bool = False,
-        spells_a_number: bool = False,
-        names_capitalised: bool = False,
     ) -> "DictionaryEntry":
         return cls(
             entry_id=EntryId(record.entry_id),
@@ -143,10 +130,6 @@ class DictionaryEntry:
             frequency_rank=record.frequency_rank,
             levels=record.levels,
             is_name=is_name,
-            spoken_rank=spoken_rank,
-            is_filler=is_filler,
-            spells_a_number=spells_a_number,
-            names_capitalised=names_capitalised,
             sense_classes=record.sense_classes,
             sense_prefixes=record.sense_prefixes,
             sense_dialects=record.sense_dialects,
@@ -194,19 +177,15 @@ class DictionaryEntry:
         """What Learning needs to know about this entry, for a learner whose
         level is in the scheme `scheme_id`: its level there (None if the
         scheme doesn't include it, or is unknown), rank, and whether it's a
-        name or a number; how common it is in speech."""
+        name or a number."""
         return entry_facts(
             self.entry_id,
             self.frequency_rank,
             self.levels,
             self.is_name,
             scheme_id,
-            self.is_number,
-            self.spoken_rank,
-            self.is_filler,
-            self.spells_a_number,
-            self.names_capitalised,
-            self.genders,
+            is_number=self.is_number,
+            genders=self.genders,
         )
 
 
@@ -236,7 +215,7 @@ def is_number_word(headword: str, levels: Sequence[tuple[str, int]]) -> bool:
     百万, "20" - that no syllabus teaches as a word of its own. The
     frequency list ranks them as rare written forms (二十 5,165th, 十五
     3,172nd: numbers are mostly written in digits), so a learner who
-    chose a big window saw them pointed out as new (polyglotic-hq 351).
+    chose a big window saw them pointed out as new.
     One numeral alone (二, 万) is a word, placed as any word is; so is a
     compound a syllabus teaches (千万 "by all means", 万一 "just in case")."""
     if levels or not headword:
@@ -255,15 +234,11 @@ def entry_facts(
     is_name: bool,
     scheme_id: str,
     is_number: bool = False,
-    spoken_rank: int | None = None,
-    is_filler: bool = False,
-    spells_a_number: bool = False,
-    names_capitalised: bool = False,
     genders: tuple[Gender, ...] = (),
 ) -> EntryFacts:
     """`DictionaryEntry.facts` from the parts it needs - for a dictionary
     that reads them without making the whole entry (its reading marked):
-    Words asks for every word met (polyglotic-hq project 212)."""
+    Words asks for every word met."""
     scheme = SCHEMES.get(scheme_id)
     level = level_in(scheme, frequency_rank, levels) if scheme else None
     return EntryFacts(
@@ -272,10 +247,6 @@ def entry_facts(
         frequency_rank=frequency_rank,
         is_name=is_name,
         is_number=is_number,
-        spoken_rank=spoken_rank,
-        is_filler=is_filler,
-        spells_a_number=spells_a_number,
-        names_capitalised=names_capitalised,
         genders=genders,
         # a syllabus's levels only: a frequency band's words are its rank's
         level_words=scheme.sizes[level - 1]
@@ -304,7 +275,7 @@ def explained(entry: DictionaryEntry, meanings: MeaningsFile | None) -> Dictiona
     machine = tuple(m for m in found if m.startswith(MACHINE_MARKER))
     if machine:
         # A Chinese-interface learner sees the approved Chinese draft before
-        # the source's English fallback (DECISIONS #197). The visible label is
+        # the source's English fallback. The visible label is
         # deliberately part of the meaning, so Saved Words and Anki retain it.
         drafts = tuple(
             f"{gloss} · {MACHINE_LABEL}"

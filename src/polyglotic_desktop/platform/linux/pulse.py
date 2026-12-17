@@ -1,4 +1,4 @@
-"""The sound server through libpulse, by ctypes (polyglotic-hq 546, 547):
+"""The sound server through libpulse, by ctypes:
 the system's own copy, which PipeWire's pulse server (every current
 desktop) and PulseAudio both serve - never PortAudio, which Ubuntu doesn't
 install, nor `pactl`/`parec`, which it doesn't either.
@@ -13,16 +13,16 @@ It answers what capture and the device lists ask:
 - `record` - a record stream on a source by name: 16kHz mono float32 (the
   server converts), about 20 ms a piece, never moved by the server to
   another device (`PA_STREAM_DONT_MOVE`: without it WirePlumber moved a
-  stream whose device went to the mic, 547) - or only one app's stream
-  (`monitor_of`, 561), from its output's monitor;
+  stream whose device went to the mic) - or only one app's stream
+  (`monitor_of`), from its output's monitor;
 - `streams` - the streams apps play now (sink inputs), each with its app,
-  from the stream or else its client (`PlayingStream`, 561);
+  from the stream or else its client (`PlayingStream`);
 - `changes` - how many times the server, an output or an input changed
   (its subscription) - or, watched with `STREAMS`, an app's stream or
   client - so a capture re-checks what it should record;
 - `play` - a playback stream on the default output: 16-bit sound written
   as the server asks for it, then drained, so it says when the last of it
-  has played (`Playback`, 591: a recorded word, Home's sample).
+  has played (`Playback`: a recorded word, Home's sample).
 
 The library is loaded on first use: the module imports on any OS. Every
 failure is an `OSError` naming the call, never what was heard.
@@ -317,7 +317,7 @@ class PlayingStream:
     gives itself (`application.name`), its executable's name
     (`application.process.binary`) and its process - each from the stream,
     else from its client: a native PipeWire player puts them only on its
-    client (547). The process is the one the sound server saw connect
+    client. The process is the one the sound server saw connect
     (`pipewire.sec.pid`) where it says, which is the PC's own number for a
     sandboxed app, else the one the app gave. Never the stream's own name
     (`media.name`): a file's path, a tab's or a song's title."""
@@ -409,7 +409,7 @@ class _Stream:
     def close(self) -> None:
         """Disconnect an active stream, remove its data callback and unref it.
         ctypes needs a null function pointer for this argument. None raised
-        before unref on device changes and ended the capture thread (561).
+        before unref on device changes and ended the capture thread.
         """
         if self._stream:
             if self.state in (STREAM_CREATING, STREAM_READY):
@@ -437,7 +437,7 @@ class Recording(_Stream):
         )
         # one app's stream: set before connecting; with DONT_MOVE below, the
         # record stream ends with the app's stream rather than being moved
-        # to the mic by WirePlumber (547)
+        # to the mic by WirePlumber
         if (
             monitor_of is not None
             and lib.pa_stream_set_monitor_stream(self._stream, monitor_of) < 0

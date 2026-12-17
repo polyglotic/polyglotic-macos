@@ -1,15 +1,8 @@
 # 0044 One build per tag: promoted to another channel by repacking it, not rebuilt; a hotfix tag publishes only where it's sent
 
-- **Status:** accepted
+- **Status:** Accepted. Keeps tag-based releases from [0018](0018-release-workflow.md)
+  while replacing per-channel builds with repacking.
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 225 (G3 in RELEASING.md
-  section 11: "promotion to another channel, and hotfix tags off `main`",
-  needed by the beta). Its brief asked that a promotion publish "the same
-  build that alpha got, with no rebuild, checked by SHA-256", and that a
-  hotfix tag off `release/vX.Y` build and publish like a tag on `main`.
-  Claude reviews it with the pull request. Replaces decision 0018's "one
-  build per channel: a beta release is the workflow run again with the
-  beta channel".
 
 ## Situation
 
@@ -30,10 +23,11 @@
 
   So the alpha's package can't simply be listed in the beta's feed: beta
   testers who installed it would follow the alpha's feed from then on.
+
 - **A hotfix tag** on `release/vX.Y` went to the alpha automatically.
   The alpha follows `main`, so its feed may already be ahead, and
   publish.sh's check of the merged feed refuses that ("nothing newer
-  that wasn't built here"). The run failed (RELEASING.md section 3).
+  that wasn't built here"). The run failed.
 
 ## Decision
 
@@ -45,7 +39,7 @@
 - **One GitHub Release per tag**, titled `Polyglotic X.Y.Z`. It holds the
   notes (RELEASE-NOTES.md), the build, and a `SHA256SUMS-<channel>` with
   the installer and feed for each channel the build is published to.
-  The daily feed check follows each channel's highest version that
+  The manual feed check follows each channel's highest version that
   records it, not the newest by date. A promotion adds a channel to an
   older tag's Release.
 - **A promotion** is Release run by hand on the tag, with a channel:
@@ -61,6 +55,7 @@
      `sq.version`, which differ only in the channel.
 
   Then it is published like any release.
+
 - **A hotfix:** a tag pushed on its `release/vX.Y` branch (not on
   `main`) builds and records like a tag on `main`, but publishes nowhere.
   Each channel that has the bug is then a promotion by hand, the alpha
@@ -72,9 +67,8 @@
   - the tag has no published Release with its build (a draft published
     nothing);
   - the channel already has the tag.
-- **Tried on every build:** Package runs the promotion's own steps on
-  each build except a release's: pushes to `main`, runs by hand, and a
-  release's dry run.
+- **Promotion rehearsals** run in [Windows package](0309-windows-packaging-on-tags.md)
+  and in a Release dry run.
 
 ## Why
 
@@ -85,8 +79,7 @@
   doesn't depend on the dictionaries' sources still being downloadable,
   or on PyInstaller behaving the same on another day. It takes about a
   minute, not 15.
-- **The user's approval stays one action per step** (RELEASING.md
-  section 2): pushing the signed tag approves the build; starting
+- **Each step needs approval.** Pushing the signed tag approves the build. Starting
   Release on that tag with a channel approves each promotion. A hotfix
   needs both: the tag, then the channel.
 - **Not taken:**

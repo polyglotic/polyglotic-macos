@@ -1,5 +1,5 @@
 """Who a pack is to Velopack (`pack.sh`): the flavour's pack ID, title and
-shortcuts (`core.releases.identity`, polyglotic-hq 1045).
+shortcuts (`core.releases.identity`).
 
     uv run --no-sync python -m tools.package.pack_identity PACKDIR
 
@@ -9,7 +9,7 @@ which leaves Velopack's own (the desktop's and the Start menu's), as the
 release has always been packed. The flavour is the build environment's
 (`POLYGLOTIC_BUILD_FLAVOUR`, the release when unset), refused when the
 app's own stamp in PACKDIR names another: a copy is never packed under an
-identity it doesn't read at run time (RULES #7). No Qt.
+identity it doesn't read at run time. No Qt.
 """
 
 from __future__ import annotations

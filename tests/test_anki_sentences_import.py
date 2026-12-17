@@ -1,12 +1,4 @@
-"""Saved sentences exported for Anki, imported into a real Anki collection
-by Anki's own engine (polyglotic-hq 459; 152's way: the `anki` package, a
-dev dependency only, a throwaway collection in the test's folder - no
-learner's own Anki is opened).
-
-Through the Words page's own export functions: the sentence note type,
-its one card rendered never blank, the sub-deck of the language spoken,
-the links underlined on the back, an export again updating rather than
-doubling, and the CSV through Anki's importer as Basic cards."""
+"""Import exported sentences with Anki's own engine in a disposable collection."""
 
 from anki.collection import Collection
 from tests.test_anki_import import (

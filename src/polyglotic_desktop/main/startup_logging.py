@@ -38,21 +38,13 @@ TRACE_BYTES, TRACE_FILES = 8_000_000, 4
 detail: 40 MB at most - about 140,000 updates, some 10 hours of busy
 listening at 0.5 s live updates (times, counts and fixed words only)."""
 TRACE_DETAIL = "trace-detail"
-"""A file of this name in the data folder - or POLYGLOTIC_TRACE_DETAIL=1 -
-asks for the caption timelines' detail on this PC: every update written to
-`TRACE_FILE` (polyglotic-hq 543: the owner's PC; nothing in the app makes
-it, so a tester's install never has it)."""
+"""Enable detailed local timelines with this marker or POLYGLOTIC_TRACE_DETAIL=1.
+The app never creates the marker itself."""
 
 
 def start_logging(data: Path, run: str | None = None) -> None:
-    """To a rotating file in the data folder - the log the feedback form
-    shows and attaches, where an exception is written as its type and
-    place only (`ContentFreeLog`) - and, from source, to the console as
-    well (installed, the app has none: sys.stderr is None). From source
-    too, so a report sent while trying the app carries its log
-    (polyglotic-hq project 062). `run`: this run's id, as its first line
-    (`app_log.RUN_LOG`), so the next start can find this run's lines if
-    it ends improperly (polyglotic-hq 1009)."""
+    """Configure the rotating report log and, from source, console output.
+    Start with the run ID so crash recovery can locate this run's entries."""
     form = "%(asctime)s %(levelname)s %(name)s: %(message)s"
     folder = data / "logs"
     folder.mkdir(parents=True, exist_ok=True)
@@ -74,9 +66,7 @@ def start_logging(data: Path, run: str | None = None) -> None:
         root.addHandler(handler)
     if run is not None:
         logging.getLogger(RUN_LOG).info("run %s", run)
-    # The caption log (core.listening.delays; polyglotic-hq 271): a line per
-    # caption event, several a second while someone talks - in a file of
-    # its own, so it never pushes the app's own lines out of theirs.
+    # Rotate frequent caption events separately to preserve application logs.
     captions = logging.handlers.RotatingFileHandler(
         folder / CAPTION_LOG_FILE,
         maxBytes=CAPTION_LOG_BYTES,
@@ -106,10 +96,9 @@ def _start_run_evidence(
             move_content,
         )
 
-        # Before logging and the previous run's evidence: an older build's
-        # note and polyglotic.log are still in roaming until moved (1145).
+        # Move the previous run's evidence from roaming storage before logging.
         migration_warnings = move_content(settings_data, data)
-    # This run's id is the note, first log line and trace's first line (1009).
+    # Use one run ID for the note, log and trace.
     run_id = new_run_id()
     start_logging(data, run_id)
     if migrate:
@@ -159,11 +148,8 @@ def start_trace(data: Path, folder: Path) -> bool:
 
 
 class ContentFreeLog(logging.Formatter):
-    """The log file's lines, with an exception (`log.exception`, ours or a
-    library's) as its type and where it was raised, as the crash hook
-    writes it - never its traceback, whose file paths hold the user's
-    Windows name, nor its message, which may hold a caption, a path or a
-    token (polyglotic-hq project 053; 061)."""
+    """Log only exception type and location. Tracebacks may expose personal
+    paths and messages can contain captions or tokens."""
 
     def format(self, record: logging.LogRecord) -> str:
         cached, record.exc_text = record.exc_text, None  # another handler's
@@ -208,10 +194,8 @@ def type_name(kind: type[BaseException]) -> str:
 
 
 class CrashLog:
-    """Exceptions nothing caught, logged by their type and where they were
-    raised - never their message, which may hold a caption, a path or a
-    token. Installed, the app has no console, so without this a failure at
-    start ends it without a trace (polyglotic-hq project 042, Medium 4).
+    """Record uncaught exceptions without their messages, including startup
+    failures in installed builds that have no console.
 
     Before the interface runs (`running` False), `show_failure`, when given
     (installed), stops queued start-up work, tells the user about the error,
@@ -221,7 +205,7 @@ class CrashLog:
 
     Each is also noted in `marker` (when given) - when, its type and place,
     whether at start, and the listening session then (`session`) - so the
-    next start can offer to send a report with the log (project 053)."""
+    next start can offer to send a report with the log."""
 
     def __init__(
         self,

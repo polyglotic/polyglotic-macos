@@ -1,41 +1,16 @@
-"""A caption window's own state, as plain Python - no Qt (polyglotic-hq
-project 109's structure, section 2).
+"""Caption window preferences, appearance and notices.
 
-One caption window per app captioned (at most 3; DECISIONS.md #53), each
-with **its own** place, text size, translation size (its translation's
-text as a share of what was said's; polyglotic-hq 305), translation
-language (or Original only), spoken language (or Detect; polyglotic-hq 263) and "Show
-my speech here" (1.1). `WindowChoices` is what a
-window remembers between launches, by its source's key - an app's name,
-or "system" for everything the PC plays: stored as one setting,
-`caption_windows`, beside today's settings (which keep keys they don't
-know, so today's interface ignores it).
+Store each source's choices separately from the joined window's geometry
+so separating restores the individual placements. `views.migration` seeds
+profiles that lack per-source settings.
 
-The first time the new interface runs, the windows take today's values
-(`views.migration`, once). After that, a window new to the list copies
-the last window's language and text size; its spoken language is
-Detect - a new app may speak anything - unless the learner chose "Start
-new windows like this" (`StoredWindows.start_like_this`: then it is the
-last window's too; polyglotic-hq 465), and "Show my speech here" starts
-off (section 2, defaults).
+When reading saved choices, distinguish missing values from explicit
+choices. In particular, older settings files can describe a window
+without saying whether the learner chose to keep it separate.
 
-The very first caption window on a PC sets itself up (polyglotic-hq 465,
-449's 3A): its three language choices are asked in it - and in every
-window that opens after, until the learner chooses "Use as my default" in
-one (polyglotic-hq 478; `StoredWindows.set_up`, kept). Its answers are then
-how new windows start. A new learner's first window shows my speech too
-(`StoredWindows.first_window`; 478, the user, 2026-11-18: "record user mic
-in first window is the default"), with its switch in the set-up to turn it
-off. Home's sample's window is neither: it's a trial, not what the learner
-captions.
-
-`JoinedChoices`: whether the windows are joined into one, a column each
-(109's 2a), and that window's own place - kept beside each
-window's own, so separating puts every window back where it was.
-
-`CaptionLook` is the session's look every window shares (the Look panel's
-values, today's Captions page). `Notices` picks the one line a window
-shows over its top band.
+Translation sizes are independent of the caption text size. Older
+files express the translation size as a share of the original, so
+convert that share using the saved text size before applying changes.
 """
 
 from collections.abc import Collection, Mapping
@@ -69,7 +44,7 @@ STORED_KEY = "caption_windows"
 """The setting the windows' own choices are stored under."""
 
 LIMIT = 3
-"""Caption windows at most: one per app captioned (DECISIONS.md #53)."""
+"""Caption windows at most: one per app captioned."""
 
 TEXT_STEP = 0.1
 """A text size step (A- / A+, Ctrl+wheel): 10 % - a caption window's from
@@ -80,14 +55,14 @@ between A- and A+'s steps."""
 
 TRANSLATION_SIZES = CAPTION_TEXT_SIZES
 """A translation's independent text size: 60 to 400 %, the same range as
-what was said (`CAPTION_TEXT_SIZES`; polyglotic-hq 655). Changing one never
+what was said (`CAPTION_TEXT_SIZES`). Changing one never
 changes the other."""
 
 LEGACY_TRANSLATION_SHARES = (
     0.5,
     2.0,
-)  # constant: pre-655 relative translation_size bounds
-"""Range of pre-655 relative `translation_size` shares, kept for migrating
+)  # constant: legacy relative translation_size bounds
+"""Range of legacy relative `translation_size` shares, kept for migrating
 old settings files and writing rollback-safe legacy shares."""
 
 
@@ -102,18 +77,14 @@ DETECT = "detect"
 word for it)."""
 SPOKEN_LANGUAGES: tuple[str, ...] = tuple(str(code) for code in SPOKEN)
 """The spoken languages a window can name: every one the speech model can
-be told (`core.listening.spoken`; polyglotic-hq 317 - before, English,
-Mandarin and Cantonese, as Home's Spoken language offered them: 248's
-IA.md 1.1); any other stored value is read as the base's."""
+be told (`core.listening.spoken`); any other stored value is read as the base's.
+"""
 
 
 @dataclass(frozen=True, slots=True)
 class WindowChoices:
-    """What a caption window remembers. `translate_into`: its translation
-    language, or ORIGINAL_ONLY. `spoken_language`: the language its app's
-    speech is in, one of SPOKEN_LANGUAGES - None: Detect. `geometry`: where
-    it was put (None: its default slot). `translation_size`: its
-    translation's text as a share of what was said's (TRANSLATION_SIZES)."""
+    """One source's preferences. Caption and translation sizes are independent.
+    A missing geometry uses the default slot for the chosen preset."""
 
     translate_into: str = "en"
     text_size: float = 1.0
@@ -175,11 +146,9 @@ class WindowChoices:
 
     @classmethod
     def from_stored(cls, stored: object, base: "WindowChoices") -> "WindowChoices":
-        """A window's stored choices: anything missing or not valid takes
-        `base`'s. A file from before 655 holds no `translation_text_size`:
-        its single `text_size` (and any pre-655 relative `translation_size`
-        share) becomes an independent `translation_size` keeping the exact
-        same rendered size on update."""
+        """Fall back to `base` for missing or invalid choices.
+        Preserve the rendered translation size when loading settings that
+        lack an independent `translation_text_size`."""
         if not isinstance(stored, Mapping):
             return base
         found: dict[str, object] = {}
@@ -190,7 +159,7 @@ class WindowChoices:
         if size is not None:
             found["text_size"] = size
         # a stored "mode" is left: every window is a panel, one saved as a
-        # Strip too (the Strip went, polyglotic-hq 272)
+        # Strip too
         # Preserve show_pace for rollback without loading the retired window UI.
         if isinstance(stored.get("show_pace"), bool):
             found["_retired_show_pace"] = stored["show_pace"]
@@ -237,20 +206,20 @@ class WindowChoices:
 @dataclass(frozen=True, slots=True)
 class LineChoices:
     """How every caption window lays its lines out: long lines' choice.
-    What was left of the presets' menu (polyglotic-hq DECISIONS #325)."""
+    What was left of the presets' menu."""
 
     long_lines: LongLines = LongLines.GROUPED
 
 
 @dataclass(frozen=True, slots=True)
 class JoinedChoices:
-    """The joined window (109's 2a): whether the windows are joined - so a
+    """The joined window: whether the windows are joined - so a
     new app adds a column - and the joined window's own place. Each
     window's own is kept apart, for separating.
 
-    Joined by default: a second app's window joins the first's as it opens
-    (the user, 2026-11-20, polyglotic-hq 554: "windows should start joined
-    by default when new windows are added"); one window alone shows on its
+    Joined by default: a second app's window joins the first's as it
+    opens; one window
+    alone shows on its
     own. "Separate windows" is the learner's choice (`chosen`), kept: new
     windows then open on their own until "Join windows"."""
 
@@ -258,8 +227,9 @@ class JoinedChoices:
     preset: Preset = Preset.BOTTOM_CENTRE
     geometry: Rect | None = None
     shares: tuple[float, ...] = ()
-    """Each column's share of its width, as the dividers were dragged
-    (polyglotic-hq 284); () or another number of columns: equal."""
+    """Each column's share of its width, as the dividers were dragged; ()
+    or another
+    number of columns: equal."""
     chosen: bool = False
     """The learner joined or separated the windows: `on` is theirs, kept.
     Until then it follows the default."""
@@ -275,12 +245,9 @@ class JoinedChoices:
 
     @classmethod
     def from_stored(cls, stored: object) -> "JoinedChoices":
-        """Anything missing or not valid: the defaults. Joined or separate
-        as the learner chose; never chosen, the default (joined). Versions
-        before 554 kept no record of a choice, and saved "on" false for
-        everyone who never joined: separate counts as chosen only where
-        the windows had been joined - a joined window's place or its
-        columns' widths kept."""
+        """Default to joined windows unless the learner chose otherwise.
+        Older settings saved false even when the learner never joined windows.
+        Use saved geometry or column widths as evidence of a previous join."""
         if not isinstance(stored, Mapping):
             return cls()
         found: dict[str, object] = {}
@@ -310,23 +277,12 @@ class JoinedChoices:
 
 @dataclass
 class StoredWindows:
-    """Every window's choices by its key, and the last window changed - a
-    new window copies its language and text size. `first_use`:
-    today's values were just moved over (`views.migration`) and no window
-    has been opened yet - a window for a source today's settings didn't
-    name takes them too. `joined`: whether they're joined, and the joined
-    window's place. `looked_up`: a word has been looked up on this PC, so
-    "Click any word" is never said again (polyglotic-hq 176).
-    `recent_spoken`: the spoken languages the learner named last, newest
-    first - put first in every spoken-language list (polyglotic-hq 317).
-    `declined_spoken`: the retired spoken-language question's "Not now"
-    answers, by a window's key (317): unread since 1663 U4, kept so an old
-    file keeps them. `reading_hinted`: a window has said once that pinyin can go
-    above Chinese (369). `set_up`: "Use as my default" was chosen in a
-    window's set-up (478), or there were windows before it came (polyglotic-hq
-    465; a window's chip turns it off again, "Ask when a window opens"): never asked
-    again. `start_like_this`: "Start new windows like this" - a new window
-    takes the last one's spoken language too, not Detect (465)."""
+    """Per-source choices and defaults for new windows.
+
+    During `first_use`, even a source absent from the migrated profile can
+    inherit shared settings. `set_up` suppresses language prompts for
+    existing profiles and learners who chose a default. Keep the retired
+    `declined_spoken` answers intact when saving older profiles."""
 
     by_key: dict[str, WindowChoices] = field(default_factory=dict)
     last: WindowChoices = field(default_factory=WindowChoices)
@@ -343,8 +299,9 @@ class StoredWindows:
     set_up: bool = False
     start_like_this: bool = False
     kept_languages: dict[str, str] = field(default_factory=dict)
-    """While every window shows the original only (`set_original_only`,
-    polyglotic-hq 556): each window's translation language from before, by
+    """While every window shows the original only (`set_original_only`):
+    each window's
+    translation language from before, by
     its key, given back when translations show again."""
     pending_spoken_sizes: dict[str, float] = field(default_factory=dict)
     """Legacy original sizes waiting for the first detected language in a window."""
@@ -372,7 +329,7 @@ class StoredWindows:
     @property
     def first_window(self) -> bool:
         """The next window opened is a new learner's first: Use as my default
-        isn't chosen and no window is kept but the sample's (478)."""
+        isn't chosen and no window is kept but the sample's."""
         return not self.set_up and all(key == SAMPLE for key in self.by_key)
 
     def for_new(
@@ -383,20 +340,12 @@ class StoredWindows:
         music_player: bool = False,
         my_speech: bool | None = None,
     ) -> WindowChoices:
-        """The `index`-th window, new to the list (its key `key`): the last
-        one's language, text size and translation size, at its default
-        place, my speech off - and its spoken language with "Start new
-        windows like this", else Detect (465). On first
-        use, today's values: my speech as "Caption my own speech" was, and
-        the overlays' position - where the first was put, for the first.
-        Where the first window's set-up is offered (`set_up`: `main`'s), a
-        new learner's first window shows my speech (`first_window`; not the
-        sample's), and the set-up shows its switch (478). When the active
-        preset names `my_speech` (Conversation: True), a new
-        window follows it (651; still off on the sample). A music player's
-        window (`music_player`) starts on Detect whatever the others name:
-        told a language, the speech model turns music into words like
-        "The." (polyglotic-hq 558, 568) - its own window can still name one."""
+        """Inherit translation and text sizes from the last window. Speech
+        defaults to Detect after migration unless `start_like_this` is set.
+        Music players always start on Detect.
+
+        During setup the first real window shows microphone input unless
+        a preset overrides it. The sample always excludes the microphone."""
         first = set_up and self.first_window and key != SAMPLE
         last = self.last
         if not self.first_use:
@@ -423,10 +372,11 @@ class StoredWindows:
 
     def only_offered(self, offered: Collection[str]) -> "StoredWindows":
         """These choices with each translation language one of `offered` or
-        ORIGINAL_ONLY: one that isn't - taken off the list (DECISIONS.md
-        #40), a newer version's, edited by hand - would go to the server as
+        ORIGINAL_ONLY: one that isn't - taken off the list, a newer
+        version's, edited
+        by hand - would go to the server as
         a source's targets. A window's then takes the last window's; the
-        last window's, the default's (polyglotic-hq project 117, Low 10)."""
+        last window's, the default's."""
 
         def kept(choices: WindowChoices, fallback: str) -> WindowChoices:
             language = choices.translate_into
@@ -466,9 +416,7 @@ class StoredWindows:
     def from_stored(
         cls, own: Mapping[str, object], base: WindowChoices
     ) -> "StoredWindows":
-        """The windows' choices from their own setting (`STORED_KEY`'s
-        value); anything missing or not valid takes `base`'s (today's
-        values: `views.migration.stored_windows`)."""
+        """Fill gaps in the last window from `base`, then use it for each source."""
         last = WindowChoices.from_stored(own.get("last"), base)
         windows = own.get("windows")
         by_key = {}
@@ -502,9 +450,9 @@ class StoredWindows:
             }
             if isinstance(declined, Mapping)
             else {},
-            # windows from before the set-up came (0.1.7): already set up;
-            # since, as the learner left it - asked on every open until Use
-            # as my default (478)
+            # Existing windows saved before the set-up flag was introduced
+            # count as configured. For newer windows, ask on each open
+            # until the learner chooses Use as my default.
             set_up=own.get("set_up") is True or ("set_up" not in own and bool(by_key)),
             start_like_this=own.get("start_like_this") is True,
             kept_languages=_kept_languages(own.get("kept_languages")),
@@ -536,7 +484,7 @@ def _sizes(value: object) -> dict[str, float]:
 
 
 def _kept_languages(value: object) -> dict[str, str]:
-    """The windows' languages kept while the original only shows (556):
+    """The windows' languages kept while the original only shows:
     a window's key to a language's code; anything else left out."""
     if not isinstance(value, Mapping):
         return {}
@@ -600,8 +548,7 @@ def stepped_translation(size: float, steps: int) -> float:
 
 STRIP = "strip"
 """A stored window's "mode" when it was a Strip: the height followed its
-newest caption. The Strip went (polyglotic-hq 272: "The strip toggle feels
-bad, probably remove that"); such a window opens as a panel (`as_panel`)."""
+newest caption. The Strip went; such a window opens as a panel (`as_panel`)."""
 
 
 def as_panel(strip: Rect) -> Rect:
@@ -626,11 +573,12 @@ def rect_from(value: object) -> Rect | None:
 
 
 class TextEdge(StrEnum):
-    """What's drawn around captions' letters (Visibility; polyglotic-hq
-    481): `views.tone.EDGE_PASSES` says how."""
+    """What's drawn around captions' letters (Visibility):
+    `views.tone.EDGE_PASSES`
+    says how."""
 
     NONE = "none"
-    """Nothing: the panel alone keeps them readable (today's)."""
+    """Nothing: the panel alone keeps them readable."""
     SHADOW = "shadow"
     """A soft shadow down and to the right."""
     OUTLINE = "outline"
@@ -644,33 +592,30 @@ LIGHT_ICON = "#3d434e"
 LIGHT_SAVED = "#d8e2f5"
 LIGHT_PLAYING = "#fae39c"
 LIGHT_BACKING = 0.95
-"""Minimum opacity under the letters only (0..1). Even over black the
+"""Minimum opacity across the light panel (0..1). Even over black the
 light panel then carries the link colours and their thinner curves."""
 
 
 @dataclass(frozen=True, slots=True)
 class CaptionLook:
-    """How every caption window looks (the Look panel; today's Captions
-    page): colours as "#rrggbb", the panel's opacity, the font family
-    (None: Polyglotic (Default)), what shows above and in each caption, and when
-    a quiet window fades (seconds; None: never)."""
+    """Shared colours, typography, panel and fade settings. A missing
+    font uses the default family and a missing fade delay disables fading."""
 
-    opacity: float = 0.88  # Classic's, the app's (0.72 until polyglotic-hq 584)
+    opacity: float = 0.88  # Classic's, the app's
     background: str = "#0a0c10"
     original: str = "#ffffff"
     translation: str = "#ffd76e"
     font: str | None = None
-    """The learner's font for every language's captions before 482 (one
-    Font row): still each language's without a face of its own (`faces`)."""
+    """Shared fallback font for languages without their own entry in `faces`."""
     faces: tuple[tuple[str, str], ...] = ()
     """Each captioned language's face, by its code ("zh", "zh-hant" for
     Mandarin shown in Traditional): a family, or "" for the language's
-    default (Look's rows, polyglotic-hq 482; `face_chosen`)."""
+    default (Look's rows, `face_chosen`)."""
     show_original: bool = True
     show_language: bool = True
     language_label: LanguageLabel = LanguageLabel.ON_CHANGE
     show_source: bool = True
-    show_delay: bool = False  # each caption's delay on the line above it (271)
+    show_delay: bool = False  # each caption's delay on the line above it
     fade_after: float | None = None
 
     word_links: WordLinks = WordLinks.OFF
@@ -679,69 +624,64 @@ class CaptionLook:
     link_line: LinkLine = LinkLine.MEDIUM
     link_gap: LinkGap = LinkGap.MEDIUM
     """A word link's underline: how thick, and how far below the text's
-    descenders (F14, 249)."""
+    descenders."""
     preview: bool = False
     """Quick preview: live captions are a provisional line."""
     arrival: Arrival = Arrival.STEP_AND_SLIDE
     """How a new caption arrives: step and slide (D), the older ones a step
     back and the text rising into place - or the step alone (B), which is
-    also what D becomes with Windows' animations off (`views.arrivals`;
-    DECISIONS.md #104)."""
+    also what D becomes with Windows' animations off (`views.arrivals`)."""
     pause_hidden_after: int | None = PAUSE_AFTER_MIN
     """Minutes a hidden window still listens before its listening pauses;
-    None: never (`core.listening.hidden`, polyglotic-hq 335)."""
+    None: never (`core.listening.hidden`)."""
     show_on_speech: bool = False
-    """A hidden window comes back when its app's speech starts (335)."""
+    """A hidden window comes back when its app's speech starts."""
     reading_lines: tuple[str, ...] = ()
-    """The languages whose text carries its reading line above it, what
-    was said and translations alike ("zh": pinyin above Chinese;
-    polyglotic-hq 369, decision 0155) - off for every language at first."""
+    """Languages with readings on either side of a caption. The app
+    resolves defaults and explicit choices in `reading_lines_of`."""
     reading_size: ReadingSize = ReadingSize.SMALL
     """How big a reading is beside its text."""
     reading_past: bool = False
     """Readings only over the words past what the learner knows (the
     words word links "past what I know" would link, decision 0130)."""
     respelling_past: bool = True
-    """English's respelling the same way - its own choice, on at first
-    (polyglotic-hq 511, DECISIONS #200: "only over new words")."""
+    """English's respelling the same way - its own choice, on at first."""
     reading_system: ReadingSystem = ReadingSystem.PINYIN
-    """Chinese's reading line in pinyin or zhuyin (395)."""
+    """Chinese's reading line in pinyin or zhuyin."""
     japanese_reading: JapaneseReading = JapaneseReading.BOTH
-    """Japanese readings as kana, romaji, both, or off (898)."""
+    """Japanese readings as kana, romaji, both, or off."""
     reading_colour: ReadingColour = ReadingColour.GREY
-    """What colour a reading is drawn in (polyglotic-hq 395): a muted grey
+    """What colour a reading is drawn in: a muted grey
     by default, its word link's where one joins it, so word links on show
-    a word and its pinyin alike (446) and the rest sit behind their text
-    (532)."""
+    a word and its pinyin alike and the rest sit behind their text."""
     reading_custom: str = "#9ad0ff"
     """The colour picked for readings, with `reading_colour` CUSTOM (kept
     while another is chosen, so Custom brings it back)."""
     said_in_link_colours: bool = True
     """Linked words in what was said take their link's colour, as their
-    underline has (395)."""
+    underline has."""
     translation_in_link_colours: bool = True
-    """Linked words in the translation take their link's colour - each on
-    its own (431: the user, 2026-11-17, "toggleable separately"). With
-    both to colour each side by its own word class. Both on by default (the user, 2026-11-17, 446:
-    "default this setting to be on"): with word links off they change
-    nothing."""
+    """Colour linked words in the translation.
+
+    The original and translated rows have independent switches.
+    Both default to on and have no effect when word links are off.
+    """
     readings_in_link_colours: bool = True
     """A reading takes its word link's colour where `reading_colour` gives
-    it one; off, it's drawn as with no links shown (2866: the founder's
-    Preview 18 try, "Might need a colour checkbox for readings too")."""
+    it one; off, it's drawn as with no links shown."""
     contrast: int = 0
     """How strongly captions stand out from their panel: soft (-100,
-    towards Quick preview's faintness) to crisp (100, every line at full
-    ink); 0 is the look as it was (`views.tone`; polyglotic-hq 481)."""
+    towards Quick preview's faintness) to crisp (100, full ink).
+    Zero keeps the original contrast (`views.tone`)."""
     vibrance: int = 0
     """How vivid captions' colours are: muted (-100) to vivid (100); 0 is
-    the look as it was (`views.tone.vibrant`; 481)."""
+    the look as it was (`views.tone.vibrant`)."""
     thickness: int = 500
     """The captions' font weight (`views.tone.THICKNESSES`): Medium, 500,
-    as they've always asked for (481)."""
+    as they've always asked for."""
     edge: TextEdge = TextEdge.NONE
     """What's drawn around the letters (Visibility, `views.tone.TextEdge`):
-    nothing, as always (481)."""
+    nothing, as always."""
 
     panel: str = "dark"
 
@@ -765,22 +705,23 @@ class CaptionLook:
 
 def face_chosen(look: CaptionLook, language: str) -> str | None:
     """The face the learner chose for `language`'s captions: its own row's
-    (`faces`), else the one font chosen for every language before 482;
+    (`faces`), else the one font chosen for every language as a fallback;
     None for the language's default."""
     return dict(look.faces).get(language, look.font or "") or None
 
 
 INTRO_SEC = 8.0
 """How long a caption window put somewhere new shows itself when fading is
-off (with fading on: the fade-after time) - DECISIONS.md #56."""
+off (with fading on: the fade-after time)."""
 
 
 def intro_seconds(fade_after: float | None) -> float:
-    """How long a caption window just put somewhere new - by Reset
-    position, joining or separating - shows itself before it may fade
-    (polyglotic-hq DECISIONS.md #56): the fade-after time, or INTRO_SEC
-    when fading is off. A window with nothing to read yet shows anyway,
-    waiting for audio (`shows`)."""
+    """Seconds to show a window after a reset, join or separation.
+
+    Use the configured fade delay, or `INTRO_SEC` when fading is off.
+    A window waiting for its first audio stays visible independently
+    of this interval (see `shows`).
+    """
     return fade_after or INTRO_SEC
 
 
@@ -795,11 +736,10 @@ def shows(
     """Whether a caption window shows, or fades out. It shows while it's
     `awake` (hovered, its band or a notice showing, paused, scrolled back,
     the listening mark), while `introducing` itself somewhere new
-    (DECISIONS.md #56) and while it's `empty`: its app is chosen and it
-    waits for audio, saying so, until its first captions (the user,
-    polyglotic-hq 270/272: "Caption screen should open up once you connect
-    an app ... displaying waiting for audio" - in place of #56's few
-    seconds for a new window). With captions, it fades after `fade_after`
+     and while it's `empty`: its app is chosen and it
+    waits for audio, saying so, until its first captions. With
+    captions, it fades
+    after `fade_after`
     seconds of `quiet` (None: never)."""
     if awake or introducing or empty:
         return True
@@ -808,16 +748,16 @@ def shows(
 
 class Notice(StrEnum):
     """What a caption window says on its notice line, by name (the
-    wording: `caption_window.notice_text`, 087 section 5.5): the session's
+    wording: `caption_window.notice_text`,): the session's
     states, today's free minutes used, and a busy time."""
 
     PAUSED = "paused"
     RECONNECTING = "reconnecting"
     SERVER_BUSY = "server_busy"
     """Waiting to reconnect because the server is full - not the learner's
-    connection (`server_busy`; polyglotic-hq 208)."""
+    connection (`server_busy`)."""
     # waiting to reconnect, and why the server can't be reached
-    # (core.listening.unreachable; polyglotic-hq 251)
+    # (core.listening.unreachable)
     OFFLINE = "offline"
     """This PC seems to be offline."""
     CANT_REACH = "cant_reach"
@@ -837,12 +777,12 @@ class Notice(StrEnum):
     """Too many failed sign-ins from this network: it waits."""
     MAINTENANCE = "maintenance"
     """Polyglotic's server is in a planned maintenance window: Home says
-    until when (polyglotic-hq 319)."""
+    until when."""
     NOT_SIGNED_IN = "not_signed_in"
     UPDATE_NEEDED = "update_needed"
     STOPPED = "stopped"
     PLUS_ENDED = "plus_ended"
-    """The server closed listening because Plus ended (4009; polyglotic-hq 185)."""
+    """The server closed listening because Plus ended (4009)."""
     ALLOWANCE_EXHAUSTED = "allowance_exhausted"
     CROSS_BORDER_CONSENT_REQUIRED = "cross_border_consent_required"
     MINUTES_USED = "minutes_used"
@@ -882,9 +822,7 @@ def slowed_now(before: bool, busy: bool) -> bool:
 
 
 NOTICE_SEC = 6.0
-"""A server notice shows this long (today's)."""
-SNAP_NOTICE_SEC = 1.0
-"""A preset's name shows this long when a dragged window snaps to it."""
+"""A server notice shows this long."""
 
 
 class Notices:

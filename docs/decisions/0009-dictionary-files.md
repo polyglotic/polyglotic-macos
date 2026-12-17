@@ -2,19 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** the sources and their licences: the user, 2026-11-04
-  (polyglotic-hq project 008: CC-CEDICT, ECDICT cut down without its
-  `collins` and `oxford` columns, jieba, HSK levels; share-alike accepted,
-  dictionary files shipped as separate, unlocked files with credits). The
-  format, the pins and the build were chosen by project 018 (D4) on
-  2026-11-04; Claude reviews them with the pull request.
 
 ## Situation
 
 The app looks words up on the PC, instantly and for free. The proof of
 concept downloaded CC-CEDICT's text (4MB gz) on first use and parsed it
 into memory: 1.37s and about 108MB of Python objects on 2026-11-04's
-machine, measured on the 2026-09-27 release. Known words (MVP.md) add per
+machine, measured on the 2026-09-27 release. Known words add per
 entry an entry ID, a frequency rank, HSK levels and inflections. The files
 must be reproducible from a clean checkout, and the repo's pre-commit check
 stops any added file over 500KB.
@@ -49,7 +43,7 @@ sources give byte-identical files (a test builds twice and compares).
   meanings: 57,841 of 770,611 rows. Its `collins`, `oxford`, `definition`,
   `detail` and `audio` columns are never read.
 - **Frequency ranks:** Chinese from jieba's counts (90,721 of 125,127
-  entries ranked). English from wordfreq, as project 019 recommends (its
+  entries ranked). English from wordfreq (its
   sources are named; ECDICT's corpus isn't): each entry's frequency is its
   word's plus its inflected forms', since statuses are per entry (57,023
   ranked). `--english-frequency ecdict` uses ECDICT's own columns instead
@@ -62,7 +56,7 @@ sources give byte-identical files (a test builds twice and compares).
     under "child"), "awesome" 1,458 (7,041), "thereby" 6,567 (3,179).
   - **wordfreq's data is CC BY-SA 4.0, so `ecdict.sqlite` built with it
     is CC BY-SA 4.0 too** (ECDICT's MIT allows that). Both files are then
-    share-alike - already accepted for CC-CEDICT (project 008).
+    share-alike - already accepted for CC-CEDICT.
 - **HSK levels** attach to every entry of the listed simplified word that
   isn't a name or a "variant of" (the lists give no pinyin). 2 words of the
   2025 syllabus and 31 of the 2021 standard aren't in CC-CEDICT.
@@ -87,7 +81,7 @@ sources give byte-identical files (a test builds twice and compares).
   set of headwords is loaded, for the word split. 18 times faster to be
   ready and a fifth of the memory, for an app that sits beside a game or a
   call all day.
-- **Plain and unlocked**, as CC BY-SA requires (project 008): anyone can
+- **Plain and unlocked**, as CC BY-SA requires: anyone can
   open an SQLite file with free tools. One file per dictionary keeps each
   file's licence and credits simple.
 - **Queries D1 will need come free:** entries by level for first-run

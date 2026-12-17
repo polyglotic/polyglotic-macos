@@ -1,6 +1,5 @@
 """Universal Dependencies treebanks: how often a word is each part of
-speech, to put a word's commonest part of speech first on its card
-(polyglotic-hq 393).
+speech, to put a word's commonest part of speech first on its card.
 
 Wiktionary lists a word's entries by etymology, so the first is often not
 the one a learner meets: Thai's กับ showed "trap" before "with", มัน "fat"
@@ -10,7 +9,7 @@ more than a noun - and `kaikki.read_language` orders a headword's entries
 by that (`kaikki.Uses`).
 
 Only counts are taken: no sentence of a treebank reaches a pack. The
-treebanks are 359's for word roles (CC BY-SA, Spanish's AnCora CC BY),
+treebanks are for word roles (CC BY-SA, Spanish's AnCora CC BY),
 each repository at its release 2.17 commit; Ukrainian's only large one
 (IU) is non-commercial, so Ukrainian has none.
 """
@@ -426,7 +425,7 @@ def uses(
     forms_only: bool = False,
 ) -> dict[str, Counter[str]]:
     """Each word (lower case; as captions write it, by `written`) -> how
-    often the treebanks use it as each part of speech ("ADP": 140): a word
+    often the treebanks use it as each part of speech ("ADP"): a word
     counts under its lemma, and under its form where that differs. By its
     form alone, a verb counted only its infinitive, which news uses as a
     noun: Spanish's poder showed "power" before "to be able to". Multiword
@@ -435,7 +434,7 @@ def uses(
     lemmas (Thai's: "_") counts forms. `forms_only`: each word as written
     alone, not under its lemma - how a written form is used: Turkish's
     treebanks give a verb's stem as its lemma, so by lemma "de" ("too") was
-    demek's (to say) 1,000 times over (polyglotic-hq 413)."""
+    demek's (to say) 1,000 times over."""
     found: dict[str, Counter[str]] = defaultdict(Counter)
     for path in files:
         for sentence in sentences(path):
@@ -500,8 +499,7 @@ def tag_of(cols: Sequence[str], heads_a_name: bool = False) -> str:
     libro" (det:poss), Swedish's "din" in "din bil" (nmod:poss) - which
     Wiktionary has as determiners ("my", "your") or as pronouns (Swedish's
     "min", "my"): Italian's "mio" had opened on "mine (used
-    predicatively)", Swedish's "din" on ditt's "you (vocative ...)"
-    (polyglotic-hq 416)."""
+    predicatively)", Swedish's "din" on ditt's "you (vocative ...)"."""
     relation = cols[7] if len(cols) > 7 else ""
     if cols[3] == "PROPN" and (heads_a_name or relation.startswith("flat")):
         return IN_NAME

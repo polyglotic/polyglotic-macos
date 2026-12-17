@@ -1,20 +1,17 @@
 """The "no captions?" check: five links from the connection to captions on screen.
 
-Help's check (project 096; 087's wireframe 5.2) walks the chain in order
+Help's check walks the chain in order
 and stops at the first broken link, naming its likely fix:
 
 1. signed in and connected;
 2. something is ticked to caption (an app, everything the PC plays, the mic);
 3. sound from it in the last 30 seconds - or, at once, that a capture has
-   stopped (it failed, and tries again by itself: polyglotic-hq 557,
-   decision 0266 - the check said "quiet" while it was dead), or that the
-   OS doesn't allow the app to hear it (macOS' permissions: polyglotic-hq
-   411);
+   stopped (it failed, and tries again by itself), or that the
+   OS doesn't allow the app to hear it (macOS' permissions);
 4. speech heard in that sound;
 5. captions drawn - and not failing on the server (`failing`: several
    finished captions in a row answered `processing_failed`, as the caption
-   windows and Home say; polyglotic-hq 184 saw five ticks beside "Captions
-   failing on the server").
+   windows and Home say).
 
 Every link is a fact the app already has - the connection's state, what is
 ticked, when sound and speech were last heard per source, when a caption
@@ -24,8 +21,8 @@ view words them. `summary` is what "Report a problem" attaches: ticks and
 crosses and the kind of problem, never an app's name or any content.
 
 Waiting to try again, the first link says why the server can't be reached
-when that's known - as Home does (`core.listening.unreachable`;
-polyglotic-hq 251) - and a full server says it's busy: the check said
+when that's known - as Home does (`core.listening.unreachable`) - and a full server
+says it's busy: the check said
 "Connecting to the server..." for every cause, and "Not connected - quit
 and start again" for a busy server, which comes back by itself.
 """
@@ -63,18 +60,18 @@ class Status(StrEnum):
 class Problem(StrEnum):
     SIGN_IN_NEEDED = "sign_in_needed"
     UPDATE_NEEDED = "update_needed"
-    PLUS_ENDED = "plus_ended"  # the server closed listening: Plus ended (185)
+    PLUS_ENDED = "plus_ended"  # the server closed listening: Plus ended
     NOT_CONNECTED = "not_connected"
-    SERVER_UNREACHABLE = "server_unreachable"  # why: the link's `cause` (251)
-    SERVER_BUSY = "server_busy"  # full: it tries again by itself (208, 251)
+    SERVER_UNREACHABLE = "server_unreachable"  # why: the link's `cause`
+    SERVER_BUSY = "server_busy"  # full: it tries again by itself
     NOTHING_TICKED = "nothing_ticked"
     APP_NOT_OPEN = "app_not_open"
     APP_QUIET = "app_quiet"
     SYSTEM_QUIET = "system_quiet"
     MIC_QUIET = "mic_quiet"
-    CAPTURE_STOPPED = "capture_stopped"  # failed, trying again (557)
+    CAPTURE_STOPPED = "capture_stopped"  # failed, trying again
     MIC_STOPPED = "mic_stopped"
-    SOUND_NOT_ALLOWED = "sound_not_allowed"  # the Mac's permission (411)
+    SOUND_NOT_ALLOWED = "sound_not_allowed"  # the Mac's permission
     MIC_NOT_ALLOWED = "mic_not_allowed"
     NO_SPEECH = "no_speech"
     PAUSED = "paused"
@@ -99,7 +96,7 @@ class SourceActivity:
     started, and when sound and speech were first and last heard.
     `not_allowed`: its capture gets only silence because the learner hasn't
     allowed the app to hear it (`ports.capture.NOT_ALLOWED`: macOS'
-    permissions, polyglotic-hq 411). `stopped`: its capture failed and
+    permissions). `stopped`: its capture failed and
     captures nothing until it tries again by itself (decision 0266)."""
 
     started: float

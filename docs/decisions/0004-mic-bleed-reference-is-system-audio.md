@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-04
-- **Decided by:** project 016 (build project D2), 2026-11-04 - the design
-  question its brief asked to settle; Claude reviews it with the pull
-  request, and the user may overrule it.
 - **Amended by:** [0082](0082-mic-bleed-lag-up-to-1s-and-quiet-loopback.md)
   (how the mic is compared with this reference: up to 1s late, a quieter
   loopback, a correlation of 0.65) and
@@ -19,7 +16,7 @@ loudness of the mic's speech with what the PC was playing
 (`platform/mic_bleed.py`). It always captured the whole system, so "what
 the PC played" was simply that stream.
 
-The product captions **one app at a time** (MVP.md). The speakers still
+The product captions **one app at a time**. The speakers still
 play every app: music, a second video, notifications. So when one app is
 captioned, what should the mic be compared with - that app's audio, or the
 whole system's?

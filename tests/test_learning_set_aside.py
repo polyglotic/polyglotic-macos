@@ -1,6 +1,6 @@
 """A learning data file that can't be read is set aside, never deleted or
 written over, and a new one started (adapters.sqlite_learning's
-`open_learning_store`, polyglotic-hq 206); a newer app's file is still
+`open_learning_store`); a newer app's file is still
 refused, left as it is."""
 
 import functools
@@ -111,7 +111,7 @@ def a_table_missing(path: Path) -> None:
 
 
 def a_table_of_163s_missing(path: Path) -> None:
-    """Version 4's listening table (polyglotic-hq 163, 209)."""
+    """Version 4's listening table."""
     filled(path)
     db = sqlite3.connect(path)
     db.execute("DROP TABLE daily_listening")
@@ -121,7 +121,7 @@ def a_table_of_163s_missing(path: Path) -> None:
 
 def first_heard_missing(path: Path) -> None:
     """Version 5 adds a column, not a table: a file at version 5 without it
-    failed every load, and so the start (polyglotic-hq 209)."""
+    failed every load, and so the start."""
     filled(path)
     db = sqlite3.connect(path)
     db.execute("ALTER TABLE exposures DROP COLUMN first_heard")
@@ -185,12 +185,6 @@ def test_a_file_that_cant_be_read_is_set_aside_and_a_new_one_started(
 def test_one_set_aside_starts_again_at_the_latest_version_and_fills(
     tmp_path: Path,
 ) -> None:
-    """163's versions 3-5 against 206's set-aside (polyglotic-hq 209): the
-    new store is created at the latest version, with each day's coverage,
-    listening and first heard; what the server keeps syncs into it; and
-    what's heard after is counted and kept. What stays on the PC alone
-    (coverage, listening, first heard, daily counts) starts again empty:
-    the server never had it."""
     path = tmp_path / "learning.sqlite"
     overwritten_in_places(path)
     clock = Clock(datetime(2026, 11, 8, 9, 0, tzinfo=UTC))
@@ -359,7 +353,7 @@ def test_set_aside_in_this_pcs_time_and_the_oldest_by_time_go_first(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Home's banner names the file: named in UTC it read as yesterday in
-    Australia (polyglotic-hq 203, as the settings file's). With this PC's
+    Australia. With this PC's
     time and offset the names don't sort as text by time - across a clock
     change, a move between time zones, or the UTC names from before - so
     the oldest kept go by the time in the name."""
@@ -375,7 +369,7 @@ def test_set_aside_in_this_pcs_time_and_the_oldest_by_time_go_first(
     not_sqlite(path)
 
     # the clock stopped: a "today" read after the name was made was the next
-    # day when the PC's midnight fell between (polyglotic-hq 344)
+    # day when the PC's midnight fell between
     now = AFTER_MIDNIGHT_IN_MELBOURNE
     monkeypatch.setattr(sqlite_learning, "datetime", stopped_at(now))
     store = open_learning_store(path)
@@ -453,7 +447,7 @@ def test_a_locked_file_is_raised_as_it_is(
 def test_deleting_the_learning_data_deletes_the_copies_set_aside(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """Polyglotic-hq 207: each copy set aside holds the learner's sentences,
+    """Each copy set aside holds the learner's sentences,
     so "Delete learning data... also from this PC" deletes them, with their
     WAL files - only this store's. A folder set aside, another language's
     copies and the outbox's and settings' files set aside stay."""

@@ -1,4 +1,4 @@
-"""Reserve a quiet window for standalone measurements on the shared Linux VM."""
+"""Reserve a quiet window for timing tests on the shared Linux VM."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager

@@ -5,13 +5,12 @@ by language code rather than by script. A saved word keeps it as its
 source sentence and that sentence's translation - the user's own data,
 kept on this PC (never sent: the server gets entry IDs and times only).
 
-The word's counterpart in the line's translation ("Here: ngân hàng";
-polyglotic-hq 328) is shown on the card and nowhere else: a saved word
+The word's counterpart in the line's translation ("Here: ngân hàng") is shown on
+the card and nowhere else: a saved word
 doesn't keep it, nor Anki, nor the learning events - whether a saved word
-should is the user's decision (326's stage 2).
+should is the user's decision.
 
-**Lookups kept** (`LookupCount`, polyglotic-hq 373; the user, DECISIONS
-#176 (c): "yes, keep everything"): how often each word was looked up on
+**Lookups kept** (`LookupCount`): how often each word was looked up on
 this PC - pinned (a click) and on hover - and when last, kept with the
 learning data and never sent beyond the lookup events the server already
 gets (entry IDs and times). A word the learner said they know and then
@@ -27,21 +26,19 @@ from polyglotic_desktop.core.shared.language_rules import rules
 
 CHECK_AFTER = 2
 """Pinned lookups of a word the learner said they know, after they said
-so, that offer it in a check (the user, DECISIONS #176 (d): "looked up
-twice afterwards")."""
+so, that offer it in a check."""
 
 TURNS_NEW_AFTER = 2
 """Pinned lookups of a word only assumed known that turn it new
 (`Vocabulary.looked_up`): one click alone doesn't - it selects a word,
-opens its card to hear it, or misses (polyglotic-hq 397: "the", "that"
-and "you", clicked once each, were dotted as new). Twice, as a word said
+opens its card to hear it, or misses. Twice, as a word said
 known is offered in a check (`CHECK_AFTER`)."""
 
 DEEP_WITHIN = 0.5
 """The share of the learner's line, from its most common word, whose
 words no number of clicks makes new (`Vocabulary.looked_up`): "the" (the
 1st) for someone who knows about 2,000 words - the harness clicked it on
-three rows, and it was dotted again (polyglotic-hq 397). Past it, up to
+three rows, and it was dotted again. Past it, up to
 the line, two clicks do: the line is "about" N words."""
 
 

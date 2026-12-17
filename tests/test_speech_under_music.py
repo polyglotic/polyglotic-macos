@@ -1,5 +1,5 @@
-"""Speech over music (platform.speech_detection, decision 0267,
-polyglotic-hq 558): every source but the mic hears through a floor filter,
+"""Speech over music (platform.speech_detection, decision 0267): every source but the
+mic hears through a floor filter,
 and under a steady bed of sound takes a lower threshold - never for speech
 alone or the mic.
 
@@ -177,8 +177,7 @@ BED = "music-bed-rock-558.opus"
 """The 30 s of a rock instrumental under it, at the speech's level."""
 ALIGNMENTS = (0, 128, 256, 384)
 """Samples of silence put ahead of the mix: where the 512-sample frames
-fall changes Silero's verdicts on speech over music (polyglotic-hq 536,
-558), so each mix is judged at four."""
+fall changes Silero's verdicts on speech over music, so each mix is judged at four."""
 
 
 @pytest.fixture(scope="module")
@@ -256,7 +255,7 @@ def _heard(
 def test_speech_as_loud_as_a_rock_bed_is_heard(model: "InferenceSession") -> None:
     """A rock band as loud as the voices: before decision 0267 the app sent
     55-78 % of the speech, with 5.7-9.5 s unheard in a row, at every
-    alignment (polyglotic-hq 558, 2026-11-20); through the floor filter and
+    alignment; through the floor filter and
     the bed threshold, 83-100 % and at most 1.8 s."""
     results = [_heard(model, 0.0, pad) for pad in ALIGNMENTS]
     assert np.mean([heard for heard, _ in results]) >= 0.85, results
@@ -266,8 +265,7 @@ def test_speech_as_loud_as_a_rock_bed_is_heard(model: "InferenceSession") -> Non
 def test_speech_10_db_over_a_rock_bed_has_no_gap_of_2_s(
     model: "InferenceSession",
 ) -> None:
-    """The brief's mark (polyglotic-hq 558): 10 dB over the bed, no stretch
-    of speech of 2 s or more unheard, at any alignment."""
+    """At 10 dB above the music, every alignment must avoid gaps of 2 s or more."""
     for pad in ALIGNMENTS:
         heard, longest = _heard(model, -10.0, pad)
         assert heard >= 0.95 and longest < 2.0, (pad, heard, longest)

@@ -1,6 +1,6 @@
 """The spoken languages (glossary: the language a source's speech is in):
 every language the speech model can be told to hear, and the ones the
-learner named last (polyglotic-hq 317).
+learner named last.
 
 A source is heard as **Detect** - the speech model finds the language,
 each caption, among all of these - or as one language the learner names:

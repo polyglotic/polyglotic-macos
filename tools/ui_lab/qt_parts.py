@@ -1,5 +1,5 @@
 """Qt's own parts the interface shows with no window's stylesheet naming
-their fonts (polyglotic-hq 215): the tray's menu, a caption window's
+their fonts: the tray's menu, a caption window's
 tooltip, and a Qt dialog with no window under it (the sign-out question).
 Their Chinese is in the interface's Chinese face, which the app puts
 behind every font at start (`style.use_chinese_behind_every_font`) -

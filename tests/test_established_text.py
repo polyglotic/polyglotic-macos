@@ -1,4 +1,4 @@
-"""Established text (polyglotic-hq 494, decision 0228): a live caption's
+"""Established text: a live caption's
 start the server says is final, drawn as final; a quiet correction when an
 update changes it. Made-up text only."""
 
@@ -74,7 +74,7 @@ def test_established_text_is_kept_where_the_caption_shows_the_same() -> None:
     heard = (clause("The train leaves at seven"),)
     assert kept_established(heard, 16, heard) == 16
     # settled words kept as first shown: the count carried over what the two
-    # share, so the words kept stop nothing after them (1070), never ending
+    # share, so the words kept stop nothing after them, never ending
     # inside a word
     shown = (clause("The trains leave at seven"),)
     assert kept_established(heard, 16, shown) == len("The trains leave")
@@ -82,8 +82,8 @@ def test_established_text_is_kept_where_the_caption_shows_the_same() -> None:
 
 
 def test_a_settled_word_heard_again_leaves_the_rest_established() -> None:
-    # Steady's screenshot of 2026-11-29: "ugly." white, the rest of its
-    # line grey long after its words were spoken (polyglotic-hq 1070)
+    # The first word was white while the rest of the line
+    # stayed grey long after it was spoken.
     heard = (clause("ugly."), clause("Like I, I, I do not think I am this odd."))
     shown = (clause("ugly."), clause("Like, I, I, I do not think I am this odd."))
     count = len("ugly.Like I, I, I do not think")
@@ -106,7 +106,7 @@ def test_no_correction_while_an_update_keeps_the_established_words() -> None:
 
 
 def test_punctuation_spacing_or_case_alone_isnt_a_correction() -> None:
-    # 494's real conversation: the server agrees by words, so a later hearing
+    # The server agrees by words, so a later hearing
     # may write the same words with other marks
     assert corrected((clause("OK，所以"),), 5, (clause("OK, 所以我 come from"),)) == ()
     assert (

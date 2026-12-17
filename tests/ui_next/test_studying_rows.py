@@ -1,7 +1,4 @@
-"""Rows 13, 14, 15 and the rest of 89: studying beside the captions in the
-attached or popped-out transcript (polyglotic-hq 2109, Decision 301).
-
-Each test names its plant: the one-line production change it must catch."""
+"""Studying alongside captions in attached and detached transcripts."""
 
 from collections.abc import Callable, Iterator
 
@@ -31,10 +28,8 @@ from polyglotic_desktop.ui_next.transcript_window import TranscriptWindow
 from polyglotic_desktop.ui_next.transcripts import DOCK_GAP_PX, Transcripts
 
 OPEN_IN_VIDEO_MS = 30
-"""Row 89's budget for opening the transcript in Video, subtitles showing,
-in ms (one frame pair at 60 Hz, as row 6's `OPEN_ATTACHED_MS`; 10-50 is the
-range the row was argued over). Judged on gpubox's complete run,
-`timing`-marked here."""
+"""Opening the transcript with video subtitles visible takes at most two frames at 60
+Hz."""
 
 
 def opened(made: Attached) -> TranscriptWindow:
@@ -101,7 +96,7 @@ def test_row13_the_line_menu_offers_save_listen_copy_first_with_their_keys(
 
 
 def assert_beside(shown: TranscriptWindow, caption: CaptionWindow) -> None:
-    """Row 13's arrangement: the frames share top and height, one gap apart."""
+    """Both frames share a top edge and height with one gap between them."""
     frame, band = shown.frameGeometry(), caption.frameGeometry()
     assert shown.parentWidget() is caption
     assert frame.top() == band.top()

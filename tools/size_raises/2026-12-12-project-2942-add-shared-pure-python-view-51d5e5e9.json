@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 462,
   "prior_ceiling": 460,
-  "reason": "Project 2942: add shared pure-Python views/sentence_links.py and word_links_control.py modules for transcript word-links toggles and arrow overlays."
+  "reason": "add shared pure-Python views/sentence_links.py and word_links_control.py modules for transcript word-links toggles and arrow overlays."
 }

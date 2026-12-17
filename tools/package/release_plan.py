@@ -71,7 +71,7 @@ class Plan:
     """Where it's published (or, for a dry run, where the promotion is
     rehearsed); empty for a hotfix's own run."""
     build: bool
-    """Build from source (.github/actions/build-and-pack, as Package does); a
+    """Build from source (.github/actions/build-and-pack, as Windows package does); a
     promotion repacks the recorded build."""
     deltas: bool
     """Fetch the channel's last release from the public feed for delta

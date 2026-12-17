@@ -1,19 +1,6 @@
-"""The app's memory over an evening, against `perf.budgets`' MEMORY_HOUR
-(polyglotic-hq 239): what an evening's captioning leaves behind, found the
-day a change starts to keep it.
-
-The interface as `main` builds and wires it (`new_interface`,
-`wire_caption_windows`, `wire_transcripts`), offscreen: two apps captioned,
-both transcripts open, the learner's tools on the sample dictionary.
-Captions - made-up lines (`recorded_captions`), each with text of its
-own and after two live updates - go through the app's caption feed as fast as the interface takes
-them, painted as they come, at 223's QA's rate (16 a minute); each minute a
-lookup is pinned on the newest line and closed. Once the hours that fill
-what is bounded have passed (each window's 150 lines, each transcript's
-1,000 listed and 300 laid out), one more hour's growth in the process's
-private memory - Python's and Qt's alike - is held to the budget (decision
-0049). About 9 seconds; Windows' process counters, so Windows only.
-"""
+"""Measure private memory growth over an extra hour of synthetic captions after the
+window and transcript histories fill. Exercise two sources and repeated lookups so the
+Windows counters include both Python and Qt allocations (decision 0049)."""
 
 import ctypes
 import gc
@@ -177,11 +164,7 @@ def evening(qapp: QApplication) -> Iterator[Evening]:
 
 @pytest.mark.windows_only  # Windows' process counters
 def test_an_hour_of_captions_once_full_keeps_little(evening: Evening) -> None:
-    """Once what is bounded is full, an hour more of captions grows the
-    app's private memory by at most MEMORY_HOUR's megabytes: the session's
-    own text (kept for Copy all and Save) and little else. Each surface
-    keeping every line's layouts it ever showed grew it about 30 MB an hour
-    (polyglotic-hq 239)."""
+    """Measure steady-state growth only after all bounded histories have filled."""
     evening.minutes(FILLED_MINUTES)
     gc.collect()
     before = private_mb()

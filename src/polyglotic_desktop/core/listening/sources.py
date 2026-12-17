@@ -5,8 +5,7 @@ A source's speech leaves the PC with its id and its category only, never
 an app's name or window title (DOMAIN.md, "Data and privacy"). The
 category, `SourceCategory`, is in `ports.capture`: the app list reports
 it. There is no exception: not even a well-known app's public name goes
-into the usage statistics (polyglotic-hq DECISIONS.md #304, 2026-12-05,
-replacing #30).
+into the usage statistics.
 
 A **source label** is how a source's captions are shown on this PC: a
 name (the app's, the learner's own for it, or "You" for the mic) and a
@@ -31,21 +30,20 @@ WHOLE_SYSTEM = SourceId("system")
 """Everything the PC plays."""
 EVERYTHING_ELSE = SourceId("everything_else")
 """Everything else the PC plays, beside the one app captioned on its own -
-that app left out, so nothing is heard twice (polyglotic-hq DECISIONS.md
-#59). Its category is `system`, as everything the PC plays is."""
+that app left out, so nothing is heard twice. Its category is `system`, as everything the PC plays is."""
 SAMPLE = SourceId("sample")
 """The short recording Home offers when nothing is playing, played by the
-app itself (polyglotic-hq 176). Its category is `other`: the server learns
+app itself. Its category is `other`: the server learns
 no more of it than of an app."""
 DICTATION = SourceId("dictation")
 """Held dictation is only typed when there is no active caption source
-for the same audio (polyglotic-hq 703)."""
+for the same audio."""
 
 
 @dataclass(frozen=True, slots=True)
 class Source:
     """A source being captioned: its id and category - never the app's
-    name (polyglotic-hq DECISIONS.md #304)."""
+    name."""
 
     id: SourceId
     category: SourceCategory
@@ -53,9 +51,9 @@ class Source:
 
 class CaptureMode(StrEnum):
     """What the learner chose to caption: apps, each on its own; one app
-    and everything else the PC plays (DECISIONS.md #59); or everything the
+    and everything else the PC plays; or everything the
     PC plays - or nothing yet. As polyglotic-server's tracking plan names
-    it (`capture_mode`, polyglotic-hq project 134): a list that grows, each
+    it (`capture_mode`): a list that grows, each
     value there first. The number of apps is kept apart."""
 
     APPS = "apps"

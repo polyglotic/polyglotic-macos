@@ -1,5 +1,5 @@
-"""Established text drawn as final, and a quiet correction (polyglotic-hq
-494, decision 0228). Made-up text only."""
+"""Established text drawn as final, and a quiet correction (decision 0228). Made-up
+text only."""
 
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -132,7 +132,7 @@ def test_the_window_shows_a_correction_for_a_moment_once(qapp: QApplication) -> 
         now[0] += CORRECTION_SEC * 0.75
         easing = window.correction_colour(key, now[0], white)
         assert easing is not None and easing.name() not in (CORRECTION, "#ffffff")
-        assert window._correcting(now[0])
+        assert window.frames._correcting(now[0])
         now[0] += CORRECTION_SEC
         assert window.correction_colour(key, now[0], white) is None
         window.apply_changed(new_caption=False)  # the same caption again

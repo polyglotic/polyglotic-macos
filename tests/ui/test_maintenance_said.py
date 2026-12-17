@@ -1,10 +1,4 @@
-"""Planned maintenance said on Home, the tray and the caption windows (polyglotic-hq 319).
-
-Ahead, a quiet line on Home's banner in the learner's own time; the caption
-windows once, five minutes before; during it, Home's title and the tray
-say until when, instead of "restarting" or "down"; the window kept between
-starts. Made-up apps only, offscreen.
-"""
+"""Check planned maintenance notices on Home, the tray and caption windows."""
 
 import threading
 import time
@@ -18,20 +12,15 @@ from PySide6.QtWidgets import QApplication
 from tests.stopped_clock import AFTER_MIDNIGHT_IN_MELBOURNE, stopped_at
 from tests.ui.fakes import FakeAppList, MemorySettingsStore
 
-from polyglotic_desktop import main
+import polyglotic_desktop.main.releases_and_notices as releases
 from polyglotic_desktop.connection.session import SessionState, Status
 from polyglotic_desktop.core.listening import maintenance as planned
 from polyglotic_desktop.core.listening.maintenance import Maintenance
 from polyglotic_desktop.core.listening.sources import MIC, SourceId
 from polyglotic_desktop.core.listening.unreachable import Unreachable
-from polyglotic_desktop.main import (
-    Hub,
-    MaintenanceSoon,
-    Panels,
-    QtListener,
-    wire_caption_windows,
-    wire_maintenance,
-)
+from polyglotic_desktop.main import Hub, MaintenanceSoon, Panels, wire_caption_windows
+from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.main.releases_and_notices import wire_maintenance
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.settings import AppSettings
 from polyglotic_desktop.ui_next import home as home_page
@@ -67,12 +56,9 @@ NOW = AFTER_MIDNIGHT_IN_MELBOURNE
 
 @pytest.fixture(autouse=True)
 def stopped(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The app's clocks - Home's, and `main`'s for a kept window - and the
-    tests' own read one instant: words read from the clock twice, once by
-    the app and once by the test, named another day when the PC's midnight
-    fell between (2026-11-14, #622; polyglotic-hq 344)."""
-    for module in (main, home_page):
-        monkeypatch.setattr(module, "datetime", stopped_at(NOW))
+    """Use one instant so a midnight rollover cannot change the expected date."""
+    monkeypatch.setattr(releases, "datetime", stopped_at(NOW))
+    monkeypatch.setattr(home_page, "datetime", stopped_at(NOW))
     monkeypatch.setattr(words, "wall_clock", lambda: NOW)
     monkeypatch.setattr(words, "_held", [None])  # each test's own window
 
@@ -85,9 +71,8 @@ def short(hour: int, minute: int) -> str:
 
 
 def test_ahead_today_and_tomorrow_are_the_learners_days(qapp: QApplication) -> None:
-    """13:30-14:00 UTC is 00:30-01:00 on Sunday in Melbourne: at 12:00 UTC
-    (23:00 on Saturday there) it's tomorrow; at 13:00 UTC (midnight), today -
-    and in UTC it's today at 13:30 (ENGINEERING.md 9b's 13:30 UTC)."""
+    """At 13:30 UTC the maintenance window falls on the next calendar day in
+    Melbourne."""
     window = Maintenance(
         datetime(2026, 11, 14, 13, 30, tzinfo=UTC),
         datetime(2026, 11, 14, 14, tzinfo=UTC),
@@ -128,9 +113,6 @@ def test_a_window_over_midnight_names_the_day_it_ends(qapp: QApplication) -> Non
     )
 
 
-# --- whose time it is: the PC's zone, named once a line (polyglotic-hq 542) -------
-
-
 @pytest.fixture
 def in_australia() -> Iterator[None]:
     """The interface in Australia's English: the locale whose names for
@@ -152,8 +134,7 @@ TOMORROW_AT_SIX = Maintenance(
 def test_every_line_with_a_time_names_the_zone_once_after_its_last_time(
     qapp: QApplication,
 ) -> None:
-    """The user, 2026-11-20, of the 21st's notice: "display the timezone,
-    use the system timezone and specify it for them to remove ambiguity"."""
+    """Show maintenance times in the system time zone and name it once."""
     window = TOMORROW_AT_SIX
     the_day_before = datetime(2026, 11, 20, 9, tzinfo=UTC)
     during = datetime(2026, 11, 20, 19, 30, tzinfo=UTC)
@@ -197,8 +178,7 @@ def test_with_no_zone_given_its_the_pcs_own(
     ("zone", "named"),
     [
         (NO_NAME, "UTC+9"),  # the locale's only name an offset: "GMT+9"
-        # the locale's name an offset, as Windows' Qt names Tokyo in
-        # Australia's English (polyglotic-hq 544): its offset, as UTC's
+        # Qt can return an offset as the localized zone name.
         (made_up_zone(9, "GMT+9"), "UTC+9"),
         (QTimeZone(19800), "UTC+5:30"),  # a zone that is only an offset
         (QTimeZone(-12600), "UTC-3:30"),
@@ -241,10 +221,7 @@ def test_the_name_is_the_one_for_that_date(
 def test_a_real_zone_is_named_as_the_platform_names_it(
     qapp: QApplication, in_australia: None
 ) -> None:
-    """Tokyo in Australia's English: Windows' Qt has only an offset for it
-    ("GMT+9"), so "UTC+9"; Linux's has letters ("JST"), kept (polyglotic-hq
-    544). The offset rule itself is above, on made-up zones that answer
-    the same everywhere."""
+    """Normalize numeric time zones to UTC offsets and keep named abbreviations."""
     at = datetime(2026, 11, 20, 20, 30, tzinfo=UTC)
     tokyo = real_zone("Asia/Tokyo")
     platform = tokyo.displayName(
@@ -363,16 +340,13 @@ def test_during_it_home_and_the_tray_say_until_when_not_down(
     assert title.startswith("Planned maintenance until ")
     until = words.clock_time(window.ends_at)
     assert title.endswith(f"{until} ({words.zone_name(window.ends_at)})")
-    # never "down" (319's promise; 329's QA, 330), and no countdown to the
-    # next try: it'd be noise for half an hour
+    # Suppress retry countdowns during scheduled maintenance.
     assert home.detail.text() == (
         "not your internet - captions come back by themselves when it's over"
     )
     assert "down" not in home.detail.text()
     assert desktop.state_title == title  # the tray's tooltip: "Polyglotic - ..."
     assert home.notice.isHidden()  # the state line says it: no banner beside it
-    # the caption windows say until when too, in the PC's zone, named (563:
-    # they said only "Planned maintenance - captions come back by themselves")
     caption = windows.windows["Web Browser"]
     caption._tick()
     assert caption.notice.text() == (
@@ -384,8 +358,7 @@ def test_during_it_home_and_the_tray_say_until_when_not_down(
 def test_the_caption_windows_notice_names_the_zone_and_the_day_it_ends(
     qapp: QApplication, in_australia: None
 ) -> None:
-    """The user, 2026-11-20: "use the system timezone and specify it for
-    them to remove ambiguity" - the caption windows' notice too (563)."""
+    """Caption windows must also identify the local time zone."""
     words.hold(TOMORROW_AT_SIX)
     during = datetime(2026, 11, 20, 19, 30, tzinfo=UTC)
     assert words.notice_until(during, MELBOURNE) == (
@@ -414,8 +387,7 @@ def test_with_no_window_held_the_notice_says_only_that_its_planned(
 
 
 def test_helps_check_says_it_as_a_sentence_never_down(qapp: QApplication) -> None:
-    """Help's check words why the server can't be reached as Home does, as
-    a sentence: the maintenance line too, with its full stop (330)."""
+    """Explain scheduled downtime in the caption check."""
     from polyglotic_desktop.ui_next.home import unreachable_words
 
     title, sentence = unreachable_words(Unreachable.MAINTENANCE)
@@ -554,8 +526,7 @@ class Pipeline:
 def test_nothing_is_held_to_send_while_waiting_out_a_window(
     hub: tuple[DesktopApp, CaptionWindows, Hub],
 ) -> None:
-    """polyglotic-hq 319, 320's measure: every app sending up to two minutes
-    of held speech at a window's end slowed everyone's captions."""
+    """Avoid a burst of queued speech when maintenance ends."""
     desktop, _, _ = hub
     pipeline = Pipeline()
     listener = QtListener(desktop, pipeline)  # type: ignore[arg-type]

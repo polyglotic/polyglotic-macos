@@ -1,4 +1,4 @@
-"""Capturing on Linux (polyglotic-hq 546, 547, 550, 561): what each capture
+"""Capturing on Linux: what each capture
 records - the default output's monitor by name, the output chosen, the mic
 but never an output's monitor, one app's streams each from its output's
 monitor, everything else's - and how it follows the sound server's
@@ -220,8 +220,8 @@ def test_the_mic_chosen_while_its_plugged_in() -> None:
 
 
 def test_a_default_input_that_is_an_outputs_monitor_is_no_microphone() -> None:
-    """A PC with no mic gets its output's monitor as the default source
-    (547): captioning it as the learner's own speech would caption the game.
+    """A PC with no mic gets its output's monitor as the default source: captioning it
+    as the learner's own speech would caption the game.
     Nothing is recorded; the capture says why - and a monitor chosen by
     name isn't taken either."""
     server = FakeServer()
@@ -395,10 +395,6 @@ class CheckedLibrary:
 
 
 def test_a_record_stream_closes_without_an_error() -> None:
-    """Closing took the callbacks away with None, which ctypes refuses for
-    a callback's type: closing raised, the stream was never let go, and the
-    capture's thread ended with "Capture stopped: ArgumentError" - at a new
-    default output, or as an app's stream ended (561's first runs)."""
     lib = CheckedLibrary()
     recording = pulse.Recording(lib, 1, "alsa_output.speakers.monitor")
     recording.close()
@@ -434,7 +430,7 @@ def test_outputs_playing_counts_the_running_ones() -> None:
     assert server.closed == 1
 
 
-# --- one app at a time (561) -----------------------------------------------------
+# --- one app at a time -----------------------------------------------------
 
 FIREFOX_A = pulse.PlayingStream(11, 1, False, "Firefox", "firefox", 100)
 FIREFOX_B = pulse.PlayingStream(12, 1, True, "Firefox", "firefox", 101)
@@ -447,7 +443,7 @@ def own_stream(index: int = 31) -> pulse.PlayingStream:
 
 def test_a_streams_app_is_its_own_else_its_clients() -> None:
     """A native PipeWire player puts its executable and process only on its
-    client (547); the process the server saw connect comes first - a
+    client; the process the server saw connect comes first - a
     sandboxed app's own number is the sandbox's."""
     native = pulse.playing_stream(
         5, 1, False, {"application.name": "pw-play"},
@@ -505,7 +501,7 @@ def test_a_program_under_wine_is_known_by_its_own_name() -> None:
 
 
 def test_speech_dispatchers_streams_are_never_an_app_to_caption() -> None:
-    """591: speech-dispatcher, started to say a word, keeps a stream for each
+    """Speech-dispatcher, started to say a word, keeps a stream for each
     voice while it runs - its dummy's never paused - as GitHub's Ubuntu
     24.04 runner listed them. Never on Home's list."""
     espeak = pulse.PlayingStream(
@@ -561,7 +557,7 @@ def test_one_app_is_each_of_its_streams_from_its_outputs_monitor() -> None:
 
 
 def test_an_apps_stream_that_ends_is_followed_to_its_next() -> None:
-    """With DONT_MOVE the record stream fails as the app's stream ends (547):
+    """With DONT_MOVE the record stream fails as the app's stream ends:
     the capture takes the app's next stream, never the mic."""
     server = FakeServer()
     server.playing = [FIREFOX_A]
@@ -676,7 +672,7 @@ def test_an_app_whose_process_changed_hasnt_closed() -> None:
 
 def test_an_apps_processes_are_found_by_executable_or_own_name(tmp_path: Path) -> None:
     """A zombie (ended, not yet collected by its parent) runs no more: the
-    first run on GitHub's runner kept a capture open on one (561)."""
+    first run on GitHub's runner kept a capture open on one."""
     for pid, comm, state in (
         (10, "bash", "S"),
         (11, "eldenring.exe", "R"),
@@ -818,7 +814,7 @@ def test_the_real_server_names_its_defaults_and_devices() -> None:
 
 @pytest.mark.linux_desktop
 def test_a_real_record_stream_closes_and_its_capture_goes_on() -> None:
-    """A record stream on the real server closes without an error (561)."""
+    """A record stream on the real server closes without an error."""
     server = pulse.PulseServer("Polyglotic tests")
     try:
         output = server.server_info().output
@@ -853,7 +849,7 @@ def test_everything_the_pc_plays_is_heard_through_the_real_server() -> None:
     assert starts == sorted(starts)
 
 
-# --- one app at a time on the real sound server (561) ----------------------------
+# --- one app at a time on the real sound server ----------------------------
 
 
 def play_with(player: str, seconds: float, hz: float) -> subprocess.Popen[bytes]:
@@ -929,7 +925,7 @@ def test_one_app_is_heard_alone_through_the_real_server() -> None:
         app = listed_app("pw-cat")  # pw-play is a link to pw-cat
         assert app.process_id == native.pid and app.playing
         # paplay is a link to pacat; the session's mic feed is a pacat too, so
-        # the app's process is the older of the two (561's first run)
+        # the app's process is the older of the two
         assert listed_app("pacat").playing
         one = capture.AppCapture(app.process_id, app.name)
         rest = capture.EverythingElseCapture(app.process_id)
@@ -991,7 +987,7 @@ def test_one_apps_capture_ends_when_the_app_closes() -> None:
         native.wait(5)
 
 
-# --- the known apps (561) ---------------------------------------------------------
+# --- the known apps ---------------------------------------------------------
 
 
 def test_linux_only_apps_have_a_category_and_a_local_label() -> None:

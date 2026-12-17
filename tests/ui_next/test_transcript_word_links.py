@@ -1,4 +1,4 @@
-"""Word-links toggle across every transcript surface and saved sentences (2942)."""
+"""Word-links toggle across every transcript surface and saved sentences."""
 
 from __future__ import annotations
 
@@ -8,7 +8,6 @@ from contextlib import closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from functools import partial
-from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -18,12 +17,11 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.budget_judge import sampled, within
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.history_seed import history_archive
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.listening.caption_feed import CaptionSessionRecord
 from polyglotic_desktop.app.sessions import FinishedHistorySession
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SentenceLink, SentencePart
 from polyglotic_desktop.core.listening.caption_model import Words
@@ -249,12 +247,8 @@ def test_live_transcript_word_links_toggle_and_karaoke(qapp: QApplication) -> No
 # -- 2. History's session page ---------------------------------------------------
 
 
-def test_history_session_page_word_links_toggle_and_karaoke(
-    qapp: QApplication, tmp_path: Path
-) -> None:
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+def test_history_session_page_word_links_toggle_and_karaoke(qapp: QApplication) -> None:
+    archive = history_archive()
     header = SessionHeader(
         "sess-1",
         NOW.isoformat(),
@@ -597,7 +591,7 @@ def test_words_saved_sentences_and_word_detail_word_links_toggle_and_karaoke(
 
 
 def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
     store = MemorySettingsStore({"word_links": WordLinks.ARROWS.value})
     settings = Settings(store)
@@ -615,9 +609,7 @@ def test_global_caption_setting_syncs_caption_window_and_all_transcripts(
     windows.links_wanted.connect(panels.change_bar_look)
     transcripts.links_wanted.connect(lambda on: panels.change_bar_look(on, ()))
 
-    archive = SqliteHistory(
-        tmp_path / "sync.db", rules=Retention(KeepFor.FOREVER), now=NOW
-    )
+    archive = history_archive()
     header = SessionHeader(
         "sess-sync",
         NOW.isoformat(),

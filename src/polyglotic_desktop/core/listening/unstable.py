@@ -1,7 +1,7 @@
 """A connection that keeps dropping: said, and over once it has held.
 
-polyglotic-hq 165: on hotel, train and campus Wi-Fi - and from the
-mainland at its evening peak (159: up to ~7 % loss) - a listening session
+On hotel, train and campus Wi-Fi - and from the
+mainland at its evening peak (up to ~7 % loss) - a listening session
 can drop and come back again and again. While it's down the notice line
 says "Reconnecting"; between drops the captions just come late or in
 bursts, and nothing says why. `UNSTABLE_AFTER` drops within `WITHIN_SEC`
@@ -9,7 +9,7 @@ are said on the caption windows and Home - "Connection unstable -
 captions may come late" - until the connection has held `HELD_SEC` since
 the last drop, or listening stops.
 
-A connection can also stall without dropping: 165 measured a 30-second
+A connection can also stall without dropping: tests measured a 30-second
 outage that never closed it - "Listening" the whole time, then three
 captions 10-24 s late. `stalled` says so while it lasts: finished speech
 unanswered for `STALL_SEC`, or nothing from the server for a ping's
@@ -18,9 +18,7 @@ seconds on one clock; nothing here reads it.
 
 A stall is over when its cause is: the speech answered, or known lost.
 Finished speech the server will never answer isn't waited for
-(`connection.unanswered`, "Given up"; polyglotic-hq 271: on the user's
-own PC one caption lost on the server kept "Connection unstable" up for
-the rest of the session).
+(`connection.unanswered`, "Given up").
 
 """
 
@@ -38,7 +36,7 @@ comes off by itself - the server's resume window (its decision 0040)."""
 
 STALL_SEC = 8.0
 """Late enough to be stuck, not slow: a finished caption's answer takes
-0.3-0.6 s on a good line and 165 measured a p95 of 2.1 s at 7 % loss."""
+0.3-0.6 s on a good line and tests measured a p95 of 2.1 s at 7 % loss."""
 
 
 def stalled(

@@ -1,7 +1,4 @@
-"""Home's line asking for the level (polyglotic-hq 293): the first run
-doesn't ask it, so words are estimated at a middle level and Home says,
-quietly, "Set your level so we know which words to explain" - until the
-learner sets it or says Not now. Offscreen."""
+"""Use a middle estimate until the learner sets a level on Home."""
 
 import pytest
 from PySide6.QtWidgets import QApplication, QPushButton

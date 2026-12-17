@@ -1,14 +1,4 @@
-"""A word's readings in the order people use them (polyglotic-hq 366): the
-word card shows the first, a caption's word counts for it, and the pinyin of
-a phrase reads it. CC-CEDICT's file order puts the rarer reading first for
-many words with several (结果 jiē guǒ, "to bear fruit", before jié guǒ,
-"result"), and the reading most words use isn't a character's reading alone
-(更 gēng, as in 更新, before gèng, "more").
-
-On real CC-CEDICT lines; on the real dictionary - the folder
-POLYGLOTIC_REAL_DICTIONARIES names, as CI builds CC-CEDICT - every reading
-put first by hand is one the word has, and the words measured in 366 read
-as judged there."""
+"""The word card shows the most common reading first."""
 
 import os
 from pathlib import Path
@@ -95,7 +85,7 @@ JUDGED = {
     "出来": "chū lái", "过来": "guò lái", "尽量": "jǐn liàng", "更": "gèng",
     "将": "jiāng", "把": "bǎ", "还": "hái", "为": "wèi", "应": "yīng",
 }  # fmt: skip
-"""Words 366 judged by hand, read first on the real dictionary."""
+"""Check the first reading against hand-labelled examples."""
 
 
 @pytest.fixture(scope="module")

@@ -1,5 +1,5 @@
-"""English's words with meanings in learners' languages (polyglotic-hq 510,
-decision 0234): `tools.dictionaries.english_pairs` reads Wiktionary's
+"""English's words with meanings in learners' languages:
+`tools.dictionaries.english_pairs` reads Wiktionary's
 translation tables and a language's own Wiktionary, and writes ECDICT's
 meanings file in that language - each entry's lines in the order that
 makes its first click right."""

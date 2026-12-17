@@ -2,5 +2,5 @@
   "date": "2026-12-11",
   "file": "src/polyglotic_desktop/adapters/sqlite_history.py",
   "new_ceiling": 1278,
-  "reason": "Project 2899 journals Home discard before Undo and retries recording cleanup without a History row"
+  "reason": "journals Home discard before Undo and retries recording cleanup without a History row"
 }

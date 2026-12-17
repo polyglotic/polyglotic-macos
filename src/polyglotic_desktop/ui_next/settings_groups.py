@@ -40,7 +40,7 @@ GROUP_ICON_SIZE = 18
 GROUP_NAME_WIDTH = 168
 """Logical pixels at base text size (150–220), leaving space for summaries."""
 GROUP_ROW_GAP = 12
-"""Logical pixels (8–16), matching the mock's four-column spacing."""
+"""Logical pixels (8–16), between the four columns."""
 GROUP_ROW_INSET = 8
 """Logical pixels (6–10), an inset within the hover area."""
 
@@ -48,7 +48,7 @@ GROUP_ROW_INSET = 8
 class _Summary(QLabel):
     """A group's summary on one line, cut with "…" where it's too long; the
     whole of it goes to `cut` then, for the button's tooltip - and "" when
-    it all shows, as no tooltip repeats what's shown (1013)."""
+    it all shows, as no tooltip repeats what's shown."""
 
     def __init__(self, cut: Callable[[str], None]) -> None:
         super().__init__()
@@ -163,7 +163,7 @@ SIDE_PANEL_TABS = ("saved", "words", "transcript")
 
 
 def interface_language_note(code: str) -> str:
-    """Beside-list explanation for Everyday's App language menu (PARITY row 44)."""
+    """Beside-list explanation for Everyday's App language menu."""
     if not code:
         return pc_or_mac(
             _tr(
@@ -187,7 +187,7 @@ def interface_language_note(code: str) -> str:
 
 
 def side_panel_tab_words(tab: str) -> str:
-    """Short choice name for Sessions' Side panel tab menu (PARITY row 47)."""
+    """Short choice name for Sessions' Side panel tab menu."""
     return {
         "saved": _tr("Saved"),
         "words": _tr("Words"),
@@ -196,7 +196,7 @@ def side_panel_tab_words(tab: str) -> str:
 
 
 def side_panel_tab_note(tab: str) -> str:
-    """Beside-list explanation for Sessions' Side panel tab menu (PARITY row 47)."""
+    """Beside-list explanation for Sessions' Side panel tab menu."""
     return {
         "saved": _tr("Opens on the lines you saved in this session (default)."),
         "words": _tr("Opens on the unfamiliar words heard in this session."),
@@ -209,11 +209,11 @@ LANGUAGE_LABELS = (
     LanguageLabel.ALWAYS,
     LanguageLabel.NEVER,
 )
-"""Its language choices, in mock order (PARITY row 57)."""
+"""Its language choices."""
 
 
 def language_label_words(choice: LanguageLabel) -> str:
-    """Short choice name for Look's Its language menu (PARITY row 57)."""
+    """Short choice name for Look's Its language menu."""
     return {
         LanguageLabel.ON_CHANGE: _tr("On a change"),
         LanguageLabel.ALWAYS: _tr("Always"),
@@ -222,7 +222,7 @@ def language_label_words(choice: LanguageLabel) -> str:
 
 
 def language_label_note(choice: LanguageLabel) -> str:
-    """Beside-list description for Look's Its language menu (PARITY row 57)."""
+    """Beside-list description for Look's Its language menu."""
     return {
         LanguageLabel.ON_CHANGE: _tr(
             "A label on the first caption and whenever the language changes."
@@ -242,7 +242,7 @@ def language_label_summary(choice: LanguageLabel) -> str:
 
 
 class LanguageLabelCard(Card):
-    """Look's three-way caption language label row (PARITY row 57)."""
+    """Look's three-way caption language label row."""
 
     def __init__(self, look: LookView, parent: QWidget | None = None) -> None:
         super().__init__(_tr("Its language"), parent=parent)
@@ -320,7 +320,7 @@ def focus_home_control(home_page: QWidget, key: str) -> None:
 
 class ListeningCard(Card):
     """Settings › Listening: route to Home's Sound card and Mandarin script
-    choice (PARITY row 58; Presets, Timing and Video stay cut)."""
+    choice."""
 
     def __init__(
         self,
@@ -399,7 +399,7 @@ class ListeningCard(Card):
 
 class SessionsExtras(QWidget):
     """Side panel default tab and truthful own-speech explanation inside
-    Settings › Sessions (PARITY row 47; call copy stays cut per RULES #34)."""
+    Settings › Sessions."""
 
     side_panel_tab_chosen = Signal(str)
     open_transcript_on_close_chosen = Signal(bool)
@@ -533,7 +533,7 @@ class SessionsExtras(QWidget):
 
 class WordsExtras(QWidget):
     """Per-language link limits and the Readings route inside
-    Settings › Words in captions (PARITY row 55)."""
+    Settings › Words in captions."""
 
     readings_wanted = Signal()
     language_link_limit_chosen = Signal(str, object)

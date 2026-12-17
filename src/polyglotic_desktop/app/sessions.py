@@ -378,7 +378,7 @@ class _Store(Protocol):
         require_session: bool,
         only_unkept: bool = False,
     ) -> bool: ...
-    def set_retention(self, rules: Retention, now: datetime) -> None: ...
+    def set_retention(self, rules: Retention) -> None: ...
     def set_all_sessions_kept(self) -> bool: ...
     def delete_unkept_sessions(
         self, *, discard_audio: bool = True
@@ -463,7 +463,6 @@ class SessionRecorder:
         *,
         enabled: bool = HISTORY_ENABLED_DEFAULT,
         store_factory: Callable[[], _Store] | None = None,
-        clock: Callable[[], datetime] | None = None,
         batch_clock: Callable[[], float] = time.monotonic,
         saved: Callable[[str], None] = lambda _session_id: None,
         failed: Callable[[], None] = lambda: None,
@@ -472,12 +471,11 @@ class SessionRecorder:
     ) -> None:
         """`saved_words`: the learner's saved words in a finished caption,
         called on this worker only (so it must be thread-safe), for Words'
-        "Heard in" (DECISIONS #348); written with the line, never alone."""
+        "Heard in"; written with the line, never alone."""
         self.enabled = enabled
         self._saved_words = saved_words
         self._write = write
         self._store_factory = store_factory
-        self._clock = clock
         self._batch_clock = batch_clock
         self._saved = saved
         self._failed = failed
@@ -810,8 +808,8 @@ class SessionRecorder:
                 opened = factory()
             except OSError:
                 return
-            if retention is not None and self._clock is not None:
-                opened.set_retention(retention, self._clock())
+            if retention is not None:
+                opened.set_retention(retention)
             store = opened
             backlog = True
 
@@ -1075,8 +1073,8 @@ class SessionRecorder:
                     item.checked.set_result(resolved)
             elif isinstance(item, _RetentionChange):
                 retention = item.rules
-                if store is not None and self._clock is not None:
-                    store.set_retention(retention, self._clock())
+                if store is not None:
+                    store.set_retention(retention)
                 item.done.set()
             elif isinstance(item, (_ChangeExisting, _DeleteAll)):
                 if not item.result.set_running_or_notify_cancel():
@@ -1099,9 +1097,9 @@ class SessionRecorder:
                             sessions = store.delete_unkept_sessions(
                                 discard_audio=item.discard_audio is not None
                             )
-                            if item.next_rules is not None and self._clock is not None:
+                            if item.next_rules is not None:
                                 retention = item.next_rules
-                                store.set_retention(retention, self._clock())
+                                store.set_retention(retention)
                             if sessions and item.discard_audio is not None:
                                 try:
                                     item.discard_audio(sessions)
@@ -1133,7 +1131,6 @@ class SessionRecorder:
 def sqlite_recorder(
     store_factory: Callable[[], _Store],
     *,
-    now: Callable[[], datetime],
     enabled: bool,
     saved: Callable[[str], None] = lambda _session_id: None,
     failed: Callable[[], None] = lambda: None,
@@ -1147,7 +1144,6 @@ def sqlite_recorder(
         lambda _header, _lines: None,
         enabled=True,
         store_factory=store_factory,
-        clock=now,
         saved=saved,
         failed=failed,
         discard_failed=discard_failed,
@@ -1879,7 +1875,6 @@ def caption_archive(
         return None
     recorder = sqlite_recorder(
         store_factory,
-        now=now,
         enabled=True,
         saved=saved,
         failed=failed,

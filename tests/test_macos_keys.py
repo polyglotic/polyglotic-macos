@@ -1,5 +1,4 @@
-"""Esc and clicks elsewhere on a Mac (polyglotic-hq 438;
-`platform.macos.keys`): the global monitor's presses read once each, the
+"""Esc and clicks elsewhere on a Mac: the global monitor's presses read once each, the
 mouse held now, nothing kept but Esc, Backspace and the mouse, and the
 monitor gone once nobody asks - on any OS with a stand-in for AppKit;
 what touches macOS itself is `macos_only`. GitHub's Mac proves it whole
@@ -68,7 +67,6 @@ def rig() -> tuple[MacKeys, StandInAppKit, Clock]:
 
 
 def test_the_mac_record_reads_esc_and_clicks_elsewhere() -> None:
-    """Before 438 the Mac's `keys` was `not_yet.held`: always False."""
     assert isinstance(os_adapters("darwin").keys, MacKeys)
 
 

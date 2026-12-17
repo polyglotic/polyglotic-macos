@@ -92,7 +92,7 @@ def test_a_combination_another_app_has_is_reported_as_taken(
         with caplog.at_level("WARNING"):
             assert second.start() == [Q]  # W still registered
         second.stop()
-        # the log names which of ours (polyglotic-hq 291: it said "1 hotkey(s)")
+        # Identify the failed hotkey in the log.
         assert "already taken by another app: Ctrl+Alt+Shift+Q" in caplog.text
     finally:
         first.stop()
@@ -110,7 +110,7 @@ def test_a_combination_is_named_as_windows_writes_it() -> None:
 
 
 def test_any_key_with_any_modifiers_is_registered_as_windows_takes_it() -> None:
-    """polyglotic-hq 567: the learner's own keys, not only Ctrl+Alt with a
+    """The learner's own keys, not only Ctrl+Alt with a
     letter."""
     assert registered("ctrl+alt+l") == (MOD_CONTROL | MOD_ALT, 0x4C)
     assert registered("f9") == (0, 0x78)
@@ -126,7 +126,7 @@ def test_a_modifier_alone_or_a_key_not_kept_isnt_a_hotkey() -> None:
 def test_refused_registration_falls_back_to_low_level_hook_and_swallows_only_our_chord() -> (
     None
 ):
-    """966: when RegisterHotKey is refused for one chord, GlobalHotkeys falls
+    """When RegisterHotKey is refused for one chord, GlobalHotkeys falls
     back to WH_KEYBOARD_LL, fires our action, swallows ONLY that chord, and
     passes every other key on."""
     fired: list[str] = []
@@ -188,7 +188,7 @@ def test_refused_registration_falls_back_to_low_level_hook_and_swallows_only_our
 
 
 def test_everywhere_typing_key_uses_passthrough_hook_and_never_swallows() -> None:
-    """966: a typing key set to Everywhere runs our action via WH_KEYBOARD_LL
+    """A typing key set to Everywhere runs our action via WH_KEYBOARD_LL
     and ALWAYS passes the key on to the foreground app (never registers with
     RegisterHotKey, never swallows)."""
     registered_vks: list[int] = []

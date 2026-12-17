@@ -29,8 +29,7 @@ def _trn(text: str, count: int) -> str:
 
 def caption_area(parent: QWidget) -> QRect:
     """Where the card goes: the captions' own rectangle, never an attached
-    Side panel's (1017 part 1 section 4: the panel stays beside the card as
-    the session's review)."""
+    Side panel's."""
     return (
         parent.caption_rect() if isinstance(parent, CaptionTopLevel) else parent.rect()
     )

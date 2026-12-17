@@ -1,22 +1,11 @@
-"""A mixed stream's reading lines (polyglotic-hq 1010): a tester's caption
-window heard Cantonese, Japanese and English by turns and showed no reading
-line over the Japanese - for people who don't read it. A line detected in
-another language mid-stream gets that language's line, from its pack on
-this PC, whether or not the learner learns it; the learner's own language
-gets none. The windows' look is the one a learner who hasn't chosen gets
-(`caption_look` of fresh settings: Japanese reads in both kana and romaji).
-Offscreen, made-up captions and made-up packs (Japanese's word split is
-the real one, Sudachi small)."""
+"""Readings across alternating Cantonese, Japanese and English captions."""
 
 from collections.abc import Iterator
 from pathlib import Path
 
 import pytest
 from PySide6.QtWidgets import QApplication
-from tests.ui.fakes import tools_beside
-from tests.ui.test_cantonese_cards import CANTONESE
-from tests.ui.test_dictionaries_together import dictionaries
-from tests.ui.test_dictionary_fallbacks import pack
+from tests.ui.fakes import close_learner_dictionaries, tools_beside
 from tests.ui_next.made_up import EN
 from tests.ui_next.reading_window import window
 from tools.recorded_captions import clause, finished
@@ -36,14 +25,15 @@ YUE, JA = Language("yue"), Language("ja")
 
 @pytest.fixture
 def learner(
-    qapp: QApplication, tmp_path: Path, japanese_reading_pack: Path
+    qapp: QApplication,
+    cantonese_pack: Path,
+    memory_learning_data: Path,
+    japanese_reading_pack: Path,
 ) -> Iterator[LearningTools]:
-    """English main, Chinese learned too; the Cantonese and Japanese packs
-    here, neither language learned - the tester's case."""
-    folder = dictionaries(tmp_path / "dictionaries")
+    folder = cantonese_pack.parent
     ja, ja_file = main.open_pack(japanese_reading_pack, "ja")
-    yue, yue_file = main.open_pack(pack(folder, "canto-en", "yue", CANTONESE), "yue")
-    data = tmp_path / "data"
+    yue, yue_file = main.open_pack(cantonese_pack, "yue")
+    data = memory_learning_data
     found, store = main.learner_tools(folder, True, data, {"ja": ja, "yue": yue})
     languages = LearningLanguages.of("en", ("zh",))
     beside = tools_beside(found, folder, data, languages)
@@ -51,6 +41,7 @@ def learner(
     yield found
     for each in (store, *(s for _, s in beside)):
         each.close()
+    close_learner_dictionaries(found)
     ja_file.close()
     yue_file.close()
 

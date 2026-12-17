@@ -1,18 +1,4 @@
-"""The total ceilings and their raise log agree (1850 L3, the half outside
-`tools/size_ratchet.py`).
-
-`size_ratchet.py` compares the source only against `tools/size_total.json`,
-so a ceiling edited there by hand, with no entry in `tools/size_raises.json`,
-would pass the guard. Here each total's ceiling must equal the newest logged
-raise for that dimension (`new_ceiling`; the log is append-only, so newest
-is last). When two raising pull requests are merged and the ledgers
-regenerated, this checks the regeneration.
-
-Known, not edited here (open pull requests append to the log): the two raises
-1671 logged on 2026-12-04 give `prior_ceiling` 446 (files) and 167720
-(physical_lines), where the entries before them end at 447 and 167812. This
-test does not check that chain.
-"""
+"""Each size ceiling must match the newest logged raise for that dimension."""
 
 from __future__ import annotations
 
@@ -71,7 +57,7 @@ def test_a_raise_through_the_tool_keeps_them_equal(tmp_path: Path) -> None:
 
     for dimension in ("files", "physical_lines"):
         ran = subprocess.run(
-            [sys.executable, "-I", "tools/size_ratchet.py", "--raise-total"]
+            [sys.executable, "-I", "-B", "tools/size_ratchet.py", "--raise-total"]
             + [dimension, "--reason", f"test: raise {dimension}"],
             cwd=tmp_path,
             capture_output=True,

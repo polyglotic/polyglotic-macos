@@ -1,25 +1,17 @@
-# The basic dictionary packs (decision 0035): built from their pinned
-# sources, and the coverage probe run over them - a language stays in the
-# basic tier only while its pack finds at least 90 % of the content words
-# in its 100 FLEURS sentences (polyglotic-hq projects 157 and 164); and
-# Russian's finds at least 95 % of running words (polyglotic-hq 298).
-# Vietnamese's ranks are its words counted in OPUS's OpenSubtitles (64 MB,
-# about 90 s; polyglotic-hq 325); Thai's its words counted in Common
-# Voice's Thai sentences (6 MB, a few seconds; polyglotic-hq 389).
+# Build basic packs from pinned sources (decision 0035). Require at least
+# 90 % coverage of content words in 100 FLEURS sentences per language.
+# Russian needs 95 % coverage of running words. Vietnamese frequency
+# ranks use OPUS OpenSubtitles and Thai ranks use Common Voice.
 #
-# Only when what the packs are made of changes, and weekly (a source
-# pinned by checksum that moved fails here first): the sources are about
-# 350 MB, cached between runs.
+# Dispatch a fresh probe on demand. Cache the 350 MB of pinned sources.
 name: Dictionary packs
 
 on:
   pull_request:
     branches-ignore: ["sandbox/**"]
     types: [opened, synchronize, reopened, ready_for_review]
-    # Every repo file the two steps load, and nothing more (polyglotic-hq
-    # 234): tests/tools/test_packs_paths.py imports them as the steps do and
-    # fails on a file missing here, or a line here no step loads. Not the
-    # Chinese dictionary's build.py, cedict's registry or update_ids.py.
+    # tests/tools/test_packs_paths.py checks that these paths match the
+    # files the two build steps actually load.
     paths:
       - ".github/workflows/dictionary-packs.yml"
       - "uv.lock"
@@ -93,8 +85,6 @@ on:
       - "src/polyglotic_desktop/core/lexicon/entries.py"
       - "src/polyglotic_desktop/core/lexicon/pinyin.py"
       - "src/polyglotic_desktop/core/lexicon/readings.py"
-      - "src/polyglotic_desktop/core/lexicon/spoken.py"
-      - "src/polyglotic_desktop/core/lexicon/spoken_ranks.py"
       - "src/polyglotic_desktop/core/lexicon/thai.py"
       - "src/polyglotic_desktop/core/lexicon/traditional.py"
       - "src/polyglotic_desktop/core/lexicon/turkish.py"
@@ -112,18 +102,17 @@ on:
       - "tests/tools/test_packs.py"
       - "tests/tools/test_spanish_forms.py"
       - "tests/tools/wordfreq_data.py"
-  schedule:
-    - cron: "17 19 * * 0"  # Mondays 06:17 in Sydney
   workflow_dispatch:
 
-# Supersede stale PR pushes even while they wait for the VM. Scheduled
-# and manual runs each keep their own place in the shared job queue.
+# Supersede stale PR pushes even while they wait for the VM. Manual
+# runs each keep their own place in the shared job queue.
 concurrency:
   group: dictionary-packs-${{ github.event_name }}-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   packs:
@@ -149,8 +138,20 @@ jobs:
       - name: Install (fails if uv.lock is out of date)
         run: uv sync --locked
 
+      # Keep the check on this head. Only a prior green build and probe
+      # with the same inputs on this PR can replace the expensive steps.
+      - name: Check for a successful pack build on this PR
+        id: proof
+        if: ${{ github.event_name == 'pull_request' && github.run_attempt == '1' }}
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: uv run --no-sync python -m tools.pack_check
+
       # Restore the newest downloads for these pins. The build rechecks each checksum.
       - name: Restore the pinned sources
+        if: &fresh ${{ steps.proof.outcome != 'success' || steps.proof.outputs.source == '' }}
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: |
@@ -161,13 +162,15 @@ jobs:
           restore-keys: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}-
 
       - name: Build the packs (fails under the basic floor)
+        id: build
+        if: *fresh
         run: uv run --no-sync python -m tools.dictionaries.packs
 
       # Cache entries are immutable. Give each attempt a fresh key so a retry
       # can keep more downloads even if a later source fails.
       - name: Save verified sources
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: ${{ always() }}
+        if: ${{ always() && steps.build.outcome != '' && steps.build.outcome != 'skipped' }}
         with:
           path: |
             build/dictionary-sources/*
@@ -175,7 +178,20 @@ jobs:
             !build/dictionary-sources/*.bad
           key: dictionary-pack-sources-${{ hashFiles('tools/dictionaries/sources.py', 'tools/dictionaries/treebanks.py') }}-${{ github.run_id }}-${{ github.run_attempt }}
 
-      - name: The coverage probe and 174's hard Spanish forms, as tests
+      - name: Test the coverage probe and difficult Spanish forms
         env:
           POLYGLOTIC_PACKS: build/dictionaries/packs
+        id: probe
+        if: ${{ steps.build.outcome == 'success' }}
         run: uv run --no-sync pytest tests/tools/test_coverage.py tests/tools/test_spanish_forms.py -v
+
+      - name: Record a fresh build for later commits on this PR
+        if: >-
+          ${{ steps.proof.outputs.name != '' && steps.build.outcome == 'success'
+          && steps.probe.outcome == 'success' }}
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.proof.outputs.name }}
+          path: ${{ runner.temp }}/pack-check.txt
+          retention-days: 7

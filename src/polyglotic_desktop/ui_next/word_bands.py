@@ -1,11 +1,11 @@
 """Words' bands: the words met by how common they are, or by HSK level, and
-where they stand in each (polyglotic-hq project 163, from 155's mock 2).
+where they stand in each.
 
-A row per band - "Top 1,000", "1,001-2,000", ... "Rarer", or "HSK 1" to
+A row per band - "Top 1,000", "1,001-2,000",... "Rarer", or "HSK 1" to
 "HSK 7-9" - with its counts in words and a bar as long as the band, filled
 by status: known (neutral), in deck (deep yellow, dashes), unknown (blue,
 dots), not heard (a subdued track). The patterns as well as the colours,
-so no status is told by colour alone; the two colours are 155's, checked
+so no status is told by colour alone. The colours are checked
 for colour-blind separation on the dark card. Bars, not a 10,000-cell
 grid: a grid says less per pixel and can't be read by a screen reader.
 The counting is Learning's (`core.learning.bands`); the bands' sizes come
@@ -33,8 +33,8 @@ from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.controls import Flow, Segmented, label
 
 DECK = "#b08c30"
-"""In your deck: a deeper step of the app's yellow (#f2c14e is too light
-for a fill on the card - 155, 5.2)."""
+"""In your deck: a deeper step of the app's yellow (#f2c14e is too light for a fill on
+the card)."""
 NEW = "#5a8be6"
 """Unknown: heard, not known."""
 _MARK = "#e9ecf1"  # the dashes and dots on the fills
@@ -173,7 +173,7 @@ class Legend(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
-        row = Flow(self, spacing=16)  # onto more lines where it's narrow (354)
+        row = Flow(self, spacing=16)  # onto more lines where it's narrow
         for band, text in (
             (Band(known=1), _tr("known")),
             (Band(new=1), _tr("unknown")),
@@ -199,7 +199,7 @@ class WordBands(QWidget):
         column = QVBoxLayout(self)
         column.setContentsMargins(0, 0, 0, 0)
         column.setSpacing(10)
-        head = Flow()  # the switch under the title where it's narrow (354)
+        head = Flow()  # the switch under the title where it's narrow
         self.title = label("", "SectionLabel", wrap=True)
         head.add_widget(self.title, 1)
         self.view = Segmented(

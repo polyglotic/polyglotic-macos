@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142555,
   "prior_ceiling": 142388,
-  "reason": "2840/2: handle refused macOS Keychain reads with one-time notice and Sign in retry"
+  "reason": "handle refused macOS Keychain reads with one-time notice and Sign in retry"
 }

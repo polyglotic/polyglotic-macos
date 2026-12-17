@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 170697,
   "prior_ceiling": 170543,
-  "reason": "3201: H1/H2/M1/M2 and L1-L3 data-safety fixes for 3062 Part 2"
+  "reason": "H1/H2/M1/M2 and L1-L3 data-safety fixes"
 }

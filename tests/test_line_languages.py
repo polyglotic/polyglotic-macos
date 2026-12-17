@@ -1,14 +1,4 @@
-"""Each translation line in the language the server says it is written in
-(polyglotic-hq 497; server decision 0097; decision 0231).
-
-490's case: a window into English, Chinese its second language, a speaker
-switching between Mandarin and English. Since server decision 0096 a
-clause's line follows the clause's own language, so in a caption labelled
-Mandarin an English clause's line under English is Chinese:
-"It's not what I expected in the beginning," -> 这与我最初的预期不同。. The app
-read the line's language from the caption's label - English - so the line
-had no pinyin, no Traditional and was saved as English. Made-up text only.
-"""
+"""Resolve the language of each line independently of the target language."""
 
 import csv
 import io
@@ -47,8 +37,6 @@ EXPECTED = WordLink((16, 24), (6, 8), True, 0.9)  # expected - 预期
 
 
 def english_clause(written: Language | None = None) -> Clause:
-    """490's English clause, its Chinese line kept under English - the
-    server saying it is `written` in (None: an older server, silent)."""
     return Clause(SAID, {EN: LINE}, {EN: (EXPECTED,)}, {EN: written} if written else {})
 
 
@@ -79,7 +67,7 @@ def test_a_lines_language_is_the_servers_word_for_it() -> None:
     # an older server's: worked out from the caption's language, as before
     older = english_clause()
     assert line_language(older, EN, ZH, ZH) == EN
-    assert line_language(older, EN, EN, ZH) == ZH  # polyglotic-hq 427
+    assert line_language(older, EN, EN, ZH) == ZH
 
 
 def test_the_chinese_line_of_an_english_clause_is_a_chinese_row() -> None:

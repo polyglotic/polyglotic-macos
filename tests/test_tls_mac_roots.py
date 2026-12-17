@@ -1,13 +1,4 @@
-"""A Mac's secure connections trust macOS's own roots (connection.tls, decision 0236).
-
-polyglotic-hq 512 (2026-11-18): a Mac tester couldn't sign in - "Something
-on this network is in the way" - and no try reached our server. Python's
-OpenSSL in the packed Mac app looks for its roots in places of its own
-build that don't exist on a Mac, so its store was empty and every secure
-connection failed verification. Here a Mac is one whose OpenSSL finds no
-roots of its own (`nothing_found`), with macOS's root list (`MAC_ROOTS`)
-holding the test's root; a TLS server on 127.0.0.1 serves a leaf from it.
-"""
+"""Check which certificate roots the packaged macOS app trusts."""
 
 from __future__ import annotations
 

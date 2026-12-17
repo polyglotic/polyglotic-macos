@@ -1,4 +1,4 @@
-"""The macOS job's parity part (polyglotic-hq 428): its plan, its picture of
+"""The macOS job's parity part: its plan, its picture of
 the menu-bar icon and its place in the job - here on any OS; the checks
 themselves run on GitHub's Mac (.github/workflows/macos.yml)."""
 
@@ -78,8 +78,7 @@ def test_the_job_runs_the_parity_part_by_default() -> None:
 
 
 def test_voice_heard_keeps_why_the_speaker_gave_up() -> None:
-    """443: `voice_heard` failed with "ended [False]" in two GitHub Mac runs
-    of five and nothing said why; the speaker's warning is kept now."""
+    """Keep the speaker's warning so a failed playback check explains why."""
     import logging
 
     speaking = logging.getLogger("polyglotic_desktop.platform.speaking")
@@ -90,7 +89,7 @@ def test_voice_heard_keeps_why_the_speaker_gave_up() -> None:
     assert why == ["couldn't play a word: no output device"]
 
 
-# -- sound out (polyglotic-hq 523) ------------------------------------------------------
+# -- sound out ------------------------------------------------------
 
 
 def _tone(seconds: float, hz: float = parity.TONE_HZ, level: float = 0.3) -> object:

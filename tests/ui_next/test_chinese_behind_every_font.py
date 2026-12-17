@@ -1,7 +1,7 @@
-"""Chinese never falls back to a Japanese face anywhere in the interface
-(polyglotic-hq 215): the interface's Chinese faces behind every font
-(`style.use_chinese_behind_every_font`), and Japanese still in its own
-Japanese face - by its language, or by its kana when that isn't known."""
+"""Chinese never falls back to a Japanese face anywhere in the interface: the
+interface's Chinese faces behind every font (`style.use_chinese_behind_every_font`),
+and Japanese still in its own Japanese face - by its language, or by its kana when
+that isn't known."""
 
 import subprocess
 import sys
@@ -32,7 +32,10 @@ def test_the_interfaces_chinese_is_behind_every_font(qapp: QApplication) -> None
     symbols' face, before anything else behind it (the lab's stand-in for
     what Windows finds) - in the interface's order: JhengHei first for
     Traditional; and back again, nothing left twice."""
-    first = QFontDatabase.families()[0]
+    excluded = {f.lower() for f in style._WITH_SYMBOLS}
+    first = next(f for f in QFontDatabase.families() if f.lower() not in excluded)
+    before = QFont.substitutes(first)
+    QFont.removeSubstitutions(first)
     QFont.insertSubstitution(first, "Windows' own")
     try:
         style.use_interface_language("zh_CN")
@@ -48,9 +51,7 @@ def test_the_interfaces_chinese_is_behind_every_font(qapp: QApplication) -> None
     finally:
         style.use_interface_language("en")
         QFont.removeSubstitutions(first)
-        QFont.insertSubstitutions(
-            first, [f for f in QFont.substitutes(first) if f != "windows' own"]
-        )
+        QFont.insertSubstitutions(first, before)
     assert _behind("Segoe UI")[:3] == [style.SYMBOLS, YAHEI, JHENGHEI]
 
 
@@ -71,10 +72,10 @@ def _row(text: str, language: str | None) -> CaptionRow:
 def test_a_lines_fonts_come_by_its_script_when_its_language_isnt_known(
     qapp: QApplication, text: str, language: str | None, drawn_as: str | None
 ) -> None:
-    """A caption line whose language the server didn't say: Japanese (it
-    has kana) in a Japanese face, not the Chinese one every Chinese-looking
-    line had (YaHei, China's glyph shapes) - in its language's caption
-    faces since 482 (`fonts.caption_families`)."""
+    """A caption line whose language the server didn't say: Japanese (it has kana) in
+    a Japanese face, not the Chinese one every Chinese-looking line had (YaHei,
+    China's glyph shapes) - in its language's caption faces
+    (`fonts.caption_families`)."""
     font = CaptionLayout()._font(_row(text, language), 1.0, False)
     assert font.families() == list(caption_families(drawn_as))
 

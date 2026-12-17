@@ -2,7 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** polyglotic-hq project 237, brief item 3: "keep the learner's level where a set-aside store can't lose it, or ask with a line saying why ... Privacy: if the level moves to the server, say so; that's the user's call, so build the local option unless it's clearly worse". Claude reviews it with the pull request. Adds to decision 0010 (the learning data in one SQLite file) and to polyglotic-hq 206 (a store that can't be read is set aside).
 
 ## Situation
 
@@ -10,10 +9,10 @@ The level (a level scheme and the curve's midpoint) lives in the learning
 store's `level` table, and nowhere else: the server doesn't keep it
 (protocol.md's learning sync carries statuses and saved words, never the
 level). When the store can't be read, `open_learning_store` sets it aside
-and starts a new one (206). The statuses and saved words come back by the
+and starts a new one. The statuses and saved words come back by the
 sync; the level didn't. So the next start found no level and opened
 "What's your level?" first, before Home said anything about the learning
-data being set aside (223's QA, "Not quite right - medium" 3, 2026-11-08).
+data being set aside.
 
 ## Decision
 
@@ -36,7 +35,7 @@ not at all (a temporary file put in place). Each open reconciles the two
 
 A copy that can't be read is left out, and its kind (never its text) is
 said in the log. A level row the store can't read is left for `load` to
-count (207), and the copy is left as it is.
+count, and the copy is left as it is.
 
 Like the level in the store, the copy stays when the learner deletes their
 learning data (`Vocabulary.delete_learning_data`: "the level and the
@@ -49,12 +48,12 @@ set-aside).
 ## Why
 
 - **It fixes the cause.** The learner keeps their level, and isn't asked a
-  question they answered before. The other choice the brief offered (ask
+  question they answered before. The alternative (ask
   again, with a line saying why) still loses the answer and costs them a
   step.
 - **Local, not the server.** Keeping the level on the server would be new
   data about the learner held by us. That is a privacy choice for the user
-  (TOPICS.md #1), and a protocol change (`learning_state` has no level).
+  and a protocol change (`learning_state` has no level).
   The local copy is just as good for this failure, because the store's
   damage doesn't reach a separate file. It isn't clearly worse, so the
   local option is built.
@@ -65,7 +64,7 @@ set-aside).
   code. The settings file has its own damage path (it's reset when it
   can't be read), so it is no safer.
 - **Not read back from the file set aside.** The damaged file's `level`
-  row may be readable, but reading a damaged file is what 206 avoids.
+  row may be readable, but reading a damaged file is what the recovery path avoids.
 
 ## What would make us reverse it
 

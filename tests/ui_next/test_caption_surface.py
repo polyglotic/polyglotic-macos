@@ -147,9 +147,8 @@ def test_surfaces_side_by_side_in_one_window(qapp: QApplication) -> None:
 
 
 def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> None:
-    """A link's underline and the deck's dots on the same word: both drawn
-    (112 found the underline hid the dots). The underline stays a format
-    Qt draws with the text; the dots are drawn below it."""
+    """A link's underline and the deck's dots on the same word: both drawn. The
+    underline stays a format Qt draws with the text; the dots are drawn below it."""
     from PySide6.QtCore import QPointF, Qt
     from PySide6.QtGui import QImage, QPainter
 
@@ -195,10 +194,9 @@ def test_a_word_linked_and_in_the_deck_shows_both_marks(qapp: QApplication) -> N
 
 
 def test_a_row_out_of_view_leaves_no_marks_behind(qapp: QApplication) -> None:
-    """A row hidden under the hover band (clipped out) is not painted at
-    all - its dots and dashes included. They sit a little below the row's
-    box, so a row under the band used to leak its marks into the gap
-    beneath it (151, seen on a real window 2026-11-07)."""
+    """A row hidden under the hover band (clipped out) is not painted at all - its
+    dots and dashes included. They sit a little below the row's box, so a row under
+    the band used to leak its marks into the gap beneath it."""
     from PySide6.QtCore import QPointF, QRectF, Qt
     from PySide6.QtGui import QImage, QPainter
 

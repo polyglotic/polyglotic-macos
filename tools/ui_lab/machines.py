@@ -1,5 +1,4 @@
-"""Reference machine registry for the UI lab and performance budgets
-(DECISIONS #355 and #356, project 2977).
+"""Reference machine registry for the UI lab and performance budgets.
 
 `tools/ui_lab/machines.toml` is the source of truth: one entry per reference
 machine (`hughs-pc`, `gpubox`), naming how it is detected (Windows font

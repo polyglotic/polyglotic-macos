@@ -1,5 +1,5 @@
 """Furigana over Japanese: the reading line's kana, from the Japanese
-pack's word split (polyglotic-hq 370, 383 and 511; decision 0155).
+pack's word split (decision 0155).
 
 The word split (Sudachi, with the small dictionary the app already ships)
 reads each word of a line in katakana (`SplitWord.kana`). A reading line
@@ -13,10 +13,9 @@ where the pack has them as one headword are read as it reads that word
 (`FuriganaReader.joined`): a compound's sound changes, which the split's
 pieces don't know (辛抱強く: しんぼうづよ, not しんぼうつよ).
 
-370 judged Sudachi small's readings of 1,168 kanji runs in FLEURS's
+A manual review checked Sudachi small's readings of 1,168 kanji runs in FLEURS's
 Japanese by hand: 97.3 % right, and 98.1 % with the word split's two
-name rules (日本人 じん, アマゾン川 がわ); 511 measured this module on the
-same sentences (its report): 99.4 % of 844 kanji runs (the rules made
+name rules (日本人 じん, アマゾン川 がわ); accuracy on the same sentences: 99.4 % of 844 kanji runs (the rules made
 there) and 98.1 % of 324 held out. Its misses are mostly the choice
 between a kanji's readings (雪道 ゆきみち, 地ビール じ).
 

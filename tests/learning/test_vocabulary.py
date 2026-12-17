@@ -7,17 +7,23 @@ only."""
 import csv
 import io
 import json
-from datetime import date
+from dataclasses import replace
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 from tests.learning.fakes import Clock, MemoryLearningStore, facts, words_of
 
+from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.connection.learning import learning_event
 from polyglotic_desktop.connection.protocol import dump
 from polyglotic_desktop.core.learning.levels import KnownLine
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.statuses import StatusSource
 from polyglotic_desktop.core.learning.vocabulary import (
+    QUIET_SET,
     Changed,
+    EntryText,
+    LineSource,
     Vocabulary,
     VocabularyChanged,
 )
@@ -31,7 +37,11 @@ from polyglotic_desktop.core.shared import (
     WordStatus,
     WordStatusChanged,
 )
-from polyglotic_desktop.ports.learning import StoredLevel
+from polyglotic_desktop.ports.learning import (
+    StoredCurriculumWord,
+    StoredLevel,
+    StoredSetWord,
+)
 
 # A made-up dictionary: word -> facts on an HSK-like scale.
 ENTRIES = {
@@ -118,7 +128,7 @@ def test_the_level_picker_sets_the_curve_and_it_is_kept() -> None:
 
 
 def test_until_a_level_is_set_words_are_estimated_at_a_middle_one() -> None:
-    """The first run doesn't ask the level (polyglotic-hq 293): a learner
+    """The first run doesn't ask the level: a learner
     who hasn't set one is estimated at HSK 3, so a caption doesn't mark
     every word as new - and still has no level of their own."""
     s = Setup()
@@ -150,7 +160,7 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     s.sent()
     super_market = ENTRIES["超市"]
     # pinned lookups of a word only estimated known turn it back to new:
-    # the second (one click alone doesn't, 397)
+    # Only the second click changes the status.
     s.vocab.looked_up(super_market, pinned=True)
     assert s.vocab.status(super_market).status is WordStatus.KNOWN
     s.vocab.looked_up(super_market, pinned=True)
@@ -175,7 +185,7 @@ def test_a_lookup_save_and_click_change_the_highlights() -> None:
     s.vocab.set_status(eid("超市"), WordStatus.KNOWN)
     assert s.sent() == [WordStatusChanged(eid("超市"), WordStatus.KNOWN, s.clock.now)]
 
-    # 2909: legacy LEARNING reads/writes as Unknown (NEW)
+    # Legacy LEARNING reads/writes as Unknown (NEW)
     s.vocab.set_status(eid("酸奶"), WordStatus.LEARNING)
     words = words_of(LINE, ENTRIES)
     answers = s.vocab.knowledge.each([word.entry for word in words])
@@ -324,8 +334,8 @@ def test_saved_words_export_as_a_csv_anki_imports() -> None:
 
 
 def test_the_whole_learning_state_is_what_was_published_last_per_word() -> None:
-    """After the server's store is restored, the app sends this again
-    (polyglotic-hq project 166): each status the learner set and each saved
+    """After the server's store is restored, the app sends this again: each status the
+    learner set and each saved
     word, at its time - what was published for them, the latest of each -
     and none of the statuses Learning only estimated."""
     s = Setup()
@@ -348,7 +358,7 @@ def test_the_whole_learning_state_is_what_was_published_last_per_word() -> None:
 
 
 def test_how_many_words_the_learner_knows_is_a_line_in_words() -> None:
-    """polyglotic-hq 323: "I know about the 1,000 most common words" is
+    """ "I know about the 1,000 most common words" is
     kept as the scale `words` and the number, read back the same, and the
     words' levels are still read in the language's own scheme."""
     s = Setup()
@@ -367,14 +377,14 @@ def test_how_many_words_the_learner_knows_is_a_line_in_words() -> None:
     assert again.line == KnownLine("hsk-2021", 2) and again.scheme == "hsk-2021"
 
 
-def test_a_caption_points_out_the_learning_windows_words() -> None:
+def test_moving_the_line_changes_the_window_and_caption_statuses() -> None:
     s = Setup()
     s.vocab.set_known_words(1000)
-    assert s.vocab.learning_window.last == 2000
-    assert not s.vocab.learning_window.reaches(ENTRIES["水果"])
+    assert s.vocab.estimating.window().last == 2000
+    assert not s.vocab.estimating.window().reaches(ENTRIES["水果"])
     s.vocab.set_known_words(2000)
-    assert s.vocab.learning_window.last == 3000
-    assert s.vocab.learning_window.reaches(ENTRIES["超市"])
+    assert s.vocab.estimating.window().last == 3000
+    assert s.vocab.estimating.window().reaches(ENTRIES["超市"])
     line = "我 超市 水果 酸奶 榴莲 折扣 张伟"
     words = words_of(line, ENTRIES)
 
@@ -390,7 +400,7 @@ def test_a_caption_points_out_the_learning_windows_words() -> None:
 
 
 def test_a_word_needs_no_link_when_known_by_hand_or_by_the_line() -> None:
-    """Word links "past what I know" (polyglotic-hq 323): the learner's own
+    """Word links "past what I know": the learner's own
     word wins; a name is linked; where links start can be moved."""
     s = Setup()
     s.vocab.set_known_words(1000)
@@ -404,14 +414,14 @@ def test_a_word_needs_no_link_when_known_by_hand_or_by_the_line() -> None:
     s.vocab.set_status(eid("张伟"), WordStatus.IGNORED)
     assert not no_link(ENTRIES["买"]) and not no_link(ENTRIES["买"], 5000)
     assert no_link(ENTRIES["水果"]) and no_link(ENTRIES["张伟"])
-    # a level kept from before 323 says it the same way
+    # a saved level from an older version
     old = Setup()
     old.vocab.set_level(Level("hsk-2025", 1))
     assert old.vocab.needs_no_link(ENTRIES["我"])  # HSK 1
     assert not old.vocab.needs_no_link(ENTRIES["超市"])  # HSK 2
 
 
-# Measured on real captions (polyglotic-hq 338, tools.links_measured): the
+# Measured on real captions: the
 # words below were linked "past what you know" for learners who know them.
 COMMON_NAME = facts("美国", level=None, rank=149, is_name=True)
 """美国 (the United States): CC-CEDICT marks it a name; the 149th word."""
@@ -437,24 +447,19 @@ def test_a_common_name_needs_no_link_and_an_unplaced_one_is_linked() -> None:
 
 
 def test_a_number_in_numerals_needs_no_link_and_counts_as_known() -> None:
-    """二十 (twenty) is skipped as 20 is (polyglotic-hq 360); the learner's
+    """二十 (twenty) is skipped as 20 is; the learner's
     own status still wins."""
     twenty = EntryFacts(EntryId("test:二十"), None, 5165, False, is_number=True)
     s = Setup()
     s.vocab.set_known_words(1000)
     assert s.vocab.needs_no_link(twenty)
     assert s.vocab.status(twenty).status is WordStatus.KNOWN
-    assert not s.vocab.could_learn(twenty)
     s.vocab.set_status(twenty.entry_id, WordStatus.LEARNING)
     assert not s.vocab.needs_no_link(twenty)
-    assert s.vocab.could_learn(twenty)
+    assert s.vocab.status(twenty).status is WordStatus.NEW
 
 
 def test_a_level_line_places_the_words_its_scheme_leaves_out() -> None:
-    """A line kept as a level - and the one a learner who never set their
-    level is estimated at (HSK 3), which every language added since 323
-    starts with - knows a word its scheme puts higher or leaves out by how
-    common it is: 与 and 一个 were linked for a learner of HSK 3."""
     for picked in (None, 3):
         s = Setup()
         s.vocab = Vocabulary(s.store, lookup, "hsk-2025", level_words=hsk_words)
@@ -466,6 +471,142 @@ def test_a_level_line_places_the_words_its_scheme_leaves_out() -> None:
         assert no_link(ENTRIES["超市"])  # HSK 2, the 3,000th: by its level
         assert not no_link(ENTRIES["折扣"])  # HSK 4, the 7,000th: past both
         assert not no_link(ENTRIES["榴莲"])  # no level, the 30,000th
-    # without the scheme's sizes, by level alone (as before 338)
+    # by level alone when the scheme has no sizes
     alone = Setup()
     assert not alone.vocab.needs_no_link(NOT_IN_SYLLABUS)
+
+
+def test_normal_learning_leaves_the_old_curriculum_and_quiet_set_passive(
+    tmp_path: Path,
+) -> None:
+    learning_file = tmp_path / "learning.sqlite"
+    at = datetime(2026, 11, 18, 9, 0, tzinfo=UTC)
+    clock = Clock(at)
+    extra = {
+        f"w{n}": facts(f"w{n}", level=None, rank=n) for n in (11, 12, 13, 14, 15, 30)
+    }
+    by_id = {f.entry_id: f for f in extra.values()}
+
+    def test_eid(word: str) -> EntryId:
+        return extra[word].entry_id
+
+    def find_facts(entry_id: EntryId, scheme: str) -> EntryFacts | None:
+        return by_id.get(entry_id)
+
+    old_words = [
+        StoredCurriculumWord(test_eid(word), "in", "order", at)
+        for word in ("w11", "w12", "w13")
+    ]
+    old_selected = [
+        StoredSetWord(QUIET_SET, word.entry_id, ("curriculum",), at)
+        for word in old_words
+    ]
+    store = SqliteLearningStore(learning_file)
+    store.save_curriculum_words(old_words)
+    store.save_set_words(old_selected)
+    store.close()
+
+    store = SqliteLearningStore(learning_file)
+    try:
+        vocabulary = Vocabulary(store, find_facts, "en-frequency", clock)
+        vocabulary.set_known_words(11)
+        vocabulary.set_status(test_eid("w12"), WordStatus.IGNORED)
+        vocabulary.caption_finished("still-counted", words_of("w11 w14", extra), False)
+        vocabulary.caption_finished("withdrawn", words_of("w15", extra), False)
+        vocabulary.caption_withdrawn("withdrawn")
+        assert vocabulary.exposures(test_eid("w14")).heard == 1
+        assert vocabulary.exposures(test_eid("w15")).heard == 0
+        assert vocabulary.status_of_entry(test_eid("w11")).status is WordStatus.KNOWN
+        assert vocabulary.status_of_entry(test_eid("w12")).status is WordStatus.IGNORED
+        assert vocabulary.status_of_entry(test_eid("w14")).status is WordStatus.NEW
+        assert (
+            vocabulary.apply_from_server(
+                [
+                    WordStatusChanged(test_eid("w13"), WordStatus.KNOWN, at),
+                    WordSaved(test_eid("w14"), at),
+                ],
+                lambda _: EntryText("w14", "", "", "a word"),
+            )
+            == 2
+        )
+    finally:
+        store.close()
+
+    store = SqliteLearningStore(learning_file)
+    try:
+        found = store.load()
+        assert list(found.curriculum_words) == old_words
+        assert list(found.set_words) == old_selected
+        again = Vocabulary(store, find_facts, "en-frequency", clock)
+        assert again.saved_word(test_eid("w14")) is not None
+        assert again.exposures(test_eid("w14")).heard == 1
+        assert again.status_of_entry(test_eid("w13")).status is WordStatus.KNOWN
+
+        def merged(entry_id: EntryId, scheme: str) -> EntryFacts | None:
+            return (
+                extra["w30"]
+                if entry_id == test_eid("w13")
+                else find_facts(entry_id, scheme)
+            )
+
+        updated = Vocabulary(store, merged, "en-frequency", clock)
+        assert updated.follow_merged_entries([test_eid("w13")]) == 1
+        moved = store.load()
+        assert list(moved.curriculum_words) == [
+            *old_words[:2],
+            old_words[2]._replace(entry_id=test_eid("w30")),
+        ]
+        assert list(moved.set_words) == [
+            *old_selected[:2],
+            replace(old_selected[2], entry_id=test_eid("w30")),
+        ]
+        assert updated.status_of_entry(test_eid("w30")).status is WordStatus.KNOWN
+    finally:
+        store.close()
+
+
+def test_every_status_change_is_kept_in_order_with_its_source() -> None:
+    s = Setup()
+    s.vocab.set_known_words(10)
+    s.vocab.set_status(eid("折扣"), WordStatus.IGNORED)
+    s.vocab.set_statuses([eid("榴莲"), eid("我")], WordStatus.KNOWN)
+    s.vocab.apply_from_server(
+        [WordStatusChanged(eid("榴莲"), WordStatus.NEW, s.clock() + timedelta(1))],
+        lambda _: None,
+    )
+    assert [
+        (c.entry_id, c.before, c.after, c.source) for c in s.store.status_history
+    ] == [
+        (eid("折扣"), "new", "ignored", "learner"),
+        (eid("榴莲"), "new", "known", "learner"),
+        (eid("我"), "known", "known", "learner"),
+        (eid("榴莲"), "known", "new", "server"),
+    ]
+
+
+def test_every_move_of_the_known_line_is_kept_with_how() -> None:
+    s = Setup()
+    s.vocab.set_known_words(10)
+    s.vocab.set_known_words(40, LineSource.FIRST_KNOWN)
+    s.vocab.restore_line(None)
+    assert [(c.midpoint, c.source) for c in s.store.line_history] == [
+        (10, "words"),
+        (40, "first_known"),
+        (None, "restored"),
+    ]
+
+
+def test_deleting_learning_data_deletes_the_histories_and_legacy_sets() -> None:
+    at = datetime(2026, 11, 18, 9, 0, tzinfo=UTC)
+    s = Setup()
+    s.store.save_curriculum_words(
+        [StoredCurriculumWord(eid("折扣"), "in", "order", at)]
+    )
+    s.store.save_set_words([StoredSetWord(QUIET_SET, eid("折扣"), ("curriculum",), at)])
+    s.vocab.set_known_words(10)
+    s.vocab.set_status(eid("折扣"), WordStatus.KNOWN)
+    s.vocab.delete_learning_data()
+    assert not s.store.status_history
+    assert not s.store.line_history
+    assert not s.store.curriculum
+    assert not s.store.set_words

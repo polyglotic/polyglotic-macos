@@ -1,7 +1,6 @@
 """Saved sentences: kept with their parts, links and speakers, in a
 collection, and found again by "most words matched
-in the text. characters matched for chinese or words matched in english"
-(the user, 2026-11-14; polyglotic-hq 459)."""
+in the text. characters matched for chinese or words matched in english"."""
 
 from datetime import UTC, datetime, timedelta
 
@@ -159,8 +158,7 @@ def test_a_saved_word_finds_the_sentences_it_is_in() -> None:
 
 @pytest.mark.timing
 def test_searching_5000_sentences_is_quick() -> None:
-    """The user's bound (2026-11-14): under 100 ms at 5,000 sentences. A
-    loose check here; `tools/bench_sentences.py` measures it."""
+    """Allow slower machines extra time for a collection of 5,000 sentences."""
     import time
 
     search = SentenceSearch(
@@ -316,7 +314,7 @@ def test_saved_sentences_are_read_when_first_wanted_not_at_the_start() -> None:
 
 def test_restore_sentence_and_restore_as_heard_are_both_there() -> None:
     """actions-1's Undo and learning-E's restore once shared a name, and
-    the later definition replaced the Undo (polyglotic-hq 1163's base)."""
+    the later definition replaced the Undo."""
     import inspect
 
     from polyglotic_desktop.core.learning.vocabulary import Vocabulary

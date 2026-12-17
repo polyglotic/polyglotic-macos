@@ -5,7 +5,7 @@ protocol.md: the server answers every finished speech frame with a
 `caption_id`; it keeps nothing between sessions, so "speech for a caption
 that was in flight is sent again as finished speech if it matters". The
 app can't tell what was in flight when a connection dropped - only what
-hasn't been answered (project 022, point 2). So each finished speech
+hasn't been answered. So each finished speech
 frame is kept from just before it's sent until its answer comes; those
 still unanswered when a session ends go first on the next one.
 
@@ -17,14 +17,14 @@ oldest dropped first. **Memory only** - speech is never written to disk.
 Live updates aren't kept: the next one, or the finished caption, takes
 their place.
 
-**Given up** (polyglotic-hq 271): the server answers a session's finished
+**Given up**: the server answers a session's finished
 speech in the order it came, so a frame still unanswered when one sent
 after it is answered was lost there, not late. Such a frame - overtaken -
 is forgotten once it has waited `give_up_after`, and so is any frame older
 than `KEEP_SEC`: neither will be answered, and waiting for them held
 "Connection unstable" up for good on a connection that was fine.
 
-**Handed over** (polyglotic-hq 277): when what's captured changes, the app
+**Handed over**: when what's captured changes, the app
 stops its listening session and opens another at once, and the server
 closes the old one as the new one's `hello` arrives - so the old one's
 wait for its last answers ends at once. What it still has unanswered
@@ -39,7 +39,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 
 KEEP_SEC = 120.0
-MAX_BYTES = 4 << 20  # about 25 minutes of speech at project 016's ~2.6 kB/s
+MAX_BYTES = 4 << 20  # about 25 minutes of speech at ~2.6 kB/s
 
 
 @dataclass(slots=True)
@@ -133,8 +133,7 @@ class UnansweredSpeech:
 
     def give_up_all(self) -> list[str]:
         """Every frame still unanswered, forgotten: a planned maintenance
-        window has begun, and none is worth sending after it (polyglotic-hq
-        319). Their captions' ids, oldest first."""
+        window has begun, and none is worth sending after it. Their captions' ids, oldest first."""
         ids = list(self._kept)
         self._kept.clear()
         self._bytes = 0

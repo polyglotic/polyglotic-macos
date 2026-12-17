@@ -1,4 +1,4 @@
-"""The "no captions?" check's rule (project 096): five links, in order, the
+"""The "no captions?" check's rule: five links, in order, the
 first broken one named and those after it waiting. Made-up facts only."""
 
 from polyglotic_desktop.core.listening.check import (
@@ -56,7 +56,7 @@ def test_a_broken_link_stops_the_chain_and_the_rest_wait() -> None:
 def test_connecting_is_waiting_not_broken() -> None:
     assert statuses(facts(connection="connecting"))[:2] == ["waiting", "waiting"]
     assert first_broken(facts(connection="update_needed"))[1] is Problem.UPDATE_NEEDED
-    # 4009: Plus ended - said as that, not "not connected" (polyglotic-hq 185)
+    # Plus ended - said as that, not "not connected"
     assert first_broken(facts(connection="plus_ended"))[1] is Problem.PLUS_ENDED
     assert first_broken(facts(connection="stopped"))[1] is Problem.NOT_CONNECTED
 
@@ -91,7 +91,7 @@ def test_quiet_system_and_mic_have_their_own_fixes() -> None:
 
 
 def test_a_source_the_os_does_not_allow_is_named_at_once() -> None:
-    """polyglotic-hq 411: macOS records silence when the learner hasn't
+    """MacOS records silence when the learner hasn't
     allowed it. Said at once - waiting 30 s for sound won't bring any - with
     the Mac's own fix: system audio for an app or the Mac, the microphone
     for the mic."""
@@ -120,7 +120,7 @@ def test_sound_from_another_source_counts_over_one_not_allowed() -> None:
 
 
 def test_a_capture_that_stopped_is_named_at_once_even_beside_sound() -> None:
-    """polyglotic-hq 557 (529's B1): a capture whose thread died said
+    """A capture whose thread died said
     "{name} is quiet" - nothing playing - while nothing could be heard from
     it. A stopped capture is its own problem, named at once, and even when
     another source is heard: that source's captions coming don't bring
@@ -180,7 +180,7 @@ def test_the_summary_is_ticks_and_crosses_with_no_names() -> None:
 
 
 def test_captions_failing_on_the_server_is_the_broken_link() -> None:
-    """polyglotic-hq 184: the caption windows and Home said "Captions failing
+    """The caption windows and Home said "Captions failing
     on the server" while the check showed five ticks - a caption drawn in
     the last minute counted as captions working."""
     assert statuses(facts(failing=True)) == ["ok", "ok", "ok", "ok", "broken"]
@@ -193,7 +193,7 @@ def test_captions_failing_on_the_server_is_the_broken_link() -> None:
 
 def test_waiting_to_try_again_says_why_the_server_cant_be_reached() -> None:
     """Help's check said "Connecting to the server..." whatever the cause,
-    while Home said it (polyglotic-hq 251). Known, it's the broken link -
+    while Home said it. Known, it's the broken link -
     with its cause, in the report too."""
     f = facts(connection="waiting", unreachable=Unreachable.DOWN)
     [link, *rest] = run_check(f)
@@ -212,7 +212,7 @@ def test_waiting_to_try_again_says_why_the_server_cant_be_reached() -> None:
 
 def test_a_busy_server_is_busy_not_not_connected() -> None:
     """It read "Not connected to the server - quit from the tray and start
-    Polyglotic again"; a full server takes it back by itself (208)."""
+    Polyglotic again"; a full server takes it back by itself."""
     assert first_broken(facts(connection="server_busy")) == (
         Step.CONNECTED,
         Problem.SERVER_BUSY,

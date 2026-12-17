@@ -1,6 +1,6 @@
 """A row SQLite reads but the app can't - a bad time, a status it doesn't
 know, a value not of its column's type - is left out at the start, counted
-and kept in the file; the rest loads (polyglotic-hq 207). Too many in a
+and kept in the file; the rest loads. Too many in a
 table are a fault in how the app reads them, or a newer app's values: the
 store is refused, nothing written. Real SQLite files, the bad values put
 in directly; made-up text."""
@@ -71,7 +71,7 @@ def _filled_files() -> tuple[bytes, bytes]:
             ],
             {date(2026, 11, 7): {"cedict:000000": 2}},
         )
-        # what was heard (polyglotic-hq 163)
+        # what was heard
         store.add_coverage(
             [StoredCoverage(date(2026, 11, day), 90, 5, 5) for day in (5, 6, 7)]
         )
@@ -150,12 +150,12 @@ GARBLED: dict[str, tuple[str, tuple[object, ...]]] = {
         "INSERT INTO exposures VALUES (?, ?, ?, ?, ?, ?, ?)",
         ("cedict:bad", "lots", 0, 0, None, 0, None),
     ),
-    # what was heard (polyglotic-hq 163, 209)
+    # what was heard
     "an exposure's bad first heard": (
         "INSERT INTO exposures VALUES (?, ?, ?, ?, ?, ?, ?)",
         ("cedict:bad", 1, 0, 0, "last week", 1, None),
     ),
-    # the days it was heard on (polyglotic-hq 489)
+    # the days it was heard on
     "an exposure's days as text": (
         "INSERT INTO exposures VALUES (?, ?, ?, ?, ?, ?, ?)",
         ("cedict:bad", 1, 0, 0, None, "a few", None),

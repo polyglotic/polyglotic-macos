@@ -1,11 +1,4 @@
-"""The built app's own requests through Cloudflare, before a release is
-published (`--check-release`, polyglotic-hq 563): on 2026-11-11 Cloudflare's
-edge refused Python's own user agent with a 403, curl passed, and every
-installed copy failed to sign in. The check reads the update feed and sends
-a report as the app does - its own name in each request - with a token
-that's no one's, and passes only on our servers' own answers: never on
-Cloudflare's refusal, nor a network failure. Every request here is the
-test's own; nothing leaves the PC."""
+"""Send the packaged application's release checks through a simulated proxy."""
 
 import base64
 import io
@@ -67,9 +60,7 @@ def refused(url: str, code: int, body: bytes) -> urllib.error.HTTPError:
 
 @pytest.fixture
 def edge(monkeypatch: pytest.MonkeyPatch) -> Iterator[dict[str, Any]]:
-    """Our servers behind a stand-in for Cloudflare's edge: it answers as
-    our servers do, unless `refuse` names a path it refuses as the edge
-    did on 2026-11-11. Every request it sees is kept, with its headers."""
+    """Record requests and optionally simulate refusals at the edge."""
     seen: list[Any] = []
     state: dict[str, Any] = {"seen": seen, "refuse": ()}
     signature = KEY.sign(signed_feed.signed_message(CHANNEL, FEED)).signature
@@ -124,7 +115,6 @@ def test_it_passes_on_our_servers_own_answers(
 def test_the_edges_refusal_of_any_part_fails_it(
     edge: dict[str, Any], tmp_path: Path, refused_path: str
 ) -> None:
-    """2026-11-11's 403: the release stops instead of reaching testers."""
     edge["refuse"] = (refused_path,)
     report = tmp_path / "release.json"
     assert (

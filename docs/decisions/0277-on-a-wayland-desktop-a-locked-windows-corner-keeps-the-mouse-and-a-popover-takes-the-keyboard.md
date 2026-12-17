@@ -2,21 +2,16 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude (polyglotic-hq 570, 546's slice 3), from runs on
-  GitHub's runners. The corner is DECISIONS #243 item 6: Claude's yes, the
-  user hasn't answered yet, so it's behind a setting, on by default.
-  Reversible inside `ui_next/unlock_spot.py`, `ui_next/settings_popover.py`
-  and `ui_next/above_all.py`.
 
 ## Situation
 
 On Linux the app is an X11 program everywhere (decision 0258). On a
 Wayland desktop, the X server knows nothing of the mouse or the keys while
-they're over or in another app's window. 570's runs (GNOME 46 and 51, KDE
+they're over or in another app's window. Tests (GNOME 46 and 51, KDE
 6.8, input sent through each compositor, a full-screen Wayland window
 beneath) found:
 - **Over a locked window** (it lets every click through), the app never
-  sees the mouse. So resting on the lock to unlock (polyglotic-hq 398)
+  sees the mouse. So resting on the lock to unlock
   can't work there.
 - **A small window kept over the lock's corner** hears the mouse arrive.
   On GNOME it never hears it leave: Qt still had the mouse "on" the corner,
@@ -61,7 +56,7 @@ beneath) found:
 
 ## What would make us reverse it
 
-- The user answering no to DECISIONS #243 item 6: set
+- To disable this: set
   `AppSettings.unlock_spot` off, then remove it.
 - Testers' clicks going missing in a game's corner under a locked window.
 - A game minimising when the popover opens.

@@ -21,11 +21,10 @@ NOT_BEFORE_THE_WINDOW = (
     "urllib.request",
     "polyglotic_desktop.connection.protocol",
     "polyglotic_desktop.platform.speech_pipeline",
-    # The install and network checks are split out of main in R1 (859, M4).
     "polyglotic_desktop.main.install_checks",
     "polyglotic_desktop.main.network_checks",
-    # Mandarin in Traditional (375): read when a caption first needs it;
-    # Thai's split: when a Thai pack opens (400)
+    # Mandarin in Traditional: read when a caption first needs it;
+    # Thai's split: when a Thai pack opens
     "polyglotic_desktop.adapters.traditional_table",
     "polyglotic_desktop.core.lexicon.traditional",
     "polyglotic_desktop.core.lexicon.thai",
@@ -33,18 +32,18 @@ NOT_BEFORE_THE_WINDOW = (
 """Imported after the window's first paint (or never, from source)."""
 
 DEFERRED_UI_AND_DIALOGS = (
-    # History pages and helpers (2930): tunables register from views.history_tiles.
+    # History pages and helpers: tunables register from views.history_tiles.
     "polyglotic_desktop.ui_next.session_words",
     "polyglotic_desktop.ui_next.history_groups",
-    # Side panel widgets (2930): imported when a side panel is first built.
+    # Side panel widgets: imported when a side panel is first built.
     "polyglotic_desktop.ui_next.side_panel",
     "polyglotic_desktop.ui_next.panel_glass",
     "polyglotic_desktop.ui_next.views.side_panel",
-    # Transcript window widgets (2930): imported when a transcript opens.
+    # Transcript window widgets: imported when a transcript opens.
     "polyglotic_desktop.ui_next.transcript_canvas",
     "polyglotic_desktop.ui_next.transcript_window",
     "polyglotic_desktop.ui_next.transcript_controls",
-    # Caption window, canvas and layout (2930): imported when captioning starts.
+    # Caption window, canvas and layout: imported when captioning starts.
     "polyglotic_desktop.ui_next.caption_window",
     "polyglotic_desktop.ui_next.caption.canvas",
     "polyglotic_desktop.ui_next.caption_layout",
@@ -54,7 +53,7 @@ DEFERRED_UI_AND_DIALOGS = (
     "polyglotic_desktop.ui_next.pointer_watch",
     "polyglotic_desktop.ui_next.settings_popover",
     "polyglotic_desktop.ui_next.views.flow",
-    # Post-paint dialogs, crash/problem reports and exit helpers (2930).
+    # Post-paint dialogs, crash/problem reports and exit helpers.
     "polyglotic_desktop.adapters.crash_report",
     "polyglotic_desktop.adapters.feedback_files",
     "polyglotic_desktop.adapters.problem_report_files",
@@ -67,7 +66,7 @@ DEFERRED_UI_AND_DIALOGS = (
     "polyglotic_desktop.ui.problem_report",
     "polyglotic_desktop.ui_next.crash_offer",
 )
-"""UI windows, History helpers and post-paint dialogs kept out of startup (2930)."""
+"""UI windows, History helpers and post-paint dialogs kept out of startup."""
 
 
 @cache
@@ -147,7 +146,7 @@ print(json.dumps({
 }))
 """
     found = json.loads(
-        subprocess.check_output([sys.executable, "-c", script], text=True)
+        subprocess.check_output([sys.executable, "-B", "-c", script], text=True)
     )
     expected = {
         "history.session_new_words_limit",
@@ -175,6 +174,7 @@ def test_import_set_reports_an_eager_numpy_import(tmp_path: Path) -> None:
         "import polyglotic_desktop.main\nimport numpy\n", encoding="utf-8"
     )
     actual = snapshot_modules(loaded_modules("planted_start", import_path=tmp_path))
+    assert not (tmp_path / "__pycache__").exists()
     changes = import_diff(read_snapshot(), actual)
     assert "Added modules\n" in changes
     assert "  + numpy" in changes.splitlines(), changes

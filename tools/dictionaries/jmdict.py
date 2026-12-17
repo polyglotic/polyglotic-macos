@@ -62,7 +62,7 @@ def search_only(forms: object) -> bool:
     search-only (`SEARCH_ONLY`): the word is written in kana. The particle
     の is listed with 乃 and 之, both search-only; its entry was headed 乃,
     ranked by 乃 (4,858th), and の, the commonest word, opened on 幅
-    ("cloth breadth") and 野 ("field") first (polyglotic-hq 461)."""
+    ("cloth breadth") and 野 ("field") first."""
     kanji = [f for f in forms if isinstance(f, dict)] if isinstance(forms, list) else []
     return bool(kanji) and all(SEARCH_ONLY in (f.get("tags") or ()) for f in kanji)
 

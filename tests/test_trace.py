@@ -1,4 +1,4 @@
-"""Each caption update's timeline, from the sound to the screen (perf.trace; polyglotic-hq 543).
+"""Each caption update's timeline, from the sound to the screen (perf.trace).
 
 The tracer at the domain level (stages marked from several threads, how a
 record ends, what's kept and written); then a listening session numbering
@@ -132,7 +132,7 @@ def test_a_caption_shows_when_the_window_lets_it_in(
     tracer: Tracer, clock: Clock
 ) -> None:
     """Nothing marks a record held since Instant's windows hold nothing back
-    (`Tracer.held` went with the paced timings, polyglotic-hq 2301)."""
+    (`Tracer.held` went with the paced timings)."""
     seq = _through(tracer, clock)
     tracer.mark(seq, "applied", 100.32)
     tracer.painted(100.4)  # a paint before the window takes it doesn't show it
@@ -215,7 +215,7 @@ def test_the_detail_is_written_only_when_asked(tracer: Tracer, clock: Clock) -> 
     assert json.loads(line)["end"] == "received"
 
 
-# --- sound without speech (polyglotic-hq 549, decision 0256) -----------------
+# --- sound without speech -----------------
 
 
 def _going(ended: float = 99.0) -> Unheard:
@@ -303,7 +303,7 @@ def _traced(header: protocol.SpeechHeader, **trace_fields: Any) -> dict[str, Any
 
 
 def test_a_live_updates_round_trip_is_its_own_frames(server: FakeServer) -> None:
-    """Bug (polyglotic-hq 543): an answer to a live update was timed from the
+    """Bug: an answer to a live update was timed from the
     caption's latest live send, so one that waited behind a newer send
     looked quicker than it was. The frame's number, echoed by the server,
     times it from its own send."""
@@ -388,13 +388,6 @@ def test_an_older_servers_answers_mark_the_latest_frame_sent(
     made.flush()
     done = {r["seq"]: r for r in made.recent()}
     assert "received" in done[1]["t"] and done[1]["srv"] == {"processing": 5}
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 # --- where the timelines go --------------------------------------------------
@@ -520,7 +513,7 @@ def test_a_listening_sessions_timelines_go_with_consent_only(
 def test_a_session_that_sent_nothing_while_sound_went_unheard_says_so(
     server: FakeServer,
 ) -> None:
-    """polyglotic-hq 549: a session where speech detection heard nothing in
+    """A session where speech detection heard nothing in
     sound that went on is the one to see - its summary goes, with the hang
     put down to sound_unheard."""
     from tests.test_connection import App

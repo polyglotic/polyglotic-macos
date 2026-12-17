@@ -1,14 +1,4 @@
-"""The mic hears the learner, not the room: real speech, quiet, under a mic's hiss.
-
-polyglotic-hq 352 (decision 0145): speakers turned down, or headphones'
-leak, reach the mic as speech far under the learner's voice - near or under
-the mic's own hiss. Raised +40 dB for speech detection (the gain that hears
-a quiet speaker after a loud one in an app, decision 0039), it was heard as
-speech and captioned as the learner's ("You"); the mic's gain now stops at
-MIC_GAIN_MAX. The learner's own quiet speech, over the same hiss, is still
-sent. One public FLEURS clip (`tests/audio/README.md`), as
-`test_quiet_speech.py` uses it.
-"""
+"""Check microphone gain against quiet speech and background hiss."""
 
 from typing import TYPE_CHECKING
 
@@ -47,7 +37,8 @@ def model() -> "InferenceSession":
 
 
 def _sent(detector: SpeechDetector, audio: np.ndarray) -> list[TranscriptionRequest]:
-    """The finished captions Instant's rules send (no live updates) from the mic for `audio`,
+    """The finished captions Instant's rules send (no live updates) from the mic for
+    `audio`,
     fed as capture feeds it, with a second of hiss after."""
     timing = CaptionTiming(None, rules=INSTANT_RULES)
     timing.add_source(MIC)

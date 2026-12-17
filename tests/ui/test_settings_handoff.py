@@ -1,15 +1,15 @@
-"""The listening settings reach the session once a change settles, and
-only when what the server needs changed (polyglotic-hq 273): dragging the
-panel's slider in the user's log sent the server a settings message on
-every mouse move - it answered `rate_limited` six times - and each hand-over
-held the interface up to 410 ms."""
+"""Send settled listening settings only when the server needs different values."""
 
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import Built
 
 from polyglotic_desktop.core.listening.settings import ListeningSettings
-from polyglotic_desktop.main import SETTLE_MS, SettingsHandoff, listening_settings
+from polyglotic_desktop.main.settings_projection import (
+    SETTLE_MS,
+    SettingsHandoff,
+    listening_settings,
+)
 
 DRAG_STEP_MS = 16
 """A mouse move a frame, as a drag sends them (60 a second)."""

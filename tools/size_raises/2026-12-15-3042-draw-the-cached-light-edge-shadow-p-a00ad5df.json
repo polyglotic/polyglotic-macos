@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/caption/canvas.py",
   "new_ceiling": 2678,
-  "reason": "3042 draw the cached light edge, shadow, playback, opacity and R1 cue backing inside existing caption paint"
+  "reason": "draw the cached light edge, shadow, playback, opacity and R1 cue backing inside existing caption paint"
 }

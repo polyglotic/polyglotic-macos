@@ -1,5 +1,4 @@
-"""Calls into Qt's own library that don't hold the interpreter
-(`platform/windows/qt_calls.py`, polyglotic-hq 322, decision 0112)."""
+"""Calls into Qt's own library that don't hold the interpreter (decision 0112)."""
 
 import pytest
 import shiboken6

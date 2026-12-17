@@ -1,6 +1,5 @@
-"""The cohort is known the moment a code signs in (polyglotic-hq 279): the
-redeem answer carries it, so an alpha tester's "Report a problem" and
-diagnostics don't wait for the first session's `welcome`."""
+"""Apply the cohort from the redemption reply immediately, before the session's welcome
+message."""
 
 from datetime import UTC, datetime
 

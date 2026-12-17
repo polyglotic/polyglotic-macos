@@ -1,7 +1,7 @@
 """The update feed, checked against our own signature before Velopack sees it (decision 0019).
 
 Unsigned, anyone who can write the update storage or the domain's DNS can
-serve testers other code (polyglotic-hq project 032, section 2). Signed:
+serve testers other code. Signed:
 the release workflow signs `releases.<channel>.json` - as the storage
 serves it, after Velopack's upload has merged it (decision 0020) - with an
 Ed25519 key only it holds, and publishes `releases.<channel>.json.sig`
@@ -14,7 +14,7 @@ app, with the public keys built in (`main.FEED_KEYS`):
    and refuses it unless its size and SHA-256 are the signed feed's (a
    download cut short is carried on from at the next check, then checked
    whole) - or, asked to leave it (`package=False`: a look on a metered
-   connection must not download it, polyglotic-hq 345), downloads it
+   connection must not download it), downloads it
    only when told to (`fetch_package`);
 3. writes the signed feed beside it in a folder of its own, and Velopack
    reads that folder instead of the network (deltas off: only the full
@@ -63,7 +63,7 @@ def failure_named(problem: BaseException) -> str:
     """A failure as the log says it: its kind - and a feed check's own
     words, which name the check, never the feed's contents. A tester's
     "FeedNotTrusted" alone couldn't say whether a signature or a download
-    cut short had failed (polyglotic-hq 302). Other failures' details stay
+    cut short had failed. Other failures' details stay
     out: an OSError's can name a folder or an address."""
     if isinstance(problem, FeedNotTrusted):
         return f"{type(problem).__name__}: {problem}"
@@ -196,10 +196,10 @@ def fetch_to(
 
     What `path` already holds - a download cut short - is carried on from:
     only the rest is asked for (`Range`), and kept if that's what comes
-    back (206 from where it stopped); anything else (a whole file, 200)
+    back (206 from where it stopped); anything else (a whole file)
     starts it again. A tester's 0.1.4 (about 90 MB) was cut short on a
     connection that dropped every few minutes, and each try began from
-    nothing (polyglotic-hq 302). The signed size and SHA-256 are checked
+    nothing. The signed size and SHA-256 are checked
     once it's whole, so no byte is trusted for having been kept.
 
     `timeout`: how long a read may wait for data (a dictionary pack's
@@ -264,7 +264,7 @@ class VerifiedFeed:
         changing (nothing Velopack would install: then any package checked
         before, installed by now, is removed) - and returns the folder
         Velopack should read. `package` False: the feed only, the package
-        left for `fetch_package` (polyglotic-hq 345). Raises
+        left for `fetch_package`. Raises
         FeedNotTrusted, leaving the folder's last checked feed (or none),
         if any check fails."""
         name = f"releases.{channel}.json"
@@ -289,7 +289,7 @@ class VerifiedFeed:
     def fetch_package(self, channel: str) -> None:
         """Downloads and checks the newest full package of `channel`'s feed
         as `refresh` last checked it - what `refresh(package=False)` left
-        out (polyglotic-hq 345). FeedNotTrusted if it can't be, or no feed
+        out. FeedNotTrusted if it can't be, or no feed
         was checked."""
         folder = self.folder_for(channel)
         try:
@@ -315,7 +315,7 @@ class VerifiedFeed:
     def _remove_packages(folder: Path) -> None:
         """Nothing here is wanted: a package checked for an update that has
         since been installed is tens of MB kept for nothing until the next
-        release (polyglotic-hq project 042, Low 7). One Windows won't let go
+        release. One Windows won't let go
         of yet stays until the next check."""
         for old in [*folder.glob("*.nupkg"), *folder.glob("*.part")]:
             try:

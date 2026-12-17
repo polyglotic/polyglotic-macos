@@ -1,6 +1,6 @@
-"""Contrast and vibrance's arithmetic (`views.tone`; polyglotic-hq 481): the
-contrast slider's ink and ratios, the floor, and vibrance's chroma in
-OKLCH - 0 today's look on both. Plain Python, no Qt."""
+"""Contrast and vibrance's arithmetic: the contrast slider's ink and ratios, the
+floor, and vibrance's chroma in OKLCH - 0 today's look on both. Plain Python, no
+Qt."""
 
 import math
 
@@ -57,8 +57,8 @@ def test_a_ratio_comes_down_to_the_floor_on_the_soft_side_only() -> None:
 
 
 def test_the_floor_is_over_wcags_large_text() -> None:
-    """481's recommendation: the faintest Quick preview line the user has
-    seen and liked (477: 3.7:1), over WCAG 2.2's 3:1 for large text."""
+    """The faintest preview line should exceed the WCAG large-text threshold of
+    3:1."""
     assert FLOOR == 3.7 > LARGE_TEXT
 
 
@@ -155,7 +155,7 @@ def test_thickness_is_a_weight_medium_today_and_readings_a_step_above() -> None:
     assert reading_weight(450) == 600  # not a step: as today's
 
 
-# -- readings' grey, worked out once (unit 1940; 1720's finding 1) ----------------------
+# -- readings' grey, worked out once ----------------------
 
 
 def test_reading_grey_is_worked_out_once_per_panel_and_ink(

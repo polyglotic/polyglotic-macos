@@ -112,15 +112,14 @@ def dotted(marks: object) -> list[tuple[int, int, str]]:
 
 
 def dashed(marks: object) -> list[tuple[int, int, str]]:
-    """Dashes: words in the deck - a shape of their own, so a colour-blind
-    learner tells them from new words (135, 2026-11-07)."""
+    """Find legacy dashed marks."""
     return marked(marks, QTextCharFormat.UnderlineStyle.DashUnderline)
 
 
 def test_words_in_the_deck_are_dashed_on_finished_captions_only(
     qapp: QApplication,
 ) -> None:
-    """2909: dashed in-deck caption marks are removed; legacy LEARNING reads as Unknown."""
+    """Legacy LEARNING status should leave no dashed mark."""
     tools = chinese_tools()
     computer = tools.lookup("电脑")[0].entry_id
     tools.vocabulary.set_status(computer, WordStatus.LEARNING)
@@ -187,7 +186,7 @@ def test_word_links_are_underlined_in_their_links_colour(qapp: QApplication) -> 
     assert all(not marks(line, row) for row in range(len(line.rows)))  # links off
     marks.set_look(WordLinks.COLOURS)
     linked = [m for row in range(len(line.rows)) for m in marks(line, row)]
-    # the layout underlines them below the descenders (249, F14), not Qt
+    # Check the layout's underline below the descenders.
     assert all(
         f.hasProperty(LINK_MARK)
         and f.underlineStyle() is QTextCharFormat.UnderlineStyle.NoUnderline
@@ -311,10 +310,7 @@ def test_no_learning_marks_until_the_dictionary_is_ready(qapp: QApplication) -> 
 def test_only_rows_in_the_language_being_learned_are_marked(
     qapp: QApplication,
 ) -> None:
-    """Polyglotic-hq 174: a learner of English hearing Spanish got English
-    "unfamiliar" marks on the Spanish row - the English dictionary claims
-    de, el, que (here "he", Spanish for "I have"). The Spanish row has none
-    now; the English translation row keeps its marks."""
+    """Shared spellings must not give Spanish captions English vocabulary marks."""
     tools = tools_for(EnglishDictionary(english_sample()), ENGLISH_FREQUENCY.id)
     saved_in(tools, "he")
     view = CaptionLines((APP,), EN, keep=10)
@@ -403,8 +399,7 @@ def panel_of(key: str) -> Panel:
 def test_live_and_provisional_lines_mark_saved_words_and_follow_revisions(
     qapp: QApplication, preview: bool
 ) -> None:
-    """2945: saved words are marked on live and provisional captions and follow
-    text revisions without leaving stale spans behind."""
+    """Revisions must clear stale marks on live and provisional captions."""
     tools = chinese_tools()
     saved_in(tools, "电脑")
     saved_in(tools, "游戏")
@@ -433,8 +428,7 @@ def test_live_and_provisional_lines_mark_saved_words_and_follow_revisions(
 
 
 def test_saving_first_word_marks_already_shown_live_line(qapp: QApplication) -> None:
-    """2945: a live line first painted with 0 saved words stays indexable via
-    `forget()` when the learner saves a word while it is still on screen."""
+    """Keep an unmarked live line indexed so saving a word can update it in place."""
     tools = chinese_tools()
     view = CaptionLines((APP,), EN, keep=10)
     view.apply(live("first-save", clause("我的电脑又", "My computer")))

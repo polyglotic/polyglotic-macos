@@ -1,23 +1,9 @@
-"""The feedback form: report a problem (non-alpha), ask a question, offer to work with us.
+"""Collect feedback and contact details. Suggestions use `ui.problem_report`.
 
-MVP.md's "Send feedback", project 053. Suggestions moved to the unified
-"Report a problem / Make a suggestion" modal (`ui.problem_report`, project 955).
-A short form:
-- **what kind** - a problem, a question, or "I'd like to work on Polyglotic";
-- **the text** (at most 5,000 characters, protocol.md);
-- **how to reply** - an email address or a Discord name: optional, but
-  needed to work with us, or we couldn't answer;
-- **the app's log**, attached only if ticked (ticked for a problem), and
-  then **shown in full before it's sent** - what's shown is what goes;
-- Help's "no captions?" check, if the form was opened from there: its
-  result (ticks and crosses, no content), shown, and added to the text;
-- a line saying what else goes (the app and Windows versions, the
-  session ID), and that there's no screenshot: captions on screen can be
-  other people's words.
-
-The form only asks: `report()` is what the user chose. `main` adds the
-versions and the session ID, keeps the report and sends it. Every string
-goes through `tr()`.
+Show the full log before attaching it. Help's diagnostic result contains
+only check outcomes. Never attach a screenshot because captions may
+contain other people's words. `main` adds version and session metadata
+and handles delivery.
 """
 
 from collections.abc import Callable
@@ -240,7 +226,7 @@ class ReportForm(QDialog):
                 natural = wrapped_height(self.body, scroll.width())
             scrolls = natural > room
             if self._measure_parts is None and scrolls:
-                # Its words fit beside the scrollbar without flashing under it (269).
+                # Keep the text clear of the scrollbar.
                 width = scroll.width() - scroll.verticalScrollBar().sizeHint().width()
                 natural = max(natural, self.body.heightForWidth(width))
             set_scrolls(scroll, scrolls)
@@ -311,9 +297,7 @@ class FeedbackDialog(ReportForm):
         self.title = QLabel()
         self.title.setObjectName("PageTitle")
         outer.addWidget(self.title)
-        # what's between the title and Send scrolls on a screen too short
-        # for it all (`_fit`): at 200 % text size its last note was squeezed
-        # 20 px short, cutting its lines (polyglotic-hq 999)
+        # Scroll the body to keep Send visible at large text sizes.
         self.body = QWidget()
         self.body.setObjectName("feedback.body")
         layout = QVBoxLayout(self.body)
@@ -332,7 +316,7 @@ class FeedbackDialog(ReportForm):
 
         self.text = QPlainTextEdit()
         self.text.setObjectName("feedback.text")
-        self.text.setTabChangesFocus(True)  # Tab goes on, never types a tab (278)
+        self.text.setTabChangesFocus(True)
         self.text.setMinimumHeight(120)
         layout.addWidget(self.text)
         self.count = QLabel()

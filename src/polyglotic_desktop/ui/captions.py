@@ -58,11 +58,11 @@ class CaptionFeed(QObject):
         self._apply(update)
 
     def end(self, caption_id: CaptionId) -> None:
-        """A caption's finished caption won't come - it failed on the server,
-        was given up or was never sent - from any thread: on the Qt thread,
-        if it's shown live it ends with what it shows, as if finished so
-        (`CaptionHistory.ended`; polyglotic-hq 557, 529's B3), everywhere
-        updates go. It stayed provisional for good."""
+        """End a live caption when no finished caption will arrive.
+
+        Callable from any thread. On the Qt thread, all views keep the last
+        live text as the finished caption.
+        """
         self._dropped.emit(caption_id)
 
     @Slot(str)

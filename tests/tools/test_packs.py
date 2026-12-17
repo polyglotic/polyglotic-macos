@@ -1,4 +1,4 @@
-"""The basic dictionary packs (polyglotic-hq project 164), end to end on
+"""The basic dictionary packs, end to end on
 small fixtures in the sources' real formats: Wiktionary as kaikki.org
 extracts it, JMdict as jmdict-simplified's JSON, the JLPT CSV, wordfreq."""
 
@@ -6,16 +6,16 @@ import gzip
 import hashlib
 import json
 import shutil
-import sys
 import zipfile
 from collections.abc import Callable, Iterator, Mapping
 from dataclasses import replace
+from io import BytesIO
 from pathlib import Path
 
 import pytest
 from pytest import MonkeyPatch
 from tests.tools.wordfreq_data import msgpack
-from tools.dictionaries import coverage, kaikki, packs, rank_check
+from tools.dictionaries import coverage, kaikki, packs, rank_check, wordfreq_ranks
 from tools.dictionaries import sources as sources_module
 
 from polyglotic_desktop.adapters import spaced_split
@@ -62,7 +62,7 @@ SPANISH = [
     ),
     line("saber", "noun", sense("knowledge")),
     line("supe", "verb", sense("first-person singular preterite of saber", "saber")),
-    # a short form counts from a table only with a page of its own (390)
+    # a short form counts from a table only with a page of its own
     line("sé", "verb", sense("first-person singular present of saber", "saber")),
     line("decir", "verb", sense("to say")),
     line(
@@ -77,9 +77,9 @@ SPANISH = [
     line("rarísimo", "adj", sense("very rare")),  # no frequency: cut
     line("a la vez", "phrase", sense("at once")),  # a phrase: not a word
     # an abbreviation in capitals written like a common word: "NO" is
-    # noroeste's, "no" is no (polyglotic-hq 325)
+    # noroeste's, "no" is no
     line("no", "adv", sense("no, not")),
-    # a letter, on a page split by language (polyglotic-hq 399)
+    # a letter, on a page split by language
     line("i/languages A to L", "character", sense("The ninth letter")),
     line("noroeste", "noun", sense("northwest")),
     line("NO", "noun", sense("abbreviation of noroeste", "noroeste")),
@@ -194,7 +194,7 @@ RUSSIAN = [
     ru("она", "pron", sense("she"), forms=forms(("она́", "canonical"))),
     ru("её", "pron", sense("genitive of она́", "она́")),
     # an affix and a name written like a common word: neither is "в" or
-    # "или" (polyglotic-hq 325)
+    # "или"
     ru("в", "prep", sense("in")),
     ru("в-", "prefix", sense("in-, into")),
     ru("-ить", "suffix", sense("forms verbs")),
@@ -347,8 +347,7 @@ JMDICT = {
 
 
 def in_(language: str) -> Callable[..., str]:
-    """A kaikki line maker for `language` (the batch paired with English,
-    polyglotic-hq 380)."""
+    """A kaikki line maker for `language` (the batch paired with English)."""
 
     def make(word: str, pos: str, *senses: dict[str, object], **extra: object) -> str:
         obj = {"word": word, "pos": pos, "lang_code": language, "senses": list(senses)}
@@ -461,7 +460,7 @@ SECOND = {
             sense("which, what"),
             forms=forms(("яки́й", "canonical"), ("яка́", "feminine nominative")),
         ),
-        # ти's own card shows той ("that") after "you"; тобі's mustn't (407)
+        # ти's own card shows той ("that") after "you"; тобі's mustn't
         uk("ти", "pron", sense("you"), forms=forms(("тобі", "dative"))),
         uk("той", "det", sense("that"), forms=forms(("ти", "plural"))),
     ],
@@ -490,7 +489,7 @@ SECOND = {
         ro("îi", "pron", sense("to him", tags=["dative", "form-of"])),
         ro("îi", "verb", sense("is", "fi")),
         ro("fi", "verb", sense("to be")),
-        # Romanian's "i" is on a page split by language (polyglotic-hq 399)
+        # Romanian's "i" is on a page split by language
         ro("i/languages M to Z", "conj", sense("and", tags=["obsolete"])),
         ro("vedea", "verb", sense("to see"), forms=forms(("vezi", "imperative"))),
         ro("voi", "verb", sense("to want")),
@@ -526,7 +525,7 @@ SECOND = {
         tl("kung", "conj", sense("if")),
     ],
 }
-"""The second batch paired with English (polyglotic-hq 387): lines for the
+"""The second batch paired with English: lines for the
 rules each needs; Dutch, Swedish, Czech, Romanian, Greek and Macedonian
 read as French does."""
 COMMONVOICE_FA = f"داستان{ZWNJ}های من\nداستان و کتاب\nمی{ZWNJ}کنم\n"
@@ -645,81 +644,106 @@ ARABIC_DIALECTS_FIXTURE: dict[str, list[str]] = {
 }
 
 
-def sources(folder: Path) -> dict[str, Path]:
-    folder.mkdir()
-    paths = {
-        "kaikki-es": folder / "es.jsonl.gz",
-        "kaikki-fr": folder / "fr.jsonl.gz",
-        "kaikki-ru": folder / "ru.jsonl.gz",
-        "kaikki-zh": folder / "zh.jsonl",
-        "jmdict": folder / "jmdict.json.zip",
-        "jlpt": folder / "jlpt.csv",
-        "wordfreq": folder / "wordfreq.whl",
-        "frequencywords-ru": folder / "ru_50k.txt",
-        "kaikki-vi": folder / "vi.jsonl.gz",
-        "opensubtitles-vi": folder / "vi.txt.gz",
-        "kaikki-th": folder / "th.jsonl.gz",
-        "commonvoice-th": folder / "th.txt",
-        "cc-canto": folder / "cccanto.zip",
-        "canto-readings": folder / "readings.zip",
-        "cedict": folder / "cedict.txt",
-        "rime-words": folder / "words.dict.yaml",
-        "rime-chars": folder / "chars.dict.yaml",
-        "hkcancor": folder / "hkcancor.zip",
-    }
-    paths["kaikki-es"].write_bytes(gzip.compress("\n".join(SPANISH).encode("utf-8")))
-    paths["kaikki-fr"].write_bytes(gzip.compress("\n".join(FRENCH).encode("utf-8")))
-    paths["kaikki-ru"].write_bytes(gzip.compress("\n".join(RUSSIAN).encode("utf-8")))
-    for language in (
-        *("de", "pt", "it", "id", "ar", "hi", "pl", "tr", "ms"),
-        *("nl", "uk", "fa", "sv", "cs", "ro", "el", "tl", "mk", "ko"),
-    ):
-        lines = "\n".join(BATCH.get(language, SECOND.get(language, [])))
-        paths[f"kaikki-{language}"] = folder / f"{language}.jsonl.gz"
-        paths[f"kaikki-{language}"].write_bytes(gzip.compress(lines.encode("utf-8")))
-    for code, rows in ARABIC_DIALECTS_FIXTURE.items():
-        paths[f"kaikki-{code}"] = folder / f"{code}.jsonl.gz"
-        paths[f"kaikki-{code}"].write_bytes(
-            gzip.compress("\n".join(rows).encode("utf-8"))
+def wordfreq_wheel(
+    frequencies: dict[str, dict[int, list[str]]], language: str | None = None
+) -> bytes:
+    if language is not None:
+        # Cantonese blends speech with written Chinese. Other packs use
+        # wordfreq's code for the caption language.
+        code = (
+            "zh"
+            if sources_module.WORDFREQ_ZH in packs.PACKS[language].sources
+            else wordfreq_ranks.CODES.get(language, language)
         )
-    paths["commonvoice-fa"] = folder / "commonvoice-fa.txt"
-    paths["commonvoice-fa"].write_text(COMMONVOICE_FA, encoding="utf-8")
-    paths["kaikki-zh"].write_text("\n".join(ZH), encoding="utf-8")
-    with zipfile.ZipFile(paths["jmdict"], "w") as archive:
-        archive.writestr(
-            "jmdict-eng-3.6.2.json", json.dumps(JMDICT, ensure_ascii=False)
-        )
-    paths["jlpt"].write_text(JLPT, encoding="utf-8")
-    paths["frequencywords-ru"].write_text(SUBTITLES_RU, encoding="utf-8")
-    paths["kaikki-vi"].write_bytes(gzip.compress("\n".join(VIETNAMESE).encode("utf-8")))
-    paths["opensubtitles-vi"].write_bytes(gzip.compress(SUBTITLES_VI.encode("utf-8")))
-    paths["kaikki-th"].write_bytes(gzip.compress("\n".join(THAI).encode("utf-8")))
-    paths["commonvoice-th"].write_bytes(COMMON_VOICE_TH.encode("utf-8"))
-    for name, text in (
-        ("cc-canto", CC_CANTO),
-        ("canto-readings", CANTO_READINGS),
-    ):
-        with zipfile.ZipFile(paths[name], "w") as archive:
-            archive.writestr(f"{name}.txt", text)
-    paths["cedict"].write_text(CEDICT_FOR_CANTO, encoding="utf-8")
-    paths["rime-words"].write_text(RIME + "行路\thaang4 lou6\n", encoding="utf-8")
-    paths["rime-chars"].write_text(
-        RIME + "行\thaang4\n行\thang4\t5%\n嘅\tge3\n嘅\tkoi3\t3%\n", encoding="utf-8"
-    )
-    with zipfile.ZipFile(paths["hkcancor"], "w") as archive:
-        archive.writestr("utf8/FC-001_v", HKCANCOR)
-    with zipfile.ZipFile(paths["wordfreq"], "w") as wheel:
-        for language, buckets in FREQ.items():
-            data = msgpack(
+        frequencies = {code: frequencies[code]}
+    data = BytesIO()
+    with zipfile.ZipFile(data, "w") as wheel:
+        for code, buckets in frequencies.items():
+            packed = msgpack(
                 [
                     {"format": "cB", "version": 1},
                     *(buckets.get(i, []) for i in range(500)),
                 ]
             )
             wheel.writestr(
-                f"wordfreq/data/large_{language}.msgpack.gz", gzip.compress(data)
+                wordfreq_ranks.DATA.format(size="large", language=code),
+                gzip.compress(packed),
             )
+    return data.getvalue()
+
+
+def sources(folder: Path, language: str | None = None) -> dict[str, Path]:
+    """Write only the upstream files the requested pack can read."""
+    folder.mkdir()
+    needed = {s.name for s in packs.PACKS[language].sources} if language else None
+    paths: dict[str, Path] = {}
+
+    def put(name: str, filename: str, data: bytes) -> None:
+        if needed is None or name in needed:
+            paths[name] = folder / filename
+            paths[name].write_bytes(data)
+
+    # Even packs without sample entries need a valid empty gzip source.
+    entries: dict[str, list[str]] = {
+        **{code: [] for code in ("pt", "pl", "nl", "sv", "cs", "el", "mk", "ko")},
+        "es": SPANISH,
+        "fr": FRENCH,
+        "ru": RUSSIAN,
+        "vi": VIETNAMESE,
+        "th": THAI,
+        **BATCH,
+        **SECOND,
+        **ARABIC_DIALECTS_FIXTURE,
+    }
+    for code, lines in entries.items():
+        name = f"kaikki-{code}"
+        if needed is None or name in needed:
+            put(name, f"{code}.jsonl.gz", gzip.compress("\n".join(lines).encode()))
+    put("commonvoice-fa", "commonvoice-fa.txt", COMMONVOICE_FA.encode())
+    put("kaikki-zh", "zh.jsonl", "\n".join(ZH).encode())
+    put("jlpt", "jlpt.csv", JLPT.encode())
+    put("frequencywords-ru", "ru_50k.txt", SUBTITLES_RU.encode())
+    put("opensubtitles-vi", "vi.txt.gz", gzip.compress(SUBTITLES_VI.encode()))
+    put("commonvoice-th", "th.txt", COMMON_VOICE_TH.encode())
+    put("cedict", "cedict.txt", CEDICT_FOR_CANTO.encode())
+    put("rime-words", "words.dict.yaml", (RIME + "行路\thaang4 lou6\n").encode())
+    put(
+        "rime-chars",
+        "chars.dict.yaml",
+        (RIME + "行\thaang4\n行\thang4\t5%\n嘅\tge3\n嘅\tkoi3\t3%\n").encode(),
+    )
+    for name, filename, member, content in (
+        (
+            "jmdict",
+            "jmdict.json.zip",
+            "jmdict-eng-3.6.2.json",
+            json.dumps(JMDICT, ensure_ascii=False),
+        ),
+        ("cc-canto", "cccanto.zip", "cc-canto.txt", CC_CANTO),
+        ("canto-readings", "readings.zip", "canto-readings.txt", CANTO_READINGS),
+        ("hkcancor", "hkcancor.zip", "utf8/FC-001_v", HKCANCOR),
+    ):
+        if needed is None or name in needed:
+            paths[name] = folder / filename
+            with zipfile.ZipFile(paths[name], "w") as archive:
+                archive.writestr(member, content)
+    if needed is None or "wordfreq" in needed:
+        put("wordfreq", "wordfreq.whl", wordfreq_wheel(FREQ, language))
     return paths
+
+
+@pytest.mark.parametrize(
+    ("language", "code", "word"), [("tl", "fil", "isang"), ("yue", "zh", "银行")]
+)
+def test_single_pack_uses_its_wordfreq_list(
+    language: str, code: str, word: str
+) -> None:
+    with zipfile.ZipFile(BytesIO(wordfreq_wheel(FREQ, language))) as wheel:
+        [member] = wheel.namelist()
+        assert member == wordfreq_ranks.DATA.format(size="large", language=code)
+        buckets = wordfreq_ranks._Reader(gzip.decompress(wheel.read(member))).value()
+    assert isinstance(buckets, list)
+    assert any(word in bucket for bucket in buckets[1:])
 
 
 BUILT: list[str] = []  # each pack `built` has built, by name
@@ -745,9 +769,6 @@ def tree_hash(root: Path) -> str:
 
 @pytest.fixture(scope="module")
 def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
-    """Every pack, built once for the module from `sources` (each build
-    took 1.7-9.6 s, once per test: polyglotic-hq 1785). The tests only
-    read it; one that builds or writes beside it takes `built_copy`."""
     root = tmp_path_factory.mktemp("built")
     with MonkeyPatch.context() as patch:
         patch.setattr(packs, "REGISTRY", root / "registry")
@@ -762,12 +783,22 @@ def built(tmp_path_factory: pytest.TempPathFactory) -> Iterator[Path]:
 
 
 @pytest.fixture
-def built_copy(built: Path, tmp_path: Path, monkeypatch: MonkeyPatch) -> Path:
-    """The shared packs with their sources ("upstream") and registry, copied
-    into this test's tmp_path for a test that builds or writes beside them."""
-    shutil.copytree(built.parent, tmp_path, dirs_exist_ok=True)
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
-    return tmp_path / "out"
+def spanish_sources(
+    built: Path, tmp_path: Path, monkeypatch: MonkeyPatch
+) -> dict[str, Path]:
+    """A rebuild can update the registry. Its sources and reference pack stay shared."""
+    registry = tmp_path / "registry"
+    registry.mkdir()
+    original = built.parent / "registry" / "wiktes.tsv"
+    if original.exists():
+        shutil.copy2(original, registry)
+    monkeypatch.setattr(packs, "REGISTRY", registry)
+    upstream = built.parent / "upstream"
+    return {
+        "kaikki-es": upstream / "es.jsonl.gz",
+        "kaikki-zh": upstream / "zh.jsonl",
+        "wordfreq": upstream / "wordfreq.whl",
+    }
 
 
 def test_kaikki_lines_become_entries_and_form_relations() -> None:
@@ -901,7 +932,7 @@ def test_affixes_and_names_written_like_words_take_no_words_rank(
 ) -> None:
     """wordfreq has no hyphens and no capitals: "в-" had been given "в"'s
     frequency and "Или" (a river) "или"'s, so Russian's commonest entry was
-    a prefix and its top 1,000 held 79 affixes (polyglotic-hq 325). They
+    a prefix and its top 1,000 held 79 affixes. They
     have no rank now, so the cut leaves them out, and "Или" at the start of
     a sentence finds "or"."""
     file = SqliteDictionary(built / "wiktru.sqlite")
@@ -919,8 +950,7 @@ def test_affixes_and_names_written_like_words_take_no_words_rank(
 
 def test_a_word_with_a_digit_takes_no_rank() -> None:
     """wordfreq writes digits as 0s and a hyphenated number took its parts'
-    frequencies: "311", "9-3" and "4x4" were in French's top 1,000
-    (polyglotic-hq 374)."""
+    frequencies: "311", "9-3" and "4x4" were in French's top 1,000."""
     freq = {"311": 1e-4, "9": 1e-3, "3": 1e-3, "4x4": 1e-5, "homme": 1e-3}
     assert [packs.frequency_of(w, freq) for w in ("311", "9-3", "4x4")] == [0, 0, 0]
     assert packs.frequency_of("homme", freq) == 1e-3
@@ -928,7 +958,7 @@ def test_a_word_with_a_digit_takes_no_rank() -> None:
 
 def test_a_word_with_a_digit_takes_no_rank_from_its_forms() -> None:
     """French's "4x4" has "quatre-quatre" as a form: it had taken that
-    form's frequency and stayed in the top 1,000 (polyglotic-hq 380)."""
+    form's frequency and stayed in the top 1,000."""
     draft = packs.Draft(
         [packs.DraftEntry("4x4|noun|", "4x4", "", ("4WD",), ("4x4",))],
         {"4x4": ["4x4|noun|"]},
@@ -941,11 +971,9 @@ def test_a_word_with_a_digit_takes_no_rank_from_its_forms() -> None:
 def test_a_pack_whose_ranks_carry_junk_fails_its_build(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    """The build checks the top 1,000 for 325's junk (`rank_check`) and
-    says so; `main` fails on it as on the coverage floor (374)."""
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
     (tmp_path / "registry").mkdir()
-    paths = sources(tmp_path / "upstream")
+    paths = sources(tmp_path / "upstream", "ru")
     good, bad = tmp_path / "good", tmp_path / "bad"
     good.mkdir()
     bad.mkdir()
@@ -965,9 +993,6 @@ def test_a_pack_whose_ranks_carry_junk_fails_its_build(
 
 
 def test_a_rank_is_a_word_whose_entries_share_it(built: Path) -> None:
-    """323's "the top 1,000 words" is a thousand words: a headword's
-    entries share its rank, as CC-CEDICT's do; Russian's top 1,000 entries
-    had been about 700 words (polyglotic-hq 325)."""
     file = SqliteDictionary(built / "wiktes.sqlite")
     verb, noun = file.records("saber")
     assert verb.frequency_rank == noun.frequency_rank
@@ -977,8 +1002,6 @@ def test_a_rank_is_a_word_whose_entries_share_it(built: Path) -> None:
 
 
 def test_a_pack_says_what_its_ranks_are(built: Path) -> None:
-    """323's learner model reads a pack's ranks by what its `info` says
-    (decision 0120)."""
     for name, lists in (
         ("wiktes", "wordfreq"),
         ("wiktru", "wordfreq+frequencywords-ru"),
@@ -993,7 +1016,7 @@ def test_a_pack_says_what_its_ranks_are(built: Path) -> None:
 
 def test_russian_ranks_average_speech_and_wordfreqs_blend(built: Path) -> None:
     """Captions are speech: Russian's ranks average OpenSubtitles' counts
-    with wordfreq's mostly written blend (polyglotic-hq 325). In wordfreq
+    with wordfreq's mostly written blend. In wordfreq
     alone говорить (with говорю) is commoner than сказать; in films
     сказать is said far more."""
     file = SqliteDictionary(built / "wiktru.sqlite")
@@ -1014,7 +1037,7 @@ def test_the_vietnamese_pack_has_words_of_several_syllables_ranked_by_use(
 ) -> None:
     """Vietnamese writes each syllable apart: a word ("học sinh") is an
     entry, ranked by how often the subtitles say it, counted by the app's
-    own word split (polyglotic-hq 325, decision 0121)."""
+    own word split."""
     file = SqliteDictionary(built / "wiktvi.sqlite")
     assert file.info["language"] == "vi"
     assert file.info["frequency_source"] == "opensubtitles-vi"
@@ -1045,14 +1068,14 @@ def test_the_vietnamese_pack_has_words_of_several_syllables_ranked_by_use(
     ]
     assert [w.entry.frequency_rank for w in dictionary.words_in(line, "vi")] == [1, 2]
     # English meanings only: other languages' are to come as files of their
-    # own (polyglotic-hq 326)
+    # own
     assert not (built / "wiktvi-zh.sqlite").exists()
     credits = (built / "wiktvi.CREDITS.md").read_text(encoding="utf-8")
     assert "Only word counts" in credits and "opensubtitles.org" in credits
 
 
 def test_the_cantonese_pack_reads_its_words_in_jyutping(built: Path) -> None:
-    """Cantonese (polyglotic-hq 450, decision 0160): CC-Canto's words, then
+    """Cantonese: CC-Canto's words, then
     CC-CEDICT's with their Cantonese readings, in Traditional characters with
     Jyutping's tones raised, each word's everyday reading first; ranked by
     HKCanCor's words and wordfreq's written Chinese, averaged."""
@@ -1079,8 +1102,7 @@ def test_the_cantonese_pack_reads_its_words_in_jyutping(built: Path) -> None:
 
 def test_the_thai_pack_has_its_words_ranked_by_common_voice(built: Path) -> None:
     """Thai: Wiktionary's words, found in a line without spaces by the
-    app's own split and ranked by Common Voice's sentences, counted by it
-    (polyglotic-hq 389, decision 0173)."""
+    app's own split and ranked by Common Voice's sentences, counted by it."""
     file = SqliteDictionary(built / "wiktth.sqlite")
     assert file.info["language"] == "th"
     assert file.info["frequency_source"] == "commonvoice-th"
@@ -1130,7 +1152,7 @@ def test_the_thai_pack_has_its_words_ranked_by_common_voice(built: Path) -> None
 def test_the_french_pack_finds_a_word_written_onto_an_elided_one(built: Path) -> None:
     """French writes "l'homme" as one run of letters: the split cuts it after
     the elided word, so each is found - and "aujourd'hui", one word, stays
-    whole (polyglotic-hq 341)."""
+    whole."""
     file = SqliteDictionary(built / "wiktfr.sqlite")
     assert file.info["language"] == "fr"
     dictionary = BasicDictionary(file, SpacedSplit("fr"), "fr")
@@ -1164,46 +1186,34 @@ def test_credits_name_each_pack_source_and_its_licence(built: Path) -> None:
 
 
 def test_a_pack_builds_byte_for_byte_the_same(
-    built_copy: Path, tmp_path: Path, monkeypatch: MonkeyPatch
+    built: Path, tmp_path: Path, spanish_sources: dict[str, Path]
 ) -> None:
-    again = tmp_path / "again"
-    again.mkdir()
-    paths = {p.stem.split(".")[0]: p for p in (tmp_path / "upstream").iterdir()}
-    named = {
-        "kaikki-es": paths["es"],
-        "kaikki-zh": paths["zh"],
-        "jmdict": paths["jmdict"],
-        "jlpt": paths["jlpt"],
-        "wordfreq": paths["wordfreq"],
-    }
-    packs.build(packs.PACKS["es"], named, again)
-    assert (again / "wiktes.sqlite").read_bytes() == (
-        built_copy / "wiktes.sqlite"
+    packs.build(packs.PACKS["es"], spanish_sources, tmp_path)
+    assert (tmp_path / "wiktes.sqlite").read_bytes() == (
+        built / "wiktes.sqlite"
     ).read_bytes()
 
 
 def test_an_entry_keeps_its_id_whatever_else_its_pack_keeps(
-    built_copy: Path, tmp_path: Path, monkeypatch: MonkeyPatch
+    built: Path, tmp_path: Path, spanish_sources: dict[str, Path]
 ) -> None:
-    """A language's full dictionary in place of its basic pack - more
-    entries, from the same source - gives every entry the basic pack had
-    the ID it had, so the learner's words carry over unchanged (decision
-    0089, polyglotic-hq 298)."""
-    bigger = dict(FREQ)
-    bigger["es"] = {**FREQ["es"], 400: ["rarísimo"]}  # one more word kept
-    monkeypatch.setattr(sys.modules[__name__], "FREQ", bigger)
-    paths = sources(tmp_path / "bigger-sources")
-    out = tmp_path / "bigger"
-    out.mkdir()
-    packs.build(packs.PACKS["es"], paths, out)
-    basic = SqliteDictionary(built_copy / "wiktes.sqlite")
-    full = SqliteDictionary(out / "wiktes.sqlite")
-    ids = {r.entry_id for w in basic.headwords() for r in basic.records(w)}
-    assert full.records("rarísimo") and not basic.records("rarísimo")
-    for word in basic.headwords():
-        assert [r.entry_id for r in basic.records(word)] == [
-            r.entry_id for r in full.records(word) if r.entry_id in ids
-        ]
+    """The same entry keeps its ID when the full pack adds a rarer word."""
+    wheel = tmp_path / "wordfreq.whl"
+    wheel.write_bytes(wordfreq_wheel({"es": {**FREQ["es"], 400: ["rarísimo"]}}))
+    spanish_sources["wordfreq"] = wheel
+    packs.build(packs.PACKS["es"], spanish_sources, tmp_path)
+    basic = SqliteDictionary(built / "wiktes.sqlite")
+    full = SqliteDictionary(tmp_path / "wiktes.sqlite")
+    try:
+        ids = {r.entry_id for w in basic.headwords() for r in basic.records(w)}
+        assert full.records("rarísimo") and not basic.records("rarísimo")
+        for word in basic.headwords():
+            assert [r.entry_id for r in basic.records(word)] == [
+                r.entry_id for r in full.records(word) if r.entry_id in ids
+            ]
+    finally:
+        basic.close()
+        full.close()
 
 
 def test_pack_names_fit_the_servers_entry_id_pattern() -> None:
@@ -1217,11 +1227,10 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
     """A language with no pack yet needs no module of its own:
     `wiktionary_pack` reads its Wiktionary as French's is read - English
     meanings, IPA, inflections from form-of senses and inflection tables,
-    ranked by wordfreq (polyglotic-hq 380; Lithuanian stands in since Dutch
-    has its pack, 387)."""
+    ranked by wordfreq."""
     monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
     (tmp_path / "registry").mkdir()
-    upstream = sources(tmp_path / "upstream")
+    upstream = {"wordfreq": tmp_path / "wordfreq.whl"}
     monkeypatch.setattr(coverage, "PROBE", tmp_path)
     (tmp_path / "lt.txt").write_text("De huizen, het huis.", encoding="utf-8")
 
@@ -1242,7 +1251,7 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
     ]
     upstream["kaikki-lt"] = tmp_path / "lt.jsonl.gz"
     upstream["kaikki-lt"].write_bytes(gzip.compress("\n".join(words).encode()))
-    with zipfile.ZipFile(upstream["wordfreq"], "a") as wheel:
+    with zipfile.ZipFile(upstream["wordfreq"], "w") as wheel:
         data = msgpack(
             [
                 {"format": "cB", "version": 1},
@@ -1266,14 +1275,14 @@ def test_a_new_spaced_language_is_a_config_of_the_wiktionary_reader(
     assert [r.reading for r in file.records("huis")] == ["/ɦœys/"]
     assert file.info["language"] == "lt" and file.info["meanings_language"] == "en"
     assert pack.about.startswith("Wiktionary's Lithuanian words with their English")
-    assert not (out / "wiktlt-zh.sqlite").exists()  # English first (DECISIONS #175)
+    assert not (out / "wiktlt-zh.sqlite").exists()  # English first
     file.close()
 
 
 def test_a_spelling_rule_writes_inflected_forms_as_captions_write_them() -> None:
     """A language whose inflection tables mark what captions leave out
     (Arabic's vowels) rewrites each form; a form that becomes its lemma
-    once rewritten is no inflection of it (polyglotic-hq 380)."""
+    once rewritten is no inflection of it."""
     words = kaikki.read_language(
         kaikki.lines_of(
             [
@@ -1351,7 +1360,7 @@ def test_arabic_is_found_without_vowel_marks_or_the_small_words_on_it(
     next word: the table's forms lose their marks, the split guesses the
     word without its small words - only where the pack hasn't got it whole
     (وزير is minister, not و + زير). The planet's name, spelled as "the
-    earth", gives its frequency to earth (polyglotic-hq 380)."""
+    earth", gives its frequency to earth."""
     file = SqliteDictionary(built / "wiktar.sqlite")
     arabic = BasicDictionary(file, SpacedSplit("ar"), "ar")
     found = headwords(arabic, "الكتاب والكتب بكتابه وزير الأرض")
@@ -1372,7 +1381,7 @@ def test_arabic_is_found_without_vowel_marks_or_the_small_words_on_it(
 def test_arabic_dialects_merge_with_msa_first_and_attribution(built: Path) -> None:
     """Seven Kaikki Arabic dialect sections merge into wiktar with dialect tags:
     dialect-only words are found, MSA senses stay first, duplicate Levantine or
-    MSA senses are omitted, and CC BY-SA 4.0 attribution is present (1029)."""
+    MSA senses are omitted, and CC BY-SA 4.0 attribution is present."""
     from tools.dictionaries import arabic_dialects
 
     file = SqliteDictionary(built / "wiktar.sqlite")
@@ -1443,7 +1452,7 @@ def test_turkish_words_are_found_under_their_suffixes(
     built: Path, monkeypatch: MonkeyPatch
 ) -> None:
     """A causative Wiktionary glosses is a word of its own: araştırmalar
-    had been shown as araşmak, "to call each other" (polyglotic-hq 388).
+    had been shown as araşmak, "to call each other".
     Its suffixes are guessed off, without simplemma as installed; İngiltere
     has its frequency (Python's lower case of İ had none) and is kept."""
     monkeypatch.setattr(spaced_split, "_lemmatizer", lambda: None)
@@ -1481,7 +1490,7 @@ def test_malay_takes_the_words_it_shares_with_indonesian_marked_so(
     """Malay's Wiktionary hasn't got "penting" (important): Indonesian's
     entry is taken, its meanings marked as Indonesian's. Malay's own
     entry wins ("kereta" is a car, not Indonesian's carriage); no name or
-    capitalised initialism is taken (polyglotic-hq 388)."""
+    capitalised initialism is taken."""
     malay = BasicDictionary(
         SqliteDictionary(built / "wiktms.sqlite"), SpacedSplit("ms"), "ms"
     )
@@ -1492,14 +1501,14 @@ def test_malay_takes_the_words_it_shares_with_indonesian_marked_so(
 
 def test_a_word_with_a_dotted_capital_i_has_its_frequency() -> None:
     """Python's lower case of İ is i with a combining dot, which no list
-    writes: İngiltere had no frequency and was cut (polyglotic-hq 388)."""
+    writes: İngiltere had no frequency and was cut."""
     assert packs.frequency_of("İngiltere", {"ingiltere": 3e-5}) == 3e-5
 
 
 def test_ukrainian_forms_are_found_without_their_stress_marks(built: Path) -> None:
     """Ukrainian's tables mark the stress (яка́), captions don't: 54.8 % of
-    the probe's words were found in the installed app without this
-    (polyglotic-hq 387). Its reading is the headword with the stress."""
+    the probe's words were found in the installed app without this. Its reading is the
+    headword with the stress."""
     file = SqliteDictionary(built / "wiktuk.sqlite")
     ukrainian = BasicDictionary(file, SpacedSplit("uk"), "uk")
     assert [e.headword for e in ukrainian.lookup("яка")] == ["який"]
@@ -1513,8 +1522,7 @@ def test_persian_words_are_whole_at_their_joiner_and_ranked_with_common_voice(
     non-joiner: the word is whole, its parts guessed off (داستان‌های:
     داستان; می‌کنم: کنم, کردن's). Forms lose their vowel marks; the reading
     is Iran's (ketâb, not kitāb). Ranks are wordfreq's and Common Voice's
-    words counted: داستان, only in the sentences, is ranked (polyglotic-hq
-    374, 387)."""
+    words counted: داستان, only in the sentences, is ranked."""
     file = SqliteDictionary(built / "wiktfa.sqlite")
     persian = BasicDictionary(file, SpacedSplit("fa"), "fa")
     found = headwords(persian, f"داستان{ZWNJ}های کتابهای میکنم كتاب و")
@@ -1534,8 +1542,8 @@ def test_persian_words_are_whole_at_their_joiner_and_ranked_with_common_voice(
 def test_filipinos_linker_makes_a_form_of_its_word(built: Path) -> None:
     """ "isang" is isa with the linker -ng, "noong" noon with -g: forms of
     their word, so isa takes isang's frequency and the name Isang, spelled
-    the same, gives way (it had been the pack's 8th word; polyglotic-hq
-    387). A word that is its own ("kung") is left alone."""
+    the same, gives way (it had been the pack's 8th word). A word that is its own
+    ("kung") is left alone."""
     file = SqliteDictionary(built / "wikttl.sqlite")
     filipino = BasicDictionary(file, SpacedSplit("tl"), "tl")
     assert [e.headword for e in filipino.lookup("Isang")] == ["isa"]
@@ -1550,8 +1558,7 @@ def test_filipinos_linker_makes_a_form_of_its_word(built: Path) -> None:
 def test_a_letter_of_the_alphabet_is_no_entry_of_its_word(tmp_path: Path) -> None:
     """Wiktionary lists a language's letters under the words they spell:
     Polish's "w" (in) had "the twenty-sixth letter" as its first meaning,
-    at the word's rank (polyglotic-hq 387: Persian's و, "and", its first
-    word). A one-letter word keeps its own entries."""
+    at the word's rank. A one-letter word keeps its own entries."""
     pl = in_("pl")
     source = tmp_path / "pl.jsonl.gz"
     lines = [
@@ -1571,7 +1578,7 @@ def test_a_letter_of_the_alphabet_is_no_entry_of_its_word(tmp_path: Path) -> Non
 def test_a_form_of_several_words_is_shared_by_how_common_each_is() -> None:
     """Italian's "sono" is essere's and also suonare's (via sonare): it had
     made suonare a top-25 word. Where the reader splits shared forms, each
-    lemma takes the share its own frequency gives it (polyglotic-hq 380)."""
+    lemma takes the share its own frequency gives it."""
     draft = packs.Draft(
         [
             packs.DraftEntry("essere|verb|", "essere", "", ("to be",), ("essere",)),
@@ -1593,7 +1600,7 @@ def test_a_form_of_several_words_is_shared_by_how_common_each_is() -> None:
 
 def test_a_word_is_found_in_a_list_that_folds_its_case() -> None:
     """wordfreq folds ß to ss: "Straße" had no frequency, so German's pack
-    left it out (polyglotic-hq 380)."""
+    left it out."""
     wordfreq = {"strasse": 2e-4, "gross": 1e-4}
     assert packs.frequency_of("Straße", wordfreq) == 2e-4
     assert packs.frequency_of("groß-straße", wordfreq) == pytest.approx(
@@ -1606,8 +1613,8 @@ def test_a_form_of_target_with_an_aspect_a_gender_or_two_lemmas_is_no_phrase() -
     a gender ("uovo m") or a second lemma ("fondare and fondere"; "avere
     and"): the form is still an inflection, not a word of its own whose
     meaning is "plural past indicative of стать pf" - Russian's "стали" had
-    been its 683rd word, Italian's "ha" and "ho" entries (polyglotic-hq
-    390). A real phrase ("di la") stays a meaning."""
+    been its 683rd word, Italian's "ha" and "ho" entries. A real phrase ("di la")
+    stays a meaning."""
 
     def read(word: str, target: str) -> kaikki.Language:
         obj = {
@@ -1653,7 +1660,7 @@ def test_a_name_like_a_lower_case_word_keeps_its_own_forms_frequency() -> None:
     """Polska (Poland) is "polska", polski's feminine, in lower case: it
     takes none of that, but its own "Polsce" ("in Poland", Polish's 167th
     word) is no lower-case word's, and counts. It had been cut from the
-    pack (polyglotic-hq 390)."""
+    pack."""
     draft = packs.Draft(
         [
             packs.DraftEntry(
@@ -1674,7 +1681,7 @@ def test_a_name_like_a_lower_case_word_keeps_its_own_forms_frequency() -> None:
 
 def test_arabic_is_found_written_without_hamza_or_with_alif_maqsura() -> None:
     """Five of Arabic's 200 commonest words in wordfreq's list are written
-    so (انت for أنت, فى for في) and found nothing (polyglotic-hq 390)."""
+    so (انت for أنت, فى for في) and found nothing."""
     assert packs.arabic_spellings("أنت") == {"انت"}
     assert packs.arabic_spellings("في") == {"فى"}
     assert packs.arabic_spellings("إلى") == {"الى", "إلي", "الي"}
@@ -1695,7 +1702,7 @@ def test_arabic_is_found_written_without_hamza_or_with_alif_maqsura() -> None:
 def test_one_word_repeated_with_a_hyphen_is_as_rare_as_can_be() -> None:
     """Filipino's stutters "ang-ang" and "at-at" had been its 30th and 62nd
     words: the phrase of two very common parts over `JOINED` is still
-    common (polyglotic-hq 387, 390). Two different words keep the rule."""
+    common. Two different words keep the rule."""
     freq = {"ang": 5e-2, "at": 3e-2, "tem": 1e-3}
     assert packs.frequency_of("ang-ang", freq) == packs.REPEATED
     assert packs.frequency_of("at-at-at", freq) == packs.REPEATED
@@ -1706,8 +1713,8 @@ def test_one_word_repeated_with_a_hyphen_is_as_rare_as_can_be() -> None:
 
 def test_a_short_form_in_a_table_never_counts_its_page_does() -> None:
     """A broken Romanian template listed "ii" and "i" as forms of vârtejire
-    (whirlwind), its 47th word; nouns list bare endings (polyglotic-hq
-    387, 390). Spanish's "va" is ir's form by its own page."""
+    (whirlwind), its 47th word; nouns list bare endings. Spanish's "va" is ir's form
+    by its own page."""
 
     def obj(word: str, pos: str, *forms: str, gloss: str = "x") -> str:
         return json.dumps(
@@ -1761,7 +1768,7 @@ def test_a_short_form_in_a_small_words_table_counts() -> None:
     """Romanian's clitics le, îl, ne are forms only in pronoun tables:
     their pages say "them", "him", "us" with no lemma, so the short-form
     cut lost them, words in Romanian's top 40; Ukrainian's же is listed
-    only as ж's other spelling (polyglotic-hq 394, 396). A noun's and a
+    only as ж's other spelling. A noun's and a
     verb's tables keep the cut."""
     found = kaikki.read_language(
         kaikki.lines_of(
@@ -1812,8 +1819,8 @@ def test_a_short_forms_own_page_says_whose_form_it_is() -> None:
 
 def test_a_form_of_a_word_without_an_entry_counts_for_that_words_lemma() -> None:
     """Czech's není (is not) is nebýt's form, and nebýt's page is only
-    "negative form of být": není had found nothing (polyglotic-hq 394,
-    396). One step; a link that finds an entry stays as it was."""
+    "negative form of být": není had found nothing. One step; a link that finds an
+    entry stays as it was."""
     found = kaikki.read_language(
         kaikki.lines_of(
             [
@@ -1883,7 +1890,7 @@ def test_a_form_of_a_word_without_an_entry_counts_for_that_words_lemma() -> None
 def test_a_stress_marked_target_is_the_page_without_its_marks() -> None:
     """Ukrainian's form-of targets are stress-marked ("вони́") and its pages
     aren't: 31,755 of its 34,449 targets were dead links, so it found its
-    forms through tables alone (polyglotic-hq 396, 399). A marked target
+    forms through tables alone. A marked target
     with no page without its marks stays as it is."""
     found = kaikki.read_language(
         kaikki.lines_of(
@@ -1927,8 +1934,8 @@ UKRAINIAN_PRONOUNS = pronouns(
 
 def test_a_personal_pronouns_table_row_is_its_own_pronouns() -> None:
     """Ukrainian's personal pronouns share one table, on each one's page, so
-    нам ("to us") was я's form too, and its card opened on я, "I"
-    (polyglotic-hq 396, 399). A row is its own pronoun's - the nominative
+    нам ("to us") was я's form too, and its card opened on я, "I". A row is its own
+    pronoun's - the nominative
     with its person and number - or, with no nominative (себе's "-"), the
     page's own word's if it is one of them, else nobody's."""
     found = kaikki.read_language(
@@ -1952,8 +1959,8 @@ def test_a_personal_pronouns_table_row_is_its_own_pronouns() -> None:
 def test_a_page_split_by_language_is_its_word() -> None:
     """English Wiktionary splits its longest pages by language, and kaikki
     keeps the part's title: Polish's "i" ("and", 2.7 % of its running words)
-    is "i/languages M to Z", so the packs had written it by hand
-    (polyglotic-hq 390, 399). Its key is the word's, as any page's."""
+    is "i/languages M to Z", so the packs had written it by hand. Its key is the
+    word's, as any page's."""
     pl = in_("pl")
     found = kaikki.read_language(
         kaikki.lines_of(
@@ -1969,8 +1976,8 @@ def test_a_page_split_by_language_is_its_word() -> None:
 
 def test_a_small_words_meaning_tagged_a_form_of_nothing_is_a_meaning() -> None:
     """Romanian's îi, îți and vă say "to him", "to you", "you", tagged a form
-    of no word: they had no entry, so îi found only fi's "is" (polyglotic-hq
-    399). A noun's such sense stays a heading."""
+    of no word: they had no entry, so îi found only fi's "is". A noun's such sense
+    stays a heading."""
     found = kaikki.read_language(
         kaikki.lines_of(
             [
@@ -1987,8 +1994,7 @@ def test_romanians_clitics_written_short_are_the_whole_words(built: Path) -> Non
     """Romanian writes its clitics short onto a verb with a hyphen (i-am
     spus, vezi-i): wordfreq cuts at hyphens, so its "i" is îi's, and a
     hyphenated word the pack hasn't got whole is looked up by its pieces -
-    "i" had found nothing, or Wiktionary's old "and" (polyglotic-hq 396,
-    399)."""
+    "i" had found nothing, or Wiktionary's old "and"."""
     file = SqliteDictionary(built / "wiktro.sqlite")
     dictionary = BasicDictionary(file, SpacedSplit("ro", simplemma=False), "ro")
     assert dictionary.lookup("i")[0].headword == "îi"
@@ -2008,8 +2014,8 @@ def test_a_forms_card_opens_on_the_part_of_speech_it_came_through(
     built: Path,
 ) -> None:
     """Romanian's vă is in the pronoun voi's table, and its card opened on
-    the verb voi, "to want", the first of voi's entries (polyglotic-hq 396,
-    399). voi's own card keeps its order."""
+    the verb voi, "to want", the first of voi's entries. voi's own card keeps its
+    order."""
     file = SqliteDictionary(built / "wiktro.sqlite")
     dictionary = BasicDictionary(file, SpacedSplit("ro", simplemma=False), "ro")
     assert [e.meanings[0] for e in dictionary.lookup("vă")] == [
@@ -2025,8 +2031,8 @@ def test_a_forms_card_opens_on_the_part_of_speech_it_came_through(
 def test_a_verb_or_a_pronoun_of_its_own_comes_before_a_verb_it_is_a_form_of() -> None:
     """German's sein ("to be") is in werden's table, Dutch's zij ("she") is
     zijn's subjunctive: once a shared pronoun table no longer made ich and
-    het their commonest lemma, their cards opened on werden and zijn
-    (polyglotic-hq 399). A form with a meaning of its own in another part
+    het their commonest lemma, their cards opened on werden and zijn. A form with a
+    meaning of its own in another part
     of speech ("era", an age) still opens on the verb, and so does a verb
     of its own that is the rarer (Portuguese's "assobiaram", whose page
     gives a meaning only "third-person plural... of assobiar")."""
@@ -2069,8 +2075,7 @@ def test_a_verb_or_a_pronoun_of_its_own_comes_before_a_verb_it_is_a_form_of() ->
 def test_a_form_opens_on_its_own_lemmas_entries_not_those_its_row_shows_after() -> None:
     """Polish's momencikom is momencik's (a moment, wait a moment) through
     its noun table; momencik's row shows the interjection, then moment's
-    noun after it. The card opens on momencik's own noun, not on moment
-    (polyglotic-hq 399)."""
+    noun after it. The card opens on momencik's own noun, not on moment."""
     draft = packs.Draft([], {}, came_through={("momencikom", "momencik"): {"noun"}})
     forms = {"momencik": ["intj", "noun", "moment"]}
     pos_of = {
@@ -2087,7 +2092,7 @@ def test_a_form_opens_on_its_own_lemmas_entries_not_those_its_row_shows_after() 
 def test_a_form_that_is_its_lemma_said_twice_keeps_its_lemmas_order() -> None:
     """Indonesian's indah-indah is in the noun indah's table (infant feces)
     as its plural, but is the adjective indah (beautiful) said twice: its
-    card opened on the noun (polyglotic-hq 407). A form made otherwise
+    card opened on the noun. A form made otherwise
     still opens on the part of speech it came through."""
     came = {("indah-indah", "indah"): {"noun"}, ("keindahan", "indah"): {"noun"}}
     draft = packs.Draft([], {}, came_through=came)
@@ -2101,7 +2106,7 @@ def test_a_form_that_is_its_lemma_said_twice_keeps_its_lemmas_order() -> None:
 def test_a_word_reached_as_a_lemma_shows_only_its_own_entries(built: Path) -> None:
     """ти's own card shows "you", then той ("that"), whose plural ти is
     too; a form reached through ти showed both, so тобі ("to you") read
-    "you", then "that" (polyglotic-hq 399, 407). ти's own card keeps them."""
+    "you", then "that". ти's own card keeps them."""
     file = SqliteDictionary(built / "wiktuk.sqlite")
     ukrainian = BasicDictionary(file, SpacedSplit("uk", simplemma=False), "uk")
     assert [e.headword for e in ukrainian.lookup("ти")] == ["ти", "той"]
@@ -2114,7 +2119,7 @@ def test_the_word_shown_after_stays_where_it_may_be_the_forms_word() -> None:
     "iles" is ile's plural and ile a spelling of île (island), a noun too:
     île stays, it says what iles means. So do a form of the word shown
     after too ("casas"), a form that others are looked up through, and a
-    reader that doesn't say how forms came (polyglotic-hq 407)."""
+    reader that doesn't say how forms came."""
     inflections = {"casas": {"casa", "casar"}, "casita": {"casa"}}
     came = {
         ("casas", "casa"): {"noun"},
@@ -2142,7 +2147,7 @@ def test_a_small_word_naming_several_words_that_says_what_it_means_is_a_meaning(
     """Romanian's își is "unstressed reflexive dative of el, ea, ei and ele:
     (to) himself/herself/themselves": it had no entry, as a form of el, ea
     and ei, so și-a ("contraction of își + a") found nothing and was read
-    as și (and) + a (polyglotic-hq 399, 407). A form of one word stays that
+    as și (and) + a. A form of one word stays that
     word's form ("dich: accusative of du; you")."""
     file = SqliteDictionary(built / "wiktro.sqlite")
     romanian = BasicDictionary(file, SpacedSplit("ro", simplemma=False), "ro")
@@ -2161,7 +2166,7 @@ def test_a_small_word_naming_several_words_that_says_what_it_means_is_a_meaning(
 def test_the_verb_a_table_conjugates_is_not_its_form() -> None:
     """Spanish's "se" (a spelling of sé) has a table naming saber as its
     base form: "saber" became se's form, and its card opened on the pronoun
-    se before "to know" (polyglotic-hq 407)."""
+    se before "to know"."""
     found = kaikki.read_language(
         kaikki.lines_of(
             [
@@ -2182,7 +2187,7 @@ def test_the_verb_a_table_conjugates_is_not_its_form() -> None:
 def test_macedonian_forms_typed_with_a_latin_j_are_found_in_cyrillic() -> None:
     """Wiktionary's tables for свој, мој and твој write "своjот" with a
     Latin j, so својот and својата (its 150th and 188th words) had no
-    entry (polyglotic-hq 394, 396)."""
+    entry."""
     assert packs.cyrillic_j("своjот") == "својот"
     assert packs.cyrillic_j("Jас") == "Јас"
     assert packs.cyrillic_j("jazz") == "jazz"
@@ -2192,7 +2197,7 @@ def test_macedonian_forms_typed_with_a_latin_j_are_found_in_cyrillic() -> None:
 def test_only_a_name_keeps_its_own_forms_frequency() -> None:
     """German's surname Haus is "haus" in lower case, hausen's imperative:
     unlike Polska, a word that isn't only a name stays without a frequency,
-    so the noun's card isn't joined by a surname (polyglotic-hq 390)."""
+    so the noun's card isn't joined by a surname."""
     draft = packs.Draft(
         [
             packs.DraftEntry(
@@ -2211,10 +2216,6 @@ def test_only_a_name_keeps_its_own_forms_frequency() -> None:
 
 
 def test_a_letter_takes_no_frequency_as_an_abbreviation_or_a_capital() -> None:
-    """wordfreq's "d" is the letter or the elided de: once 387 dropped the
-    letters' own entries, French's "D" (abbreviation of dame) made dame its
-    9th word, German's "a" (symbol of Ar) made Ar its 184th and the
-    letter-nouns S and D came into its top 300 (polyglotic-hq 390)."""
     found = kaikki.read_language(
         kaikki.lines_of(
             [
@@ -2280,7 +2281,7 @@ def test_a_letter_takes_no_frequency_as_an_abbreviation_or_a_capital() -> None:
 def test_a_korean_predicate_is_ranked_by_its_stem(tmp_path: Path) -> None:
     """wordfreq counts Korean by its parts (같 for 같다): a verb's or an
     adjective's stem is made its form, so it is ranked, and every entry is
-    kept (polyglotic-hq 510)."""
+    kept."""
     source = tmp_path / "ko.jsonl.gz"
     entries = [
         {
@@ -2318,12 +2319,12 @@ def ko(word: str, pos: str, *senses: dict[str, object], **extra: object) -> str:
     return json.dumps({**obj, **extra}, ensure_ascii=False)
 
 
-def korean_pack(tmp_path: Path, monkeypatch: MonkeyPatch) -> SqliteDictionary:
+@pytest.fixture(scope="module")
+def korean_pack(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """The Korean pack built from a few words as Wiktionary lists them, and
-    wordfreq's Korean as it counts it: by parts (polyglotic-hq 516)."""
-    monkeypatch.setattr(packs, "REGISTRY", tmp_path / "registry")
+    wordfreq's Korean as it counts it: by parts."""
+    tmp_path = tmp_path_factory.mktemp("korean")
     (tmp_path / "registry").mkdir()
-    monkeypatch.setattr(coverage, "PROBE", tmp_path)
     (tmp_path / "ko.txt").write_text("교전 중 독일에 대한 봉쇄.", encoding="utf-8")
     words = [
         ko("대하다", "verb", sense("to pertain or relate to a topic")),
@@ -2383,19 +2384,22 @@ def korean_pack(tmp_path: Path, monkeypatch: MonkeyPatch) -> SqliteDictionary:
         wheel.writestr("wordfreq/data/small_ko.msgpack.gz", gzip.compress(data))
     out = tmp_path / "out"
     out.mkdir()
-    packs.build(packs.PACKS["ko"], paths, out)
-    return SqliteDictionary(out / "wiktko.sqlite")
+    with MonkeyPatch.context() as patch:
+        patch.setattr(packs, "REGISTRY", tmp_path / "registry")
+        patch.setattr(coverage, "PROBE", tmp_path)
+        packs.build(packs.PACKS["ko"], paths, out)
+    return out / "wiktko.sqlite"
 
 
 def test_a_korean_word_opens_on_the_reading_a_caption_most_likely_means(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    korean_pack: Path,
 ) -> None:
-    """Homographs (polyglotic-hq 516): 대한 opens on 대하다 ("about"), not
+    """Homographs: 대한 opens on 대하다 ("about"), not
     "great khan"; 마다 alone on the particle "every"; 갈 on 가다; 는, whose
     page only points to -는, on -는; 하지만 keeps its own "but"; 들리다 its
     own "to be heard", not 듣다 whose passive it is; 크, a jamo's name, on
     크다."""
-    file = korean_pack(tmp_path, monkeypatch)
+    file = SqliteDictionary(korean_pack)
     dictionary = BasicDictionary(file, SpacedSplit("ko"), "ko")
 
     def first(word: str) -> str:
@@ -2417,14 +2421,14 @@ def test_a_korean_word_opens_on_the_reading_a_caption_most_likely_means(
 
 
 def test_a_korean_predicate_is_ranked_by_its_stem_and_fused_past(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    korean_pack: Path,
 ) -> None:
     """wordfreq counts Korean by parts: 가다 by 갔 (its stem 가 is the
     subject particle's), 하다 by 했, 먹다 by 먹 (whose own word, inkstick,
     is rare); not 날다 by 날 (day). A jamo's name or a hanja syllable takes
     no rank, and an affix's count (-째, "-th") ranks no predicate (째다, "to
     cleave", had been the 235th word)."""
-    file = korean_pack(tmp_path, monkeypatch)
+    file = SqliteDictionary(korean_pack)
     rank = {r.headword: r.frequency_rank for r in every_record(file)}
     assert rank["가다"] and rank["하다"] and rank["있다"] and rank["크다"]
     assert rank["먹다"] and rank["날"] and rank["날다"] is None
@@ -2438,24 +2442,20 @@ def test_a_korean_predicate_is_ranked_by_its_stem_and_fused_past(
 
 
 def test_a_word_wiktionary_has_only_under_its_hanja_has_its_meaning(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    korean_pack: Path,
 ) -> None:
-    file = korean_pack(tmp_path, monkeypatch)
+    file = SqliteDictionary(korean_pack)
     [record] = file.records("해상")
     assert record.meanings == ("(noun) maritime",) and record.reading == "haesang"
     file.close()
 
 
-def test_the_packs_are_built_once_per_module(built: Path, built_copy: Path) -> None:
-    """The packs `built` shares are built once for the module, not once per
-    test (polyglotic-hq 1785: this file took 75.6 s, mostly rebuilding
-    them). The last test in the file, so the tests before it have used
-    them: what they read, and what the tests that build beside them wrote
-    in their copies, left the shared tree as it was built."""
+@pytest.mark.usefixtures("spanish_sources")
+def test_the_packs_are_built_once_per_module(built: Path, tmp_path: Path) -> None:
+    """Rebuilds use private outputs and registries, leaving shared inputs intact."""
     assert sorted(BUILT) == sorted(pack.name for pack in packs.PACKS.values())
     shared = built.parent
     assert tree_hash(shared) == BUILT_HASH[shared]
-    (built_copy / "wiktes.sqlite").write_bytes(b"written")
-    (built_copy.parent / "registry" / "es.tsv").write_text("x\n", encoding="utf-8")
-    assert tree_hash(built_copy.parent) != BUILT_HASH[shared]
+    (tmp_path / "wiktes.sqlite").write_bytes(b"written")
+    (packs.REGISTRY / "wiktes.tsv").write_text("x\n", encoding="utf-8")
     assert tree_hash(shared) == BUILT_HASH[shared]

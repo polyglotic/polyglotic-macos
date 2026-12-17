@@ -382,7 +382,7 @@ def test_a_surviving_word_keeps_its_height_across_clause_boundaries(
     for _ in range(120):
         film.frames(1)
         current = marker()
-        if current is None:  # its new row waits for the text in its place (984)
+        if current is None:  # its new row waits for the text in its place
             continue
         assert current <= before + 1e-6
         before = current

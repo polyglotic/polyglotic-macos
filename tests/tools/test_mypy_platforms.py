@@ -1,4 +1,4 @@
-"""mypy for macOS and Linux (tools/mypy_platforms.py, polyglotic-hq 179):
+"""mypy for macOS and Linux (tools/mypy_platforms.py):
 the Windows-only modules' errors are counted, any other fails - on either
 path separator. The runs themselves are a step in CI."""
 

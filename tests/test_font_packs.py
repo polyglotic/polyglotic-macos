@@ -1,4 +1,4 @@
-"""Caption faces downloaded on choice (polyglotic-hq 482, decision 0223):
+"""Caption faces downloaded on choice:
 published as riders of an entry in the signed list's `fonts`, read by an
 app that knows them and ignored by one from before, downloaded as one
 download with each step said, then added to Qt's fonts - and every caption

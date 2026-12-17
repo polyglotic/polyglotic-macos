@@ -1,4 +1,4 @@
-"""2468: an Instant caption's production window path traces its own paint."""
+"""The Instant caption window traces its own paint."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -10,7 +10,8 @@ from tests.ui_next.test_caption_window import window_of
 
 from polyglotic_desktop.core.listening.captions import CaptionUpdate, SpeechTimes
 from polyglotic_desktop.core.listening.sources import SourceId
-from polyglotic_desktop.main import QtListener, new_interface, wire_caption_windows
+from polyglotic_desktop.main import new_interface, wire_caption_windows
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.perf import trace
 from polyglotic_desktop.perf.trace import Tracer, speech_key
 from polyglotic_desktop.ui.app import DesktopApp

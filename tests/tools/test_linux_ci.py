@@ -12,7 +12,7 @@ from typing import Any, Self
 
 import pytest
 
-from tools import ci_workers, linux_ci
+from tools import ci_cache, ci_workers, linux_ci
 
 
 def run_lane(
@@ -86,7 +86,7 @@ def test_frame(lane):
 """
     )
     for lane in ("functional", "timing"):
-        result = run_lane(tmp_path, lane)
+        result = run_lane(tmp_path, lane, quiet=lane == "timing")
         output = result.stdout + result.stderr
         assert result.returncode == int(fails), output
         assert f"ci_workers: {lane} wait=" in output and "running=" in output
@@ -98,12 +98,44 @@ def test_frame(lane):
             assert "::warning title=Timing notice" in output
     assert (tmp_path / "runs").read_text().splitlines() == ["functional", "timing"]
     rows = (tmp_path / "metrics").read_text("utf-8").splitlines()
+    output = json.loads(rows.pop(0))
+    assert output["lane"] == "functional" and output["output_blocks"] >= 0
+    assert output["complete"] is True
+    assert "[functional]" not in str(output)
     for lane, batch, pool in zip(
         ("functional", "timing"), rows[::2], rows[1::2], strict=True
     ):
         record = json.loads(batch)
         assert record["lane"] == json.loads(pool)["lane"] == lane
         assert record["batch"] == 1 and record["seconds"] > 0
+        assert json.loads(pool).get("expected_output_rows") == (
+            1 if lane == "functional" else None
+        )
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux batch output metrics")
+def test_functional_output_counts_empty_and_serial_batches(tmp_path: Path) -> None:
+    # Exercise the real planner, worker hooks and final lane record together.
+    tests = tmp_path / "tests"
+    (tests / "shell").mkdir(parents=True)
+    (tests / "test_timing.py").write_text(
+        "import pytest\n@pytest.mark.timing\ndef test_timing(): pass\n"
+    )
+    (tests / "test_example.py").write_text("def test_example(): pass\n")
+    (tests / "shell/test_stalled_scan.py").write_text(
+        "from tools import pytest_empty_ok\n"
+        "def test_quit():\n"
+        "    pytest_empty_ok.output_blocks = lambda: None\n"
+    )
+    result = run_lane(tmp_path, "functional")
+    assert result.returncode == 0, result.stdout + result.stderr
+    rows = [
+        json.loads(line) for line in (tmp_path / "metrics").read_text().splitlines()
+    ]
+    assert rows[-1]["expected_output_rows"] == 3
+    reports = [row for row in rows if "output_blocks" in row]
+    assert [row["complete"] for row in reports] == [True, True, False]
+    assert any(row["output_blocks"] == 0 for row in reports[:2])
 
 
 def test_standalone_timing_keeps_one_complete_report_even_on_failure(
@@ -125,7 +157,7 @@ def test_standalone_timing_keeps_one_complete_report_even_on_failure(
             f"        print('{name}', file=out)\n"
             f"    assert {name == 'pass'}\n"
         )
-    result = run_lane(tmp_path, "timing")
+    result = run_lane(tmp_path, "timing", quiet=True)
     assert result.returncode == 1, result.stdout + result.stderr
     assert "1 failed, 1 passed" in result.stdout
     assert (reports / "1-summary.md").read_text().splitlines() == ["fail", "pass"]
@@ -194,7 +226,7 @@ def test_failed_assertion_keeps_complete_timing_selection_but_not_durations(
     assert history.read_text() == previous
     collected = tmp_path / "collected"
     collected.unlink()
-    timing = run_lane(tmp_path, "timing")
+    timing = run_lane(tmp_path, "timing", quiet=True)
     assert timing.returncode == 0, timing.stdout + timing.stderr
     assert timing.stdout.strip().endswith("1 passed")
     assert not collected.exists()
@@ -266,13 +298,13 @@ def test_timing_handoff_handles_mixed_marks_and_recollects_changed_files(
     assert ordinary.stdout.strip().endswith("2 passed")
     collected = tmp_path / "collected"
     collected.unlink()
-    timing = run_lane(tmp_path, "timing")
+    timing = run_lane(tmp_path, "timing", quiet=True)
     assert timing.returncode == 0, timing.stdout + timing.stderr
     assert timing.stdout.strip().endswith("2 passed")
     assert not collected.exists()
 
     plain.write_text("import pytest\n@pytest.mark.timing\ndef test_new(): pass\n")
-    changed = run_lane(tmp_path, "timing")
+    changed = run_lane(tmp_path, "timing", quiet=True)
     assert changed.returncode == 0, changed.stdout + changed.stderr
     assert changed.stdout.strip().endswith("3 passed")
 
@@ -657,6 +689,14 @@ def test_write(size):
     assert rows[0][1] == "test_fixture"
     assert blocks[0] >= 512  # Setup plus the child waited for in teardown.
 
+    metrics = (tmp_path / "metrics").read_text().splitlines()
+    output = json.loads(metrics[0])
+    assert output["output_blocks"] > sum(blocks)
+    assert output["writers"] == [
+        [f"tests/test_output.py::{name}", int(count)] for count, name in rows
+    ]
+    assert "test_write[" not in metrics[0] and "test_write[" not in result.stdout
+
     command = [sys.executable, "-m", "pytest", "-q", "-p", "tools.pytest_empty_ok"]
     ordinary = subprocess.run(
         [*command, "tests/test_output.py::test_write[1]"],
@@ -921,6 +961,55 @@ def test_missing_report_without_new_fault_omits_old_trace(
     assert "Fatal Python error" not in second
     assert "stale-3011" not in second
     assert "redirected-3011" not in second
+
+
+@pytest.mark.skipif(sys.platform != "linux", reason="Linux CI tmpfs")
+def test_release_cache_is_private_to_each_lane_and_falls_back_under_pressure(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    shm = tmp_path / "shm"
+    shm.mkdir(mode=0o1777)
+    job = shm / "polyglotic.aB12345678"
+    job.mkdir(mode=0o700)
+    monkeypatch.setattr(ci_cache, "SHM", shm)
+    monkeypatch.setenv("GITHUB_ACTIONS", "true")
+    monkeypatch.setenv("PYTHONPYCACHEPREFIX", str(job / "pycache"))
+    monkeypatch.setattr(ci_workers, "PROC", tmp_path / "proc")
+    mounts = ci_workers.PROC / "self/mounts"
+    mounts.parent.mkdir(parents=True)
+    target = os.fsencode(shm).replace(b" ", b"\\040")
+    mounts.write_bytes(b"shm " + target + b" tmpfs rw 0 0\n")
+    usage = shutil.disk_usage(job)
+    monkeypatch.setattr(
+        shutil, "disk_usage", lambda path: usage._replace(free=5 * ci_workers.GIB)
+    )
+    monkeypatch.setattr(ci_workers, "_resources", lambda: (4, 8 * ci_workers.GIB))
+
+    with linux_ci._release_src_cache(tmp_path) as first:
+        assert first.parent == job
+        marker = first / ".ready"
+        marker.touch()
+        with (
+            pytest.raises(OSError, match="batch failed"),
+            linux_ci._release_src_cache(tmp_path) as second,
+        ):
+            assert second.parent == job and second != first
+            package = second / "writer" / "src"
+            package.mkdir(parents=True)
+            (package / "reader.py").touch(mode=0o444)
+            package.chmod(0o555)
+            raise OSError("batch failed")
+        assert not second.exists()
+        assert marker.exists()
+    assert not first.exists()
+
+    monkeypatch.setattr(
+        ci_workers, "_resources", lambda: (4, ci_workers.RESERVE + ci_cache.HEADROOM)
+    )
+    with linux_ci._release_src_cache(tmp_path) as disk:
+        assert disk == tmp_path / "release-src-cache"
+        assert disk.is_dir()
+    assert not disk.exists()
 
 
 def test_lane_shares_release_src_cache_across_batches_and_cleans_readonly_entries(

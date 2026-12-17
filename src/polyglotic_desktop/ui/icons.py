@@ -1,25 +1,12 @@
-"""The app's icons, drawn from the SVG masters in `assets/icons` - symbol A,
-"Margin" (polyglotic-hq projects 091 and 098): an ink square, a paper bar
-for the word, and the dotted mark that goes under a new word.
+"""App, installer and tray icons drawn from SVG masters in `assets/icons`.
 
-- The app icon: the window's and the taskbar's, and - through
-  `tools/package/build.py` - the exe's and the installer's .ico; the logo
-  in the window's sidebar, paper for ink on the dark modes.
-- The tray icon in three states - listening (pink dots), idle (grey dots),
-  paused (a pause mark in the square, in place of the bar and dots: the
-  bar alone differed from listening by three 2 px dots at 16 px, which
-  didn't read at a glance - polyglotic-hq 141, 146) - each for a light and
-  a dark taskbar: ink on a dark taskbar is only 1.05:1, so a dark taskbar
-  gets a paper square.
-- The Mac's menu-bar icon in the same three states, as template images
-  (polyglotic-hq 428): black and its opacity only, so macOS draws it in
-  the menu bar's own colour, light or dark, as it does its own icons. A
-  template has no pink: listening has the dots, idle the bar alone.
+The tray uses pink dots for listening, grey dots for idle and a distinct
+pause mark that remains legible at 16 px. Use a light square on dark
+taskbars for contrast. macOS tints template images itself, so only alpha
+distinguishes their states. Idle omits the dots.
 
-Up to 32 px the icons come from masters drawn on the 16-pixel grid (every
-edge on a whole pixel; 32 is exactly twice 16), larger ones from the
-64-unit master. The icons are the same whichever theme the window has:
-themes change the window, not the mark.
+Use masters aligned to the 16-pixel grid up to 32 px and the 64-unit
+master for larger sizes.
 """
 
 from enum import StrEnum

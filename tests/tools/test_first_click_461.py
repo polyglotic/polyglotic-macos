@@ -1,8 +1,4 @@
-"""First clicks that opened on the wrong entry in 448's and 461's audits of
-the published packs (polyglotic-hq 448, 461): a verb's aspect partner and a
-participle opened on the other verb before their own entry; an entry whose
-only line points at another word showed that line and no meaning; Hindi's
-के लिए opened on लेना, "to take", and its future forms found nothing."""
+"""Check ambiguous spellings against hand-labelled first clicks."""
 
 from __future__ import annotations
 

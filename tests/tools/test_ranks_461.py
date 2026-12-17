@@ -1,8 +1,3 @@
-"""Ranks that a word took from another word's spelling, found by 448's and
-461's audits of the published packs (polyglotic-hq 448, 461): a lower-case
-list can't tell German's "herzen" (to hug) from Herzen (hearts), nor
-Spanish's mercedar's form "mercedes" from the name."""
-
 from __future__ import annotations
 
 from tools.dictionaries import kaikki, packs

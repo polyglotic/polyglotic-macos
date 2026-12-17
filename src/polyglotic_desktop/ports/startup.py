@@ -1,4 +1,4 @@
-"""Starting with Windows (polyglotic-hq 176): the app in the tray when the
+"""Starting with Windows: the app in the tray when the
 learner signs in to Windows - off until they say yes, asked once, after a
 good first session. Implemented by `platform/windows/startup.py` (the
 user's Run key); none on a copy run from source.

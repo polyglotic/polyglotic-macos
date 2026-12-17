@@ -1,5 +1,5 @@
 """A word's language by its script, where its caption row's says otherwise
-(polyglotic-hq 337; decision 0129).
+(decision 0129).
 
 A caption has one language - the first the speech model names - and every
 row of it is looked up in that language's dictionary. A mixed line isn't

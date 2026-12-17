@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/session_page.py",
   "new_ceiling": 1863,
-  "reason": "3043+#380 side panel playback parity combined with 3216 on main"
+  "reason": "side panel playback parity"
 }

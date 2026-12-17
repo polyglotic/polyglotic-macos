@@ -1,7 +1,7 @@
-"""The packed app as a learner's Mac meets it, on GitHub's Mac (polyglotic-hq
-523; 512's lesson): the macOS job's `learner` part, after `pack`. GitHub's
+"""The packed app as a learner's Mac meets it, on GitHub's Mac: the macOS job's
+`learner` part, after `pack`. GitHub's
 Mac has what a learner's doesn't - python.org's Python, Homebrew, Xcode and
-the developer tools - and 512's sign-in bug hid behind python.org's own root
+the developer tools - and a sign-in bug hid behind python.org's own root
 list. So, with those moved aside for the whole part:
 
 - hidden: python.org's Python, Homebrew and the developer tools moved aside
@@ -22,7 +22,7 @@ list. So, with those moved aside for the whole part:
   A signed download must open on its first attempt and run from macOS's
   translocated copy, offer to move to Applications (its log), and - Return
   pressed, Move being the default - move there, lose the quarantine
-  attribute and open again from Applications (433, decision 0205). If
+  attribute and open again from Applications (decision 0205). If
   Gatekeeper still won't let a script open it, that's unknown, said.
 - fresh_account: a new macOS user made with `sysadminctl`; as that user,
   with an empty home, the installed app's `--check-install` (offscreen)
@@ -64,7 +64,7 @@ PASS, FAIL, UNKNOWN = "pass", "fail", "unknown"
 APP_NAME = "Polyglotic.app"
 EXECUTABLE = "Contents/MacOS/Polyglotic"
 HIDDEN = (
-    "/Library/Frameworks/Python.framework",  # python.org's Python (512)
+    "/Library/Frameworks/Python.framework",  # python.org's Python
     "/opt/homebrew",  # Homebrew, Apple silicon
     "/usr/local/Homebrew",  # Homebrew, Intel
     "/usr/local/Cellar",
@@ -370,8 +370,8 @@ class Learner:
         # quarantine to everything it unpacks
         by = "Archive Utility"
         sh(["open", "-a", "Archive Utility", str(target)], 30)
-        # done when its app is there and Archive Utility has gone (523's
-        # first run: mid-unpacking, its folders can't be read yet)
+        # done when its app is there and Archive Utility has gone (mid-unpacking,
+        # its folders can't be read yet)
         for _ in range(120):
             busy = sh(["pgrep", "-x", "Archive Utility"])["out"].strip()
             if there(unpacked / EXECUTABLE) and not busy:
@@ -430,7 +430,7 @@ class Learner:
         log = data / "logs" / "polyglotic.log"
         before = log.stat().st_size if log.exists() else 0
         # a double-click: Gatekeeper refuses an app that isn't notarised and
-        # waits on its dialog (523's probe: `open` never returned); the
+        # waits on its dialog (`open` never returned); the
         # learner then chooses Open Anyway, which marks the download as
         # approved - done here by the same flag - and opens it again
         facts: dict[str, Any] = {}
@@ -480,7 +480,7 @@ class Learner:
             return
         time.sleep(2)
         # the learner's choice: Move, its default button - the app brought
-        # to the front first (523's third run: a bare Return went elsewhere)
+        # to the front first (a bare Return went elsewhere)
         facts["pressed"] = sh(["osascript", "-e", press_move(running[0])], 30)["out"]
         moved_to: Path | None = None
         for _ in range(60):
@@ -520,7 +520,7 @@ class Learner:
     ) -> list[int]:
         """The downloaded app opened as a double-click opens it; its PIDs
         once it runs - its log has begun, since a process Gatekeeper holds
-        for its dialog exists but never starts (523's second run) - or none
+        for its dialog exists but never starts - or none
         in `OPEN_SEC`: then Gatekeeper's dialog is closed and the held
         process ended, as a learner closing the dialog would."""
         assert self.unpacked is not None

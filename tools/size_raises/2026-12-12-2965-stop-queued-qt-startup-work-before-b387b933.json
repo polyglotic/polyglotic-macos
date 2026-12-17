@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 165970,
   "prior_ceiling": 165788,
-  "reason": "2965: stop queued Qt startup work before start-failure box and run Restart now apply on its own path inside QUIT_DEADLINE_SECONDS"
+  "reason": "stop queued Qt startup work before start-failure box and run Restart now apply on its own path inside QUIT_DEADLINE_SECONDS"
 }

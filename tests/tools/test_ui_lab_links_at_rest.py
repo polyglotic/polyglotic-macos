@@ -1,5 +1,5 @@
 """The UI lab photographs word links at rest, not at the start of their
-fade (polyglotic-hq 2099): a state is photographed a pump after it's built,
+fade: a state is photographed a pump after it's built,
 and its links' 0.7 s fade has only just begun then."""
 
 from collections.abc import Iterator

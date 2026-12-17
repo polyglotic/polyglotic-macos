@@ -2,10 +2,7 @@
 #
 # Every usage-statistics and service event: its properties with their
 # types, whether it is service data or usage statistics, and the metric it
-# feeds. Started 2026-11-04 from project 012's starter list (polyglotic-hq:
-# projects/012-measuring-experience/REPORT.md, Findings 6). Rules are in
-# polyglotic-hq ENGINEERING.md ("Measuring the experience") and DOMAIN.md
-# ("Data and privacy"); tests/test_tracking_plan.py checks this file.
+# feeds. See polyglotic-docs/privacy.md and tests/test_tracking_plan.py.
 #
 # The rules, in short:
 # - Names: object_action, snake_case, past tense (caption_rated).
@@ -15,14 +12,9 @@
 #   country_code (two letters from Cloudflare's CF-IPCountry; XX unknown),
 #   os (an app's `os` as protocol.md has it: windows-11, android-36),
 #   channel (an update channel: win-x64-alpha, android-arm64-beta).
-# - Nothing is Windows-only (project 051, from project 050): `os` and
-#   `channel` are patterns, not lists of Windows' values, and the session
-#   summaries carry a content-free `platform` (windows, macos, linux,
-#   android, ios - core.releases' PLATFORMS). Draft events, so their
-#   types changed without a new `v`; nothing had shipped.
-# - The captioned app is a category (source_category), never its name
-#   (RULES #25; polyglotic-hq DECISIONS.md #304, the founder, 2026-12-05,
-#   replacing #30's known apps). `known_app`, in listening_session_ended,
+# - Platform and channel are patterns. Session summaries identify the
+#   platform without naming the app.
+# - Keep only source_category. The legacy known_app field in listening_session_ended
 #   is sent by apps before 0.2.0 only: the server still accepts it and
 #   drops it before the event is kept. No kept event names an app.
 # - source_category `call`: sent by apps before 0.2.0; 0.2.0 sends
@@ -43,100 +35,97 @@
 # dropped from the app and is a bug from the server.
 
 metrics:
-  # Agreed in ENGINEERING.md ("Measuring the experience"), 2026-11-04.
+
   activation:
-    source: ENGINEERING.md
+    source: app_installed, listening_session_ended, first_caption_shown, source_selected
     definition: Within 7 days of installing, a session with 10+ minutes of captions and at least one lookup.
   weekly_learner:
-    source: ENGINEERING.md
+    source: listening_session_ended
     definition: Someone who listened at least 30 minutes and looked up or saved a word that week. The headline number.
   caption_delay_as_seen:
-    source: ENGINEERING.md
+    source: listening_session_ended, caption_timeline_summarised
     definition: End of speech, detected on the PC, to the finished caption on screen - p50 and p95 per session.
   rewrite_rate:
-    source: ENGINEERING.md
+    source: listening_session_ended
     definition: Words shown in live updates that didn't survive into the finished caption, divided by the finished caption's words; the same for translations.
   dropped_captions:
-    source: ENGINEERING.md
+    source: session_closed, listening_session_ended
     definition: Speech sent with no finished caption back within 10s, or an error, per listening hour.
   caption_hangs:
-    source: polyglotic-hq 543
+    source: caption_timeline_summarised
     definition: A caption source showing nothing new for over 2 s while its speech goes on, per listening hour, with the segment that held each (from the sound to the screen).
   reconnects:
-    source: ENGINEERING.md
+    source: session_connected, session_closed, listening_session_ended
     definition: Reconnections per listening hour; sessions ended by an error.
   app_recoveries:
-    source: polyglotic-hq 566, 573
+    source: listening_session_ended
     definition: Per week, what the app recovered from by itself - capture restarts, session failures inside the app, unreadable rows dropped on the PC - summed, with how many sessions had any, by platform.
   listening_minutes:
-    source: ENGINEERING.md
+    source: session_closed, listening_session_ended, limit_reached
     definition: Minutes of speech captioned, per session and per week.
   apps_captioned:
-    source: polyglotic-hq DECISIONS.md #30
+    source: listening_session_ended (legacy field discarded before storage)
     definition: Which well-known apps people caption most (listening sessions and minutes by known app), from those who share usage statistics - so we know which apps to support well.
   lookups_and_saves_per_hour:
-    source: ENGINEERING.md
+    source: listening_session_ended
     definition: Lookups and saved words per listening hour - counts only, no words.
   session_review_interactions:
-    source: polyglotic-hq project 775
+    source: session_review_used
     definition: How learners use the session review - opens, list-tab clicks, word steps, sentence jumps and discards; counts only, never words or text.
   feature_suggestions:
-    source: polyglotic-hq projects 912 and 1180
+    source: feature_suggested
     definition: Suggestions submitted through the suggestion box; a count only, kept distinct from the feedback service record and never carrying its text or reply address.
   caption_mode_chosen:
-    source: ENGINEERING.md
-    definition: Share of sessions in each caption mode - steady (the default), preview (Quick preview) or live (polyglotic-hq DECISIONS.md #4).
+    source: listening_session_ended
+    definition: Share of sessions in each caption mode - steady (the default), preview (Quick preview) or live.
   crash_free_sessions:
-    source: ENGINEERING.md
+    source: session_connected, app_updated
     definition: 1 - (crash reports / sessions), per app version.
   weekly_user_states:
-    source: ENGINEERING.md
+    source: app_installed, session_connected, subscription_cancelled
     definition: Current, at risk, reactivated, dormant - per user, per week.
-  # Proposed in project 012's metrics table; not yet in ENGINEERING.md.
+
   time_to_first_caption:
-    source: project 012
+    source: app_installed, first_caption_shown
     definition: Install to the first finished caption on screen.
   caption_rating:
-    source: project 012
+    source: caption_rated
     definition: Thumbs up or down after 1 in 10 sessions; an alarm, not a score.
-  # Proposed here (2026-11-04) so every starter event names a metric; to be
-  # agreed or dropped with the user.
+
   version_adoption:
-    source: proposed by project 013
+    source: session_connected, app_updated
     definition: Share of active installs on each app version and channel (protocol.md rule 4 - raise min_app_version once most have updated).
   settings_chosen:
-    source: proposed by project 013
+    source: listening_session_ended, source_selected, translation_toggled, overlay_changed, history_exported
     definition: Which sources, capture modes, translation and overlay settings people use, per week.
   preset_defaults:
-    source: polyglotic-hq project 556 (the user, 2026-11-20 - "find out the average correct default layout")
+    source: listening_session_ended
     definition: For each preset (everyday, conversation, video, learning, custom, own), the settings learners change in it and the values they choose, weighted by speech minutes - the candidates for that preset's defaults.
   capacity_planning:
-    source: proposed by project 017 (the orchestrator's scaling hooks, 2026-11-04)
+    source: session_closed, listening_session_ended
     definition: Listening hours per user, sessions by start hour (UTC), the share of call speech, live-update intervals and where users are (country) - to size the GPU fleet and know when to add GPUs.
   consent_rate:
-    source: proposed by project 013
+    source: consent_chosen
     definition: Share of installs that said yes to usage statistics, to crash reports, and to sharing exposure counts.
   small_model_misses:
-    source: proposed by project 101
+    source: line_flagged
     definition: Lines learners flag as looking wrong ("Looks wrong?"), by language, by how the best model's check came out and by the learner's answer - where the small models fail. Counts only, never the words.
-  # Added by polyglotic-hq project 134 (2026-11-07; DECISIONS.md #58, decided
-  # by the user): computed on the server (core.usage.product; decision 0037).
+
   listening_economics:
-    source: polyglotic-hq DECISIONS.md #58 (project 134)
+    source: session_closed
     definition: Weighted session hours (an allocation, decision 0102), model-seconds and speech-seconds per active learner and per listening hour, by capture mode as the server tells it from the source categories (apps on their own, one app with everything else - an app's and the `system` category heard together - everything the PC plays), by how many apps were captioned, by caption timing; requests a minute; their cost at the card price the cost dashboard uses. From the server's own session records (service data) - every account.
   daily_listening_activity:
-    source: polyglotic-hq project 690
+    source: session_activity_measured
     definition: Active minutes and finished captions per active minute per account and Melbourne day, from the server's own listening activity records.
-  # Added by polyglotic-hq unit 2005 (Claude's ruling, 2026-12-05 08:58: a
-  # content-free count, Claude's under #28).
+
   replica_restore_check:
-    source: polyglotic-hq unit 2005 (security read 1968, M2)
+    source: backup_counted
     definition: The accounts and the stored listening sessions (session_closed service events) in each nightly backup, counted in the copy that was encrypted, which a restore from Litestream's replica must not fall below. Operator-side only - integers in the backup machine's backup-counts.tsv, never sent anywhere or kept by the server.
   per_app_vs_whole_system:
-    source: polyglotic-hq DECISIONS.md #58 (project 134)
+    source: listening_session_ended, source_selected
     definition: How learners caption - one or more apps on their own or everything the PC plays - how long at each number of apps (0-3), how often they switch, and what they do in each (lookups, saves, transcripts opened, Looks wrong?, Original only, their own speech, the joined window). From those who share usage statistics.
   path_to_paying:
-    source: polyglotic-hq 1737 (D1, server half; 1780-6)
+    source: upgrade_opened, checkout_opened, payment records
     definition: The steps from a free learner to a payment, counted per account and Melbourne day - opened Get Plus (and from where), opened a checkout (plan, period and from where), then paid (the server's own payment records). Counts only, from those who share usage statistics; the admin page's "Path to paying".
 
 events:
@@ -163,8 +152,7 @@ events:
       The user's choices at first run or in settings; the record of those
       choices. Service data, so it is sent even when usage statistics are
       off: carried by the protocol's `consent` message (not a `usage`
-      event), and recorded by the server per install. With it, from
-      2026-11-08 (polyglotic-hq project 185), the version of the tester
+      event), and recorded by the server per install. It includes the version of the tester
       agreement the user accepted on that PC and when (the record's
       agreement_at, not a property).
     feeds: [consent_rate]
@@ -173,8 +161,7 @@ events:
       crashes: {type: boolean}
       exposures: {type: boolean}
       agreement: {type: enum, values: [tester-2026-11-08], required: false}
-      # "Help improve the dictionaries" (polyglotic-hq 1048, the founder's
-      # setting of 2026-11-28): word gaps' own choice; absent counts as off
+      # Dictionary word gaps have separate consent. Absent means off.
       word_gaps: {type: boolean, required: false}
 
   session_connected:
@@ -205,10 +192,9 @@ events:
       only hours, installs, countries and takeovers, to open a human look -
       nothing is slowed. Sessions refused before `welcome` (update required, auth,
       server busy) are counted as service metrics instead. `platform`
-      (optional, project 051): the app's platform, the first part of
+      (optional): the app's platform, the first part of
       `hello.os` - recorded by every server since.
-      For the economics of listening (optional; polyglotic-hq project 134,
-      2026-11-07; listening sessions only): `speech_frames`, the speech
+      For listening sessions only (optional), `speech_frames` counts the speech
       frames processed (its requests); `model_seconds`, the time they spent
       in the speech model and the translator (the stage clock's union, so
       concurrent calls count once); `listener_seconds`, its weight over its
@@ -217,22 +203,18 @@ events:
       hours (an allocation, not the cards' time: decision 0102); `capture_mode`,
       from the categories of its finished speech - `whole_system`
       (everything the PC plays), `apps` (apps on their own),
-      `apps_plus_rest` (one app with everything else the PC plays,
-      DECISIONS.md #59: two sources here, an app's category and `system`,
-      heard together - a caption from one that finished between the
-      other's first and last; polyglotic-hq project 144), `mic_only`,
+      `apps_plus_rest` (one app with everything else the PC plays, identified by two sources, an app’s category and `system`, heard together - a caption from one that finished between the other's first and last), `mic_only`,
       `none` (nothing captioned), a list that grows - the mode most of its
       finished speech came from; `apps_heard`, how many
       apps' speech was captioned (sources of an app's category, by their
       ids - never a name).
-      `dictation_minutes` (optional; polyglotic-hq 297, 2026-11-13): of
+      `dictation_minutes` (optional): of
       `speech_minutes`, the learner's dictation - the source the app names
       `dictation` (protocol.md), typed where the cursor is, never a caption.
       A session that resumed a lost one (decision 0040) counts in
       `speech_minutes` and `dictation_minutes` only the speech the lost one
-      hadn't counted, so sessions add up to each caption once, as minutes do
-      (since 2026-11-29, polyglotic-hq 1094; before, a caption sent again or
-      joined after the drop counted in both).
+      hadn't counted, so sessions add up to each caption once, as minutes do.
+
     feeds: [reconnects, dropped_captions, listening_minutes, capacity_planning, listening_economics]
     properties:
       app_version: {type: version}
@@ -281,24 +263,22 @@ events:
     sent_by: app
     description: >-
       The app's once-per-session summary; per-caption detail never leaves
-      the app. Project 012 marks minutes as service data: the server counts
+      the app. Minutes are service data. The server counts
       minutes itself from the speech it receives (Usage and plans), so this
       event is the app's view and is sent only with consent. A session with
-      no finished caption is described too (project 028; S2b, 2026-11-05):
+      no finished caption is described too:
       `captions` 0, `source_category` none, no delays - its dropped
       captions and reconnects are what such a session has to say.
-      `lookups` and `saves` (optional; added by S2b 2026-11-05) count the
+      `lookups` and `saves` (optional) count the
       lookups shown and words saved during the session - numbers only. They
       are the only usage statistics about lookups and saves:
-      polyglotic-hq DECISIONS.md #20 (accepted 2026-11-05) chose counts per
-      listening session over one event per lookup, as the learning data
+      counts per session avoid duplicating individual lookups, as the learning data
       already holds entry IDs and times. The per-lookup events
       (word_looked_up, word_saved) were removed before any tester
       installed; a server drops them if an app sends them.
-      `platform` (optional, project 051): the app's platform, as for
+      `platform` (optional): the app's platform, as for
       session_closed.
-      What the app recovered from by itself (optional; polyglotic-hq 566,
-      from 557; desktop decision 0266), so a tester's "it hangs" can be
+      Optional recovery counts (desktop decision 0266) help distinguish
       told apart from a capture or the session failing:
       `capture_restarts`, the times a capture stopped on a failure and
       started again, or tried to (an error nobody foresaw, a failed open,
@@ -309,44 +289,36 @@ events:
       version couldn't read and dropped since the last summary (some
       before the session opened). Counts only: what failed, and how,
       stays in the app's log. Feeds `app_recoveries`.
-      `known_app` (optional; project 054, 2026-11-05): sent by apps
-      before 0.2.0; dropped before the event is kept (DECISIONS #304,
-      2026-12-05: usage statistics carry the category only). Validation
+      `known_app` (optional): sent by apps
+      before 0.2.0 and dropped before storage. Validation
       is unchanged, so an old app's event still lands: of the session's
       sources that are well-known apps, the one most of its speech came
       from, as a lower-case id from the list below; an unlisted value
       still drops the whole event. 0.2.0 doesn't send it.
       `caption_mode`: the learner's caption timing as the session started -
       steady (each caption once, finished; the default), preview (Steady
-      plus one provisional line, "Quick preview"; added by polyglotic-hq
-      project 064, 2026-11-05) or live (live updates every few seconds).
-      Since the desktop's decision 0246 (2026-11-20) the app's values
-      name its modes as they are now, so two are added (polyglotic-hq
-      556, which found the summaries of both dropped): words (Steady -
+      plus one provisional line, "Quick preview") or live (live updates every few seconds).
+      Desktop decision 0246 adds two values, words (Steady -
       word by word at the speaker's pace, the default) and calm
       (established words only); steady is now Whole captions, live
       Instant, and preview is retired.
-      Per app vs whole system (optional; polyglotic-hq project 134,
-      2026-11-07, DECISIONS.md #58): `capture_mode`, what the learner chose
+      Per app vs whole system (optional), `capture_mode`, what the learner chose
       to caption for most of the session - apps (each on its own),
       apps_plus_rest (one app, and everything else the PC plays in a
-      window of its own: added by polyglotic-hq project 139, 2026-11-07,
-      DECISIONS.md #59), whole_system (everything the PC plays) or none
+      window of its own), whole_system (everything the PC plays) or none
       (nothing chosen, or only their own speech); a list that grows. The
       number of apps is kept apart from the mode: `apps_0_seconds` to
       `apps_3_seconds`, how long the session had that many apps captured
       on their own (everything the PC plays is 0 apps; everything else
       beside an app isn't one); `apps_max`, the most at once.
-      `apps_seconds`, `apps_plus_rest_seconds` (139),
+      `apps_seconds`, `apps_plus_rest_seconds`,
       `whole_system_seconds`: how long in each mode; `mode_switches`,
       changes between them. What the learner did: `transcripts_opened`,
       `lines_flagged` ("Looks wrong?" asked), `original_only` (a caption
       window showed the original only), `joined_window` (the joined window
       was on), `my_speech_seconds` ("Show my speech here" on). Numbers and
       booleans only - never an app's name or a window's text.
-      The preset in use as the session started (optional; polyglotic-hq
-      project 556, 2026-11-20 - presets for use cases, desktop decision
-      0264): `preset` - everyday (a new install's), conversation, video,
+      The optional starting preset (desktop decision 0264), `preset` - everyday (a new install’s), conversation, video,
       learning, custom (a setup from before presets), or own for one the
       learner made (never its name, which stays on the PC); and
       `preset_<setting>` for each setting in it that differs from that
@@ -358,17 +330,14 @@ events:
       `preset_caption_mode_chosen` default is "the app's default". A
       learner who changed nothing sends `preset` alone - the default is
       right for them. Feeds `preset_defaults`.
-      Steps on the preset in use during the session (optional; polyglotic-hq
-      project 587, 2026-11-21 - a preset changes only when it's saved,
-      desktop decision 0283): `preset_saves`, `preset_saves_as` and
+      Optional preset actions (desktop decision 0283). `preset_saves`, `preset_saves_as` and
       `preset_discards` count Save, Save as new preset and Discard changes;
       `preset_changes_saved`, `preset_changes_saved_as` and
       `preset_changes_discarded` how many changed settings those steps
       carried in all. Counts only - never which settings, their values or
       a name; sent only by a session that had a step. Feeds
       `preset_defaults`.
-      Songs mode (optional; polyglotic-hq project 595, 2026-11-21 -
-      DECISIONS.md #248, desktop decision 0287: a "Lyrics" switch, off by
+      Songs mode (optional, desktop decision 0287). A "Lyrics" switch, off by
       default, has a known music player heard on Detect sent even where
       speech detection hears only music, so singing is captioned):
       `lyrics_seconds`, how long during the session a music player was
@@ -376,7 +345,7 @@ events:
       switch on or off. A number and a count only - never the app, the
       song or anything heard; sent only by a session that had songs mode
       on or switched it. Feeds `settings_chosen` and `capacity_planning`
-      (558: about half a speech listener's load per hour of music).
+      (about half a speech listener's load per hour of music).
     feeds: [caption_delay_as_seen, rewrite_rate, dropped_captions, reconnects, app_recoveries, listening_minutes, caption_mode_chosen, activation, weekly_learner, capacity_planning, lookups_and_saves_per_hour, apps_captioned, per_app_vs_whole_system, settings_chosen, preset_defaults]
     properties:
       speech_minutes: {type: number}
@@ -450,12 +419,12 @@ events:
       preset_changes_discarded: {type: integer, required: false}
       lyrics_seconds: {type: number, required: false}
       lyrics_switches: {type: integer, required: false}
-      # Speaking pace (optional; polyglotic-hq 828, 945 and 967, 2026-11-25;
-      # the 0.1.12 app sends them): for what the session heard (pace_them_)
+      # Speaking pace (optional since 0.1.12) measures both
+      # what the session heard (pace_them_)
       # and the learner's own speech (pace_you_), _mean and _peak in whole
       # words per minute, and _seconds_1_60 to _seconds_241_plus, the whole
       # seconds of speech in each words-per-minute band. Counts only - never
-      # what was said. (Project 850's draft names, wpm_*, were never sent.)
+      # what was said.
       pace_them_mean: {type: integer, required: false}
       pace_them_peak: {type: integer, required: false}
       pace_them_seconds_1_60: {type: integer, required: false}
@@ -480,9 +449,7 @@ events:
     sent_by: app
     description: >-
       Where a listening session's caption time went, from the sound to the
-      screen (polyglotic-hq 543, desktop decision 0255; the user,
-      2026-11-20: "I want complete visibility ... ideally for clients too
-      so we understand the behaviour"). Sent once per listening session,
+      screen (desktop decision 0255). Sent once per listening session,
       beside listening_session_ended, only with consent; each caption
       update's timeline stays in the app (the last 5 minutes go with
       "Report a problem" only when the learner sends one). `updates`: the
@@ -501,7 +468,7 @@ events:
       down to one cause, counted as `hangs_<cause>` (left out when 0):
       `dropped`, `not_asked` (nothing was asked in between - a pause, the
       caption mode's schedule), or the segment that held it longest; or
-      `sound_unheard` (polyglotic-hq 549, desktop decision 0256): a source
+      `sound_unheard` (desktop decision 0256): a source
       played sound (-45 dBFS or louder) for over 3 s and speech detection
       heard none of it as speech - music, a game's sound, or speech it
       missed; added in v1 as an optional property. `bursts`: 3 or more updates shown within 0.3 s. `held_mouse`,
@@ -511,7 +478,7 @@ events:
     feeds: [caption_hangs, caption_delay_as_seen]
     properties:
       # as listening_session_ended's: the app sends words (Steady, the
-      # default) and calm since desktop decision 0246 (polyglotic-hq 556, 562)
+      # default) and calm since desktop decision 0246
       caption_mode: {type: enum, values: [live, steady, preview, words, calm]}
       live_interval_seconds: {type: number, required: false}
       listening_seconds: {type: number}
@@ -596,10 +563,8 @@ events:
     kind: usage
     sent_by: app
     description: >-
-      The learner changed what to caption. Redefined for the new interface
-      by polyglotic-hq project 134 (2026-11-07) before any app sent it, so
-      without a new `v` (a draft): `capture_mode` - apps (each on its
-      own), apps_plus_rest (one app and everything else; project 139),
+      The learner changed what to caption. `capture_mode` - apps (each on its
+      own), apps_plus_rest (one app and everything else),
       whole_system (everything the PC plays) or none, a list that grows
       like listening_session_ended's; `apps`, how many apps are
       picked (0-3); `my_speech`, whether "Show my speech here" is on;
@@ -689,7 +654,7 @@ events:
     context: listening
     kind: usage
     sent_by: app
-    description: The learner flagged a finished line as looking wrong and it was checked with the best model (project 101; server decision 0031). Sent when the comparison closes. The line's language, its source's category (left out when the line's audio wasn't held any more - the app knew its source from it), how the check came out and the learner's answer (none - closed without one) - never its words, its translation or its audio, and nothing is kept on the server.
+    description: The learner flagged a finished line as looking wrong and it was checked with the best model (server decision 0031). Sent when the comparison closes. The line's language, its source's category (left out when the line's audio wasn't held any more - the app knew its source from it), how the check came out and the learner's answer (none - closed without one) - never its words, its translation or its audio, and nothing is kept on the server.
     feeds: [small_model_misses]
     properties:
       language: {type: language_code}
@@ -753,8 +718,7 @@ events:
     sent_by: server
     description: >-
       Not an event the server records: the plan has no place for an
-      operator-side count, so this is the nearest entry it allows (unit
-      2005). deploy/backup/backup.sh writes one line per nightly backup to
+      operator-side count, so this is the nearest entry it allows. deploy/backup/backup.sh writes one line per nightly backup to
       backup-counts.tsv beside the backup record (root's, mode 600): the
       backup's file name and the two counts, nothing from the rows. A restore
       from Litestream's replica stops if either count falls.

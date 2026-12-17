@@ -1,5 +1,4 @@
-"""The lab states the Languages redesign retired (polyglotic-hq 1032's
-PARITY row 73; 2896): each one re-shot where it lives now, or removed with
+"""The lab states the Languages redesign retired: each one re-shot where it lives now, or removed with
 the reason - none dropped silently. `tests/tools/test_ui_lab_retired.py`
 holds this to the lab: a state that pictures one is a state with a golden,
 and a removed one has neither.

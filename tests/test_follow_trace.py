@@ -32,9 +32,6 @@ def test_record_is_content_free_and_only_written_when_detail_is_on(caplog) -> No
 
 
 def test_a_window_is_watched_only_while_detail_is_on() -> None:
-    """2026-12-01: `watch_window` put a Python event filter on every caption
-    window for every learner, mouse moves included, though only the owner's
-    detail trace reads it. With the trace off, nothing is installed."""
     tracer = trace.Tracer()
     before = trace.use(tracer)
     try:

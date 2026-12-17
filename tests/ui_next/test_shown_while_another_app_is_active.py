@@ -1,8 +1,7 @@
-"""On a Mac a Qt tool window hides while its app isn't active, and
-Polyglotic is never the active app while the learner is in a game or a
-video: GitHub's Mac showed the dictation sign never appearing over TextEdit
-(polyglotic-hq 429's run 3). Each of the app's tool windows asks to be
-shown anyway (`WA_MacAlwaysShowToolWindow`; nothing changes on Windows)."""
+"""On a Mac a Qt tool window hides while its app isn't active, and Polyglotic is never
+the active app while the learner is in a game or a video: GitHub's Mac showed the
+dictation sign never appearing over TextEdit. Each of the app's tool windows asks to
+be shown anyway (`WA_MacAlwaysShowToolWindow`; nothing changes on Windows)."""
 
 from collections.abc import Iterator
 

@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# The app's tour on Fedora's own desktops (polyglotic-hq 550): GNOME's newest
+# The app's tour on Fedora's own desktops: GNOME's newest
 # window manager or KDE Plasma 6's, in a `fedora:45` container on GitHub's
 # Ubuntu runner - the repo mounted, Fedora's own packages, the app's from
 # uv.lock - then tools/linux_desktop_tour.sh in a session made there.
 #
 #   bash tools/linux_in_fedora.sh gnome|kde OUT
 #
-# KWin 6.8 has no software-only mode and quits without a render device
-# (547): the runner's virtual DRM devices (vgem, vkms) give it one.
+# KWin 6.8 has no software-only mode and quits without a render device: the runner's virtual DRM devices (vgem, vkms) give it one.
 set -euo pipefail
 if [ "${GITHUB_ACTIONS:-}" != true ] || [ "$(uname -s)" != Linux ]; then
   echo "550: this runs only on GitHub's Linux runners"; exit 2
@@ -46,7 +45,7 @@ dnf -y -q install --skip-unavailable "${common[@]}" "${more[@]}" > /tmp/dnf.log 
 } | tee /out/versions.txt
 export UV_PROJECT_ENVIRONMENT=/tmp/venv UV_PYTHON=3.12.15 UV_PYTHON_PREFERENCE=only-managed
 uv sync --locked > /out/uv-sync.log 2>&1 || { tail -30 /out/uv-sync.log; exit 1; }
-# KDE's own keyring: does it take the app's plain session? (550) - in a
+# KDE's own keyring: does it take the app's plain session? - in a
 # session of its own, without gnome-keyring; nobody answers its password box
 if [ "$desktop" = kde ]; then
   for daemon in ksecretd kwalletd6; do

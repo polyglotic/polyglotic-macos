@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 168716,
   "prior_ceiling": 168591,
-  "reason": "2975: measure listening and restart capture before reconnecting after unsent speech."
+  "reason": "measure listening and restart capture before reconnecting after unsent speech."
 }

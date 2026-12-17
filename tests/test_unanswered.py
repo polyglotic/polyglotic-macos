@@ -26,7 +26,7 @@ def test_kept_until_answered() -> None:
 
 
 def test_speech_overtaken_by_a_later_answer_is_given_up_after_a_while() -> None:
-    """polyglotic-hq 271: the server answers finished speech in order, so
+    """The server answers finished speech in order, so
     "a", unanswered when "b" (sent after it) is answered, was lost there."""
     clock = Clock()
     kept = UnansweredSpeech(clock)
@@ -101,7 +101,7 @@ def test_too_old_or_too_much_is_dropped_oldest_first() -> None:
 
 
 def test_kept_through_a_two_minute_outage_like_a_resumed_session() -> None:
-    """polyglotic-hq 165: as long as the server keeps a lost session to resume
+    """As long as the server keeps a lost session to resume
     (its decision 0040), 120s - a 2-minute outage's last caption still goes."""
     clock = Clock()
     kept = UnansweredSpeech(clock)
@@ -113,7 +113,7 @@ def test_kept_through_a_two_minute_outage_like_a_resumed_session() -> None:
 
 
 def test_a_closed_session_hands_its_unanswered_speech_to_the_next() -> None:
-    """polyglotic-hq 277: what one session never had answered goes to the
+    """What one session never had answered goes to the
     next, oldest first, with when it was first sent - forgotten by the
     first; the next keeps it after its own, and gives it up on time."""
     clock = Clock()

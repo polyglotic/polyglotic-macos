@@ -1,7 +1,6 @@
-"""Romanization above Korean and Latin letters above Hindi (polyglotic-hq
-511): each its own switch in Settings > Readings, drawn over what was said
-and over a translation, by rule - no dictionary, so for any learner who
-turns them on. Offscreen, made-up captions."""
+"""Romanization above Korean and Latin letters above Hindi: each its own switch in
+Settings > Readings, drawn over what was said and over a translation, by rule - no
+dictionary, so for any learner who turns them on. Offscreen, made-up captions."""
 
 from PySide6.QtWidgets import QApplication
 from tests.ui.fakes import chinese_tools

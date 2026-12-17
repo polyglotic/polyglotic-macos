@@ -1,14 +1,12 @@
-# Linux desktop checks that `Checks (Linux)` (`ci.yml`) does not run
-# (polyglotic-hq 546, 550, 2845; DECISIONS #346, 2026-12-10). Triggered by hand
-# only (`workflow_dispatch`) on GitHub's hosted `ubuntu-24.04` runners in this
-# private repository: each run uses metered minutes.
+# Additional Linux desktop checks outside ci.yml. Dispatch manually
+# because GitHub's hosted Ubuntu runners use metered minutes.
 #
 # - desktop (`ubuntu-24.04`, PipeWire 1.0.5, WirePlumber, gnome-keyring, Xvfb,
 #   speech-dispatcher + espeak-ng, `tools/linux_session.sh`):
 #   - `linux_desktop` tests (libpulse on PipeWire, gnome-keyring Secret Service
 #     unlocked and locked);
 #   - History's slow search budget and planted write slowdown (`POLYGLOTIC_SLOW_BUDGETS=1`);
-#   - the voice (591): Ubuntu's speech-dispatcher + espeak-ng heard at the
+#   - the voice: Ubuntu's speech-dispatcher + espeak-ng heard at the
 #     PipeWire output monitor and measured (`voice-heard.jsonl`);
 #   - X11 source tours (`tools/app_tour.py --real-capture` and `--unlocking`,
 #     plus `tools/linux_keyring_probe.py`);
@@ -21,28 +19,40 @@
 #
 # Nothing here reaches the live server: no invite, no token, no secret.
 # Artifacts are kept 1 day.
-name: Linux
+name: Linux desktop integration
+run-name: Linux desktop integration · ${{ inputs.scenario }}
 
 on:
   workflow_dispatch:
+    inputs:
+      scenario:
+        description: >-
+          Choose desktop (audio, keyring and window tours), fonts (language coverage),
+          manners (tray and launcher), typing (Chinese and Japanese input) or all.
+        type: choice
+        options: [desktop, fonts, manners, typing, all]
+        default: desktop
 
 permissions:
   contents: read
 
 concurrency:
-  group: linux-${{ github.ref }}
+  group: linux-${{ github.ref }}-${{ inputs.scenario }}
   cancel-in-progress: true
+
+env:
+  UV_PYTHON: "3.12.15"
+  UV_PYTHON_PREFERENCE: only-managed
 
 jobs:
   desktop:
-    name: A Linux desktop (Ubuntu 24.04)
+    if: &desktop ${{ inputs.scenario == 'desktop' || inputs.scenario == 'all' }}
+    name: Audio, keyring and X11 tour on Ubuntu 24.04
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
       OUT: ${{ github.workspace }}/out
       POLYGLOTIC_LINUX_DESKTOP: "1"
-      UV_PYTHON: "3.12.15"
-      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -95,7 +105,7 @@ jobs:
           uv run --no-sync pytest -p no:cacheprovider -q -rs
           tests/test_history_search_budget.py -k "10000 or planted_slow_write"
 
-      # The voice (591): speech-dispatcher's words, a recording and Home's
+      # The voice: speech-dispatcher's words, a recording and Home's
       # sample, each heard at the output's monitor - measures in the log
       # and in voice-heard.jsonl
       - name: The voice, heard at the speakers
@@ -107,7 +117,7 @@ jobs:
           uv run --no-sync pytest -p no:cacheprovider -q -rs -s
           tests/test_linux_voices.py tests/test_linux_sound.py tests/test_linux_voices_heard.py
 
-      # A locked keyring (561, decision 0269): gnome-keyring's login
+      # A locked keyring (decision 0269): gnome-keyring's login
       # collection locked and nobody to answer its box - asked once, within
       # the box's time, never again. A session of its own: it locks it.
       - name: A locked keyring, in a session of its own
@@ -143,7 +153,7 @@ jobs:
           --limit 300 --real-capture --mic-sink "$POLYGLOTIC_MIC_SINK"'
 
       # the hotkeys, --lock and the like, the first lock and the popover's Esc
-      # in an Xorg session (570): X11's grab, keys pressed through XTest
+      # in an Xorg session: X11's grab, keys pressed through XTest
       - name: The hotkeys and unlocking on X11
         if: ${{ !cancelled() }}
         env:
@@ -157,7 +167,7 @@ jobs:
         run: |
           cp versions.txt "$OUT/" 2>/dev/null || true
           if [ -f "$OUT/tour-unlocking/checks.json" ]; then
-            echo "### unlocking (570)" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "### unlocking" | tee -a "$GITHUB_STEP_SUMMARY"
             uv run --no-sync python -c "import json,sys; d=json.load(open(sys.argv[1])); [print(('- pass ' if c['ok'] else '- **FAIL** ') + c['check'] + ' ' + c['detail'][:160]) for c in d['checks']]; print('- facts:', json.dumps(d['facts'].get('unlocking', {}))[:2000])" "$OUT/tour-unlocking/checks.json" | tee -a "$GITHUB_STEP_SUMMARY"
           fi
           if [ -f "$OUT/tour/checks.json" ]; then
@@ -184,14 +194,14 @@ jobs:
             ${{ env.OUT }}/session-*/*.log
           retention-days: 1
 
-  # What a person sees on each desktop the first version supports (546's
-  # section 2): the tour above, on the desktop's own window manager -
+  # Run the tour under each supported desktop's own window manager,
   # headless, with XWayland - over a focused full-screen Wayland window, and
   # the window manager's own picture of its screen at each moment the tour
   # asks for one (tools/linux_desktop_tour.sh). Ubuntu 24.04's GNOME 46 on
   # the runner; Fedora 45's GNOME and KDE Plasma 6 in containers.
   desktops:
-    name: On ${{ matrix.name }}
+    if: *desktop
+    name: Wayland tour on ${{ matrix.name }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     strategy:
@@ -210,8 +220,6 @@ jobs:
     env:
       OUT: ${{ github.workspace }}/out
       POLYGLOTIC_LINUX_DESKTOP: "1"
-      UV_PYTHON: "3.12.15"
-      UV_PYTHON_PREFERENCE: only-managed
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -270,7 +278,7 @@ jobs:
         if: ${{ always() }}
         run: |
           cp versions.txt "$OUT/" 2>/dev/null || true
-          for tour in tour tour-one-app tour-unlocking; do  # one app (561); unlocking (570)
+          for tour in tour tour-one-app tour-unlocking; do
             if [ -f "$OUT/$tour/checks.json" ]; then
               echo "### $tour" | tee -a "$GITHUB_STEP_SUMMARY"
               python3 -c "import json,sys; d=json.load(open(sys.argv[1])); [print(('- pass ' if c['ok'] else '- **FAIL** ') + c['check'] + ' ' + c['detail'][:160]) for c in d['checks']]; print('- facts:', json.dumps(d['facts'])[:2000])" "$OUT/$tour/checks.json" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -300,4 +308,270 @@ jobs:
             ${{ env.OUT }}/*.log
             ${{ env.OUT }}/session/*.txt
             ${{ env.OUT }}/session/*.log
+          retention-days: 1
+
+  # The interface's words in every language, in clean containers with only
+  # the fonts Ubuntu 24.04's desktop or Fedora 45 installs, or DejaVu alone
+  # (`bare`), the UI lab's own checks asked of each, and what carrying Noto's
+  # CJK faces would cost (tools/linux_fonts_survey.sh,
+  # tools/linux_fonts_check.py). What each found is kept a day.
+  fonts:
+    if: ${{ inputs.scenario == 'fonts' || inputs.scenario == 'all' }}
+    name: Fonts on ${{ matrix.which }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - which: ubuntu
+            image: ubuntu:24.04
+          - which: fedora
+            image: fedora:45
+          - which: bare
+            image: ubuntu:24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+
+      # a finding where the interface draws a box is said, not this run's
+      # failure: `bare` has no Chinese face on purpose
+      - name: The interface's words in ${{ matrix.which }}'s own fonts
+        continue-on-error: ${{ matrix.which == 'bare' }}
+        run: >-
+          mkdir -p out && docker run --rm -e GITHUB_ACTIONS=true -e UV_PYTHON -e UV_PYTHON_PREFERENCE
+          -v "$PWD:/w" -v "$(command -v uv):/usr/local/bin/uv:ro" -w /w ${{ matrix.image }}
+          bash tools/linux_fonts_survey.sh ${{ matrix.which }} /w/out/fonts-${{ matrix.which }}
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        continue-on-error: true
+        with:
+          name: linux-fonts-${{ matrix.which }}-${{ github.run_id }}
+          path: |
+            out/fonts-${{ matrix.which }}/*.txt
+            out/fonts-${{ matrix.which }}/*.md
+            out/fonts-${{ matrix.which }}/*.json
+            out/fonts-${{ matrix.which }}/*.log
+          retention-days: 1
+
+  # On each desktop (tools/linux_manners.sh): the app from source, signed in
+  # to a stand-in server, and
+  # - GNOME (mutter, no tray - as Fedora's GNOME is): closing the window asks
+  #   once, then hides it; a start from the launcher brings it back; Quit at
+  #   the foot of its sidebar ends the app;
+  # - Xfce (its panel's status tray) and KDE (KDE's watcher, in fedora:45):
+  #   the tray's menu read over D-Bus as the desktop's tray reads it - every
+  #   item there - and Pause captions clicked from there.
+  #
+  # Nothing here reaches the live server: no invite, no token, no secret.
+  # The artifact is kept 1 day.
+  manners:
+    if: ${{ inputs.scenario == 'manners' || inputs.scenario == 'all' }}
+    name: Tray and launcher on ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - desktop: gnome
+            name: GNOME (no tray)
+            scheme: prefer-dark
+          - desktop: ubuntu
+            name: Ubuntu's GNOME (AppIndicator)
+            scheme: prefer-light
+          - desktop: xfce
+            name: Xfce
+            scheme: prefer-light
+          - desktop: kde
+            name: KDE Plasma (Fedora 45)
+            scheme: ""
+    env:
+      OUT: ${{ github.workspace }}/out
+      POLYGLOTIC_COLOR_SCHEME: ${{ matrix.scheme }}
+      POLYGLOTIC_LINUX_DESKTOP: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The desktop's parts, the sound server, the keyring and Qt's libraries
+        if: ${{ matrix.desktop != 'kde' }}
+        run: |
+          sudo apt-get update -q
+          more="mutter xwayland"
+          if [ "${{ matrix.desktop }}" = ubuntu ]; then
+            more="gnome-shell gnome-shell-extension-appindicator xwayland"
+          fi
+          if [ "${{ matrix.desktop }}" = xfce ]; then
+            more="xvfb xfwm4 xfce4-panel xfconf xdotool imagemagick"
+          fi
+          sudo apt-get install -y -q --no-install-recommends $more \
+            pipewire pipewire-pulse pipewire-bin wireplumber libpulse0 pulseaudio-utils \
+            dbus-bin dbus-daemon dbus-x11 gnome-keyring libglib2.0-bin \
+            xdg-desktop-portal xdg-desktop-portal-gtk dconf-service dconf-gsettings-backend desktop-file-utils \
+            libxcb-cursor0 libxkbcommon-x11-0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 \
+            libxcb-randr0 libxcb-render-util0 libxcb-shape0 libxcb-xinerama0 libxcb-xkb1 \
+            libwayland-client0 libwayland-cursor0 libwayland-egl1 \
+            libegl1 libgl1 libfontconfig1 libdbus-1-3 fonts-noto-core fonts-noto-cjk
+          {
+            . /etc/os-release; echo "$PRETTY_NAME, kernel $(uname -r)"
+            dpkg-query -W -f='${Package} ${Version}\n' $more pipewire gnome-keyring 2>/dev/null
+          } | tee versions.txt
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          enable-cache: true
+
+      - name: Install (fails if uv.lock is out of date)
+        if: ${{ matrix.desktop != 'kde' }}
+        run: uv sync --locked && uv run --no-sync python -m tools.i18n build
+
+      - name: The tray, or the launcher, on ${{ matrix.name }}
+        run: bash tools/linux_manners.sh ${{ matrix.desktop }} "$OUT"
+
+      - name: What it found
+        if: ${{ always() }}
+        run: |
+          cp versions.txt "$OUT/" 2>/dev/null || true
+          d="$OUT/${{ matrix.desktop }}"
+          if [ -f "$d/checks.json" ]; then
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); [print(('- pass ' if c['ok'] else '- **FAIL** ') + c['check'] + ' ' + c['detail'][:160]) for c in d['checks']]; print('- facts:', json.dumps(d['facts'])[:2500])" "$d/checks.json" | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        continue-on-error: true
+        with:
+          name: manners-${{ matrix.desktop }}-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/versions.txt
+            ${{ env.OUT }}/*.log
+            ${{ env.OUT }}/*.json
+            ${{ env.OUT }}/${{ matrix.desktop }}/*.png
+            ${{ env.OUT }}/${{ matrix.desktop }}/*.json
+            ${{ env.OUT }}/${{ matrix.desktop }}/*.log
+            ${{ env.OUT }}/${{ matrix.desktop }}/data/logs/*.log
+            ${{ env.OUT }}/session/*.txt
+            ${{ env.OUT }}/session/*.log
+          retention-days: 1
+
+  # - typing: the app's Words page from source on X11, in a clean ubuntu:24.04
+  #   container, each session as an ordinary user: Chinese (pinyin) and
+  #   Japanese (Mozc) typed into its search box through IBus, then through
+  #   Fcitx5 - the app asking for IBus, which Fcitx5's IBus frontend answers;
+  #   Kubuntu's own setting (Fcitx's plugin, which the app doesn't carry) and
+  #   no input method named at all, each as Qt leaves it and as the app sets
+  #   it (platform/linux/input_method.py); and Fcitx5 with no IBus installed
+  #   (tools/linux_typing_session.sh, tools/linux_typing_check.py);
+  # - packed: the AppImage built as linux-release.yml builds it, its input
+  #   method plugins checked by the build (tools/package/build.py's LINUX
+  #   parts), and the packed app started on X11 with IBus, Qt saying which
+  #   plugins it loaded.
+  # What each found is kept a day as an artifact (reports and pictures only).
+  typing:
+    if: &typing ${{ inputs.scenario == 'typing' || inputs.scenario == 'all' }}
+    name: Typing Chinese and Japanese (IBus, Fcitx5)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+
+      # in a clean ubuntu:24.04 container: Ubuntu's own input methods, as a
+      # learner installs them
+      - name: Typed through IBus and Fcitx5
+        run: bash tools/linux_typing_session.sh "$OUT"
+
+      - name: What the typing found
+        if: ${{ always() }}
+        run: |
+          for found in "$OUT"/*-session/*/checks.json; do
+            [ -f "$found" ] || continue
+            echo "### $found" | tee -a "$GITHUB_STEP_SUMMARY"
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); [print(('- pass ' if c['ok'] else '- **FAIL** ') + c['check'] + ' ' + c['detail'][:160]) for c in d['checks']]; print('- facts:', json.dumps(d['facts'], ensure_ascii=False)[:1500])" "$found" | tee -a "$GITHUB_STEP_SUMMARY"
+          done
+          cat "$OUT"/*-session/engines.txt 2>/dev/null || true
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        continue-on-error: true
+        with:
+          name: linux-typing-${{ github.run_id }}
+          path: |
+            ${{ env.OUT }}/versions.txt
+            ${{ env.OUT }}/*-session/*.txt
+            ${{ env.OUT }}/*-session/*.log
+            ${{ env.OUT }}/*-session/*/checks.json
+            ${{ env.OUT }}/*-session/*/*.png
+          retention-days: 1
+
+  packed:
+    if: *typing
+    name: Input method plugins in the packaged app
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OUT: build/linux
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.5"
+          enable-cache: true
+
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/dictionary-sources
+          key: dictionary-sources-${{ hashFiles('tools/dictionaries/sources.py') }}
+
+      - name: The dictionaries, from their pinned sources
+        run: |
+          uv sync --locked
+          uv run --no-sync python -m tools.dictionaries.build
+
+      # Hosted runners have variable startup times. Report missed
+      # startup budgets and fail the build for all other problems.
+      - name: Built and packed in ubuntu:22.04 (its own check needs the input method plugins)
+        run: |
+          docker run --rm -v "$PWD:/w" -w /w ubuntu:22.04 \
+            bash tools/package/linux_build.sh v0.0.1 linux-x64-alpha "$OUT" 0.0.1 || true
+          python3 -c "import json,re,sys; p=json.load(open(sys.argv[1]))['problems']; left=[x for x in p if not re.search(r'over \d+ ms', x)]; print('budgets missed:', [x for x in p if x not in left]); sys.exit('the build check: ' + '; '.join(left) if left else 0)" "$OUT/summary.json"
+          mkdir -p "$OUT/reports"
+          {
+            echo "== Qt's input method plugins in the packed app"
+            ls -la "$OUT"/dist/Polyglotic/_internal/PySide6/Qt/plugins/platforminputcontexts/
+            ls -la "$OUT"/dist/Polyglotic/_internal/PySide6/Qt/lib/libQt6DBus.so* 2>&1
+            echo "== sizes"
+            du -sb "$OUT/dist/Polyglotic" "$OUT"/*.AppImage
+          } | tee "$OUT/reports/packed.txt"
+
+      - name: The packed app on X11 with IBus, Qt saying what it loads (a clean Ubuntu 24.04)
+        run: >-
+          docker run --rm -e GITHUB_ACTIONS -v "$PWD:/w" -w /w ubuntu:24.04
+          bash tools/package/linux_input_methods.sh "$OUT/dist/Polyglotic" "$OUT/reports"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        continue-on-error: true
+        with:
+          name: linux-typing-packed-${{ github.run_id }}
+          path: ${{ env.OUT }}/reports
           retention-days: 1

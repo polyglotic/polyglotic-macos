@@ -2,5 +2,5 @@
   "date": "2026-12-10",
   "file": "src/polyglotic_desktop/ui_next/history_page.py",
   "new_ceiling": 1446,
-  "reason": "2844: 1017 History list delegate, day headers, rows, and app search within history_page.py scope"
+  "reason": "History list delegate, day headers, rows, and app search within history_page.py scope"
 }

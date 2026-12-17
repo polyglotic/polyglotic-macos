@@ -1,10 +1,4 @@
-"""Every pair of word links' colours told apart (polyglotic-hq 446; the
-user, 2026-11-17: "orange colour linkage is not that distinguishable from
-the brown one especially the word colouring"): at least TOLD_APART in
-CIEDE2000 on every colour preset's panel - drawn solid, and seen through
-at its opacity over a light video and a black one - as a link's line
-(its colour at 90 %) and as a word in its link's colour (`link_ink`,
-moved to be readable: 431's rule)."""
+"""Every pair of link colours must be distinguishable."""
 
 from itertools import combinations
 
@@ -24,11 +18,7 @@ from polyglotic_desktop.ui_next.views.contrast import ciede2000 as colours_apart
 from polyglotic_desktop.ui_next.views.contrast import ciede2000_lab as ciede2000
 
 TOLD_APART = 13.0
-"""The least CIEDE2000 between any two link colours as drawn: over the
-11.1 of the orange and brown the user couldn't tell apart as words, and
-where the closest pair the user hasn't flagged (red and pink) is, 13.1.
-With ten colours, readable on every panel and apart from white and the
-yellows, 446's search found 14.7 the most for any palette."""
+"""Orange and brown were hard to distinguish at a CIEDE2000 distance of 11.1."""
 
 LINE_ALPHA = 0.9
 """A link's curve is drawn at 90 % of its colour (`caption_layout._flow_arrows`)."""
@@ -102,12 +92,10 @@ def test_every_two_link_colours_are_told_apart(
 def test_no_link_colour_is_drawn_near_the_text_of_the_rows_it_links(
     preset: ColourPreset,
 ) -> None:
-    """polyglotic-hq 554 (the user, 2026-11-20: "make the font colours
-    slightly more dynamic to not take same or similar colours to font
-    colour"): on every preset a word in its link's colour, as drawn
-    (`link_ink`), is at least APART_FROM_TEXT from both rows' own colours -
-    Classic's gold had orange at 18.8 and olive at 18.0, Ember's orange
-    its own orange at 1.9 - and enough colours are left for a line's links."""
+    """On every preset a word in its link's colour, as drawn (`link_ink`), is at least
+    APART_FROM_TEXT from both rows' own colours - Classic's gold had orange at 18.8
+    and olive at 18.0, Ember's orange its own orange at 1.9 - and enough colours are
+    left for a line's links."""
     panel = Panel(
         preset.background, preset.original, preset.translation, opacity=preset.opacity
     )

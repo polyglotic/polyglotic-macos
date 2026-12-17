@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 466,
   "prior_ceiling": 464,
-  "reason": "2970: split SessionPage chrome and Review panel into session_chrome.py and session_review_panel.py"
+  "reason": "split SessionPage chrome and Review panel into session_chrome.py and session_review_panel.py"
 }

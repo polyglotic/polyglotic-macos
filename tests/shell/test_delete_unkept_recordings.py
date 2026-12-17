@@ -14,9 +14,9 @@ from tests.shell import recorder
 from tests.shell.deletion import history_settings, seed_audio, seed_sessions
 from tests.shell.probe import run_probe
 from tests.shell.test_recording_retention_quit import PCM, _wait_for
+from tests.ui_next.history_seed import history_archive, save_history
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
+from polyglotic_desktop.core.history import KeepFor
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
     CaptionUpdate,
@@ -37,8 +37,7 @@ ORIGINAL = "Synthetic unkept session transcript line."
 def probe(
     work: Path, *, fail_audio: bool, reopening: bool, late_caption: bool = True
 ) -> None:
-    now = datetime.now(UTC)
-    at = now.isoformat()
+    at = datetime.now(UTC).isoformat()
     data = work / "data"
     seed = recorder.seed_data_folder
     wrap = recorder._install_main_wrappers
@@ -49,10 +48,9 @@ def probe(
         if reopening:
             return
         seed(path, settings=history_settings(settings), **kwargs)
-        with closing(
-            SqliteHistory(path / "history.db", rules=Retention(), now=now)
-        ) as archive:
+        with closing(history_archive()) as archive:
             seed_sessions(archive, at, ORIGINAL, UNKEPT, KEPT, kept=KEPT)
+            save_history(archive, path / "history.db")
 
         seed_audio(
             path,

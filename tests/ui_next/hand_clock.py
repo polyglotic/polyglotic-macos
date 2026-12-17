@@ -1,6 +1,4 @@
-"""A clock moved by hand and a mouse wheel turned by hand, for the caption
-window's tests (moved here from the card stack's tests, which went with
-Steady in 0.2.0: polyglotic-hq DECISIONS #325)."""
+"""Manual clock and wheel controls for caption windows."""
 
 from PySide6.QtCore import QPoint, QPointF, Qt
 from PySide6.QtGui import QWheelEvent

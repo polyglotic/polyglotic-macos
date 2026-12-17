@@ -1,11 +1,9 @@
 # 0148 The main window's theme is on its parts, and a page not on show is restyled when it's shown
 
-- **Status:** accepted; amended by 0149 (a page gets the stylesheet when
-  first shown, not when it's added)
+- **Status:** Accepted. [0149](0149-a-page-gets-the-stylesheet-when-first-shown.md) changes when pages get their first
+  stylesheet. [0152](0152-settings-takes-the-stylesheet-on-its-parts.md) lets a page style its own parts. The main window
+  still styles the sidebar, pages and dialogs separately.
 - **Date:** 2026-11-15
-- **Decided by:** Claude, within polyglotic-hq project 355's brief (win the
-  theme change's time back without changing how anything looks); a
-  reversible technical choice (polyglotic-hq CLAUDE.md, "Rhythm")
 
 ## Situation
 
@@ -16,14 +14,12 @@ under a changed stylesheet, shown or not, at about 0.06-0.09 ms each on
 the user's PC. Between 2026-11-07 and 2026-11-15 the window grew from 326
 widgets to 857 (Settings' sections, Learning, the dictation and caption
 settings), and the UI lab's theme change from 33 to 77 ms against its
-100 ms budget, failing desktop pull requests' UI lab on a calm PC
-(polyglotic-hq 344). Home, the page on show in the lab, is 128 of the
-857.
+100 ms budget, failing desktop pull requests' UI lab on a calm PC. Home, the page on show in the lab, is 128 of the 857.
 
 ## Decision
 
 - The stylesheet goes on the window's parts, not on the window: the
-  sidebar, each page as `add_page` takes it, and each dialog the window
+  sidebar, each page and each dialog the window
   opens (given it when Qt polishes it; `MainWindow.childEvent`).
 - A theme or text size change restyles the sidebar, the page on show and
   the dialogs open at once. Each other page gets the new stylesheet when
@@ -47,8 +43,7 @@ settings), and the UI lab's theme change from 33 to 77 ms against its
   2026-11-15). Everything looked the same: 42 photographs of every page,
   in four looks, changed from Home and from Settings, and of a dialog,
   were identical to main's.
-- **Not taken:** fewer widgets (the pages are 354's and other projects'
-  work, and the cost would come back with the next feature); a palette
+- **Not taken:** fewer widgets (the cost would return with the next feature), a palette
   instead of a stylesheet (every control would look different); restyling
   the hidden pages on a timer after the change (the lab times what an
   action queues, and a page shown during it would wait).

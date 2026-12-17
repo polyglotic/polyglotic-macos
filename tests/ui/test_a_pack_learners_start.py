@@ -1,20 +1,6 @@
-"""A pack learner's start doesn't freeze (polyglotic-hq 436): Chinese learned
-with Spanish beside it (a pack language, decision 0175), the app from source
-in a process of its own, offscreen, on to a moment after Spanish's learning
-data has opened (`tools/learner_start.py`). The app's own watchdog logs no
-stretch of interface-thread work over `PACK_LEARNER_BUDGET_MS` from the
-packs' opening to then, in a typical start (the median of `STARTS`).
-
-What it guards: a pack's word split reads its data on a thread of its own
-as the pack opens - simplemma's Spanish, about 0.4 s of Python. Spanish's
-learning data, Words section and Learning card opened on the interface
-thread at the same moment, and the two took turns at the interpreter:
-every call from Qt into the app's code waited its turn, and the interface
-froze 0.44-0.72 s on real windows (426). Here, before the fix: 122-331 ms
-in each of 5 starts; after it, 55-80 ms (436, 2026-11-17). The learning
-data now opens once the split has read (`PackDelivery.ready`) and is shown
-in the event loop's next turn, and the read runs in short turns at the
-interpreter, one pack at a time (`perf.turns`; decision 0207)."""
+"""Measure the longest UI stall during startup with Chinese and Spanish. Opening Spanish
+learning data must wait for the pack's word split to finish so the two operations do not
+compete for the interpreter (decision 0175, decision 0207)."""
 
 import statistics
 from pathlib import Path
@@ -26,10 +12,8 @@ from tools.learner_start import made_up_learner, returning_learner, timed_start
 from tools.pytest_budgets_not_judged import budgets_not_judged
 
 PACK_LEARNER_BUDGET_MS = 100.0
-"""The longest stretch allowed (436's brief): twice the slot budget
-(`perf.budgets.SLOT`, 50 ms), which opening a language's learning data is
-near by itself - its file in one turn, its Words section, Learning's card
-and the windows' marks in the next."""
+"""Allow two UI slots for opening the store and displaying the learner's data on
+successive event loop turns."""
 
 STARTS = 3
 """Starts judged, each a process of its own: their median, so one start

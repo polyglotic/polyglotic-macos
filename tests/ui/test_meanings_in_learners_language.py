@@ -1,11 +1,6 @@
-"""An English word's meanings in the learner's own language (polyglotic-hq
-510, decision 0234): a Spanish speaker learning English reads Spanish, not
-Chinese. The card's meanings come, in order, from ECDICT's meanings file in
-the interface's language where it has the word, else in English
-(`ecdict-en.sqlite`, decision 0211), else - an older build without it, or a
-Chinese interface - in Chinese. The file is a rider of ECDICT's own entry in
-the pack list (decision 0197): fetched quietly for an English learner, and
-read without a restart."""
+"""Prefer definitions in the interface language, then English, with Chinese as a
+fallback. Load newly delivered meanings without restarting (decision 0234, decision
+0211, decision 0197)."""
 
 from __future__ import annotations
 
@@ -24,6 +19,7 @@ from tools.package import publish_packs
 from polyglotic_desktop import main
 from polyglotic_desktop.adapters.meanings_file import MeaningsShelf
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE
+from polyglotic_desktop.main.pack_start import BUILT_IN_RIDERS
 
 SPANISH = ("(verb) correr", "(verb) funcionar")
 VERSION = "2026.11.18"
@@ -50,7 +46,7 @@ def delivery(
         main.pack_reader(FROM_SOURCE),
         base,
         (PUBLIC,),
-        built_in=main.BUILT_IN_RIDERS,
+        built_in=BUILT_IN_RIDERS,
         built_in_folder=installer,
         learning=lambda: learned,
         explained=shelf,
@@ -73,7 +69,7 @@ def first_meanings(
 
 
 def test_spanish_first_then_english_then_chinese(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, in_memory_learning: None
 ) -> None:
     dictionaries = with_english(tmp_path)
     data, shelf = tmp_path / "data", MeaningsShelf()
@@ -122,7 +118,7 @@ def ecdict_bucket(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 
 def test_a_meanings_file_downloaded_reaches_english_lookups_at_once(
-    qapp: QApplication, tmp_path: Path, ecdict_bucket: Path
+    qapp: QApplication, tmp_path: Path, ecdict_bucket: Path, in_memory_learning: None
 ) -> None:
     dictionaries = with_english(tmp_path)
     data, shelf = tmp_path / "data", MeaningsShelf()

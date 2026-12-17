@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-16",
+  "file": "src/polyglotic_desktop/ui_next/lookup_card.py",
+  "new_ceiling": 2037,
+  "reason": "Use theme tokens for pinned and hover card text, chips, glyphs, actions and selections while keeping the original dark palette."
+}

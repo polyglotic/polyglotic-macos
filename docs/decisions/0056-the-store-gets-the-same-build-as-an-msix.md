@@ -2,15 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-09
-- **Decided by:** polyglotic-hq project 264, for DECISIONS.md #102 (the
-  user, 2026-11-09 ~02:35: the Store is the beta's main Install, the
-  unsigned download second). Claude reviews it with the pull request.
 
 ## Situation
 
 - Windows warns about our unsigned installer (SmartScreen), and Smart App
   Control blocks it. A package the Microsoft Store publishes is signed by
-  Microsoft, so it meets neither (polyglotic-hq 252's SIGNING.md). The
+  Microsoft, so it meets neither. The
   Store takes an MSIX, which it signs itself ("The Microsoft Store will
   automatically re-sign your MSIX/AppX packages", Microsoft Learn, "App
   package requirements for MSIX app", updated 2026-08-24).
@@ -22,7 +19,7 @@
   - its writes to `HKEY_CURRENT_USER` are kept in a private copy for the
     package ("All writes under HKCU are copied on write to a private
     per-user, per-app location", "Understanding how packaged desktop apps
-    run on Windows", updated 2026-10-12), so our Run value (176) wouldn't
+    run on Windows", updated 2026-10-12), so our Run value wouldn't
     start it with Windows.
 - Decision 0044: one build per tag, promoted by repacking, never rebuilt.
 
@@ -82,7 +79,7 @@
 - **Not taken:**
   - the Store's EXE listing of our Velopack installer: the Store requires
     it, and every file in it, signed with our own certificate ("Microsoft
-    does not re-sign your installer"), which we don't have (252);
+    does not re-sign your installer"), which we don't have;
   - a Store copy that updates itself with Velopack: it can't write to its
     install folder, and Store policy wants the Store to update it;
   - Velopack's own MSIX support: vpk 1.2.161 has none we could find;

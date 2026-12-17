@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# The AppImage on a clean desktop's libraries (polyglotic-hq 550; 547's
-# linkage check): in a fresh container of a supported Linux - Ubuntu 24.04
+# The AppImage on a clean desktop's libraries: in a fresh container of a supported Linux - Ubuntu 24.04
 # or 26.04, Fedora - with only what that desktop installs for any X11 app
 # (never libxcb-cursor: no desktop is sure to have it), every library the
 # packed app loads must be found, inside it or on the system; the system
 # must lack libxcb-cursor and the AppImage carry it; the app's own check
 # (`--check-install`, offscreen) must pass, run as a learner runs the file
 # (no FUSE in a container: APPIMAGE_EXTRACT_AND_RUN=1); and fontconfig must
-# not complain (547: Ubuntu 22.04's bundled copy did, 45 times, on Fedora).
+# not complain (Ubuntu 22.04's bundled copy did, 45 times, on Fedora).
 #
 #   docker run --rm -e GITHUB_ACTIONS -v "$PWD:/w" -w /w IMAGE \
 #     bash tools/package/linux_linkage.sh APPIMAGE OUT
@@ -79,7 +78,7 @@ code=$?
 check "the app's own check passes (--check-install)" "[ $code = 0 ] && grep -q '\"ok\": true' '$out/check-install.json'" "(exit $code)"
 check "a checked box draws its tick (SVG plugin)" "grep -q '\"checkbox_tick\": true' '$out/check-install.json'"
 # a link's browser, started through xdg-open, loads the system's libraries -
-# not the app's, which PyInstaller's loader put on the path (561)
+# not the app's, which PyInstaller's loader put on the path
 check "a program the app starts gets the system's libraries" \
   "grep -q '\"programs_library_path\": \"the system' '$out/check-install.json'"
 check "and none of PyInstaller's loader's own variables"   "grep -q '\"programs_loader_variables\": \[\]' '$out/check-install.json'"

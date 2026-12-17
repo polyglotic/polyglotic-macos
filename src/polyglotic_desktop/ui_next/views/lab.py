@@ -1,23 +1,23 @@
-"""Fixed caption age and clause display rules from the retired Caption Lab.
+"""Fixed caption age and clause display rules.
 
-The 0.2.0 cleanup retains the historical `caption_lab` document only for
-rollback through Settings (polyglotic-hq 2405).
+A caption's ink can depend on elapsed time or on its position in
+the stack. Both scales run from 0 (old) to 1 (new). Only the
+time-based scale needs a timer to start a fade.
 
-Plain Python, no Qt. Holds no caption text.
+Settings retains `caption_lab` only for rollback.
 """
 
 from enum import StrEnum
 
 NEW_FOR_SEC = 3.0
-"""Seconds a caption stays at full ink after it arrives, beside the newest
-(which always is): the Lab's New for, as it shipped (284)."""
+"""Seconds a caption stays at full ink after arrival.
+The newest caption always uses full ink."""
 FADE_BACK_SEC = 1.5
 """Seconds it then takes to fade back to an older caption's ink: slow
 enough to see as a fade, quicker than the next caption at a typical pace."""
 OLDER_STEPS = 5
 """Older captions dim a step for each caption back, reaching an older
-caption's ink this many captions back (305: the Lab's Older captions dim
-step by step, as it shipped)."""
+caption's ink this many captions back."""
 
 
 class Join(StrEnum):

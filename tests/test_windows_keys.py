@@ -1,6 +1,5 @@
 """Esc or a click read without being taken (platform.windows.keys) - for
-the new interface's settings popover, which never has the focus
-(polyglotic-hq project 112). No key is pressed."""
+the new interface's settings popover, which never has the focus. No key is pressed."""
 
 import sys
 

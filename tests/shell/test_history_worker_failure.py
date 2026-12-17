@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import shutil
 import sqlite3
 import sys
-from datetime import UTC, datetime
+from contextlib import closing
 from pathlib import Path
 from threading import Event, current_thread
 
@@ -14,18 +15,15 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QPushButton
 from tests.shell import recorder
 from tests.shell.probe import run_probe
+from tests.shell.recording_profile import OLD, OLDER_TEXT
 from tests.shell.test_recording_retention_quit import PCM, SOURCE, _wait_for
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.core.history import Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
-from polyglotic_desktop.platform.clip_store import ClipStore, flac
-from polyglotic_desktop.ports.clips import ClipMode, Recording
-from polyglotic_desktop.ports.history import SessionHeader, SessionLine
+from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 
-OLD = "earlier-synthetic-history"
-OLD_TEXT = "An earlier synthetic transcript."
 FAILED = "The synthetic first line cannot be saved."
 HEALTHY = "History is healthy again in this synthetic line."
 DISPLACED = "This caption must never write to a replaced archive."
@@ -54,8 +52,6 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         fail.set()
     data = work / "data"
     replacement = work / "replacement-history.db"
-    now = datetime.now(UTC)
-    timestamp = now.isoformat()
 
     def seed_profiles(path, *, settings=None, **kwargs) -> None:
         if reopening:
@@ -71,30 +67,15 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             },
             **kwargs,
         )
-        archive = SqliteHistory(path / "history.db", rules=Retention(), now=now)
-        try:
-            archive.add_lines(
-                SessionHeader(
-                    OLD, timestamp, timestamp, "video", "lesson", "en", "", "", False
-                ),
-                [SessionLine(OLD, 1, timestamp, OLD_TEXT, "")],
-            )
-            if case == "write":
+        if case == "write":
+            with closing(
+                SqliteHistory(path / "history.db", rules=Retention(), existing=True)
+            ) as archive:
                 archive._db.execute(
                     "CREATE TRIGGER synthetic_full_disk BEFORE INSERT ON lines "
                     f"WHEN NEW.original = '{FAILED}' "
                     "BEGIN SELECT RAISE(ABORT, 'synthetic write failure'); END;"
                 )
-        finally:
-            archive.close()
-        if case == "open":
-            unrelated = SqliteHistory(replacement, rules=Retention(), now=now)
-            unrelated.close()
-        clips = ClipStore(path / "audio-clips.sqlite")
-        clips.append(
-            Recording("saved", OLD, 0, ClipMode.SENTENCE, "fixture", 0),
-            [(0, flac(PCM))],
-        )
 
     def observe_server() -> recorder.FakeServer:
         server = real_server()
@@ -123,8 +104,9 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
             and current_thread().name == "history-store"
             and path == data / "history.db"
         ):
+            replacement_info = file_info(replacement, *args, **kwargs)
             replacement_checked.set()
-            return file_info(replacement, *args, **kwargs)
+            return replacement_info
         return file_info(path, *args, **kwargs)
 
     def open_with_fault(self, *args, **kwargs) -> None:
@@ -179,7 +161,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                 interface = state["interface"]
                 archive = interface.history_archive
                 assert archive is not None
-                assert archive.open_at(OLD, 1)[0].original == OLD_TEXT
+                assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                 expected = archive.search_lines(HEALTHY)
                 if reopening:
                     assert expected and expected[0].original == HEALTHY
@@ -250,7 +232,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
                     if case == "open":
                         assert listening()
                         assert state["desktop"].settings.value.history_enabled
-                        assert archive.open_at(OLD, 1)[0].original == OLD_TEXT
+                        assert archive.open_at(OLD, 1)[0].original == OLDER_TEXT
                         displaced.set()
                         fail.clear()
                         publish("synthetic-displaced", DISPLACED)
@@ -341,7 +323,7 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
         raise errors[0]
     assert receipt["exit_code"] == 0
     if case == "open":
-        unrelated = SqliteHistory(replacement, rules=Retention(), now=now)
+        unrelated = SqliteHistory(replacement, rules=Retention(), existing=True)
         try:
             assert unrelated.session_count() == 0
         finally:
@@ -353,10 +335,15 @@ def probe(work: Path, case: str, *, reopening: bool) -> None:
 
 @pytest.mark.parametrize("case", ["open", "write", "end", "index"])
 def test_history_worker_failure_does_not_claim_saved_and_recovers(
-    tmp_path: Path, case: str
+    saved_work: Path, case: str, recording_seed: Path
 ) -> None:
+    if case == "open":
+        # The displaced writer must encounter another real file identity.
+        shutil.copyfile(
+            recording_seed / "history.db", saved_work / "replacement-history.db"
+        )
     for stage in ("first", "reopen"):
-        result = run_probe(__file__, tmp_path, case, stage)
+        result = run_probe(__file__, saved_work, case, stage)
         assert result.returncode == 0, result.stdout + result.stderr
 
 

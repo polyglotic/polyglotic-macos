@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 489,
   "prior_ceiling": 487,
-  "reason": "3547: extract startup logging and CLI parsing from main into two modules"
+  "reason": "extract startup logging and CLI parsing from main into two modules"
 }

@@ -1,13 +1,12 @@
 # 0041 What the learner heard, counted on the PC: coverage, listening, first heard, and daily counts kept 8 weeks
 
-- **Status:** accepted (a default, reversible: polyglotic-hq DECISIONS.md #64 is the user's to decide)
+- **Status:** accepted
 - **Date:** 2026-11-07
-- **Decided by:** polyglotic-hq project 163, building 155's design (DESIGN.md 3.1-3.2, 8.1, 8.3) on the defaults DECISIONS.md #64 took while the user decides: "build the counting and Words' numbers; daily counts kept 8 weeks on the PC". Claude reviews it with the pull requests.
 
 ## Situation
 
 Words is to show what the learner heard: coverage of the last 7 days,
-listening time, words met by band, and words new this week (155). Until
+listening time, words met by band, and words new this week. Until
 this change the PC kept only totals per entry. Each finished UTC day's
 counts per entry (`daily_exposures`) were handed over once - shared if the
 learner opted in, dropped if not - and **forgotten either way**, so no
@@ -38,12 +37,12 @@ they're what the coverage curve and the calendar (after launch) draw.
 
 ## Why
 
-- The weekly view ("new this week", "most heard, still new", 155's Monday
+- The weekly view ("new this week", "most heard, still new", Monday
   note and calendar) needs per-day counts on the PC; 8 weeks covers the
   views planned (the curve's 12 weeks needs only coverage, not counts per
   entry). Kept per entry, 8 weeks are a few MB: measured through the
   adapter on 2026-11-07, 1.1 MB at 500 different entries a day and 4.3 MB
-  at 2,000 (polyglotic-hq `projects/163-words-heard-counting/work/size_163.py`).
+  at 2,000.
 - Marking a day handed over rather than deleting it keeps the hand-over
   exactly once - a late change to a handed-over day (a withdrawal just
   after midnight) is kept here, not handed over again. Before, such a
@@ -57,8 +56,7 @@ they're what the coverage curve and the calendar (after launch) draw.
 
 ## What would make us reverse it
 
-- **The user decides DECISIONS.md #64 the other way** (no per-day counts
-  kept on the PC), or testers find keeping them unwelcome.
+- A change to local retention policy or objections to keeping per-day counts.
 - Measured size or write cost on a heavy listener's PC well above the
   estimate.
 

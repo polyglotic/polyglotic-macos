@@ -1,22 +1,20 @@
-"""Thai's own rules for its pack (polyglotic-hq 389, decision 0173): which of
+"""Thai's own rules for its pack: which of
 Wiktionary's lines are words, and counting words in sentences written
 without spaces."""
 
-from pathlib import Path
-
 import pytest
+from tests.tools.text_inputs import text_input
 from tools.dictionaries import thai
 from tools.dictionaries.kaikki import WiktEntry
 
 
-def test_the_second_count_cuts_as_the_apps_split_will(tmp_path: Path) -> None:
+def test_the_second_count_cuts_as_the_apps_split_will() -> None:
     """The first count has no ranks, and a tie goes to the longer first
     word: "ตากลม" read ตาก + ลม (to expose to the wind). The second count
     cuts with the first's ranks, as the app's split does: ตา + กลม (round
     eyes), the commoner words - so ตาก isn't counted for it."""
-    corpus = tmp_path / "th.txt"
     lines = ["ตา", "กลม"] * 5 + ["ตากลม"]
-    corpus.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    corpus = text_input("\n".join(lines) + "\n")
     counted = thai.counted_words(corpus, ["ตา", "กลม", "ตาก", "ลม"])
     assert "ตาก" not in counted and "ลม" not in counted
     assert counted["ตา"] == counted["กลม"] == 0.5
@@ -41,10 +39,9 @@ def test_a_lines_forms_that_are_other_words_are_dropped() -> None:
     assert thai.caption_word("ณ") and not thai.caption_word("จ")
 
 
-def test_a_word_is_counted_as_the_pack_writes_it(tmp_path: Path) -> None:
+def test_a_word_is_counted_as_the_pack_writes_it() -> None:
     """ำ written as ํ + า counts for the word as the pack writes it."""
-    corpus = tmp_path / "th.txt"
-    corpus.write_text("ประจําวัน\nประจำ\n", encoding="utf-8")
+    corpus = text_input("ประจําวัน\nประจำ\n")
     counted = thai.counted_words(corpus, ["ประจำ", "วัน"])
     assert counted == {"ประจำ": 2 / 3, "วัน": 1 / 3}
 
@@ -55,7 +52,7 @@ def _entry(word: str, pos: str, *meanings: str, n: int = 1) -> WiktEntry:
 
 def test_a_common_word_opens_on_its_everyday_meaning() -> None:
     """Wiktionary lists โลก's Pali sense, "land; country", before "world",
-    and ยัง's verb before its adverb "still" (polyglotic-hq 448, 461): the
+    and ยัง's verb before its adverb "still": the
     table read by hand moves the meaning first, and its entry first among
     the word's, in the places the word's entries had - keys untouched."""
     entries = [

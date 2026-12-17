@@ -1,10 +1,10 @@
 """The caption windows' small icons - word links, lock, settings, close,
-more and the mic - and Settings' sections' and cards' marks (polyglotic-hq
-470), drawn with QPainter, so they're the same on every OS.
+more and the mic - and Settings' sections' and cards' marks, drawn with QPainter, so
+they're the same on every OS.
 
 They were Windows' icon font, Segoe Fluent Icons, whose private-use
 characters are empty boxes wherever the font isn't installed - macOS,
-Linux, and any Windows without it (polyglotic-hq 171, 179). Drawn here in
+Linux, and any Windows without it. Drawn here in
 that font's manner and at its size: outlines on a 16-unit square that is
 the font's em box, a stroke one unit wide (at least a pixel), round ends,
 so the band looks as it did on Windows.
@@ -41,7 +41,7 @@ SCALES = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
 
 
 WIDTH_FROM = ["Segoe Fluent Icons", "Segoe MDL2 Assets"]
-"""Windows' icon fonts, which these icons were until 179: only measured, so
+"""Use Windows' icon fonts only for measurement, so
 a button keeps the width it had - its glyph an em wide and a space either
 side - and the band lays out as it did on Windows. Where they aren't
 installed, their space is taken as a third of an em."""
@@ -62,9 +62,9 @@ class Glyph(StrEnum):
     """The main window's Help: a question mark in a circle."""
     SEARCH = "search"
     BACK = "back"
-    """Return / Back navigation arrow (DECISIONS #386): a left-pointing arrow."""
+    """Return / Back navigation arrow: a left-pointing arrow."""
     EXPORT = "export"
-    """Export / save transcript (DECISIONS #386): an arrow up out of a tray."""
+    """Export / save transcript: an arrow up out of a tray."""
     CHEVRON_RIGHT = "chevron_right"
     LOCK = "lock"
     SETTINGS = "settings"
@@ -76,43 +76,43 @@ class Glyph(StrEnum):
     LINKS = "links"
     REPORT = "report"
     COPY = "copy"
-    """A caption's Copy button (polyglotic-hq 950): two overlapping pages."""
+    """A caption's Copy button: two overlapping pages."""
     SAVE = "save"
-    """A caption's Save button (polyglotic-hq 950): a bookmark ribbon."""
+    """A caption's Save button: a bookmark ribbon."""
     SAVE_FILLED = "save_filled"
     """A caption already in Saved sentences: the filled bookmark ribbon."""
     CHECK = "check"
-    """A word's Known toggle tick (2909)."""
+    """A word's Known toggle tick."""
     PLUS = "plus"
-    """Save a word or add an item (3041)."""
+    """Save a word or add an item."""
     CALENDAR = "calendar"
-    """Session date chip (3041)."""
+    """Session date chip."""
     WAVE = "wave"
-    """Audio kept chip (3041)."""
+    """Audio kept chip."""
     SPARK = "spark"
-    """New words heading and stat (3041)."""
+    """New words heading and stat."""
     PLAY = "play"
-    """Line action Listen (polyglotic-hq 1017): a right-pointing play triangle."""
+    """Line action Listen: a right-pointing play triangle."""
     PAUSE = "pause"
-    """Session player Pause (2970): two vertical bars."""
+    """Session player Pause: two vertical bars."""
     PREVIOUS = "previous"
-    """Session player Previous caption (2970): a bar and left-pointing triangle."""
+    """Session player Previous caption: a bar and left-pointing triangle."""
     NEXT = "next"
-    """Session player Next caption (2970): a right-pointing triangle and bar."""
+    """Session player Next caption: a right-pointing triangle and bar."""
     STOP = "stop"
-    """Line action Stop while speaking (polyglotic-hq 1017): a rounded square."""
+    """Line action Stop while speaking: a rounded square."""
     EDIT = "edit"
-    """Line action Edit (polyglotic-hq 1017): a diagonal pencil."""
+    """Line action Edit: a diagonal pencil."""
     SHOW_IN_TRANSCRIPT = "show_in_transcript"
-    """Line action Show in transcript (polyglotic-hq 1017): an arrow out of a box."""
+    """Line action Show in transcript: an arrow out of a box."""
     SIDE_PANEL = "side_panel"
     """The caption bar's Side panel button: a window with a right-hand panel."""
     DELETE = "delete"
-    """A History tile's Delete (polyglotic-hq 2882): a bin with a lid."""
+    """A History tile's Delete: a bin with a lid."""
     PIN = "pin"
-    """A History tile's Keep (polyglotic-hq 2882): a push pin, as 1017's mock."""
+    """A push pin marks Keep on a History tile."""
     SPEAKER = "speaker"
-    """The lookup card's "say it" (polyglotic-hq 286): a speaker, one wave."""
+    """The lookup card's "say it": a speaker, one wave."""
     SPEAKING = "speaking"
     """...while it says the word: two waves."""
     NO_VOICE = "no_voice"
@@ -121,7 +121,7 @@ class Glyph(StrEnum):
     """Lines as wide as the window, a pair of them over another - text
     justified (Settings > Presets)."""
 
-    # Settings' sections and cards (polyglotic-hq 470, 449's design 4A):
+    # Settings' sections and cards:
     # always beside their words, never alone (NN/g's icon usability)
     LOOK = "look"
     """Settings > Look: a caption's panel, two lines of text on it."""
@@ -140,8 +140,7 @@ class Glyph(StrEnum):
     RESET = "reset"
     """Look's Reset: an arrow going round."""
     FONTS = "fonts"
-    """Look's Fonts: a capital A and a small a - a face (polyglotic-hq 482,
-    marked as its cards are by 506)."""
+    """Look's Fonts: a capital A and a small a - a face."""
     TEXT_SIZE = "text_size"
     """App's Text size: a small A and a large one."""
     THEME = "theme"
@@ -153,7 +152,7 @@ class Glyph(StrEnum):
     UPDATES = "updates"
     """App's Updates: an arrow down into a tray."""
     START = "start"
-    """App's Start at sign-in: a power symbol (polyglotic-hq 571)."""
+    """App's Start at sign-in: a power symbol."""
     ABOUT = "about"
     """App's About: an i in a circle."""
 
@@ -238,13 +237,13 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.addEllipse(QPointF(6.75, 6.75), 4.5, 4.5)
         lines.moveTo(10, 10)
         lines.lineTo(14, 14)
-    elif glyph is Glyph.BACK:  # left-pointing return arrow (DECISIONS #386)
+    elif glyph is Glyph.BACK:  # left-pointing return arrow
         lines.moveTo(13.25, 8.0)
         lines.lineTo(3.0, 8.0)
         lines.moveTo(7.5, 3.5)
         lines.lineTo(3.0, 8.0)
         lines.lineTo(7.5, 12.5)
-    elif glyph is Glyph.EXPORT:  # arrow up out of a tray (DECISIONS #386)
+    elif glyph is Glyph.EXPORT:  # arrow up out of a tray
         lines.moveTo(8.0, 10.25)
         lines.lineTo(8.0, 2.0)
         lines.moveTo(4.75, 5.25)
@@ -283,7 +282,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
     elif glyph is Glyph.MORE:
         for x in (2.5, 8.0, 13.5):
             dots.addEllipse(QPointF(x, 8), 1.25, 1.25)
-    elif glyph is Glyph.LINKS:  # a chain's link, as Windows' own (249)
+    elif glyph is Glyph.LINKS:  # a chain's link, as Windows' own
         lines.moveTo(6.5, 4.5)
         lines.lineTo(4.5, 4.5)
         lines.arcTo(QRectF(1, 4.5, 7, 7), 90, 180)
@@ -294,14 +293,14 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.lineTo(9.5, 11.5)
         lines.moveTo(5.5, 8)
         lines.lineTo(10.5, 8)
-    elif glyph is Glyph.REPORT:  # a flag: "Report a problem" (polyglotic-hq 275)
+    elif glyph is Glyph.REPORT:  # a flag: "Report a problem"
         lines.moveTo(3.5, 15)
         lines.lineTo(3.5, 1.5)
         lines.lineTo(12.75, 1.5)
         lines.lineTo(10.5, 5)
         lines.lineTo(12.75, 8.5)
         lines.lineTo(3.5, 8.5)
-    elif glyph is Glyph.COPY:  # two overlapping pages (polyglotic-hq 950)
+    elif glyph is Glyph.COPY:  # two overlapping pages
         lines.addRoundedRect(QRectF(5.5, 5.25, 8.25, 9.0), 1.5, 1.5)
         lines.moveTo(10.5, 5.25)
         lines.lineTo(10.5, 3.25)
@@ -312,7 +311,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.quadTo(2.25, 11.0, 3.5, 11.0)
         lines.lineTo(5.5, 11.0)
     elif glyph in (Glyph.SAVE, Glyph.SAVE_FILLED):
-        # a bookmark ribbon (polyglotic-hq 950); filled is the durable saved state
+        # a bookmark ribbon; filled is the durable saved state
         lines.moveTo(3.5, 14.0)
         lines.lineTo(3.5, 3.25)
         lines.quadTo(3.5, 2.0, 4.75, 2.0)
@@ -324,33 +323,33 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         if glyph is Glyph.SAVE_FILLED:
             dots.addPath(lines)
             lines = QPainterPath()
-    elif glyph is Glyph.PLAY:  # a right-pointing play triangle (1017)
+    elif glyph is Glyph.PLAY:  # a right-pointing play triangle
         lines.moveTo(4.5, 2.75)
         lines.lineTo(13.0, 8.0)
         lines.lineTo(4.5, 13.25)
         lines.closeSubpath()
-    elif glyph is Glyph.PAUSE:  # two vertical bars (2970)
+    elif glyph is Glyph.PAUSE:  # two vertical bars
         lines.moveTo(5.25, 2.75)
         lines.lineTo(5.25, 13.25)
         lines.moveTo(10.75, 2.75)
         lines.lineTo(10.75, 13.25)
-    elif glyph is Glyph.PREVIOUS:  # vertical bar + left triangle (2970)
+    elif glyph is Glyph.PREVIOUS:  # vertical bar + left triangle
         lines.moveTo(3.25, 3.0)
         lines.lineTo(3.25, 13.0)
         lines.moveTo(12.75, 3.25)
         lines.lineTo(5.5, 8.0)
         lines.lineTo(12.75, 12.75)
         lines.closeSubpath()
-    elif glyph is Glyph.NEXT:  # right triangle + vertical bar (2970)
+    elif glyph is Glyph.NEXT:  # right triangle + vertical bar
         lines.moveTo(3.25, 3.25)
         lines.lineTo(10.5, 8.0)
         lines.lineTo(3.25, 12.75)
         lines.closeSubpath()
         lines.moveTo(12.75, 3.0)
         lines.lineTo(12.75, 13.0)
-    elif glyph is Glyph.STOP:  # a rounded square (1017)
+    elif glyph is Glyph.STOP:  # a rounded square
         lines.addRoundedRect(QRectF(3.5, 3.5, 9.0, 9.0), 1.5, 1.5)
-    elif glyph is Glyph.EDIT:  # a diagonal pencil (1017)
+    elif glyph is Glyph.EDIT:  # a diagonal pencil
         lines.moveTo(2.25, 13.75)
         lines.lineTo(3.25, 10.25)
         lines.lineTo(10.75, 2.75)
@@ -359,7 +358,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.closeSubpath()
         lines.moveTo(9.25, 4.25)
         lines.lineTo(11.75, 6.75)
-    elif glyph is Glyph.SHOW_IN_TRANSCRIPT:  # an arrow out of a box (1017)
+    elif glyph is Glyph.SHOW_IN_TRANSCRIPT:  # an arrow out of a box
         lines.moveTo(8.5, 3.0)
         lines.lineTo(3.5, 3.0)
         lines.quadTo(2.25, 3.0, 2.25, 4.25)
@@ -373,7 +372,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.moveTo(10.0, 2.25)
         lines.lineTo(13.75, 2.25)
         lines.lineTo(13.75, 6.0)
-    elif glyph is Glyph.DELETE:  # a bin: its lid, handle and body (2882)
+    elif glyph is Glyph.DELETE:  # a bin: its lid, handle and body
         lines.moveTo(2.25, 4.0)
         lines.lineTo(13.75, 4.0)
         lines.moveTo(6.0, 4.0)
@@ -390,7 +389,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.lineTo(6.75, 11.5)
         lines.moveTo(9.25, 6.75)
         lines.lineTo(9.25, 11.5)
-    elif glyph is Glyph.PIN:  # a push pin: its cap, body and point (2882)
+    elif glyph is Glyph.PIN:  # a push pin: its cap, body and point
         lines.moveTo(5.0, 1.75)
         lines.lineTo(11.0, 1.75)
         lines.moveTo(6.25, 1.75)
@@ -443,8 +442,7 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
 
 
 def _settings_outline(glyph: Glyph, lines: QPainterPath, dots: QPainterPath) -> None:
-    """Settings' sections' and cards' marks (polyglotic-hq 470), drawn as
-    449's wireframes had them, on the 16-unit grid."""
+    """Draw Settings section and card icons on a 16-unit grid."""
     if glyph is Glyph.LOOK:  # a caption's panel, its two lines
         lines.addRoundedRect(QRectF(1.75, 3.25, 12.5, 9.5), 2, 2)
         lines.moveTo(4.5, 6.5)
@@ -650,9 +648,9 @@ def icon(
     on: str | None = None,
 ) -> QIcon:
     """`glyph` as an icon `size` pixels square, sharp at each display scale;
-    in `disabled`'s colour while its button is off to clicks (Qt's own
-    greying leaves a near-white glyph near white, 258); in `on`'s while its
-    button is checked (Settings' chosen section, polyglotic-hq 470)."""
+    in `disabled`'s colour while its button is off to clicks (Qt's own greying leaves
+    a near-white glyph near white); in `on`'s while its
+    button is checked (Settings' chosen section)."""
     global _ICON_CACHE_APP
     app = QGuiApplication.instance()
     app_id = id(app) if app is not None else None

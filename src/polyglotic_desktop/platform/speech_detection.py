@@ -2,8 +2,7 @@
 
 The same model and streaming interface as the silero-vad package's
 `OnnxWrapper` (v6.2.x, `src/silero_vad/utils_vad.py`), which needs torch;
-this is the small part of it the app needs (from polyglotic-hq project
-005's spike):
+this is the small part of it the app needs:
 - 16kHz mono float audio, cut into 512-sample frames (32ms, the frames
   `core.listening.timing` counts in);
 - each frame is given with the last 64 samples of the one before (the
@@ -12,27 +11,14 @@ this is the small part of it the app needs (from polyglotic-hq project
 - digital silence - frames of exact zeros, what Windows' capture delivers
   while an app plays nothing - for `SILENCE_RESET_SEC` starts the stream
   afresh: the state and context are forgotten, and those frames aren't
-  run through the model (they're never speech). Carried through silence,
-  the state stopped the model hearing quiet speech that followed:
-  polyglotic-hq project 145 (2026-11-07) played FLEURS clips with 1.5s of
-  silence between them, and 7 of 56 English clips - the quietest, peaking
-  around -30 to -50 dBFS - lost their first 1.5-5s of speech, two of them
-  all of it; the same clips on a fresh state were heard from 0.4-1.4s in;
+  run through the model (they're never speech). Stale state can mask quiet speech after silence.
 - sound heard as not speech for `QUIET_RESET_SEC` forgets the model's
   state and context too (decision 0254), the gain carrying on: a song's
   band is never digitally silent, and carried through it the state
-  stopped the model hearing the singing once a song's intro was over -
-  polyglotic-hq 536 (2026-11-20, CC BY songs) sent 0-7 % of three
-  English songs, their intros only, where 20 s stretches of the
-  same songs started afresh were heard at up to 42 %; instrumentals stay
-  at 0 % either way;
+  can mask singing after the intro.
 - **speech over music** (decision 0267): Silero hears speech over a bed
-  of music as music. polyglotic-hq 558 (2026-11-20) put FLEURS speech in
-  four languages over nine CC BY beds, each clip at the same level: with
-  the bed as loud as the speech, 19 of 36 mixes had over 2 s of speech
-  unheard in a row (up to 20 s); 5 dB under it, 6 of 36 (up to 6 s). So,
-  for every source but the mic (`beds=False`: its room is decision
-  0145's):
+  of music as music. For all sources except the mic, which uses
+  `beds=False` to limit room noise (decision 0145):
   - the model hears each frame with each frequency's floor taken out
     (`FloorFilter`): a bed of music is mostly floor, and speech rises over
     it syllable by syllable;
@@ -40,27 +26,21 @@ this is the small part of it the app needs (from polyglotic-hq project
     peaking at `BED_PEAK` or louder - a frame is speech at
     `BED_THRESHOLD`, not `SPEECH_THRESHOLD`. Speech alone keeps 0.5 where
     its pauses are quiet; recorded with noise it can count as a bed too
-    (4-49 % of the frames of 558's FLEURS speech, brought up to one
+    (4-49 % of the frames of the FLEURS speech, brought up to one
     level), and it was heard and sent as before.
-  On 558's bench: 5 dB under, none of 36 over 2 s (the longest 1.7 s);
+  On a music benchmark: 5 dB under, none of 36 over 2 s (the longest 1.7 s);
   as loud, 11 of 36; speech alone and sound effects as before; music
   alone sent 1.0 s a minute instead of 0.3;
 - the model hears each frame through a gain (`DetectionGain`, decision
   0039): audio whose loudest sample in the last `GAIN_HOLD_SEC` is
   quieter than `GAIN_TARGET_PEAK` (-20 dBFS) is raised towards it, by at
   most `GAIN_MAX` (+40 dB); louder audio is heard as it is. Only the
-  model hears it: the audio buffered and sent is never changed. The reset
-  above only fires on exact zeros, and quiet speech after a quiet noise
-  floor - a call's comfort noise, a video's room tone - was missed again:
-  polyglotic-hq project 180 (2026-11-08) put pink noise at -60 or -50
-  dBFS between 145's clips, and 7 of 56 started over 1s late or never;
-  project 186 found what sets it off - a loud speaker before the noise -
-  and, with a loud (-3 dBFS) and a quiet (-45 dBFS) speaker taking turns,
-  missed 28 of 28 quiet English ones and 18 of 28 Mandarin. With the
-  gain: none of them, and no sound that wasn't speech was sent.
+  model hears this gain. Buffered and sent audio stays unchanged. Gain
+  helps detect quiet speech after a loud speaker when room noise prevents
+  a silence reset.
 
 - **the mic's audio is raised by `MIC_GAIN_MAX` at most** (+6 dB, not
-  +40; decision 0145, polyglotic-hq 352). The gain exists for app audio,
+  +40; decision 0145). The gain exists for app audio,
   where a quiet speaker after a loud one is content the learner chose to
   hear. On the mic the learner is the closest, loudest voice; what is
   quiet there is the room - speakers turned down, headphones' leak, a TV -
@@ -71,7 +51,7 @@ The model is `silero_vad_16k_op15.onnx` from Silero VAD v6.2.3 (MIT; see
 THIRD_PARTY_NOTICES.md), committed with this package - decision 0003.
 
 ONNX Runtime is imported when the model is loaded, not with this module
-(about 70 ms; the app's window shows first - polyglotic-hq project 110).
+(about 70 ms; the app's window shows first).
 """
 
 import threading
@@ -102,7 +82,7 @@ state carries on through speech, and far shorter than a pause between
 sentences."""
 QUIET_RESET_SEC = 5.0
 """Sound heard as not speech this long starts the model's state and context
-afresh, the gain carrying on (desktop decision 0254, polyglotic-hq 536): a
+afresh, the gain carrying on (desktop decision 0254): a
 song's band, or a game's music, is never digitally silent, so the reset
 above never comes, and carried through it the state stopped the model
 hearing the singing after a song's intro. Far longer than a pause in
@@ -120,23 +100,23 @@ quiet moment between words."""
 _BED_HOLD_FRAMES = int(np.ceil(BED_HOLD_SEC * VAD_SAMPLE_RATE / FRAME_SAMPLES))
 BED_THRESHOLD = 0.25
 """Under a steady bed of sound a frame is speech at this probability or
-above, not `SPEECH_THRESHOLD` (decision 0267, polyglotic-hq 558): Silero
+above, not `SPEECH_THRESHOLD` (decision 0267): Silero
 gives speech over music a lower probability than speech alone. 0.2 heard
 a little more under a bed as loud as the speech, and sent more of music
 alone; 0.3 left 4.3 s of Cantonese unheard 5 dB over an orchestral bed."""
 FLOOR_SUBTRACT = 2.0
 """Each frequency's floor is taken out of what the model hears this many
 times over (decision 0267), so a bed's own swells stay under it too; 3
-heard no more speech on 558's bench."""
+heard no more speech on a music benchmark."""
 FLOOR_KEEP = 0.1
 """The least of each frequency's power the model hears (-10 dB), the usual
 floor of spectral subtraction: taken out entirely, what is left rings
-("musical noise"). Not tuned on 558's bench."""
+("musical noise"). Not tuned on a music benchmark."""
 FLOOR_RISE_DB_PER_SEC = 3.0
 """How fast a frequency's floor follows its sound up (decision 0267): far
 slower than a word rises, so a word never becomes floor, while a bed that
 gets louder is followed within seconds. Sound quieter than the floor sets
-it at once. 6 dB/s was no better on part of 558's bench."""
+it at once. 6 dB/s was no better on part of a music benchmark."""
 _HOP = FRAME_SAMPLES // 2
 _SILENCE_RESET_FRAMES = int(
     np.ceil(SILENCE_RESET_SEC * VAD_SAMPLE_RATE / FRAME_SAMPLES)
@@ -144,23 +124,23 @@ _SILENCE_RESET_FRAMES = int(
 GAIN_TARGET_PEAK = 0.1
 """The model hears audio quieter than this peak (-20 dBFS) raised towards
 it (decision 0039). Ordinary speech peaks above it, so it is heard as it
-is: the gain changes nothing for it. Project 180's -6 dBFS also found the
+is: the gain changes nothing for it. -6 dBFS also found the
 missed speech, but raised ordinary speech too, and finished captions about
-30 ms later at the median on FLEURS as recorded (project 186)."""
+30 ms later at the median on FLEURS as recorded."""
 GAIN_MAX = 100.0
 """The most the gain raises audio: +40 dB, enough to bring the quietest of
-the FLEURS English clips projects 145, 180 and 186 used (-51 dBFS at its
+the FLEURS English clips (-51 dBFS at its
 peak) to the target with 10 dB to spare; anything quieter than -60 dBFS -
 a source's hiss - stays below it."""
 GAIN_HOLD_SEC = 1.5
 """The gain follows the loudest sample of this long: shorter and it rises
 in the pauses between a loud speaker's words, longer and a quiet speaker
-who answers a loud one soon after is still missed (project 186: with 3s,
+who answers a loud one soon after is still missed (with 3s,
 12 of 28 quiet speakers half a second after a loud one; with 1-2s, none)."""
 _GAIN_HOLD_FRAMES = round(GAIN_HOLD_SEC * VAD_SAMPLE_RATE / FRAME_SAMPLES)
 MIC_GAIN_MAX = 2.0
 """The most the gain raises the mic's audio: +6 dB (decision 0145). On
-polyglotic-hq 352's bench (FLEURS speech, Wikimedia Commons noises,
+a benchmark (FLEURS speech, Wikimedia Commons noises,
 synthetic rooms; the app's own detection, timing and bleed check, Live
 updates) the room's sound sent from the mic as the learner's fell from 287
 requests to 119, and the learner's own speech dropped as bleed from 30
@@ -197,7 +177,7 @@ class ModelOnDemand:
     when a source is first captioned, not at every start: an app waiting in
     the tray with nothing captioned (started with Windows) holds neither
     onnxruntime nor the model, about 19 MB of private memory and 30 MB of
-    working set (polyglotic-hq 513, measured on the main PC). `start` begins
+    working set. `start` begins
     the load (as a source is added, so it loads while the capture starts);
     `result` waits for it, from the capture's thread at its first audio."""
 
@@ -303,10 +283,10 @@ class FrameResult:
     """One frame's speech detection: when it ended (the app's clock),
     whether it was speech, and its `level` - its loudness as captured (root
     mean square, before the gain): where a caption is cut while the speech
-    goes on (`CaptionTiming.frame`, polyglotic-hq 291). `reset`: the model's
+    goes on (`CaptionTiming.frame`). `reset`: the model's
     state was forgotten after this frame, `QUIET_RESET_SEC` heard as not
     speech (decision 0254) - what the stretches of sound without speech
-    count (`platform.sound_unheard`, polyglotic-hq 549). `peak`: its
+    count (`platform.sound_unheard`). `peak`: its
     loudest sample as captured, as a fraction of full scale - what songs
     mode counts as sound (`core.listening.songs`, decision 0287)."""
 

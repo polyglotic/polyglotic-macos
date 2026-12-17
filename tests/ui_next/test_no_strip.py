@@ -1,14 +1,9 @@
-"""The Strip is gone (the user's live testing, polyglotic-hq 272: "The
-strip toggle feels bad, probably remove that"): no Panel | Strip in any
-window's settings, and a window - or a joined window - saved as a Strip
-opens as a panel, at its saved size."""
-
 from collections.abc import Iterator
 
 import pytest
 from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import WindowStore
 from tests.ui_next.made_up import SEPARATE
-from tests.ui_next.test_caption_window import Store
 from tests.ui_next.test_joined_window import THREE, areas, joined
 from tools.recorded_captions import APP, MIC
 
@@ -36,14 +31,14 @@ SAVED_AS_STRIP: dict[str, object] = {
 
 
 @pytest.fixture
-def caption_store() -> Store:
-    return Store(SAVED_AS_STRIP)
+def caption_store() -> WindowStore:
+    return WindowStore(SAVED_AS_STRIP)
 
 
 @pytest.fixture
-def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, caption_store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(caption_store, MIC, areas)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     found.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
     found.set_captioned(THREE)
     qapp.processEvents()
@@ -72,7 +67,7 @@ def test_a_window_saved_as_a_strip_opens_as_a_panel_at_its_place(
 
 
 def test_the_choices_saved_again_have_no_mode(
-    windows: CaptionWindows, caption_store: Store
+    windows: CaptionWindows, caption_store: WindowStore
 ) -> None:
     windows.save_now()
     saved = caption_store.values[STORED_KEY]

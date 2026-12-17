@@ -27,7 +27,7 @@ from polyglotic_desktop.core.releases.updates import (
     UpdateNow,
     Updates,
 )
-from polyglotic_desktop.main import QtListener
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.startup_updates import (
     UPDATES_AT_EXIT_MARGIN_SEC,
@@ -101,9 +101,7 @@ def test_a_failure_is_logged_never_raised(caplog: pytest.LogCaptureFixture) -> N
 
 
 def test_a_feed_check_that_failed_is_named(caplog: pytest.LogCaptureFixture) -> None:
-    """302: a tester's log said only "check failed (FeedNotTrusted)" - a bad
-    signature and a download cut short read the same. The check's own
-    words are fixed text, never the feed's."""
+    """Distinguish an invalid signature from an incomplete download in diagnostics."""
 
     class CutShort(FakeUpdater):
         def find(self, channel: str | None, allow_downgrade: bool) -> Update | None:
@@ -122,8 +120,7 @@ def test_a_feed_check_that_failed_is_named(caplog: pytest.LogCaptureFixture) -> 
 def test_another_platforms_channel_is_logged_and_ignored(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """579: the packed Linux app, told Windows' channel by a stand-in
-    server, offered Windows' 0.1.9."""
+    """Reject a Windows update channel on Linux."""
     updater = FakeUpdater({UpdateCheck(ALPHA, True): Update("0.1.9", downgrade=True)})
     updates = BackgroundUpdates(Updates(updater, "linux-x64-alpha"))
     updates.follow(ALPHA)
@@ -186,8 +183,7 @@ def test_update_required_goes_straight_to_the_updater(qapp: QApplication) -> Non
 def test_update_required_says_what_the_updater_found(
     qapp: QApplication, updater: FakeUpdater, found: UpdateNow
 ) -> None:
-    """polyglotic-hq 133: "Update needed" didn't say what to do. What the
-    updater found comes back to the interface thread, for Home to say."""
+    """Return the updater's result to the interface when an update is required."""
     updates = BackgroundUpdates(Updates(updater, ALPHA))
     desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
     listener = QtListener(desktop, None, updates)
@@ -228,9 +224,7 @@ def test_a_failed_update_says_whether_the_next_start_installs_one() -> None:
 def test_asking_the_server_again_doesnt_go_to_the_updater_again(
     qapp: QApplication,
 ) -> None:
-    """While the server refuses this version, the session asks again every
-    few minutes (137): each try is shown as "Update needed" still, but only
-    a refusal goes to the updater - once per try, not twice."""
+    """Show the required update throughout retries."""
     updater = FakeUpdater({})
     updates = BackgroundUpdates(Updates(updater, ALPHA))
     desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
@@ -262,9 +256,7 @@ class _FakeClock:
 def test_restart_now_while_check_is_in_flight_applies_within_quit_deadline(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """2965: an update already downloaded applies on Restart now even while a
-    later hourly check is blocked in flight, without waiting behind it or
-    tripping CleanShutdown's quit deadline."""
+    """A pending hourly check must not block an already downloaded update."""
     clock = _FakeClock()
     second_check_entered = threading.Event()
     release_check = threading.Event()
@@ -345,8 +337,7 @@ def test_restart_now_while_check_is_in_flight_applies_within_quit_deadline(
 def test_updates_exit_wait_fits_inside_quit_deadline_with_margin(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
-    """2965: the updater's exit wait fits inside QUIT_DEADLINE_SECONDS with a
-    named margin and stops waiting when the clock reaches that bound."""
+    """Keep the updater's exit wait within the quit deadline."""
     assert 0 < UPDATES_AT_EXIT_MARGIN_SEC < QUIT_DEADLINE_SECONDS
     assert (
         pytest.approx(QUIT_DEADLINE_SECONDS - UPDATES_AT_EXIT_MARGIN_SEC)

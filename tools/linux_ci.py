@@ -15,20 +15,23 @@ import signal
 import subprocess
 import sys
 import time
-from contextlib import suppress
+from collections.abc import Iterator
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 from shutil import copyfile, copyfileobj, rmtree, which
 from tempfile import TemporaryDirectory
 
+from tools import ci_cache
 from tools.ci_batches import SERIAL_QUIT, load, make_plan, read_reports, report
+from tools.ci_output import append_metric
 from tools.ci_quiet import quiet_timing_pool
 from tools.ci_workers import WorkerPool, worker_env
 from tools.release_src_cache import RELEASE_SRC_CACHE_ENV, rmtree_writable
 
 # A single pytest accumulated 1.4 GiB by the middle of the suite on gpubox.
 # Keep the file-size cuts stable and use prior durations only to order them.
-BATCHES = 24
+BATCHES = 32
 # Bound the time a stalled pytest can keep other jobs out of a quiet run.
 QUIET_RUN_SECONDS = 360
 TIMING_FILES = "POLYGLOTIC_TIMING_FILES"
@@ -220,7 +223,7 @@ def _start(
         "timing" if lane == "timing" else "not timing",
         "-p",
         "tools.pytest_empty_ok",
-        # Only the standalone workflow requires a complete measurement.
+        # Quiet runs must collect a measurement even after a functional handoff.
         *([] if quiet else ["--empty-selection-ok"]),
         # A broken module must fail the lane without hiding all other samples.
         *(["--continue-on-collection-errors"] if lane == "timing" else []),
@@ -244,8 +247,10 @@ def _start(
     env["PYTHONFAULTHANDLER"] = "1"
     env[RELEASE_SRC_CACHE_ENV] = str(cache_dir)
     env.pop("GITHUB_ENV", None)
-    # Tests exercise nested worker pools. Only the lane owns the metrics file.
-    env.pop("CI_METRICS_PATH", None)
+    # Pass the destination only to this pytest, never to nested worker pools.
+    path = env.pop("CI_METRICS_PATH", None)
+    if path and lane == "functional":
+        command.append(f"--ci-output={path}")
     env.pop("CI_TIMING_REPORTS", None)
     if "GITHUB_STEP_SUMMARY" in env:
         env["GITHUB_STEP_SUMMARY"] = str(directory / "summary.md")
@@ -302,10 +307,27 @@ def _record_batch(lane: str, index: int, started: float) -> None:
     if path := os.getenv("CI_METRICS_PATH"):
         row = {"lane": lane, "batch": index, "seconds": time.monotonic() - started}
         try:
-            with Path(path).open("a", encoding="utf-8") as stream:
-                stream.write(json.dumps(row) + "\n")
+            append_metric(Path(path), row)
         except (OSError, ValueError):
             print("Could not append batch metrics", file=sys.stderr)
+
+
+@contextmanager
+def _release_src_cache(root: Path) -> Iterator[Path]:
+    # The historical Python trees occupy about 35 MiB in 4 KiB pages.
+    # Allow for growth and concurrent workers staging the same tree.
+    ram = ci_cache.ram_directory(64 * MIB)
+    if ram is not None:
+        with ram as directory:
+            yield Path(directory)
+        return
+
+    cache_dir = root / "release-src-cache"
+    cache_dir.mkdir(parents=True, exist_ok=True)
+    try:
+        yield cache_dir
+    finally:
+        rmtree_writable(cache_dir)
 
 
 def _run(
@@ -336,17 +358,17 @@ def _run(
             reverse=True,
         )
 
-    cache_dir = root / "release-src-cache"
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    active: dict[int, subprocess.Popen[bytes]] = {}
-    started: dict[int, float] = {}
-    exits: dict[int, tuple[int, _BatchOutcome]] = {}
-    try:
+    with _release_src_cache(root) as cache_dir:
+        active: dict[int, subprocess.Popen[bytes]] = {}
+        started: dict[int, float] = {}
+        exits: dict[int, tuple[int, _BatchOutcome]] = {}
         with (
             quiet_timing_pool()
             if quiet
             else WorkerPool(len(batches), timing=lane == "timing")
         ) as pool:
+            if lane == "functional":
+                pool.expected_output_rows = len(batches)
             try:
                 while pending or active or serial:
                     if not pending and not active and serial:
@@ -395,9 +417,6 @@ def _run(
                     else:
                         process.kill()
                     process.wait()
-    finally:
-        # Remove read-only cache trees before TemporaryDirectory cleanup runs.
-        rmtree_writable(cache_dir)
 
     reports, missing = [], []
     disk_usage: list[_BatchDiskUsage] = []
@@ -420,7 +439,7 @@ def _run(
         else:
             reports.append(root / str(index) / "report.xml")
     if lane == "timing" and (destination := os.environ.get("CI_TIMING_REPORTS")):
-        # The nightly artifact keeps pytest durations and the judge's actual
+        # The standalone artifact keeps pytest durations and the judge's actual
         # budget samples separate. Both would be deleted with the scratch tree.
         for path in reports:
             for name in ("report.xml", "summary.md"):

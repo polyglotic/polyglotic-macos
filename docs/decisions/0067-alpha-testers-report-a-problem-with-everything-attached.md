@@ -3,20 +3,14 @@
 - **Status:** accepted; where the cohort comes from replaced by
   [0072](0072-the-cohort-is-known-at-sign-in.md) (2026-11-11)
 - **Date:** 2026-11-11
-- **Decided by:** the user with Claude, 2026-11-11 ~01:20 (polyglotic-hq
-  project 270's FEEDBACK.md, "Admin tooling"; project 275's brief). The
-  server's side is its decision 0055.
 
 ## Situation
 
-The user, 2026-11-11: "for alpha testing we should do the opposite and try
-to collect as much data as possible, especially related to their client
-and client logs ... Give the testers a one click functionality to submit
-issues including all data associated with their bug. We can retrace it
-and fix it." Decided: content-free diagnostics always on for alpha
+Alpha testers need a one-click way to report a problem. Content-free
+diagnostics are always on for alpha
 testers; audio and caption text only inside a report the tester sends,
-shown and agreed each time; no always-on sampling. The testers are the
-user's briefed friends.
+shown and agreed each time. There is no always-on sampling. Alpha testers
+have been briefed on how reporting works.
 
 ## Decision
 
@@ -59,7 +53,7 @@ user's briefed friends.
 
 ## What would make us reverse it
 
-The alpha ends, or reaches people the user hasn't briefed: then
+The alpha ends, or reaches people who haven't been briefed: then
 `TESTER_COHORTS` empties and everyone gets the feedback form again.
 
 ## How we'd reverse it

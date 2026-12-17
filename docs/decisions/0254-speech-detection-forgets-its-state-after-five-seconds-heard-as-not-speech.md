@@ -2,19 +2,18 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** polyglotic-hq project 536 (brief: songs in captions, "make sure it's not a bug first"); Claude reviews it with the pull request. Adds to #219's reset after digital silence and to decision 0039's gain (`platform/speech_detection.py`'s docstring); replaces neither.
 
 ## Situation
 
-The user played songs in Spotify on 2026-11-20 and "it didn't seem to work
-on many songs". Speech detection (Silero VAD, decision 0003) decides what
+Many songs in Spotify produced few captions. Speech detection
+(Silero VAD, decision 0003) decides what
 the app sends, and Silero carries a state from frame to frame. #219 starts
 it afresh after 0.25 s of exact zeros, because carried through silence the
-state stopped the model hearing quiet speech that followed (project 145).
+state stopped the model hearing quiet speech that followed.
 A song's band, like a game's music, is never digitally silent, so that
 reset never comes.
 
-Project 536 ran the app's own detector and timing (Quick preview) over
+A test ran the app's own detector and timing (Quick preview) over
 CC BY songs: it heard each song's intro, while the accompaniment was
 sparse, then nothing for the rest of the song - 0 % of Swansong, 2 % of
 I Want to Destroy Something Beautiful, 7 % of Let It In (its first 22 s
@@ -40,9 +39,8 @@ the app sent, 40 of 42 matched the lyrics.
 
 ## Why
 
-Project 536's measures (`polyglotic-hq/projects/536-songs-in-captions/`,
-the app's detector and timing, the default caption mode; the speech
-model's answers through the validation copy):
+Measurements used the app's detector and timing in the default caption
+mode with a validation copy of the speech model.
 
 | | today | after 5 s, afresh |
 |---|---|---|
@@ -67,14 +65,13 @@ Alternatives measured and not taken:
 What it costs: more of a song is sent, so a music source uses more of the
 speech model and of the learner's minutes - each song line now sent is one
 someone was singing. Songs are still not a promise (Help: "Music and
-effects aren't captioned"); a songs mode is project 536's proposal, not
-this.
+effects aren't captioned"). A songs mode is a separate proposal.
 
 ## What would make us reverse it
 
 Sounds that aren't speech sent after a reset: game effects, crowd noise or
 a TV's room tone captioned as invented lines, or quiet speech heard later
-than before. 536 measured songs, instrumentals and FLEURS speech with and
+than before. Tests measured songs, instrumentals and FLEURS speech with and
 without music, and the unit tests' nine noises; not game audio.
 
 ## How we'd reverse it

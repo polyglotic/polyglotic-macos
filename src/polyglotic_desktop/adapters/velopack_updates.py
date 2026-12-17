@@ -7,28 +7,28 @@ here, before anything else starts. `VelopackUpdater` is the `Updater` port:
 the feed's address is `https://updates.<domain>/` (main.UPDATES) or, for
 trying it on this PC, a local folder - never plain `http://`, where anyone
 on the network could swap the feed. Velopack checks each package's size
-and SHA-256 against the feed (project 032, section 2).
+and SHA-256 against the feed.
 
 With a signed feed (public keys given: decision 0019), Velopack never
 reads the network: `signed_feed.VerifiedFeed` checks the feed's signature
 and the package's SHA-256 into a folder, and Velopack reads that folder
 (full packages only). `find` checks the feed only; the package is
 fetched by `download` - so a look on a metered connection, which finds
-but doesn't download, fetches no package (polyglotic-hq 345).
+but doesn't download, fetches no package.
 
 Run from source - or from the packed folder without installing - Velopack
 finds no install: `installed()` is False and nothing else is called.
 
-What fails says where (polyglotic-hq 299): reading or trusting the feed
+What fails says where: reading or trusting the feed
 raises `FeedUnreachable`, the download `DownloadFailed` - each with
 Velopack's (or the network's) own error as its cause, for the log. A
 release's notes come with it (`Update.notes`) when the feed has them
 (`vpk pack --releaseNotes`), and what downloading it would take
 (`Update.size`, `download_size`): its deltas' size when Velopack would use
 them, else the full package's - always the full package's on the signed
-feed (polyglotic-hq 345).
+feed.
 
-**On Linux, the AppImage** (polyglotic-hq 550; 547's spike): Velopack keeps
+**On Linux, the AppImage**: Velopack keeps
 downloads in one folder for every user of the PC
 (`/var/tmp/velopack/Polyglotic/packages`), which the first user's update
 makes theirs alone (mode 755), so a second user's update can't download.
@@ -93,7 +93,7 @@ def cache_folder(
 
 @dataclass(frozen=True, slots=True)
 class AppImage:
-    """Where Velopack's AppImage runs from (polyglotic-hq 550): the file
+    """Where Velopack's AppImage runs from: the file
     (`$APPIMAGE`), its mount while it runs (`$APPDIR`, with Velopack's
     `UpdateNix` and `sq.version` in `usr/bin`), and this user's own folder
     for the packages it downloads."""
@@ -130,7 +130,7 @@ class AppImage:
         """The channel Velopack packed this AppImage for (`<channel>` in
         `usr/bin/sq.version`), else None. Used by the signed feed so a
         rehearsal AppImage (`linux-x64-rehearsal`) reads its own signed feed
-        without adding a rehearsal channel to the protocol (polyglotic-hq 640)."""
+        without adding a rehearsal channel to the protocol."""
         try:
             text = (self.mount / "usr" / "bin" / "sq.version").read_text(
                 encoding="utf-8"
@@ -221,7 +221,7 @@ class VelopackUpdater:
         self._signed: VerifiedFeed | None = None
         if keys:
             # nacl and urllib.request (about 45 ms), only for a signed feed:
-            # the updater is built before the window (136)
+            # the updater is built before the window
             from polyglotic_desktop.adapters.signed_feed import (
                 VerifiedFeed,
                 fetch,
@@ -264,7 +264,7 @@ class VelopackUpdater:
                 source = str(
                     self._signed.folder_for(channel or self._installed_channel)
                 )
-            if self._appimage is not None:  # this user's packages (550)
+            if self._appimage is not None:  # this user's packages
                 self._managers[key] = velopack.UpdateManager(
                     source, options, self._appimage.locator()
                 )
@@ -286,7 +286,7 @@ class VelopackUpdater:
         try:
             if self._signed is not None:  # FeedNotTrusted stops here
                 # the feed only: the package waits for `download`, which a
-                # metered connection may hold back (polyglotic-hq 345)
+                # metered connection may hold back
                 self._signed.refresh(
                     channel or self._installed_channel,
                     self._installed_version,
@@ -344,7 +344,7 @@ class VelopackUpdater:
             )
             raise DownloadFailed(type(e).__name__) from e
         log.info("update downloaded: %s", update.version)
-        if appimage is not None:  # Velopack's start-up won't apply it (550)
+        if appimage is not None:  # Velopack's start-up won't apply it
             self._pending = update
             if not self._exit_hooked:
                 self._at_exit(self._apply_pending)
@@ -367,7 +367,7 @@ class VelopackUpdater:
         log.info("update %s applies as the app exits", update.version)
 
     def apply_at_exit(self, update: Update, restart: bool = False) -> None:
-        self._pending = None  # asked for: not applied twice (550)
+        self._pending = None  # asked for: not applied twice
         info, manager = self._found[update]
         manager.wait_exit_then_apply_updates(info, silent=True, restart=restart)
         log.info(

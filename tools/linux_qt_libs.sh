@@ -7,7 +7,7 @@
 #
 # Keep DejaVu and Noto Sans for layout tests and a CJK font for Chinese and
 # Japanese. Without CJK, the pinyin budgets measure a fruitless search for
-# glyphs (polyglotic-hq 386). Prefer the smaller WenQuanYi Micro Hei download
+# glyphs. Prefer the smaller WenQuanYi Micro Hei download
 # when the host doesn't already supply CJK.
 set -euo pipefail
 
@@ -66,7 +66,7 @@ fi
 
 apt="$dir/apt"
 mkdir -p "$apt/lists/partial" "$apt/cache/archives/partial" "$dir/root"
-# Positive seconds per HTTP(S) request (765). Override to reproduce stalls
+# Positive seconds per HTTP(S) request. Override to reproduce stalls
 # quickly. Three retries (nonnegative count) allow brief mirror outages.
 timeout_seconds=${POLYGLOTIC_APT_TIMEOUT_SECONDS:-20}
 retries=3
@@ -92,7 +92,7 @@ import re
 import sys
 
 # The archive, its country mirrors (gb.), Azure's copy (azure., which GitHub's
-# Ubuntu images use: 1850 M10) and the security host.
+# Ubuntu images use) and the security host.
 official = re.compile(r"^https?://(?:(?:(?:[a-z]{2}|azure)\.)?archive|security)\.ubuntu\.com/ubuntu/?$")
 mirror = os.environ.get("POLYGLOTIC_APT_MIRROR", "")
 
@@ -181,7 +181,7 @@ apt_attempt() {
     wanted+=(libglib2.0-0)
   fi
   # Into a file first: a failure inside `< <(...)` would leave a short list
-  # (no CJK font) and an exit 0 (1850 M10).
+  # (no CJK font) and an exit 0.
   if ! apt-cache "${opts[@]}" depends --recurse --no-recommends --no-suggests \
     --no-conflicts --no-breaks --no-replaces --no-enhances "${wanted[@]}" >"$apt/depends"; then
     echo "Qt libraries: apt-cache could not list the packages' dependencies" >&2
@@ -215,7 +215,7 @@ else
   primary_name=${mirror:-image sources}
   # The fallback is worth its wall time only on another host: when every
   # source the first attempt used is already on archive.ubuntu.com, it would
-  # retry the host that just failed (1850 L6). Sources that also name another
+  # retry the host that just failed. Sources that also name another
   # host (security.ubuntu.com on stock images) still fall back, because the
   # fallback moves them all onto the archive. The first attempt's sources are
   # still in $sources.

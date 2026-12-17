@@ -1,5 +1,5 @@
-"""One build, stamped (polyglotic-hq 1045): each flavour's identity, and a
-preview or rehearsal never reads a value that is the release's (RULES #7)."""
+"""One build, stamped: each flavour's identity, and a
+preview or rehearsal never reads a value that is the release's."""
 
 import json
 import subprocess
@@ -14,11 +14,11 @@ from polyglotic_desktop.core.releases import identity
 from polyglotic_desktop.platform.windows.system import CONTENT_FOLDER_SUFFIX
 
 RELEASE = identity.flavour("release")
-REAL_KEY = identity.FEED_KEYS[0]  # the release feed's public key (DECISIONS #97)
+REAL_KEY = identity.FEED_KEYS[0]  # the release feed's public key
 
 EXPECTED = {
     # pack ID, title, credential, data folder, Run value, shortcuts, server, packs
-    # - as HQ's scripts/preview_roll.py names them (PREVIEW, REHEARSAL)
+    # Preview and rehearsal build names
     "release": (
         "Polyglotic", "Polyglotic", "Polyglotic/device", "Polyglotic", "Polyglotic",
         None, "https://api.polyglotic.io", "https://updates.polyglotic.io/",
@@ -113,10 +113,11 @@ def test_a_deleted_feed_folder_stops_updates_never_the_app(tmp_path: Path) -> No
     assert gone.update_feed(tmp_path) == str(tmp_path)
 
 
-def test_the_release_reads_its_own_feed_whatever_the_program_folder(
-    tmp_path: Path,
-) -> None:
-    assert RELEASE.update_feed(tmp_path) == "https://updates.polyglotic.io/"
+def test_the_release_reads_its_own_feed_whatever_the_program_folder() -> None:
+    assert (
+        RELEASE.update_feed(Path("some-program-folder"))
+        == "https://updates.polyglotic.io/"
+    )
 
 
 @pytest.mark.parametrize(
@@ -265,7 +266,7 @@ def test_the_app_reads_no_real_value_in_a_flavoured_copy(
     assert data == {own.data_folder}
     assert said["linux_credential"] == own.credential
     assert said["linux_store_entry"] == own.credential
-    # Windows keeps content on this PC, beside the flavour's settings (1145).
+    # Windows keeps content on this PC, beside the flavour's settings.
     assert said["windows_data"] == own.data_folder + CONTENT_FOLDER_SUFFIX
     if sys.platform == "win32":
         assert (said["credential"], said["run_value"]) == (

@@ -25,7 +25,6 @@ from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
 from polyglotic_desktop.platform.speaking import SpeakerThread
 from polyglotic_desktop.platform.windows import voices
-from polyglotic_desktop.ports.clips import ClipMode
 
 PUBLIC = Path(__file__).parents[1] / "audio" / "fleurs-en-10098964113747380446.flac"
 
@@ -66,7 +65,6 @@ def test_a_capture_timeout_with_audio_waiting_keeps_every_sample(
         ClipStore(tmp_path / "clips.sqlite"),
         session_audio=audio,
         clock=lambda: origin,
-        session_origin=origin,
     )
     received = bytearray()
 
@@ -77,7 +75,7 @@ def test_a_capture_timeout_with_audio_waiting_keeps_every_sample(
         recorder.frame("app", at, np.frombuffer(packet, dtype="<f4"))
 
     try:
-        recorder.start("app", "Public", ClipMode.SESSION, session_id="test")
+        recorder.start("app", "Public", session_id="test", session_origin=origin)
         capture.start(frame)
         assert stream.done.wait(4)
         capture.stop()
@@ -142,8 +140,8 @@ class CaptureWinMM:
 def test_history_play_streams_sample_continuously_across_lines(
     qapp: Any, tmp_path: Path
 ) -> None:
-    from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-    from polyglotic_desktop.core.history import KeepFor, Retention
+    from tests.ui_next.history_seed import history_archive
+
     from polyglotic_desktop.ports.history import SessionHeader, SessionLine
     from polyglotic_desktop.ui_next.archive_presentation import PLAYING_LINE_ROLE
     from polyglotic_desktop.ui_next.session_page import SessionPage
@@ -160,9 +158,7 @@ def test_history_play_streams_sample_continuously_across_lines(
     device = CaptureWinMM()
     speaker = SpeakerThread(Mock(), voices.WaveOut)
     now = datetime(2026, 12, 11, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = history_archive()
     stamp = now.isoformat()
     header = SessionHeader(
         "test", stamp, stamp, "app", "Public", "en", "Talk", "", True

@@ -1,13 +1,11 @@
-"""The move proof (859's S0): a pure move passes, every planted edit fails."""
-
 from __future__ import annotations
 
 import ast
-import subprocess
 import sys
 from pathlib import Path
 
 import pytest
+from tests.tools.git_repo import commit_base, git
 from tools.move_check import compare
 
 from tools import move_check
@@ -226,28 +224,19 @@ def test_the_tool_imports_only_the_standard_library() -> None:
     assert imported <= set(sys.stdlib_module_names)
 
 
-def _git(repo: Path, *args: str) -> None:
-    subprocess.run(["git", "-C", str(repo), *args], check=True, capture_output=True)
-
-
 @pytest.fixture
-def repo(tmp_path: Path) -> Path:
-    _git(tmp_path, "init", "-q")
-    _git(tmp_path, "config", "user.email", "test@example.invalid")
-    _git(tmp_path, "config", "user.name", "Test")
-    _git(tmp_path, "config", "commit.gpgsign", "false")
+def repo(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     (tmp_path / "big.py").write_text(BIG, encoding="utf-8")
     (tmp_path / "notes.md").write_text("plan\n", encoding="utf-8")
-    _git(tmp_path, "add", ".")
-    _git(tmp_path, "commit", "-qm", "base")
+    commit_base(tmp_path, monkeypatch, "big.py", "notes.md")
     return tmp_path
 
 
 def _commit_move(repo: Path, small: str) -> None:
     (repo / "big.py").write_text(BIG_AFTER, encoding="utf-8")
     (repo / "small.py").write_text(small, encoding="utf-8")
-    _git(repo, "add", ".")
-    _git(repo, "commit", "-qm", "move")
+    git(repo, "add", "big.py", "small.py")
+    git(repo, "commit", "-qm", "move")
 
 
 def test_the_command_passes_a_pure_move_between_commits(
@@ -271,18 +260,22 @@ def test_the_command_fails_a_planted_edit_and_names_it(
     assert "added: small.py:" in out
 
 
-def test_the_command_reads_the_working_tree_without_a_head(repo: Path) -> None:
+def test_the_command_reads_the_working_tree_without_a_head(
+    repo: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     (repo / "big.py").write_text(BIG_AFTER, encoding="utf-8")
     (repo / "small.py").write_text(SMALL, encoding="utf-8")
-    _git(repo, "add", "small.py")  # git diff BASE sees tracked files only
+    git(repo, "add", "small.py")  # git diff BASE sees tracked files only
     assert move_check.main(["HEAD", "--repo", str(repo)]) == 0
+    # Comparing HEAD with itself also exits zero. Require the unstaged move.
+    assert "3 unit(s) moved unchanged" in capsys.readouterr().out
 
 
 def test_a_change_with_no_python_file_says_so(
     repo: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     (repo / "notes.md").write_text("plan, revised\n", encoding="utf-8")
-    _git(repo, "commit", "-qam", "docs")
+    git(repo, "commit", "-qam", "docs")
     assert move_check.main(["HEAD~1", "HEAD", "--repo", str(repo)]) == 0
     assert capsys.readouterr().out.strip() == "move check: no Python file changed"
 

@@ -2,15 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-07
-- **Decided by:** polyglotic-hq project 157 proposed the tiers and the
-  sources; DECISIONS #65 leaves "basic dictionaries as a launch goal" to
-  the user, with this groundwork as the default meanwhile. Project 164
-  built it; Claude reviews it with the pull request.
 
 ## Situation
 
 Captions come in about 24 languages; the app has dictionaries for two
-(CC-CEDICT, ECDICT - decision 0009). Project 157 found open data good
+(CC-CEDICT, ECDICT - decision 0009). Evaluation found open data good
 enough for "basic" lookups in ten more, from one pipeline: Wiktionary as
 kaikki.org extracts it (every language, English glosses, inflection
 tables), JMdict for Japanese, wordfreq for frequency ranks.
@@ -31,19 +27,19 @@ tables), JMdict for Japanese, wordfreq for frequency ranks.
   from JMdict's own sequence number; `wiktes:` (Wiktionary, Spanish) from
   `word|part of speech|etymology number`, since kaikki has no IDs. A
   pack's name is lower-case letters and digits only - the server's
-  `EntryId` pattern rejects a hyphen (157 had proposed `wikt-es:`).
+  `EntryId` pattern rejects a hyphen as in `wikt-es:`.
 - **Two files per pack, one per meanings language:** `<name>.sqlite`
   (English) and `<name>-zh.sqlite` (the Chinese edition of Wiktionary's
   glosses, English where it has none). The same entries and IDs.
 - **The cut:** entries wordfreq ranks, or that have a level - the words a
   learner can meet in speech.
-- **Nothing ships** until the user answers DECISIONS #65: no installer
+- **Nothing ships** without approval: no installer
   change, no download yet.
 
 ## Why
 
 - One pipeline makes each further language a config and a reader, not a
-  new build (157: about 15 agent-days for ten languages).
+  new build (about 15 agent-days for ten languages).
 - Same format, same reader: core's lookups don't learn a new file.
 - Two files rather than a second meanings column keep the format at 1 and
   each file's credits simple; the cost is the forms tables twice.

@@ -12,16 +12,16 @@ the fallback for a form the table hasn't got.
 simplemma is imported only when a pack that needs it is used - and the
 split works without it: the installed app leaves it out (decision 0123),
 and a word is then looked up through the pack's own table alone (Russian:
-96.4 % of running words found without it, 96.6 % with; polyglotic-hq 327).
+96.4 % of running words found without it, 96.6 % with).
 
 French elides: "l'homme", "qu'il", "j'ai" are two words each, written as
 one run of letters. A run is cut after its first apostrophe when what
 stands before it is one of the language's elided words (`ELIDED`), so
 "homme" is the word a learner points at and "l'" the one before it;
-"aujourd'hui" stays whole (polyglotic-hq 341: a split of its own name in
+"aujourd'hui" stays whole (a split of its own name in
 the packs list, `elided`, so an app from before it is never offered a
 French pack it would cut wrongly). Italian elides the same way
-("l'uomo", "dell'anno", "c'è"; polyglotic-hq 380).
+("l'uomo", "dell'anno", "c'è").
 
 Some languages write small words onto the next or the last one without
 an apostrophe: Arabic's "and", "the", "with" (والكتاب is و + ال +
@@ -29,8 +29,8 @@ an apostrophe: Arabic's "and", "the", "with" (والكتاب is و + ال +
 got is then looked up as what is left without them (`CLITICS`): guesses,
 after simplemma's, tried only when nothing else is found, so a word the
 pack has whole (وزير, minister, not و + زير) is never cut. Indonesian's
-and Hindi's regular endings and prefixes are guessed off the same way
-(polyglotic-hq 380). The split's own name in the packs list (`clitics`)
+and Hindi's regular endings and prefixes are guessed off the same way. The split's
+own name in the packs list (`clitics`)
 keeps an app without these from a pack that needs them.
 """
 
@@ -215,7 +215,7 @@ def persian_bases(word: str) -> tuple[str, ...]:
     non-joiner, without the present's prefix (می‌کنم: کنم) or an ending
     (داستان‌های: داستان); written without one, the same with the joiner put
     in (میکنم: می‌کنم) or the ending taken off (کشورهای: کشور). Two letters
-    at least left. Guesses only (polyglotic-hq 387)."""
+    at least left. Guesses only."""
     plain = arabic.plain(word).translate(_FA_LETTERS)
     out = [plain]
     if _ZWNJ in plain:
@@ -301,7 +301,7 @@ def tagalog_bases(word: str) -> tuple[str, ...]:
     hyphen (pag-ukit: ukit); then without a prefix, an infix, a doubled
     first syllable or a suffix (paglalakbay: lakbay; tinatawag: tawag;
     kumikilos: kilos). Guesses only: tried when the pack hasn't got the
-    word (polyglotic-hq 387). Two letters at least are left by the linker,
+    word. Two letters at least are left by the linker,
     three by the rest."""
     lower = word.lower().replace("’", "'")
     lower = lower.removesuffix("'t")  # iba't: iba at
@@ -334,7 +334,7 @@ def tagalog_bases(word: str) -> tuple[str, ...]:
 def czech_bases(word: str) -> tuple[str, ...]:
     """A Czech word without its negative ne- (neměl: měl; nejsou: jsou), or
     a superlative's nej- (nejsnadněji: snadněji). Three letters at least
-    left, so není isn't ní ("her"). Guesses only (polyglotic-hq 387)."""
+    left, so není isn't ní ("her"). Guesses only."""
     lower = word.lower()
     return tuple(
         lower[len(p) :]
@@ -360,8 +360,7 @@ its accent moves (Νοτίου is νότιος)."""
 
 def greek_bases(word: str) -> tuple[str, ...]:
     """A Greek word's dictionary form for a form Wiktionary's tables haven't
-    got (Greek's conjugations are pages of their own). Guesses only
-    (polyglotic-hq 387)."""
+    got (Greek's conjugations are pages of their own). Guesses only."""
     lower = word.lower()
     return tuple(
         lower[: -len(ending)] + then
@@ -453,12 +452,12 @@ AFTER_A_BRACKET: dict[str, Callable[[str], tuple[str, ...]]] = {
 """Per language, the dictionary forms of a word written right after a
 closing bracket or quote, as its lemmas in its line: Korean's particle
 there is the word's inside (대성당(성지)이: -이, the subject particle, not
-이, "this"; polyglotic-hq 516)."""
+이, "this")."""
 CLOSING = frozenset(")]}\"'”’」』》〉")
 """Per language whose names take their suffixes after an apostrophe, what
 a capitalised word inside a sentence may be: a name, cut no further than
-its own rules allow (Turkish's Atlantik is no form of atlamak, to jump;
-polyglotic-hq 388). The first word of a sentence takes `CLITICS`'."""
+its own rules allow (Turkish's Atlantik is no form of atlamak, to jump). The first
+word of a sentence takes `CLITICS`'."""
 _SENTENCE_ENDS = ".!?…"
 
 
@@ -490,7 +489,7 @@ class SpacedSplit:
     """Words by letters, lemmas by simplemma, for `language` ("es").
     `simplemma`: False to split as the installed app does, without it
     (decision 0123) even where it's installed - a pack's build checks its
-    commonest words so (polyglotic-hq 390)."""
+    commonest words so."""
 
     single_word_lemmas = False
 
@@ -498,7 +497,7 @@ class SpacedSplit:
         self.language = language
         # simplemma has no data for Korean and raises on it, so Korean is
         # split without it wherever it's installed (its guesses are its own:
-        # `CLITICS`; polyglotic-hq 510)
+        # `CLITICS`)
         self.simplemma = simplemma and rules(language).split is not Split.KOREAN
 
     def words(self, text: str) -> Sequence[SplitWord]:

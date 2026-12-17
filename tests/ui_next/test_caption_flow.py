@@ -1,9 +1,5 @@
-"""The one layout in the caption layout engine and a caption window
-(polyglotic-hq 340, decision 0132): word links keep their colours and
-their arrows in every way of filling the window, and a resize step and a
-new caption stay in today's budgets. Captions running on into each other
-and their parts lined up went with the Lab in 0.2.0 (2405). Offscreen,
-made-up captions."""
+"""Word links retain their colours and arrows across caption layouts (decision
+0132)."""
 
 from dataclasses import replace
 from functools import partial
@@ -105,8 +101,8 @@ def test_link_fade_uses_both_visible_words_and_clock(
     window.set_look(replace(window.look, word_links=style))
     now = [10.0]
     window.clock = lambda: now[0]
-    window._link_fades.clear()
-    window._link_fades_pending.clear()
+    window.frames._link_fades.clear()
+    window.frames._link_fades_pending.clear()
     line = window.view.lines[-1]
     glyphs: list[tuple[QColor, QColor, float]] = []
     connectors: list[float] = []
@@ -212,7 +208,7 @@ def test_link_fade_uses_both_visible_words_and_clock(
     window._tick()
     qapp.processEvents()
     frames.append(window.canvas.grab().toImage())
-    assert not window._link_fades_pending
+    assert not window.frames._link_fades_pending
     assert updated and dirty in updated and whole not in updated
     assert glyphs and all(share == pytest.approx(1.0) for _, _, share in glyphs)
     assert connectors and all(share == pytest.approx(1.0) for share in connectors)
@@ -232,14 +228,14 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
     window.set_look(replace(window.look, word_links=WordLinks.COLOURS))
     now = [30.0]
     window.clock = lambda: now[0]
-    window._link_fades.clear()
-    window._link_fades_pending.clear()
+    window.frames._link_fades.clear()
+    window.frames._link_fades_pending.clear()
     line = window.view.lines[-1]
     window.canvas.repaint()
     window.link_fades(line)
-    first, second = sorted(window._link_fades)[:2]
-    window._link_fades = {first: 30.0, second: 30.35}
-    window._link_fades_pending = {first, second}
+    first, second = sorted(window.frames._link_fades)[:2]
+    window.frames._link_fades = {first: 30.0, second: 30.35}
+    window.frames._link_fades_pending = {first, second}
     first_area = window.canvas.link_area(line.key, {(first[1], first[2])})
     second_area = window.canvas.link_area(line.key, {(second[1], second[2])})
     assert first_area is not None and second_area is not None
@@ -257,13 +253,13 @@ def test_staggered_link_fades_only_dirty_the_links_still_finishing(
     window._wake()
     now[0] = 30.71
     window._tick()
-    assert window._link_fades_pending == {second}
+    assert window.frames._link_fades_pending == {second}
     assert updated[-1] == first_area.united(second_area)
     updated.clear()
 
     now[0] = 31.06
     window._tick()
-    assert not window._link_fades_pending
+    assert not window.frames._link_fades_pending
     assert updated == [second_area]
     assert not window._tick_timer.isActive()
 
@@ -274,11 +270,11 @@ def test_link_fade_repaint_and_scroll_do_not_restart(qapp: QApplication) -> None
     window.set_look(replace(window.look, word_links=WordLinks.ARROWS))
     now = [20.0]
     window.clock = lambda: now[0]
-    window._link_fades.clear()
-    window._link_fades_pending.clear()
+    window.frames._link_fades.clear()
+    window.frames._link_fades_pending.clear()
     line = window.view.lines[-1]
     window.link_fades(line)
-    started = dict(window._link_fades)
+    started = dict(window.frames._link_fades)
     window.canvas.repaint()
     now[0] += 0.7
     finished_fade = window.link_fades(line)
@@ -293,7 +289,9 @@ def test_link_fade_repaint_and_scroll_do_not_restart(qapp: QApplication) -> None
     assert finished_fade and all(
         share == pytest.approx(1.0) for share in finished_fade.values()
     )
-    assert all(window._link_fades[key] == since for key, since in started.items())
+    assert all(
+        window.frames._link_fades[key] == since for key, since in started.items()
+    )
 
 
 @pytest.mark.parametrize("reason", ["zero", "reduced-motion"])
@@ -313,14 +311,14 @@ def test_link_fade_is_instant_for_zero_or_reduced_motion(
     window = window_of(qapp, captions=1)
     kept_widgets.append(window)
     window.set_look(replace(window.look, word_links=WordLinks.COLOURS))
-    window._link_fades.clear()
-    window._link_fades_pending.clear()
+    window.frames._link_fades.clear()
+    window.frames._link_fades_pending.clear()
     line = window.view.lines[-1]
     finished_fade = window.link_fades(line)
     assert finished_fade and all(
         share == pytest.approx(1.0) for share in finished_fade.values()
     )
-    assert not window._link_fades_pending
+    assert not window.frames._link_fades_pending
 
 
 def test_video_links_show_a_contrasting_edge_over_matching_footage(
@@ -451,8 +449,8 @@ def test_arrows_paint_curves_without_underlines_in_every_layout(
 def test_arrows_join_a_word_to_its_counterpart_in_every_line_pair(
     qapp: QApplication, flow: FlowOptions
 ) -> None:
-    """Arrows were turned off whenever captions filled the width: the pour
-    had no facing rows to join (309)."""
+    """Arrows were turned off whenever captions filled the width: the pour had no
+    facing rows to join."""
     (line,) = lines_of(finished("a", GAME, CONTROLS), links=WordLinks.ARROWS).lines
     image, laid = painted(engine_of(flow, arrows=True), line, 900)
     said = next(r for r in laid.rows if r.row.kind is RowKind.ORIGINAL)
@@ -497,9 +495,8 @@ def test_the_engine_lays_every_character_in_lines_inside_the_width(
                 )
                 assert layout.text() == display
                 assert held == len(display)
-                # a live caption's trail is added after its words are
-                # placed, so it may hang past the width - by itself at most
-                # (by 189 + 69.5 - 240 = 18.5 px in Linux's fonts, 357)
+                # A live caption's trail is added after layout and can overhang by its
+                # own width.
                 hang = 0.0
                 if row.row.text.endswith(LIVE_TRAIL):
                     hang = QFontMetricsF(layout.font()).horizontalAdvance(LIVE_TRAIL)
@@ -512,11 +509,7 @@ def test_the_engine_lays_every_character_in_lines_inside_the_width(
 
 
 def a_chinese_face() -> None:
-    """Skips a test of a caption window's lines on a machine where the
-    faces the captions name for Chinese have no Chinese (Linux CI, 357).
-    There it comes from a fallback whose lines are taller than the face
-    the layout measured, so the window's lines overlap and no top edge
-    clears them. Windows always has a Chinese face."""
+    """Fallback fonts can change the line height on Linux."""
     font = QFont()
     font.setFamilies(list(CJK_FAMILIES["zh"]))
     if not QFontMetricsF(font).inFont("我"):
@@ -577,7 +570,7 @@ def test_a_live_update_is_within_a_new_captions_budget(qapp: QApplication) -> No
         )
         for n in range(12)
     ]
-    # as many as the tries take: 24 a try, and a busy PC's third ran out (437)
+    # as many as the tries take: 24 a try, and a busy PC's third ran out
     updates = cycle(grown)
 
     def arrive() -> None:
@@ -594,8 +587,8 @@ def test_a_live_update_is_within_a_new_captions_budget(qapp: QApplication) -> No
 def test_a_caption_cut_off_at_the_top_shows_from_a_whole_line(
     qapp: QApplication, links: WordLinks
 ) -> None:
-    """DECISIONS #379 (supersedes 151/W3 at-rest top-snapping): a caption
-    straddling the top edge stays rendered and naturally clipped at PAD."""
+    """A caption straddling the top edge stays rendered and naturally clipped at
+    PAD."""
     a_chinese_face()
     look = CaptionLook(arrival=Arrival.STEP, word_links=links)
     window = window_of(qapp, captions=20, look=look)
@@ -659,9 +652,8 @@ def test_scroll_keeps_visible_rows_of_a_partly_clipped_older_caption(
 def test_a_translation_stays_visible_after_its_original_scrolls_out(
     qapp: QApplication,
 ) -> None:
-    """DECISIONS #379 (supersedes 2464 at-rest whole-pair snapping): when an
-    original scrolls above PAD, its still-visible translation stays rendered
-    and naturally clipped at PAD until bottom <= PAD."""
+    """When an original scrolls above PAD, its still-visible translation stays
+    rendered and naturally clipped at PAD until bottom <= PAD."""
     window = flow_window(qapp, captions=20)
     visible_translations_past_original: list[tuple[int, int]] = []
     for height in range(150, 330, 7):
@@ -692,9 +684,7 @@ def test_a_translation_stays_visible_after_its_original_scrolls_out(
 def test_the_new_layout_starts_below_the_notice_line(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """350's room above the captions + DECISIONS #379: captions clip cleanly
-    at the notice foot (61.0) without drawing over the notice, and any caption
-    extending below 61.0 remains rendered."""
+    """Captions clip at the foot of the notice."""
     a_chinese_face()
     window = flow_window(qapp, captions=20)
     window.resize(900, 300)
@@ -743,9 +733,9 @@ def test_composer_font_width_cache_bounds_unique_tokens_and_keeps_common_words(
 def test_right_aligned_live_ellipsis_stays_inside_text_column_before_speaker_bar(
     qapp: QApplication,
 ) -> None:
-    """2934: right-aligned own lines ('You') reserve the trailing ellipsis inside
-    the text column so it ends where a finished line ends, before the speaker bar;
-    left-aligned lines and finished lines without an ellipsis are unchanged."""
+    """Right-aligned own lines ('You') reserve the trailing ellipsis inside the text
+    column so it ends where a finished line ends, before the speaker bar; left-aligned
+    lines and finished lines without an ellipsis are unchanged."""
     from tools.recorded_captions import MIC
 
     from polyglotic_desktop.core.lexicon.readings import Reading

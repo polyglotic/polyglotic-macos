@@ -1,7 +1,6 @@
 """Secure connections when a certificate's dates and this PC's clock disagree (decision 0104).
 
-polyglotic-hq 313 (2026-11-14): a tester couldn't sign in - "Check this
-PC's date and time" - with the date right. Python verifies our server's
+Python verifies our server's
 certificate with OpenSSL against the certificates in Windows' stores
 (`load_default_certs` reads its trusted roots *and* its intermediates),
 and when one of those is out of date - an old cross-signed root, an
@@ -72,8 +71,7 @@ passes it to OpenSSL as it is (proved by tests/test_tls.py)."""
 
 WRITTEN = datetime(2026, 11, 14, tzinfo=UTC)
 """When this code was written: no copy of it runs earlier. The floor when
-the build left no time of its own (run from source, or a stamp from
-before 313)."""
+the build left no time of its own (run from source, or a stamp from older versions)."""
 
 
 def utc_now() -> datetime:
@@ -97,7 +95,7 @@ its own LibreSSL reads. The packed Mac app's OpenSSL looks for roots only
 where python.org's Python keeps them
 (/Library/Frameworks/Python.framework/Versions/3.12/etc/openssl), which a
 learner's Mac hasn't: no roots, so every secure connection failed, said
-as something on the network in the way (polyglotic-hq 512). None off a
+as something on the network in the way. None off a
 Mac: Windows' stores are read as before (decision 0104)."""
 
 
@@ -108,12 +106,11 @@ LINUX_BUNDLES = (
     Path("/etc/ssl/ca-bundle.pem"),  # openSUSE
     Path("/etc/ssl/cert.pem"),  # Alpine, and others that link one here
 )
-"""Where each Linux keeps the roots it trusts, as one file (polyglotic-hq
-550). The packed app's OpenSSL looks only where the build's Python was
+"""Where each Linux keeps the roots it trusts, as one file. The packed app's
+OpenSSL looks only where the build's Python was
 configured to (`/etc/ssl` and its `certs` folder of hashed links): Fedora
 keeps its roots under /etc/pki, so a packed app found none there and no
-secure connection - sign-in above all - would have worked, as on the Mac
-(512)."""
+secure connection - sign-in above all - would have worked, as on the Mac."""
 
 
 def linux_roots(
@@ -156,7 +153,7 @@ def _say_once(key: tuple[object, ...], what: str, error: BaseException) -> None:
 def roots() -> dict[str, object]:
     """Where this copy's secure connections find the roots they trust, and
     how many they have - OpenSSL's default places and `trusted()`'s store
-    counts (`--check-tls`, polyglotic-hq 512). Names and counts only."""
+    counts (`--check-tls`). Names and counts only."""
     paths = ssl.get_default_verify_paths()
     return {
         "openssl": ssl.OPENSSL_VERSION,
@@ -383,7 +380,7 @@ def _failed(secured: _Secured, error: ssl.SSLCertVerificationError) -> None:
     """The handshake failed verification: said once, with the certificates
     the server sent (the path OpenSSL built isn't known) - and, when this
     copy trusts no roots at all, that it's the app's fault, not the
-    network's (polyglotic-hq 512)."""
+    network's."""
     check = _checks.get(secured.context)
     now = check.clock() if check is not None else utc_now()
     outcome = ""

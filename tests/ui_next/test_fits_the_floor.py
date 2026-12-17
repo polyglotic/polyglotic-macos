@@ -1,10 +1,9 @@
-"""The main window at its floor (760 x 520) in every language and text size
-(polyglotic-hq 354): rows wrap (`controls.Flow`), a long button's words
-wrap (`WrapButton`, `WrapCheckBox`), a choice of several goes onto two
-lines (`Segmented`), a word table's columns narrow
-and the sidebar at a large text size is only as wide as its words need.
-The whole window, every page and Settings section, in every language: the
-UI lab's `w4_pages_at_floor`."""
+"""The main window at its floor in every language and text size: rows wrap
+(`controls.Flow`), a long button's words wrap (`WrapButton`, `WrapCheckBox`), a choice
+of several goes onto two lines (`Segmented`), a word table's columns narrow and the
+sidebar at a large text size is only as wide as its words need. The whole window,
+every page and Settings section, in every language: the UI lab's
+`w4_pages_at_floor`."""
 
 from collections.abc import Iterator
 from unittest.mock import patch
@@ -216,9 +215,8 @@ def test_a_tables_columns_narrow_to_leave_the_meaning_room(qapp: QApplication) -
 def test_the_sidebar_at_a_large_text_size_leaves_the_page_room(
     at_normal: QApplication, size: str
 ) -> None:
-    """At the Largest text size the sidebar was 267 of the floor's 760 px
-    (184 times 1.45): now only as wide as its words need - under the usual
-    first size; at it, as it was."""
+    """At the Largest text size the sidebar was 267 of the floor's 760 px: now only as
+    wide as its words need - under the usual first size; at it, as it was."""
     style.use_app_text_size(size)
     quit_action = QAction("Quit")
     window = MainWindow(quit_action)
@@ -236,10 +234,8 @@ def test_the_sidebar_at_a_large_text_size_leaves_the_page_room(
 def test_at_the_floor_the_sidebar_scrolls_rather_than_squash_its_buttons(
     at_normal: QApplication,
 ) -> None:
-    """At the Largest text size (1.75 since decision 0244) the floor's 520 px
-    is shorter than the sidebar: its pages' buttons were squashed, their
-    words cut top and bottom (the UI lab, polyglotic-hq 524). Its column
-    scrolls instead, every button its own height."""
+    """At the largest text size, the sidebar must scroll to expose all pages (decision
+    0244)."""
     style.use_app_text_size("largest")
     window = MainWindow(QAction("Quit"))
     for key in ("home", "words", "learning", "account"):

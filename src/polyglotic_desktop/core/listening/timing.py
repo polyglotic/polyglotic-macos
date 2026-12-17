@@ -12,7 +12,7 @@ not at a cut: below).
 Speech detection marks the start of speech late when the first sound is
 soft, so a caption that starts after silence starts `ONSET_LEAD_IN_SEC`
 before its first speech frame - never reaching into audio already sent
-for the source's caption before (`TimingRules.lead_in`, project 038).
+for the source's caption before (`TimingRules.lead_in`).
 
 The rules and constants come from the proof of concept
 (`overlay_core._capture_loop_inner`, `_plan_final`, `_commit_run` on its
@@ -20,7 +20,7 @@ The rules and constants come from the proof of concept
 in protocol version 2 is a move, not a rewrite (polyglotic-server decision
 0003).
 
-`TimingRules` (polyglotic-hq project 033) adds the options the proof of
+`TimingRules` adds the options the proof of
 concept didn't have, all off by default so the defaults are the proof of
 concept's: the ordinary live-update interval, a shorter silence hangover, breath cuts (finishing a long
 stretch at the next short pause), and turn cuts (finishing a caption
@@ -28,7 +28,7 @@ sooner when another source starts speaking).
 
 The app doesn't use those defaults: it follows `INSTANT_RULES` (joining only
 onto fragments) and the learner's
-longest wait for text (`max_wait`; polyglotic-hq 277): speech never runs
+longest wait for text (`max_wait`): speech never runs
 longer than that without a live update asked for.
 
 A caption finished while the speech goes on - a breath cut's limit, a
@@ -37,9 +37,7 @@ long-speech split - is cut at the quietest moment of the last
 fell on, and the requests say so (`cut_after`, `cut_before`): no margin at
 the cut, so the two captions' audio meets without overlapping, and the
 server leaves the first caption's text open at its end (desktop decision
-0083, polyglotic-hq 291: a tester's fast video was cut every 6.02s
-mid-word, each piece ending in a full stop and half of them repeating the
-last one's last words).
+0083).
 
 Not thread-safe: one caller at a time (capture threads take a lock).
 """
@@ -66,9 +64,8 @@ FRAME_SEC = FRAME_SAMPLES / VAD_SAMPLE_RATE
 SLICE_PAD_SEC = 0.2
 # Speech detection (Silero) marks speech late on a soft first sound: a
 # caption that starts after silence is taken to start this much before its
-# first speech frame - with SLICE_PAD_SEC, 0.5s of audio before it. Project
-# 038 (FLEURS, the desktop's own detection and timing, a CPU speech model):
-# the first word of a clip's first caption came back in 68 of 75 English
+# first speech frame - with SLICE_PAD_SEC, 0.5s of audio before it. On FLEURS, the
+# first word of a clip's first caption came back in 68 of 75 English
 # clips with 0.5s before it, against 60 with 0.2s; 0.8s gave 70.
 ONSET_LEAD_IN_SEC = 0.3
 # A speech segment ends after this much silence ...
@@ -79,11 +76,10 @@ MIN_SPEECH_SEC = 0.4
 # little for the speech model to place the language.
 LIVE_MIN_AUDIO_SEC = 1.0
 # Seconds between live updates, by default (the user can choose 0.5 to 20,
-# or off). 1.0 since polyglotic-hq 494 (DECISIONS.md #211, the user,
-# 2026-11-18: "two agree" every 1.0 s): the server says what two live updates
+# or off). The server says what two live updates
 # in a row agree on is established (its decision 0095), and 1.0 s apart
 # establishes about half the words 2.6 s before the finished caption - 37 %
-# at the old 1.5 s (polyglotic-hq 487, live's speech model). About 3.2 times
+# at the old 1.5 s (live's speech model). About 3.2 times
 # Steady's audio on the speech model, against 2.4 times at 1.5 s.
 LIVE_UPDATE_INTERVAL_SEC = 1.0
 # A live caption grows in sections: once the current one passes this long,
@@ -100,19 +96,17 @@ FINAL_MAX_SEC = 20.0
 JOIN_GAP_SEC = 2.0
 # Joins repair fragments only: speech is joined onto the caption before it
 # only if that one ran less than this - a sentence cut short by a pause,
-# not a whole sentence (project 033; project 021 measured whole-run joins
-# as the biggest waste: each re-heard the whole run, up to 20s).
+# not a whole sentence (each re-heard the whole run, up to 20s).
 FRAGMENT_SEC = 2.0
 # The longest wait for text: in every caption mode, speech never runs longer
-# than this without text asked for - a live update when nothing else is due
-# (polyglotic-hq 277; the user, 2026-11-11: "max 3s or something before
-# displaying current text"). The learner chooses it, within MAX_WAIT_RANGE.
+# than this without text asked for - a live update when nothing else is due. The
+# learner chooses it, within MAX_WAIT_RANGE.
 MAX_WAIT_FOR_TEXT_SEC = 2.0
 MAX_WAIT_RANGE = (2.0, 6.0)
 # A caption finished while the speech goes on (a breath cut's limit, a
 # long-speech split) is cut at the quietest moment of this many seconds
 # before the limit - between words, not where the limit fell (decision
-# 0083). polyglotic-hq 291, a tester's fast video: speech detection said
+# 0083). On fast speech, detection said
 # speech all through, but the quietest 32ms of the 1.5s before each 6s
 # limit was near silence in all 13 cuts; at the limit itself it was
 # mid-word.
@@ -125,7 +119,7 @@ _QUIET_RUN_FRAMES = 3
 # `limits.speech_seconds_per_minute`). Over it the server refuses live
 # updates - all of them, until enough of the minute has aged out: with
 # three apps talking at 0.75s, every live update for about 20s of each
-# minute (polyglotic-hq 307). So the app keeps to it itself, evenly
+# minute. So the app keeps to it itself, evenly
 # (decision 0097): live updates wait their turn for a share of it.
 SPEECH_SECONDS_PER_MINUTE = 600.0
 # The app's own share of the ceiling: under it by more than the difference
@@ -158,8 +152,7 @@ class BreathCut:
     pause it is split anyway, like the long-speech split. A breath cut is
     deliberate, so what follows it is never joined onto it. Gives finished
     captions in pieces of a few seconds instead of nothing until a long
-    stretch ends (project 021's item 2). The defaults are 021's; the
-    caption modes' own are `INSTANT_BREATH`."""
+    stretch ends. The app uses `INSTANT_BREATH`."""
 
     after: float = 4.0
     pause: float = 0.3
@@ -169,7 +162,7 @@ class BreathCut:
 @dataclass(frozen=True, slots=True)
 class TimingRules:
     """The timing rules' options. The defaults are the proof of concept's,
-    except the lead-in (the proof of concept had none: project 038)."""
+    except the lead-in (the proof of concept had none)."""
 
     silence_hangover: float = SILENCE_HANGOVER_SEC
     """Seconds of silence that end a speech segment."""
@@ -196,13 +189,10 @@ class TimingRules:
 
 
 INSTANT_BREATH = BreathCut(after=3.0, pause=0.3, limit=6.0)
-"""Instant's breath cut - 3s, a 0.3s pause, cut at 6s (polyglotic-hq 268,
-from 243's phase 2 on the real models, 2026-11-09): in continuous speech
-021's 4/0.3/8 almost never found its pause, so the 8s limit fired and
-showed nothing for 8.2s at a time (the user's F34); at 3/6 it's 6.2s.
-Since polyglotic-hq 296 (decision 0088; the user, 2026-11-13: "We don't
-need to rewrite words spoken 3 seconds ago right?"): without one the
-finished caption redid the whole stretch, up to the long-speech split's
+"""Instant's breath cut - 3s, a 0.3s pause, cut at 6s: in continuous speech
+a 4/0.3/8 split almost never found its pause, so the 8s limit fired and
+showed nothing for 8.2s at a time; at 3/6 it's 6.2s.
+Without a breath cut the finished caption redid the whole stretch, up to the long-speech split's
 20s. In pieces, text more than a line or two up never changes."""
 
 INSTANT_RULES = TimingRules(breath_cut=INSTANT_BREATH, join_only_under=FRAGMENT_SEC)
@@ -354,7 +344,7 @@ class CaptionTiming:
         self.max_wait = max_wait
         """The longest wait for text (seconds): speech never runs longer
         than this since its caption's start or its last live update
-        without a live update, whatever the schedule (polyglotic-hq 277). The learner's choice, in
+        without a live update, whatever the schedule. The learner's choice, in
         MAX_WAIT_RANGE; None: no such rule (the proof of concept's)."""
         self.rules = rules = rules or TimingRules()
         self.pace_hint: float | None = None
@@ -366,7 +356,7 @@ class CaptionTiming:
         captions pick up mid-sentence when resumed."""
         self.paused_sources: frozenset[SourceId] = frozenset()
         """Sources paused on their own - a caption window hidden past the
-        learner's limit (polyglotic-hq 335): nothing is sent for them, as
+        learner's limit: nothing is sent for them, as
         while paused, and their speech is still followed."""
         self.speech_ceiling: float | None = SPEECH_SECONDS_PER_MINUTE
         """The server's speech ceiling, seconds of audio a minute: live

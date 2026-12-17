@@ -1,8 +1,4 @@
-"""The level is kept beside the learning store as well as in it (decision
-0048, polyglotic-hq 237; 223's QA, medium 3): a store set aside after
-damage (206) took the level with it, and "What's your level?" opened at
-the next start before Home said why. Now the new store takes the level
-from its copy, so the learner isn't asked it again."""
+"""Recover the learner's level even when a damaged store has to be set aside."""
 
 import json
 import logging
@@ -136,7 +132,7 @@ def test_a_store_in_memory_keeps_no_copy(
 
 
 def test_a_line_in_words_is_kept_in_the_same_two_values(tmp_path: Path) -> None:
-    """polyglotic-hq 323: no new table or column - a version before it
+    """No new table or column - a version before it
     still opens the file, and reads a scheme it doesn't know."""
     path = tmp_path / "learning.sqlite"
     store = SqliteLearningStore(path)

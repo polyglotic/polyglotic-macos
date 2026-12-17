@@ -1,7 +1,7 @@
 """Which Windows this is, and where the user's own files live (decision 0038:
 `ports/system.py`'s `OsVersion` and `DataFolder`, and protocol.md's `os`).
 
-Moved here from `connection.app` and `main` (polyglotic-hq 179) unchanged:
+Moved here from `connection.app` and `main` unchanged:
 they ask Windows, so only `main` reaches them, through `main.os_adapters`.
 """
 
@@ -54,11 +54,11 @@ def windows_build() -> str:
 def settings_folder() -> Path:
     """Settings which may follow the learner between Windows PCs."""
     base = os.environ.get("APPDATA") or str(Path.home() / "AppData" / "Roaming")
-    return Path(base) / current().data_folder  # a preview's is its own (1045)
+    return Path(base) / current().data_folder  # a preview's is its own
 
 
 def data_folder() -> Path:
     """Content which must stay on this PC, under local application data."""
     base = os.environ.get("LOCALAPPDATA") or str(Path.home() / "AppData" / "Local")
-    # Each build flavour remains separate (1045), without sharing Velopack's root.
+    # Each build flavour remains separate, without sharing Velopack's root.
     return Path(base) / f"{current().data_folder}{CONTENT_FOLDER_SUFFIX}"

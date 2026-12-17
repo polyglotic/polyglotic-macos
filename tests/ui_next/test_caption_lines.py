@@ -101,8 +101,7 @@ def test_quick_previews_line_is_provisional() -> None:
     view.apply(live_update("app-00000"))
     (line,) = view.lines
     assert line.provisional
-    # with its translation under it (polyglotic-hq 268, DECISIONS.md #101),
-    # but no word links
+    # with its translation under it, but no word links
     assert {row.kind for row in line.rows} == {RowKind.ORIGINAL, RowKind.TRANSLATION}
     assert all(row.links == () for row in line.rows)
 
@@ -217,8 +216,7 @@ def test_caption_panel_labels_use_local_time_and_name_each_source_change() -> No
 
 
 def test_a_captions_delay_is_on_its_label_only_when_asked() -> None:
-    """polyglotic-hq 271: "a way to measure / display how long each
-    translation takes" - on the line above the caption, off by default."""
+    """Translation delay appears above the caption when enabled."""
     import dataclasses
     import time
 
@@ -246,8 +244,8 @@ def test_a_captions_delay_is_on_its_label_only_when_asked() -> None:
 
 
 def test_a_views_text_settles_after_the_time_chosen() -> None:
-    """polyglotic-hq 309: at 0s a later hearing only adds to what the
-    view shows - at 3s (as it was) it rewrote words just shown."""
+    """At 0s a later hearing only adds to what the view shows - at 3s (as it was) it
+    rewrote words just shown."""
     said = Clause("We walked to this")
     again = Clause("He went to this door and")
 
@@ -299,7 +297,7 @@ def test_own_source_is_omitted_while_you_and_other_sources_stay() -> None:
     local = now.astimezone().strftime("%H:%M")
     assert [line.label for line in view.lines] == [
         f"English · {local}",
-        f"You · {local}",  # the same language: not named again (1010)
+        f"You · {local}",  # the same language: not named again
         local,
         f"Zoom · {local}",
     ]

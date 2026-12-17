@@ -1,7 +1,5 @@
 """Sound: which speakers and which mic, and whether what I say is
-captioned - one state, shown on Home and in Settings > Speech alike
-(polyglotic-hq 372; the user, 2026-11-15, DECISIONS #175: "Home should
-have an area to choose speaker / microphone settings").
+captioned - one state, shown on Home and in Settings > Speech alike.
 
 - **What you hear**: the apps added on Home are captioned whichever
   speakers play them (each app's own sound, decision 0076); everything the
@@ -107,7 +105,7 @@ class SoundCommands(Protocol):
     def look_for_devices(self, found: Callable[[SoundDevices], None]) -> None:
         """The devices plugged in now, handed to `found` - at once, or once
         they're listed: a Mac took 1.9 s to list them, and the interface
-        waited (polyglotic-hq 523, 563)."""
+        waited."""
         ...
 
     def mic_peak(self) -> float | None:

@@ -1,18 +1,13 @@
 # 0016 The app is packed by PyInstaller as one folder, built and checked by `tools/package/build.py`
 
-- **Status:** accepted. [0309](0309-windows-packaging-on-tags.md)
-  sets the Windows packaging schedule.
+- **Status:** accepted. [0309](0309-windows-packaging-on-tags.md) now
+  determines when the build runs.
 - **Date:** 2026-11-05
-- **Decided by:** the stack - Python and PySide6, PyInstaller one folder,
-  Velopack - the user, 2026-11-04 (polyglotic-hq project 005; README).
-  How the build is done: project 035 (D5) on 2026-11-05, to project 032's
-  checklist for D5 (items 4 and 5). Claude reviews it with the pull
-  request.
 
 ## Situation
 
-Testers install the app with Velopack, which packs a folder. Project 005
-measured a PyInstaller one-folder build of a spike (0.34s to first paint,
+Testers install the app with Velopack, which packs a folder. A prototype
+PyInstaller one-folder build took 0.34s to first paint (with
 38-53MB to download, Defender clean). The real app adds the dictionaries
 (decision 0009), libsndfile, pydantic and websockets, and must ship
 without tests, environment files or tokens, with every licence it owes.
@@ -44,13 +39,12 @@ without tests, environment files or tokens, with every licence it owes.
 - **Installed, the app logs to a file** (`logs/polyglotic.log` in the data
   folder, rotated at 1MB, 3 kept): it has no console. Logs stay
   content-free, as everywhere.
-- **Manual rehearsals** use the same build as a release through the
-  [shared action](../../.github/actions/build-and-pack/action.yml).
+- **Rehearsals and releases** use the same
+  [build action](../../.github/actions/build-and-pack/action.yml).
 
 ## Why
 
-- **Proven and cheap:** project 005 measured it; the user and Claude Code
-  already work in Python.
+- **Low overhead:** the build uses the same Python environment as the app.
 - **A build that checks itself:** the release is made by a workflow
   nobody watches; the checks and the self-check make a broken or leaky
   build fail there, not on a tester's PC.
@@ -58,15 +52,15 @@ without tests, environment files or tokens, with every licence it owes.
   that users can replace the Qt libraries - one folder keeps them as
   separate DLLs.
 - **Alternatives not taken:** Nuitka (compiles to C: smaller, slower to
-  build, antivirus results untested - project 005's "what's left");
+  build, antivirus results untested);
   `pyside6-deploy` (Nuitka underneath); PyInstaller one file (above).
 
 ## What would make us reverse it
 
 - Antivirus engines flagging the build (PyInstaller's bootloader is a
-  known false-alarm source): sign it first (TOPICS.md #2), then consider
+  known false-alarm source): sign it first, then consider
   Nuitka.
-- The download growing past the budget (80MB with dictionaries, MVP.md):
+- The download growing past the budget (80MB with dictionaries):
   trim further, or compress the dictionaries.
 
 ## How we'd reverse it

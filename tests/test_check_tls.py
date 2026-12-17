@@ -1,8 +1,4 @@
-"""The packed app's own secure connections, checked on GitHub's Mac (`--check-tls`,
-polyglotic-hq 512 and 523): the session's WebSocket opened over `wss://` as a
-listening session opens it - the path captions take, through asyncio's
-handshake rather than urllib's - against a real TLS server on 127.0.0.1 with
-the test's own roots (tests/test_tls.py's)."""
+"""Exercise the packaged app's secure connections on macOS."""
 
 import json
 from collections.abc import Callable, Iterator
@@ -39,8 +35,6 @@ def test_a_root_this_copy_doesnt_trust_is_said_not_opened(
     pki: Pki,  # noqa: F811 - the fixture
     secure_server: Callable[[list[str], Authority], FakeServer],  # noqa: F811
 ) -> None:
-    """What 512's learners met on 0.1.7's Mac: no root to check the server
-    by. The check names the failure; it never reads as opened."""
     stranger = Authority("Someone else's root")
     leaf = Authority("leaf")
     server = secure_server(

@@ -1,7 +1,6 @@
-"""The daily feed check: is each channel's public update feed what we published?
+"""The manual feed check: is each channel's public update feed what we published?
 
-Run by `.github/workflows/feed-check.yml` (polyglotic-hq project 032, D5
-item 8; decisions 0018, 0020 and 0044). On Windows a tag has one GitHub
+Run by `.github/workflows/feed-check.yml`. On Windows a tag has one GitHub
 Release. Each channel the tag's build is published to records on it a
 `SHA256SUMS-<channel>` of what it published there: the channel's feed as
 the storage served it after the upload merged it, the feed's signature,
@@ -9,8 +8,8 @@ the installer and the full package. Anyone who could write the update storage or
 DNS could serve testers other code; this compares those files as the
 public feed serves them now.
 
-**Each channel against its own latest published Release** (project 066,
-Low 5): following only the newest Release overall would stop checking the
+**Each channel against its own latest published Release**: following only the
+newest Release overall would stop checking the
 alpha's feed once a beta release is newest - while alpha testers still run
 the alpha. A channel's latest is the highest version whose Release records
 that channel - not the latest by date: a promotion adds a channel to an
@@ -51,9 +50,9 @@ CHANNELS = ("win-x64-alpha", "win-x64-beta", "win-x64-stable")
 """The app's Windows update channels (core.releases.updates.CHANNELS'
 `win-x64-*`; a test keeps them equal - this runs without the app
 installed). Windows' releases only: the Mac's and Linux's channels aren't
-published through a tag's Release (polyglotic-hq 580)."""
+published through a tag's Release."""
 
-# Directly published channels (polyglotic-hq 592, 646, 3384).
+# Directly published channels.
 LINUX_CHANNELS = ("linux-x64-alpha",)
 MACOS_CHANNELS = ("macos-arm64-alpha",)
 
@@ -85,7 +84,7 @@ def sums_asset(channel: str) -> str:
 
 
 def linux_appimage(channel: str) -> str:
-    """The AppImage object name on the update host for `channel` (592)."""
+    """The AppImage object name on the update host for `channel`."""
     return f"Polyglotic-{channel}.AppImage"
 
 
@@ -503,7 +502,7 @@ def _fetch_bytes(url: str) -> tuple[int | None, bytes]:
 
 def _answers(url: str) -> bool:
     """Whether `url` answers with non-empty content: HEAD first, falling back
-    to a 1-byte ranged GET if HEAD is refused (405)."""
+    to a 1-byte ranged GET if HEAD is refused."""
     head = urllib.request.Request(url, headers=REQUEST_HEADERS, method="HEAD")
     try:
         with urllib.request.urlopen(head, timeout=HTTP_TIMEOUT_SEC) as response:

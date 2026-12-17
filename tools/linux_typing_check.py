@@ -1,5 +1,5 @@
 r"""Chinese and Japanese typed into the app's own box on Linux, through the
-desktop's input method (polyglotic-hq 546 section 1.7, 571): on GitHub's
+desktop's input method: on GitHub's
 runner, on X11, inside a session where an input method framework runs -
 IBus with a pinyin and a Japanese engine, or Fcitx5 with pinyin - and Qt
 reads it through its input method plugin (`QT_IM_MODULE`).
@@ -100,7 +100,7 @@ def cases(mode: str) -> tuple[Case, ...]:
         return FCITX5
     if mode.startswith("fcitx5-"):
         return FCITX5[:1]
-    raise ValueError(f"571: no cases for {mode!r}")
+    raise ValueError(f"No cases for {mode!r}")
 
 
 RESULTS: dict[str, Any] = {"checks": [], "facts": {}, "pictures": []}
@@ -233,7 +233,7 @@ def main(argv: list[str]) -> int:
     if os.environ.get("GITHUB_ACTIONS") != "true" or not sys.platform.startswith(
         "linux"
     ):
-        sys.exit("571: this runs only on GitHub's Linux runners")
+        sys.exit("This runs only on GitHub's Linux runners")
     out, im, app_env = Path(argv[0]), argv[1], "--app-env" in argv[2:]
     cases(im)  # an unknown mode stops here
     try:

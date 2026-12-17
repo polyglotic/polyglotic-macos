@@ -2,17 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** the user, 2026-11-15 ~23:40, on polyglotic-hq project
-  364's wireframes ("The pinyin looks fine"; polyglotic-hq DECISIONS.md
-  #174 and #175: above each character, with "only past what I know" as a
-  choice); built by polyglotic-hq project 369
 
 ## Situation
 
-A learner of Chinese can't say a character they don't know. The user asked
-for pinyin, and for a design that also fits other scripts ("each
-translation or caption line should have a pinyin/chunom/alternate written
-line to toggle for the particular language", 2026-11-15). Captions are
+A learner of Chinese needs pinyin for unfamiliar characters. Each caption
+or translation line needs an optional reading in the appropriate script.
+Captions are
 laid out by several paths (rows, run-on, lined-up), each with its own
 measuring, hit-testing, word links and arrows; a reading mustn't disturb
 any of them.
@@ -54,7 +49,7 @@ any of them.
 - Not taken: a separate line under the row (matching by counting, a line
   more per caption); joined per-word pinyin (a character's own syllable
   is lost); a server-made reading (a protocol change, and the dictionary
-  on the PC measures 99.7 % on unseen FLEURS text, 364).
+  on the PC measures 99.7 % on unseen FLEURS text).
 
 ## What would make us reverse it
 

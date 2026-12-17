@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 143621,
   "prior_ceiling": 143424,
-  "reason": "2621 temporary import and inventory glue for the behavior-preserving Canvas move"
+  "reason": "temporary import and inventory glue for the behavior-preserving Canvas move"
 }

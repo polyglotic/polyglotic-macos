@@ -1,9 +1,7 @@
-"""Horizon 1 Quick Wins on Words & Export (3207 / 3199):
-
-1. Anki export scope & exact item counts preview before writing `.apkg` / CSV.
-2. Quiet `Practise saved lines` button at the top of `Words > Sentences` reusing
-   `SessionRecall` cleanly (hidden/disabled when 0 saved sentences are in scope).
-"""
+"""Horizon 1 Quick Wins on Words & Export: 1. Anki export scope & exact item counts
+preview before writing `.apkg` / CSV. 2. Quiet `Practise saved lines` button at the
+top of `Words > Sentences` reusing `SessionRecall` cleanly (hidden/disabled when 0
+saved sentences are in scope)."""
 
 from __future__ import annotations
 
@@ -21,7 +19,6 @@ from tests.ui_next.test_words import (
     page,
     settle,
     tools,
-    windows_deleted,
     written,
 )
 
@@ -36,7 +33,7 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.session_recall import SessionRecall
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["page", "tools", "windows_deleted"]
+__all__ = ["page", "tools"]
 
 
 def _save_word(tools: LearningTools, headword: str) -> EntryId:

@@ -66,7 +66,7 @@ READ_SWITCH_SEC = tunable(
     (0.1, 0.6),
     source="585/3104: eye switch between caption tracks",
 )
-"""Seconds: eye switch cost between caption tracks in the 585 reading queue."""
+"""Seconds: eye switch cost between caption tracks in the reading queue."""
 LATE_TRANSLATION_SEC = tunable(
     "dwell.late_translation",
     0.75,
@@ -92,8 +92,8 @@ TRANSLATION_AWAITED_SEC = tunable(
     source="585 reading need; 583 cards",
 )
 """Seconds: a card with no translation yet waits for one this long
-after its last word, then may go (585: translations came 2.2 s after the
-last word at p50)."""
+after its last word, then may go."""
+
 # Rule R5 still limits the per-mode hold overrides.
 HOLD_EVERYDAY = tunable(
     "dwell.hold_everyday", 0.0, "seconds", (0, 8), source="585 rule 5"

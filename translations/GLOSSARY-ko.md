@@ -1,7 +1,7 @@
 # Our Korean words
 
-The app's own terms in Korean, said one way in every string. Reviewed 2026-11-24 (polyglotic-hq 851 and 861) and refreshed for 0.1.12 on
-2026-11-25 (polyglotic-hq 971). See [20 choices for native review](review/review-ko.md).
+Use these reviewed Korean terms consistently throughout the 0.1.12 interface.
+See [20 choices for native review](review/review-ko.md).
 
 How the Korean is written:
 - Polite 합니다/하세요 in full sentences and explanations; concise verb or

@@ -1,6 +1,6 @@
 """The settings file: kept whole, read back, and a missing or broken file
 gives the defaults rather than an error; written on the store's own thread,
-never waited for from the interface (polyglotic-hq project 136)."""
+never waited for from the interface."""
 
 import json
 import logging
@@ -44,12 +44,12 @@ def test_a_broken_file_is_set_aside_and_said_so_not_written_over(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A corrupt settings file reset everything without a word and was then
-    overwritten (polyglotic-hq 133, item 10). Now it's kept beside the
+    overwritten. Now it's kept beside the
     settings, with the time, and `set_aside` names it for the interface."""
     path = tmp_path / "settings.json"
     path.write_text("{not json", encoding="utf-8")
     # the clock stopped: a "today" read after the name was made was the next
-    # day when the PC's midnight fell between (polyglotic-hq 344)
+    # day when the PC's midnight fell between
     now = AFTER_MIDNIGHT_IN_MELBOURNE
     monkeypatch.setattr(json_settings, "datetime", stopped_at(now))
     store = JsonSettingsStore(path)
@@ -58,7 +58,7 @@ def test_a_broken_file_is_set_aside_and_said_so_not_written_over(
     assert aside is not None and aside.parent == tmp_path
     assert aside.name.startswith("settings.unreadable-") and aside.suffix == ".json"
     # named in this PC's time, with its offset - not UTC's, which Home's
-    # banner showed as yesterday in Australia (polyglotic-hq 184, 203)
+    # banner showed as yesterday in Australia
     here = now.astimezone()  # this PC's time and offset
     assert aside.stem == f"settings.unreadable-{here:%Y%m%dT%H%M%S%z}"
     assert aside.read_text(encoding="utf-8") == "{not json"
@@ -75,7 +75,7 @@ def test_a_file_unreadable_for_a_moment_gives_what_was_last_read_or_saved(
 ) -> None:
     """Several parts of the app write the file, each re-reading it first:
     a moment when it can't be read must not hand one of them an older
-    copy of another's keys (project 128, 2026-11-07)."""
+    copy of another's keys."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
     old_lab = {"own_right": False, "nested": {"future": ["kept"]}}
@@ -107,8 +107,8 @@ def test_a_file_that_cant_be_written_keeps_the_settings_until_it_can(
     tmp_path: Path,
 ) -> None:
     """A read-only file (or one another program holds): saving isn't an
-    error - every change was an uncaught one, and a crash report next time
-    (polyglotic-hq 133). The settings are kept and read back as saved, so
+    error - every change was an uncaught one, and a crash report next time. The
+    settings are kept and read back as saved, so
     every writer builds on them, and the next save that works writes them."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
@@ -137,8 +137,7 @@ def test_a_value_that_isnt_json_fails_its_save_only(
 ) -> None:
     """A bug hands `save` a value JSON can't hold: that save fails, said
     by its type only, and the file stays as it was - but the next save
-    still writes and `close` still ends (polyglotic-hq 142, Low 3: the
-    error stuck every later save in memory and broke quit)."""
+    still writes and `close` still ends."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
     store.save({"theme": "ink"})
@@ -158,7 +157,7 @@ def test_saves_are_written_on_the_stores_own_thread_and_finished_at_close(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Every click on a setting read and wrote the file on the interface
-    thread (polyglotic-hq 133: 90-126 ms a time). The values are kept at
+    thread. The values are kept at
     once and written off it; `load` meanwhile answers the newest; `close`
     waits for the write, so nothing saved at quit is lost."""
     path = tmp_path / "settings.json"

@@ -14,8 +14,8 @@ from tools.scene_replay import drive, plants, properties, streams
 from tools.scene_replay.frames import Frame
 from tools.scene_replay.rulebook import breaks, pins
 
-from polyglotic_desktop.ui_next.caption_window import Canvas
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST
+from polyglotic_desktop.ui_next.views.scene_orchestrator import SceneOrchestrator
 
 
 def replay(stream: str, setup: str, plant: str | None = None) -> list[Frame]:
@@ -30,6 +30,7 @@ FALLS = [
     ("rules/revised-shorter", "transcript+narrow"),
     ("rules/grows-a-second-line", "panel+readings+narrow"),
     ("lines/a", "panel"),
+    ("lines/motion", "panel+narrow+paired"),
     ("rebuild/finished_replaces_live", "panel"),
 ]
 
@@ -96,11 +97,6 @@ def test_rows_glide_and_never_jump(qapp: QApplication, stream: str, setup: str) 
 
 
 @pins("movement.the-approved-glide")
-@pytest.mark.xfail(
-    strict=True,
-    reason="a word moved to the next row pulls that row to a new place in one"
-    " frame (rules.toml: the rule's conflict with Words never fall)",
-)
 def test_rows_glide_when_a_word_moves_to_the_next_row(qapp: QApplication) -> None:
     frames = replay("lines/motion", "panel+narrow+paired")
     assert properties.approved_glide(frames) == []
@@ -123,10 +119,10 @@ def test_a_burst_too_tall_to_follow_settles_at_once(qapp: QApplication) -> None:
 
 @breaks("movement.a-burst-settles-at-once")
 def test_a_burst_left_unsettled_is_seen(qapp: QApplication) -> None:
-    def leave_moving(_canvas: Canvas) -> None:
+    def leave_moving(_scene: SceneOrchestrator, now: float) -> None:
         pass
 
-    with patch.object(Canvas, "_settle_burst", leave_moving):
+    with patch.object(SceneOrchestrator, "_settle_burst", leave_moving):
         frames = replay("lines/m", "panel")
     assert not any(frame.bursts for frame in frames), (
         "the planted break did not stop the burst being settled"
@@ -148,9 +144,7 @@ def test_a_second_line_waits_then_fades_in_where_it_stays(
 
 @pins("movement.a-new-row-waits-then-fades-in")
 def test_a_captions_second_part_waits_too(qapp: QApplication) -> None:
-    """The wide window: a live caption finishes as two parts, and the second
-    waits below the first until it has moved up (984; drawn over it on the
-    0.1.13 train before)."""
+    """The new part enters original first, followed by its translation."""
     frames = replay("lines/a", "panel")
     assert properties.waits_then_fades(frames) == []
     first = {
@@ -162,7 +156,7 @@ def test_a_captions_second_part_waits_too(qapp: QApplication) -> None:
         )
         for kind in ("original", "translation")
     }
-    assert first["translation"] >= first["original"], "its translation came first"
+    assert first["translation"] - first["original"] >= 4
 
 
 NEW_PARTS = [

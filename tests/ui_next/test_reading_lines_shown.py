@@ -1,10 +1,5 @@
-"""Reading lines shown (polyglotic-hq 369, decision 0155): pinyin drawn
-above Chinese, centred over its characters and never touching; on a
-caption window's rows in Chinese - what was said or its translation -
-from the learner's Chinese dictionary, once it is read; the switch per
-language and its size in Settings > Captions, saved; the one-time hint;
-and a resize step and a live update with it inside today's budgets.
-Offscreen, made-up captions and the sample CC-CEDICT."""
+"""Pinyin from the sample CC-CEDICT on original and translated rows.
+Exercise placement, settings, the one-time hint and rendering budgets."""
 
 import itertools
 import time
@@ -111,7 +106,7 @@ def test_pinyin_draw_identity_cache_stays_at_its_limit(
 @pytest.mark.parametrize(
     "flow",
     [None, ROWS, PAIRED, one_layout(PINYIN, LongLines.DISPLAY_NEW_LINES)],
-    ids=["today", "rows", "paired", "display new lines"],  # the pour went (2405)
+    ids=["today", "rows", "paired", "display new lines"],  # the pour went
 )
 @pytest.mark.parametrize(
     "face", [None, "Ma Shan Zheng Captions"], ids=["plain", "brush"]
@@ -231,11 +226,8 @@ def test_a_caption_window_draws_pinyin_from_the_learners_dictionary(
 def test_a_translation_into_chinese_carries_pinyin_too(
     qapp: QApplication, into: Language
 ) -> None:
-    """English heard, translated into Chinese: the translation's row is
-    the one in Chinese, and the same switch reads it (en->zh) - in every
-    layout (polyglotic-hq 395: the user's preview 1, "pinyin doesn't work
-    over translations it seems"; Translation below and Line by line
-    without the New layout drew none)."""
+    """English heard, translated into Chinese: the translation's row is the one in
+    Chinese, and the same switch reads it (en->zh) - in every layout."""
     window = read_window(qapp, 0, translate_into=into)
     for n in range(3):
         window.view.apply(
@@ -253,11 +245,7 @@ def test_a_translation_into_chinese_carries_pinyin_too(
 def test_a_second_language_translation_into_chinese_carries_its_reading(
     qapp: QApplication, system: ReadingSystem
 ) -> None:
-    """The user's settings (polyglotic-hq 427, preview 2: "translation
-    lines still don't have pinyin/zhuyin"): English heard, the window's
-    language English, Chinese its second - the server keeps the Chinese
-    line under English, the target - so the row read as English and had
-    no reading over it, in every layout, pinyin or Zhuyin."""
+    """English captions with readings on the translated text."""
     look = replace(PINYIN, reading_system=system)
     window = read_window(qapp, 0, look, translate_into=EN)
     window.set_second_languages({EN: ZH})
@@ -273,11 +261,10 @@ def test_a_second_language_translation_into_chinese_carries_its_reading(
 def test_a_chinese_line_of_an_english_clause_carries_its_reading(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 497 (490's picture `e2e-2-after-pr329.png`): a
-    caption labelled Mandarin, its English clause translated into Chinese,
-    English's second language, the line kept under English - the server
-    says it is Chinese (`written_in`), so it has its pinyin, in every
-    layout. Read from the caption's label, it was English: none."""
+    """A caption labelled Mandarin, its English clause translated into Chinese,
+    English's second language, the line kept under English - the server says it is
+    Chinese (`written_in`), so it has its pinyin, in every layout. Read from the
+    caption's label, it was English: none."""
     window = english_clauses_window(qapp, {EN: ZH})
     assert drawn(window, RowKind.TRANSLATION) >= 3  # the sample's 我, at least
     assert drawn(window, RowKind.ORIGINAL) == 0  # English: nothing to read
@@ -310,10 +297,8 @@ def english_clauses_window(
 def test_without_chinese_learned_no_empty_band_over_a_translation(
     qapp: QApplication,
 ) -> None:
-    """Pinyin on, English learned and not Chinese - so no Chinese
-    dictionary open - and English translated into Chinese: no pinyin, and
-    no room left for it either (395: on real captions the translation rows
-    had an empty band above them)."""
+    """Pinyin on, English learned and not Chinese - so no Chinese dictionary open -
+    and English translated into Chinese: no pinyin, and no room left for it either."""
     from tests.lexicon.sample import english_sample
     from tests.ui.fakes import tools_for
 
@@ -368,10 +353,9 @@ def test_a_resize_step_with_pinyin_is_within_a_frame(qapp: QApplication) -> None
 def test_a_resize_step_lays_no_made_up_card_out_with_every_translation_in(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """A translation row's room is measured by laying two made-up cards out
-    at the window's width, for a translation awaited; with every one in, a
-    resize step needs none of that (polyglotic-hq 1108: about a tenth of
-    a step's frame, at each new width)."""
+    """A translation row's room is measured by laying two made-up cards out at the
+    window's width, for a translation awaited; with every one in, a resize step needs
+    none of that."""
     window = read_window(qapp, 150)
     probed: list[int] = []
     measure = window.canvas._probe_room
@@ -411,7 +395,7 @@ def test_a_live_update_with_pinyin_is_within_a_new_captions_budget(
         )
         for n in range(12)
     ]
-    # as many as the tries take: 24 a try, and a busy PC's third ran out (437)
+    # as many as the tries take: 24 a try, and a busy PC's third ran out
     updates = itertools.cycle(grown)
 
     def arrive() -> None:
@@ -436,8 +420,8 @@ def test_pinyin_is_off_until_switched_on_and_saved() -> None:
         panel.chinese.setChecked(True)
         assert view.value.reading_lines == ("zh",)
         assert caption_style(view.value).reading_lines == frozenset({"zh"})
-        # saved as the app saves it - a choice now, not the default (511) -
-        # and read back as it was
+        # saved as the app saves it - a choice now, not the default - and read back as
+        # it was
         stored = settings_after_look(AppSettings(), view.value).to_stored()
         back = caption_look(AppSettings.from_stored(stored))
         assert back.reading_lines == ("zh",)
@@ -668,7 +652,8 @@ def test_a_transcript_shows_pinyin_with_the_caption_windows(
 
 
 def test_default_small_reading_font_respects_12px_floor(qapp: QApplication) -> None:
-    """2977: default 21 px captions keep reading lines at least 12 px so tone marks stay legible."""
+    """Default 21 px captions keep reading lines at least 12 px so tone marks stay
+    legible."""
     view = CaptionLines((APP,), EN, keep=20)
     view.apply(finished("a", GAME))
     (line,) = view.lines

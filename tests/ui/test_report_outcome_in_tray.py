@@ -1,6 +1,4 @@
-"""A report's outcome is said in the tray too, wherever the learner is
-(polyglotic-hq 279): Home's banner alone was never seen by a tester in a
-game or a call. Not when the banner is in front of them."""
+"""Show the outcome of a report in the tray even when Home is hidden."""
 
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import QApplication, QDialog, QWidget

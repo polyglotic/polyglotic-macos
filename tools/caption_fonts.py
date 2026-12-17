@@ -1,5 +1,5 @@
 """How the captions' bundled faces in src/polyglotic_desktop/ui/assets/fonts
-were made (polyglotic-hq 479, 482; decision 0223). Not part of the build:
+were made (decision 0223). Not part of the build:
 the outputs are committed. Run from the repo, with uv:
 
     uv run --with fonttools==4.60.1 python -m tools.caption_fonts OUT_DIR
@@ -11,21 +11,21 @@ the outputs are committed. Run from the repo, with uv:
 2. the faces shipped as their makers publish them where a Reserved Font
    Name forbids changing them (PT Sans, IBM Plex Sans) or a static Medium
    exists (Be Vietnam Pro): copied byte for byte;
-3. the others, variable fonts, fixed at Medium (500) - the captions' weight
+3. the others, variable fonts, fixed at Medium - the captions' weight
    (`caption_layout.CaptionStyle.weight`);
 4. Noto Naskh Arabic's line box fitted to real Arabic (`NASKH_BOX`);
 5. Noto Sans SC cut to the 8,105 General Standard characters and GB2312
-   (every HSK 1-9 character; 479's sets), with a SemiBold (600) cut of
+   (every HSK 1-9 character), with a SemiBold cut of
    what readings draw (pinyin, zhuyin, Jyutping's digits), so a reading is
    never in a made-up bold; both given Microsoft YaHei UI's line box, so a
-   Chinese row is as tall as before (479 section 4: Noto's is 14 % taller);
-6. Ma Shan Zheng, Simplified Chinese's calligraphy default (polyglotic-hq
-   532), static at Regular, cut the same way (it holds GB2312's characters
+   Chinese row is as tall as before (Noto's is 14 % taller);
+6. Ma Shan Zheng, Simplified Chinese's calligraphy default, static at Regular, cut
+the same way (it holds GB2312's characters
    and Latin letters, no pinyin tone marks) and given the same line box.
 
 The three whose shape differs from their maker's - cut, or another line
 box - are named "... Captions": some Windows 11 PCs have Noto Sans SC of their
-own, and Qt took that one's line box for ours under one name (482).
+own, and Qt took that one's line box for ours under one name.
 
 With `--packs`, the faces downloaded when they're chosen (`fonts.PACKED`)
 are made the same way into OUT_DIR, each pack's files named
@@ -192,7 +192,7 @@ NASKH_BOX = (950, 450)
 """Noto Naskh Arabic's line box made to fit real text: its own (1,069 above,
 634 below) is 1.7 times its size, a row 40 % taller than Tahoma's; the ink
 of 300 FLEURS Arabic sentences reaches 0.93 above and 0.43 below at the
-95th percentile (482's measure), so a rare mark below may reach into the
+95th percentile, so a rare mark below may reach into the
 room above the next row's letters, never into them."""
 
 READING_CHARS = (
@@ -727,9 +727,9 @@ PACK_SOURCES: dict[str, tuple[str, str]] = {
 PACK_VERSION = "2026.11.18"
 """In each pack file's name: a face published again gets a new one."""
 JAPANESE_BOX = (1079, 251)
-"""Yu Gothic UI's line box at 1,000 units (2210/514 of 2048)."""
+"""Yu Gothic UI's line box at 1,000 units."""
 KOREAN_BOX = (1088, 242)
-"""Malgun Gothic's (2228/496 of 2048)."""
+"""Malgun Gothic's."""
 OPTICAL_SIZE = 20
 """A face with an optical-size axis is fixed at a caption's size."""
 STYLES = {400: "Regular", 500: "Medium", 600: "SemiBold"}
@@ -837,12 +837,12 @@ _CANTONESE_TEXT = (
     "嘑嚡嘆靚嘟嗌嚇冧瀡𨋢𠝹𡃁"
 )
 CANTONESE = set(_CANTONESE_TEXT)
-"""Cantonese's own common characters, some outside Big5 and HKSCS (479)."""
+"""Cantonese's own common characters, some outside Big5 and HKSCS."""
 KANA = {chr(c) for c in range(0x3040, 0x3100)} | {chr(c) for c in range(0x31F0, 0x3200)}
 
 
 def pack_sets(sources: Path) -> dict[str, set[str]]:
-    """The character sets a downloaded face is cut to (479's measures)."""
+    """The character sets a downloaded face is cut to."""
     big5 = _decoded("big5", range(0xA1, 0xFA), _BIG5_TRAILS)
     hkscs = _decoded("big5hkscs", range(0x87, 0xFF), _BIG5_TRAILS)
     jis = _decoded("euc_jp", range(0xA1, 0xF5), range(0xA1, 0xFF))

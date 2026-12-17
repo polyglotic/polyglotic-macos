@@ -1,4 +1,4 @@
-"""One copy of the app per user and data folder (polyglotic-hq 310, decision
+"""One copy of the app per user and data folder (decision
 0101): a second start doesn't open, it asks the copy that runs to bring its
 main window forward and ends.
 

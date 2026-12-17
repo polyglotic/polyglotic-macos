@@ -110,15 +110,10 @@ class QtExchange(QObject):
         codes: Iterable[str],
         load: Callable[[str], OpenedLearner],
     ) -> None:
-        """Every other full language learned (until one is, the full one
-        other than the learner's own) opens beside the primary one. Each
-        opens with its own dictionary and learning data file (DECISIONS
-        #110, decision 0095). Missing or damaged files leave other languages
-        working. A file from a newer app stays closed, and its lines are
-        looked up as before."""
+        """Open each additional language independently (decision 0095).
+        A missing, damaged or newer file leaves the other languages usable."""
         for code in codes:
             if code not in self.tools.also:
-                # the same basic packs as the main tools' (327): one dict for all
                 opened = open_side_learner(code, load)
                 if opened is not None:
                     self._adopt(*opened)
@@ -259,14 +254,9 @@ class QtExchange(QObject):
 
     @Slot()
     def _delete(self) -> None:
-        """The server deleted the learning data - every language's. Asked to
-        delete it here too: every open language's on this PC, each its own
-        file and the copies set aside from it (DECISIONS #135, polyglotic-hq
-        306) - one opened during the run included. A store that can't be
-        emptied says so for its own language (`learning_not_deleted`); the
-        others are deleted all the same. Then every language's that isn't
-        open - one no longer learned, or a pack language whose pack was
-        removed (decision 0175): the server's copy of those is gone too."""
+        """Mirror server deletion across open and closed languages, including
+        set-aside copies and removed packs (decision 0175). Report each
+        failure without stopping the remaining deletions."""
         log.info("learning data deleted on the server")
         if self.delete_here:
             self.delete_here = False

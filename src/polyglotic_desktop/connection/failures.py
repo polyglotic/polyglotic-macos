@@ -1,4 +1,4 @@
-"""Why a try to open a session failed, from what the network said (polyglotic-hq 251).
+"""Why a try to open a session failed, from what the network said.
 
 The session used to read every failure alike - "couldn't open a session" -
 and Home said "Reconnecting" whatever it was. What the network answers
@@ -55,7 +55,7 @@ def why_not_opened(error: BaseException) -> Unreachable:
     """Why `error`, raised while opening a session, kept it from opening."""
     if isinstance(error, tls.LeafRefused):  # tried again (tls): still refused
         return Unreachable.CLOCK if error.clock_wrong else Unreachable.OUT_OF_DATE
-    if tls.on_dates(error) is not None:  # not tried again: none since 313
+    if tls.on_dates(error) is not None:  # not tried again
         return Unreachable.CLOCK
     if isinstance(error, ssl.SSLError):
         return Unreachable.NOT_SECURE
@@ -90,8 +90,8 @@ def why_answered(status: int) -> Unreachable:
 def why_refused(refusal: Refusal | None) -> Unreachable | None:
     """Why the server, answering `hello`, won't serve this PC for now - for
     the refusals the app waits out without the learner (None: any other,
-    or none; a full server is `server_busy`, said as it was - 208). A
-    refusal for a planned maintenance window is the maintenance (319)."""
+    or none; a full server is `server_busy`, said as it was). A
+    refusal for a planned maintenance window is the maintenance."""
     if isinstance(refusal, protocol.ServerBusy) and refusal.reason == "maintenance":
         return Unreachable.MAINTENANCE
     if isinstance(refusal, protocol.TooManySessions):
@@ -116,7 +116,7 @@ def why_closed(close_code: int | None, announced: bool = False) -> Unreachable |
     when the server announced it (`announced`: an `ANNOUNCED_GOING_AWAY`
     notice came first): ours always does, so one without came from
     something else on the way - a proxy, the tunnel - and isn't said as a
-    restart (polyglotic-hq 368)."""
+    restart."""
     if close_code == GOING_AWAY:
         return Unreachable.RESTARTING if announced else None
     if close_code == SERVER_ERROR:

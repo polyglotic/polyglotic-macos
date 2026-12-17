@@ -1,6 +1,6 @@
-"""A capped plan's usage meter (polyglotic-hq 684; PLAN-OPEN-BETA v17): its
-words, the ring on a caption window's bar at every compression step, the
-tray's line, and the warnings - none of it on an unlimited plan."""
+"""A capped plan's usage meter: its words, the ring on a caption window's bar at every
+compression step, the tray's line, and the warnings - none of it on an unlimited
+plan."""
 
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
@@ -244,16 +244,15 @@ def test_the_trays_tooltip_drops_the_usage_line_before_cutting_what_to_do(
     )
 
 
-# -- the cap moment (1893) ------------------------------------------------------------
+# -- the cap moment ------------------------------------------------------------
 
 
 def test_both_low_allowance_notices_link_to_upgrade(
     shown: tuple[DesktopApp, CaptionWindows, list[str], list[str]],
     qapp: QApplication,
 ) -> None:
-    """1893 (1718's): each warning level's notice, on the real windows,
-    ends with Get Plus; a refresh at the same level says nothing again, and
-    an unlimited plan gets none."""
+    """Each warning level's notice, on the real windows, ends with Get Plus; a refresh
+    at the same level says nothing again, and an unlimited plan gets none."""
     desktop, windows, home, _captions = shown
     window = windows.windows["Browser"]
     window.show()
@@ -279,9 +278,9 @@ def test_both_low_allowance_notices_link_to_upgrade(
 
 
 def test_exhausted_allowance_uses_the_local_reset_instant() -> None:
-    """1893 (1718's): the used-up words say when captions come back on this
-    PC's clock - an instant away from its midnight said as that time, the
-    date too when it isn't today there; with no reset, no "back at"."""
+    """The used-up words say when captions come back on this PC's clock - an instant
+    away from its midnight said as that time, the date too when it isn't today there;
+    with no reset, no "back at"."""
     reset = datetime(2026, 11, 22, 20, 30, tzinfo=UTC)  # Melbourne's 23rd, 7:30
     spent = UsageMeter("beta_free", 0, reset)
     that_morning = datetime(2026, 11, 22, 15, tzinfo=UTC)  # Melbourne's 23rd, 2:00
@@ -296,7 +295,7 @@ def test_exhausted_allowance_uses_the_local_reset_instant() -> None:
     assert QLocale().toString(QDate(2026, 11, 23), QLocale.FormatType.LongFormat) in (
         words
     )
-    # Melbourne's coming midnight is another day there: its date too (#1652)
+    # Melbourne's coming midnight is another day there: its date too
     tonight = UsageMeter("beta_free", 0, MIDNIGHT)
     midnight = QLocale().toString(QTime(0, 0), QLocale.FormatType.ShortFormat)
     assert exhausted_text(tonight, MELBOURNE, the_day_before) == (
@@ -320,9 +319,8 @@ def test_the_coming_midnight_is_said_with_its_day_on_the_notice(
     qapp: QApplication,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """1893 (#1652, desk codex-d2218's FIX 3 on #1658): on a fixed clock a
-    minute before Melbourne's midnight, a reset at that midnight is another
-    day there, so the used-up notice and Home name the day with the time; a
+    """On a fixed clock a minute before Melbourne's midnight, a reset at that midnight
+    is another day there, so the used-up notice and Home name the day with the time; a
     reset a minute before it is today's, said as its time alone."""
     desktop, windows, home, _captions = shown
     monkeypatch.setattr(maintenance, "pc_zone", lambda: MELBOURNE)

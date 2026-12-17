@@ -1,26 +1,13 @@
-"""Signed out, "Try it on a sample" plays with captions and sends nothing
-(polyglotic-hq 1891; 1725 FINDINGS #5).
+"""Play the sample with captions while signed out without sending anything."""
 
-Each test runs the real app (`main.main`, as `tests.shell.recorder` runs
-it) in a fresh offscreen Python, with `FakeServer` up, and turns the
-sample on through Home's own sample button (the wired
-`try_sample`). The track is a fixture written to the test's folder
-(`sample_captions.track_path` points there); the sample's sound is the
-recorder's fake, recorded, and its length is cut to a second so the whole
-sample plays. Made-up text only.
-"""
-
-import contextlib
-import json
-import os
-import subprocess
-import sys
 from collections.abc import Callable
 from pathlib import Path
 from time import monotonic
 from typing import Any
 
 import pytest
+from tests.shell.offscreen import OffscreenApp, run_journey
+from tests.shell.probe import send_result
 
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -33,7 +20,6 @@ from polyglotic_desktop.core.listening.sources import SAMPLE
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.ui import sample_captions
 
-ROOT = Path(__file__).resolve().parents[2]
 ZH, EN = Language("zh"), Language("en")
 FIRST = "我们周末"
 WHOLE = "我们周末一起去打游戏吧。"
@@ -64,10 +50,10 @@ TRACK: sample_captions.Track = [
 ]
 
 
-def drive(work_dir: str, out: str, case: str) -> None:
+def drive(work_dir: str, case: str) -> None:
     """Run in the subprocess: start the app (signed out, or in for
     "signed_in"), wait for Home, turn the sample on, then as `case` says.
-    Writes what the sample window showed, the sound's plays and stops, the
+    Reports what the sample window showed, the sound's plays and stops, the
     track files looked for, and every request the server or HTTP saw."""
     import io
     import urllib.error
@@ -80,22 +66,18 @@ def drive(work_dir: str, out: str, case: str) -> None:
     from polyglotic_desktop.connection import tls
     from polyglotic_desktop.platform import sample
 
-    work = Path(work_dir)
-    main_mod = r.load_main_module(None, work)
-    data = work / "data"
-    dicts = r.make_sample_dictionaries(work / "dictionaries")
-    updates = work / "updates"
-    updates.mkdir(parents=True, exist_ok=True)
-    r.seed_data_folder(
-        data,
-        settings={
+    journey = OffscreenApp(
+        work_dir,
+        {
             "learning": "zh",
             "targets": ["en"],
             "whole_system": False,
             "apps": [],
             "first_run_step": "done",
         },
+        updates_exist_ok=True,
     )
+    work = journey.work
     sample.SAMPLES = work
     soundfile.write(
         work / "zh.flac", [0.0] * int(SAMPLE_SECONDS * VAD_SAMPLE_RATE), VAD_SAMPLE_RATE
@@ -138,9 +120,8 @@ def drive(work_dir: str, out: str, case: str) -> None:
         raise urllib.error.HTTPError(url, 404, "Not Found", {}, io.BytesIO(b"{}"))  # type: ignore[arg-type]
 
     tls.urlopen = answer  # type: ignore[assignment]
-    state: dict[str, Any] = {}
+    state = journey.state
     seen: dict[str, Any] = {"errors": []}
-    server = r.FakeServer()
 
     def rows() -> list[str]:
         window = state["interface"].windows.windows.get("sample")
@@ -177,7 +158,7 @@ def drive(work_dir: str, out: str, case: str) -> None:
                 and (dialog := QApplication.activeModalWidget()) is not None
             ):
                 dialog.close()
-            seen["before"] = {"http": len(http), "sockets": server.connections}
+            seen["before"] = {"http": len(http), "sockets": journey.server.connections}
             home = state["interface"].hub.home
             sample_button = home.findChild(QPushButton, "picker.sample_button")
             assert sample_button is not None and sample_button.isEnabled()
@@ -212,7 +193,7 @@ def drive(work_dir: str, out: str, case: str) -> None:
                 seen["window_at_choice"] = "sample" in interface.windows.windows
                 seen["sample_shown_at_choice"] = interface.hub.sources.sample_shown
                 seen["http_at_choice"] = http[seen["before"]["http"] :]
-                seen["sockets_at_choice"] = server.connections
+                seen["sockets_at_choice"] = journey.server.connections
                 seen["captures_at_choice"] = list(captures)
             if case == "stop":
                 state["interface"].hub.sample(False)
@@ -233,38 +214,14 @@ def drive(work_dir: str, out: str, case: str) -> None:
                 )
             seen["looked_for"] = looked_for
             seen["http"] = http
-            seen["sockets"] = server.connections
+            seen["sockets"] = journey.server.connections
             seen["captures"] = captures
             state["desktop"].quit.trigger()
 
         ready()
 
-    try:
-        fake_os = r._make_os_adapters(
-            main_mod, r.EventLog(), data, os_name="linux-6", lock_held=False,
-            signed_in=case == "signed_in", with_translocation=False,
-            dictation=True, list_voices_at_start=False,
-        )  # fmt: skip
-        main_mod.os_adapters = lambda system=sys.platform: fake_os
-        r._install_main_wrappers(
-            main_mod, r.EventLog(), state,
-            fake_updater=r._FakeUpdater(r.EventLog(), available=None, installed=False),
-            on_linux_override=False, tray_available=True, on_exec=run, hang=None,
-            work_dir=work,
-        )  # fmt: skip
-        r._install_run_health_wrappers(
-            main_mod, r.EventLog(), state, work, short_freeze=False,
-            crash_before_paint=False,
-        )  # fmt: skip
-        argv = [
-            "--data", str(data), "--dictionaries", str(dicts),
-            "--server", server.url, "--updates", str(updates),
-        ]  # fmt: skip
-        with contextlib.suppress(SystemExit):
-            main_mod.main(argv)
-    finally:
-        server.stop()
-    Path(out).write_text(json.dumps(seen, ensure_ascii=False), encoding="utf-8")
+    journey.run(run, signed_in=case == "signed_in")
+    send_result(seen)
 
 
 def shows(text: str, rows: list[str]) -> bool:
@@ -273,22 +230,11 @@ def shows(text: str, rows: list[str]) -> bool:
 
 
 def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
-    out = tmp_path / f"{case}.json"
     code = (
         "import sys; from tests.ui.test_signed_out_sample import drive; "
-        "drive(sys.argv[1], sys.argv[2], sys.argv[3])"
+        "drive(sys.argv[1], sys.argv[2])"
     )
-    done = subprocess.run(
-        [sys.executable, "-c", code, str(tmp_path / "run"), str(out), case],
-        cwd=ROOT,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert done.returncode == 0 and out.is_file(), done.stderr[-3000:]
-    found: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
+    found = run_journey(tmp_path, code, case)
     assert found["errors"] == [], found["errors"]
     return found
 

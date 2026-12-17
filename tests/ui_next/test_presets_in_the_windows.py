@@ -1,8 +1,7 @@
-"""What is left of the presets in the caption windows (polyglotic-hq 556,
-decision 0264; the presets went in 0.2.0, DECISIONS #325): the Word links
-button (731); Video's subtitles along the bottom of the screen, sized from
-the screen, and back where the learner put it; the original only in every
-window, each window's language kept and given back."""
+"""What is left of the presets in the caption windows (decision 0264): the Word links
+button; Video's subtitles along the bottom of the screen, sized from the screen, and
+back where the learner put it; the original only in every window, each window's
+language kept and given back."""
 
 from collections.abc import Iterator
 from dataclasses import replace
@@ -10,6 +9,7 @@ from dataclasses import replace
 import pytest
 from PySide6.QtGui import QImage, QPainter
 from PySide6.QtWidgets import QApplication, QPushButton
+from tests.ui.fakes import WindowStore
 from tests.ui_next.colour_palettes import BY_KEY
 from tools.recorded_captions import APP, MIC
 
@@ -29,25 +29,13 @@ FULL_HD = Rect(0, 0, 1920, 1040)
 QHD = Rect(0, 0, 2560, 1400)
 
 
-class Store:
-    def __init__(self, values: dict[str, object]) -> None:
-        self.values = values
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
+@pytest.fixture
+def store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})
 
 
 @pytest.fixture
-def store() -> Store:
-    return Store({"targets": ["en"]})
-
-
-@pytest.fixture
-def windows(qapp: QApplication, store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(store, MIC, lambda: [FULL_HD])
     yield found
     found.close()
@@ -134,7 +122,7 @@ def test_cog_uses_full_opacity_range_and_outlines_text(
 
 
 def test_cog_pace_is_a_plain_switch_and_reopens_saved(
-    windows: CaptionWindows, store: Store, qapp: QApplication
+    windows: CaptionWindows, store: WindowStore, qapp: QApplication
 ) -> None:
     window = opened(windows, qapp)
     window._show_band(True)
@@ -157,7 +145,7 @@ def test_cog_pace_is_a_plain_switch_and_reopens_saved(
 
 
 def test_cog_omits_caption_info_switch_preserves_raw_choice_and_action_divider(
-    store: Store, qapp: QApplication
+    store: WindowStore, qapp: QApplication
 ) -> None:
     from polyglotic_desktop.ui_next.settings_popover import (
         COLUMN_ROWS,
@@ -253,7 +241,7 @@ def test_cog_omits_caption_info_switch_preserves_raw_choice_and_action_divider(
 
 
 def test_original_only_keeps_each_windows_language_and_gives_it_back(
-    windows: CaptionWindows, qapp: QApplication, store: Store
+    windows: CaptionWindows, qapp: QApplication, store: WindowStore
 ) -> None:
     window = opened(windows, qapp)
     window.set_language("ja")
@@ -306,7 +294,7 @@ def test_cog_omits_long_lines_and_bar_tooltips_omit_timing_and_show_keys(
     assert "long_lines" not in COLUMN_ROWS
     assert "long_lines" not in popover.rows
     assert not hasattr(popover, "long_lines")
-    # Stored rollback field remains readable on AppSettings (RULES #28).
+    # Stored rollback field remains readable on AppSettings.
     assert AppSettings(long_lines="display_new_lines").long_lines == "display_new_lines"
 
     for name, action in window.controls.items():

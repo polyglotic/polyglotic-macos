@@ -1,8 +1,4 @@
-"""The apps a caption window can caption, as its settings list them (the
-user's rehearsal feedback F12, polyglotic-hq 249: "Allow you to select the
-app you want to caption in captioning window. Browsers should be a default
-app you can select to caption, it doesn't have to be playing sound first.
-Do most of the main apps").
+"""The apps a caption window can caption, as its settings list them.
 
 Two kinds, in this order:
 - **found:** apps Windows has an audio session for now (`AppList`) - the

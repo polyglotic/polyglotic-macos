@@ -1,4 +1,4 @@
-"""Relaunching the app into a newly chosen interface language (polyglotic-hq 658).
+"""Relaunching the app into a newly chosen interface language.
 
 A change to the interface language needs a fresh process so Qt loads the new
 language's translations before any window is built (decision 0034). Each OS

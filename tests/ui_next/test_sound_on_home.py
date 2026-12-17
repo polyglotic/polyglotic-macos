@@ -1,8 +1,6 @@
-"""Sound on Home, and in Settings > Speech (polyglotic-hq 372; the user,
-2026-11-15, DECISIONS #175: "Home should have an area to choose speaker /
-microphone settings"): which speakers everything the PC plays comes from,
-whether what I say is captioned, which mic, and its level - one state,
-two cards. No real device is opened or listed here."""
+"""Sound on Home, and in Settings > Speech: which speakers everything the PC plays
+comes from, whether what I say is captioned, which mic, and its level - one state, two
+cards. No real device is opened or listed here."""
 
 import threading
 import time
@@ -276,9 +274,9 @@ def card_of(view: SoundView, qapp: QApplication) -> SoundCard:
 def test_the_devices_are_listed_once_the_card_is_shown_not_while(
     qapp: QApplication,
 ) -> None:
-    """Home is the first page: listing Windows' devices (4-10 ms) and filling
-    both lists in the card's show held the start's first paint back
-    (polyglotic-hq 400). They're listed straight after, once."""
+    """Home is the first page: listing Windows' devices (4-10 ms) and filling both
+    lists in the card's show held the start's first paint back. They're listed
+    straight after, once."""
     commands = Commands()
     listed: list[SoundDevices] = []
 
@@ -381,10 +379,9 @@ def test_the_hub_saves_the_choices_and_captions_what_i_say(qapp: QApplication) -
 
 
 def _list_devices(qapp: QApplication) -> float:
-    """Polyglotic-hq 563 (523's sweep): a Mac's Core Audio took 1.9 s to
-    list its devices, and the interface froze while Settings' Speakers list
-    opened. The list is made on a thread of its own; the card shows it when
-    it's made."""
+    """A Mac's Core Audio took 1.9 s to list its devices, and the interface froze
+    while Settings' Speakers list opened. The list is made on a thread of its own; the
+    card shows it when it's made."""
     built = Built(MemorySettingsStore({"apps": ["Chat.exe"]}))
     gate = threading.Event()
 
@@ -549,8 +546,8 @@ def test_every_window_switch_matches_picker_marks_and_summary(
 def test_sound_card_hides_idle_meter_and_elides_popup_without_horizontal_scrollbar(
     qapp: QApplication,
 ) -> None:
-    """2910 nit 3: Sound hides the idle mic meter bar and elides popup rows instead
-    of showing horizontal scrollbars."""
+    """Sound hides the idle mic meter bar and elides popup rows instead of showing
+    horizontal scrollbars."""
     commands = Commands()
     view = view_with(Sound(PLUGGED), commands)
     card = card_of(view, qapp)

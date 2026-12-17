@@ -72,7 +72,6 @@ def test_find_back_rename_can_be_rebound_but_never_to_everywhere() -> None:
 
 @pytest.mark.row(51)
 def test_side_panel_p_and_open_in_polyglotic_o_are_registered_with_defaults() -> None:
-    """Plant: drop O from the defaults. 1801 DEEP-3: they're window keys."""
     for platform in Platform:
         found = assignments({}, platform)
         assert found[WindowAction.SIDE_PANEL] == key("p")
@@ -127,9 +126,6 @@ def test_profiles_from_0_1_15_load_with_their_keys_unchanged(
 
 @pytest.mark.row(53)
 def test_the_line_keys_switch_off_is_kept(tmp_path: Path) -> None:
-    """1801 DEEP-3, decision 3: the Line keys switch turned off is saved in
-    its own `line_keys_on` and a fresh start keeps all seven off, with the
-    line key set before. Plant: default the switch on at load."""
     path = tmp_path / "settings.json"
     store = JsonSettingsStore(path)
     try:

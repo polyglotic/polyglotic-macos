@@ -1,9 +1,4 @@
-"""`main`'s developer switch hands the new main window the new interface's
-Words, Account, Settings and Help (project 109's build step 6), wired to
-today's commands: the theme to the settings, Help's report to the
-feedback form, the session's sign-in state to the new Account page, Words
-to the learning tools and the caption windows' lookup card. Made-up apps
-and learning; offscreen."""
+"""Exercise Words, Account, Settings and Help through the main window's commands."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -25,7 +20,8 @@ from polyglotic_desktop.core.lexicon.pack_download import PackProgress, Problem,
 from polyglotic_desktop.core.listening.display import ReadingSystem
 from polyglotic_desktop.core.listening.sources import MIC
 from polyglotic_desktop.core.shared import Level
-from polyglotic_desktop.main import Hub, PackDelivery, Panels, QtListener, pack_reader
+from polyglotic_desktop.main import Hub, PackDelivery, Panels, pack_reader
+from polyglotic_desktop.main.qt_listener import QtListener
 from polyglotic_desktop.ui.app import DesktopApp
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import style
@@ -201,8 +197,10 @@ def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
 
 
 @pytest.fixture
-def open_pack_learner(tmp_path: Path) -> Iterator[LearningTools]:
-    yield from tools_with(tmp_path, ("yue",))
+def open_pack_learner(
+    cantonese_pack: Path, memory_learning_data: Path
+) -> Iterator[LearningTools]:
+    yield from tools_with(cantonese_pack, memory_learning_data, ("yue",))
 
 
 @pytest.mark.row(65)
@@ -413,12 +411,7 @@ def test_words_follows_learning(hub: tuple[DesktopApp, Hub]) -> None:
 def test_the_app_text_size_is_the_settings_both_ways_and_applies_at_once(
     hub: tuple[DesktopApp, Hub],
 ) -> None:
-    """Settings > App > Text size (polyglotic-hq 292): chosen, it's saved
-    and every window is at it at once - the main window restyled, and
-    `text_size_changed` for the others; changed elsewhere, the page shows
-    it. Any other change leaves it as `main` applied it at start: the hub
-    follows a change of it, nothing else (the UI lab found the hub's
-    first settings change putting a Largest run back to Normal)."""
+    """Apply a saved text size immediately to open windows."""
     desktop, built = hub
     sizes: list[float] = []
     built.window.text_size_changed.connect(lambda: sizes.append(style.text_scale()))
@@ -440,11 +433,8 @@ def test_the_app_text_size_is_the_settings_both_ways_and_applies_at_once(
 def test_words_says_whose_words_until_the_chosen_language_starts(
     hub: tuple[DesktopApp, Hub],
 ) -> None:
-    """polyglotic-hq 299 ("word frequency and saved words don't work for
-    English"): a learner who chose English on Learning, with Chinese's
-    dictionary in use until the next start, saw Chinese words on Words with
-    nothing to say whose - and English captions counted nothing meanwhile.
-    Words now says so; back on Chinese, nothing is said."""
+    """Identify the active dictionary when it differs from the selected learning
+    language."""
     desktop, built = hub
     assert built.words is not None
     assert built.words.in_use.isHidden()

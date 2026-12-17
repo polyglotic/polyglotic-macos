@@ -1,5 +1,4 @@
-"""Zhuyin (bopomofo, 注音): a pinyin syllable as Taiwan's readers write it
-(polyglotic-hq 395: "Readings above Chinese: Pinyin / Zhuyin").
+"""Zhuyin (bopomofo, 注音): a pinyin syllable as Taiwan's readers write it.
 
 From the tone-marked pinyin the Chinese dictionary already gives
 (`pinyin.mark_pinyin`'s "yóu", "nǚ", "le"), by the standard table: the

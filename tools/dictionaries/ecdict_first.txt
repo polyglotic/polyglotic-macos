@@ -1,5 +1,4 @@
-# The first lines of an English word's Chinese meanings in ecdict.sqlite
-# (polyglotic-hq 463), where ordering ECDICT's lines by how often English
+# The first lines of an English word's Chinese meanings in ecdict.sqlite, where ordering ECDICT's lines by how often English
 # uses each part of speech (`ecdict_order`) still doesn't put the everyday
 # meaning first. Read by a person, with the 500 commonest words.
 #
@@ -46,12 +45,12 @@ issue | n. 问题, 议题, 发行, 期刊, 后果
 account | n. 账户, 账目, 描述, 解释, 原因
 ST | abbr. 街 (Street), 圣 (Saint)
 APP | n. 应用程序, 应用
-# Given names whose ECDICT line isn't the name (polyglotic-hq 464): its
+# Given names whose ECDICT line isn't the name: its
 # Robert is a police officer ([法] 警察), its Alex a file system.
 Robert | n. 罗伯特（男子名）
 Alex | n. 亚历克斯（男子名）
 # Entries that fell out of the commonest 600 when their forms stopped
-# counting for them (polyglotic-hq 464: lay, shot and bit are their own),
+# counting for them (lay, shot and bit are their own),
 # kept in the order the count gave them.
 lie | vi.
 shoot | vt.

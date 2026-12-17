@@ -1,4 +1,4 @@
-"""3351 (DECISIONS #386, #380): Stale recording clock_origin / session isolation & mixed system+MIC audio."""
+"""Stale recording clock_origin / session isolation & mixed system+MIC audio."""
 
 from __future__ import annotations
 
@@ -47,8 +47,6 @@ from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE, CaptionId
 from polyglotic_desktop.main import (
     Interface,
     new_interface,
-    open_session_after_close,
-    show_history_session_end,
     wire_caption_windows,
     wire_transcripts,
 )
@@ -59,6 +57,10 @@ from polyglotic_desktop.main.sentence_audio import (
 )
 from polyglotic_desktop.main.sentence_playback import wire_sentence_playback
 from polyglotic_desktop.main.settings_projection import stop_captioning
+from polyglotic_desktop.main.window_wiring import (
+    open_session_after_close,
+    show_history_session_end,
+)
 from polyglotic_desktop.platform.clip_recorder import ClipRecorder
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
@@ -180,7 +182,7 @@ class _Recording:
         )
 
     def archive(self) -> SqliteHistory:
-        return SqliteHistory(self.history_path, rules=Retention(), now=self.now())
+        return SqliteHistory(self.history_path, rules=Retention())
 
     def subscribe(self) -> CaptionArchiveSubscription:
         history = caption_archive(
@@ -237,8 +239,8 @@ def _caption_windows() -> CaptionWindows:
 def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
     tmp_path: Path,
 ) -> None:
-    """Bug 1: Idling 75 minutes after startup or after an earlier session ends
-    must start the new session at 0:00 (not 75:00+ stale clock_origin)."""
+    """Idling 75 minutes after startup or after an earlier session ends must start the
+    new session at 0:00 (not 75:00+ stale clock_origin)."""
     now_mono = 10.0
     now_wall = NOW
     recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
@@ -253,7 +255,6 @@ def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
         clips.start(
             WHOLE_SYSTEM,
             "Everything the PC plays",
-            ClipMode.SESSION,
             session_id=sid1,
             session_origin=history.clock_origin.monotonic_s,
         )
@@ -282,7 +283,6 @@ def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
         clips.start(
             WHOLE_SYSTEM,
             "Everything the PC plays",
-            ClipMode.SESSION,
             session_id=sid2,
             session_origin=history.clock_origin.monotonic_s,
         )
@@ -314,9 +314,9 @@ def test_idle_75_minutes_new_session_starts_at_zero_not_stale_offset(
 def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Bug 1: Closing a caption window (while another stays open or standalone)
-    finalizes its History session, never poisons record_wanted(False), gives a
-    reopened window a fresh session_id at 0:00, and resets SidePanel state."""
+    """Closing a caption window (while another stays open or standalone) finalizes its
+    History session, never poisons record_wanted(False), gives a reopened window a
+    fresh session_id at 0:00, and resets SidePanel state."""
     now_mono = 100.0
     now_wall = NOW
     recording = _Recording(tmp_path, lambda: now_mono, lambda: now_wall)
@@ -350,7 +350,6 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
         clips.start(
             WHOLE_SYSTEM,
             "PC",
-            ClipMode.SESSION,
             session_id=sid_old,
             session_origin=history.clock_origin.monotonic_s,
         )
@@ -380,7 +379,7 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
         assert len(closed_windows) == 1 and closed_windows[0] is sys_win
 
         # Detach/finalize the closed source cleanly.
-        clips.end_source_session(WHOLE_SYSTEM)
+        clips.stop(WHOLE_SYSTEM)
         transcripts.recording_started(WHOLE_SYSTEM, None)
         finished_old = history.finish_source(WHOLE_SYSTEM)
         assert finished_old is not None
@@ -405,7 +404,6 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
         clips.start(
             WHOLE_SYSTEM,
             "PC",
-            ClipMode.SESSION,
             session_id=sid_new,
             session_origin=history.clock_origin.monotonic_s,
         )
@@ -450,8 +448,8 @@ def test_window_close_and_reopen_isolates_history_recording_and_side_panel(
 
 
 def test_superseded_stop_listening_does_not_end_new_session() -> None:
-    """Bug 1: Rapid close -> reopen before async stop-listening completes must
-    not fire session_ended on the listener and tear down the new session."""
+    """Rapid close -> reopen before async stop-listening completes must not fire
+    session_ended on the listener and tear down the new session."""
     listener = SimpleNamespace(session_ended=Mock())
     exchange = SimpleNamespace(usage=Mock(), has_waiting=lambda: False)
     app = SimpleNamespace(platform="windows")
@@ -484,10 +482,10 @@ def test_superseded_stop_listening_does_not_end_new_session() -> None:
 def test_mixed_system_and_mic_recording_sync_wait_closed_and_session_page_playback(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Bug 2: MIC ('You') records alongside system (before start, mid-session,
-    and after MIC source restart), wait_closed prevents the async-close race
-    from dropping MIC, TranscriptPlayer mixes {440, 740}, and SessionPage plays
-    both full-session mixed audio and isolated You line audio."""
+    """MIC ('You') records alongside system (before start, mid-session, and after MIC
+    source restart), wait_closed prevents the async-close race from dropping MIC,
+    TranscriptPlayer mixes {440, 740}, and SessionPage plays both full-session mixed
+    audio and isolated You line audio."""
     now_mono = 50.0
     recording = _Recording(tmp_path, lambda: now_mono)
     audio, clips = recording.audio, recording.clips
@@ -511,7 +509,6 @@ def test_mixed_system_and_mic_recording_sync_wait_closed_and_session_page_playba
         clips.start(
             WHOLE_SYSTEM,
             "PC",
-            ClipMode.SESSION,
             session_id=sid,
             session_origin=history.clock_origin.monotonic_s,
         )
@@ -672,7 +669,7 @@ def test_mixed_system_and_mic_recording_sync_wait_closed_and_session_page_playba
 
 
 def test_merge_stream_coverage_includes_newly_joined_mic_beyond_stream_end() -> None:
-    """Bug 2: When SidePanel playback starts before MIC flushes its first Opus page,
+    """When SidePanel playback starts before MIC flushes its first Opus page,
     merge_stream_coverage must include MIC stretches extending past stream end."""
     pc_tone = _tone(4.0, 440.0)
     mic_tone = _tone(2.0, 740.0)
@@ -756,8 +753,8 @@ class _FakeHistorySources:
 def test_close_caption_window_with_show_mic_on_runs_closed_session_end_and_reopen_starts_at_zero(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3357 H1 + H2: Closing a caption window with Show my speech (You) ON must
-    not skip closed_session_end (open_session_after_close, mark_session_ended,
+    """Closing a caption window with Show my speech (You) ON must not skip
+    closed_session_end (open_session_after_close, mark_session_ended,
     JustEndedSession); closing one of two windows must mark its open SessionPage
     ended; and reopening after 75 minutes idle must start at 0:00."""
     from polyglotic_desktop.main.session_recording import (
@@ -963,10 +960,10 @@ def test_close_caption_window_with_show_mic_on_runs_closed_session_end_and_reope
 def test_toggle_record_off_mid_session_keeps_you_audio_in_side_panel_and_stop_clears_all(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3357 M1: Pausing Record mid-session must stop both system and MIC writers
-    while retaining MIC in transcripts._recording_sessions so docked SidePanel
-    keeps mixed You audio and You line playback; stop_recording_controls clears
-    all sources (including paused ones) for deleted sessions."""
+    """Pausing Record mid-session must stop both system and MIC writers while
+    retaining MIC in transcripts._recording_sessions so docked SidePanel keeps mixed
+    You audio and You line playback; stop_recording_controls clears all sources
+    (including paused ones) for deleted sessions."""
     from polyglotic_desktop.main.session_recording import SessionRecordingCoordinator
 
     now_mono = 50.0
@@ -1095,9 +1092,9 @@ def test_toggle_record_off_mid_session_keeps_you_audio_in_side_panel_and_stop_cl
 def test_queued_late_listening_ended_after_new_session_starts_is_ignored(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3357 M2: A queued listening_ended from a previous session arriving on the
-    Qt UI thread after a new listening session has started must NOT tear down
-    the new session's clips, transcripts, or History."""
+    """A queued listening_ended from a previous session arriving on the Qt UI thread
+    after a new listening session has started must NOT tear down the new session's
+    clips, transcripts, or History."""
     from polyglotic_desktop.main.session_recording import SessionRecordingCoordinator
 
     now_mono = 200.0
@@ -1181,8 +1178,8 @@ def test_queued_late_listening_ended_after_new_session_starts_is_ignored(
 def test_sentence_playback_empty_source_id_on_active_session_includes_open_stretches(
     tmp_path: Path,
 ) -> None:
-    """3357 L1: Legacy/recovered lines with empty source_id on an active session
-    must resolve open stretches via include_open=True in wire_sentence_playback."""
+    """Legacy/recovered lines with empty source_id on an active session must resolve
+    open stretches via include_open=True in wire_sentence_playback."""
     now_mono = 50.0
     recording = _Recording(tmp_path, lambda: now_mono)
     audio, clips = recording.audio, recording.clips
@@ -1193,7 +1190,6 @@ def test_sentence_playback_empty_source_id_on_active_session_includes_open_stret
         clips.start(
             WHOLE_SYSTEM,
             "PC",
-            ClipMode.SESSION,
             session_id=sid,
             session_origin=now_mono,
         )
@@ -1270,10 +1266,10 @@ def test_sentence_playback_empty_source_id_on_active_session_includes_open_stret
 def test_rapid_cross_source_close_reopen_while_draining_starts_at_zero_and_marks_session_page_ended(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3357 R2 M1: Rapid cross-source (WHOLE_SYSTEM -> APP_B) close -> reopen
-    while stop-listening is draining must not start a premature recording with a
-    stale 75-minute clock_origin, must transition Session 1's open SessionPage
-    from 'live' to 'ended', and must give Session 2 start_ms < 1000."""
+    """Rapid cross-source (WHOLE_SYSTEM -> APP_B) close -> reopen while stop-listening
+    is draining must not start a premature recording with a stale 75-minute
+    clock_origin, must transition Session 1's open SessionPage from 'live' to 'ended',
+    and must give Session 2 start_ms < 1000."""
     from polyglotic_desktop.main.session_recording import (
         SessionRecordingCoordinator,
         listening_continues_on_close,
@@ -1361,7 +1357,7 @@ def test_rapid_cross_source_close_reopen_while_draining_starts_at_zero_and_marks
         # Learner immediately opens a DIFFERENT source (APP_B) before listening_ended arrives.
         desktop.settings.update(apps=("Other",))
         built.windows.set_captioned([("other", APP_B)])
-        # Exact main/__init__.py:9799 order: Sources.follow() runs BEFORE transition("follow").
+        # Sources.follow() runs before the follow transition.
         running_sources.add(APP_B)
         coordinator.follow_record_exclusions()
 
@@ -1371,7 +1367,8 @@ def test_rapid_cross_source_close_reopen_while_draining_starts_at_zero_and_marks
         assert not coordinator.closing_sources
         assert built.history_page.session.status._state == "ended"
 
-        # Now transition("follow") starts Session 2 and line 9805 calls follow_record_exclusions().
+        # The follow transition starts the next session before recording exclusions
+        # update.
         coordinator.begin_listening_session()
         open_listening[0] = True
         coordinator.follow_record_exclusions()
@@ -1431,10 +1428,10 @@ def test_rapid_cross_source_close_reopen_while_draining_starts_at_zero_and_marks
 def test_open_window_restart_shows_end_card_without_blocking_pending_undo_and_parked_connection_is_not_open(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """3357 R2 H1: Open-window listening restart must pass Qt dispatch (no UI
-    deadlock on pending Undo future), present EndSessionCard even after
-    begin_history_listening sets session_origin for Session 2, and parked
-    LISTENING_MOVED connections must report has_open_listening == False."""
+    """Open-window listening restart must pass Qt dispatch (no UI deadlock on pending
+    Undo future), present EndSessionCard even after begin_history_listening sets
+    session_origin for Session 2, and parked LISTENING_MOVED connections must report
+    has_open_listening == False."""
     from concurrent.futures import Future
 
     from polyglotic_desktop.main.session_recording import SessionRecordingCoordinator

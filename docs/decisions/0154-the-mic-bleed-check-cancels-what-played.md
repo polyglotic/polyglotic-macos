@@ -2,10 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-15
-- **Decided by:** polyglotic-hq project 363 (the user, 2026-11-15: "Sometimes
-  there are artifacts resulting from speaker audio into mic captioning");
-  Claude reviews it with the pull request, and the user may overrule it.
-  Amends [0004](0004-mic-bleed-reference-is-system-audio.md) and
+- Amends [0004](0004-mic-bleed-reference-is-system-audio.md) and
   [0082](0082-mic-bleed-lag-up-to-1s-and-quiet-loopback.md): the reference, the
   1s lag and the -66 dBFS silence stay; how the mic is judged against
   the reference changes.
@@ -17,7 +14,7 @@ when its loudness envelope followed what played (a correlation of 0.65).
 Loud bleed is easy to tell that way. Faint bleed is not: with the
 speakers turned down, or headphones' leak reaching a headset mic, what
 the speakers play reaches the mic near or under its own hiss, and the
-hiss flattens the mic's envelope. 352 measured correlations of 0.5-0.65
+hiss flattens the mic's envelope. Tests measured correlations of 0.5-0.65
 there, under the threshold. With the mic's gain capped at +6 dB
 (decision 0145), Silero still hears speech in some of it. On the real
 models, with the speakers 20 dB down, 8 finished captions were still
@@ -60,10 +57,9 @@ kept as "You" across 3 mixes, mostly the speakers' own words.
 
 ## Why
 
-352's bench (polyglotic-hq `projects/352-the-mic-cleaned-like-app-audio/work/bench`,
-copied and extended in `projects/363-*/work/bench`): FLEURS speech as the
+The extended benchmark used FLEURS speech as the
 learner (Mandarin) and on the speakers (English), noise recordings from
-Wikimedia Commons, four mics in 290's synthetic rooms, the app's own
+Wikimedia Commons, four mics in synthetic rooms, the app's own
 `SpeechPipeline` with detection, timing and the check as `main` wires
 them. No real room. The whole set, 137 mixes x 4 mics, Live updates
 (Steady in brackets):
@@ -87,7 +83,7 @@ Each part on its own (Live updates, finished / live updates sent from the
 speakers, the learner's stretches dropped):
 - cancelling alone: 2 / 3, 11;
 - cancelling, or the loudness check: 2 / 0, 13;
-- comparing from 0.35s (polyglotic-hq 363's other pull request) with
+- comparing from 0.35s with
   the loudness check alone: 52 / 65, 8; with cancelling: 0 / 0.
 
 Tried and not taken:
@@ -101,7 +97,7 @@ Tried and not taken:
   of 1,326 checks against 1,325) for no fewer drops.
 - **A running median over the cancelled frames** (as the loudness check
   has): didn't rescue the taps case and isn't needed elsewhere.
-- **Windows' own echo cancellation** (290): it processes the user's
+- **Windows' own echo cancellation**: it processes the user's
   voice before recognition, needs build 22621 to choose its reference and
   exists only where the driver ships it.
 

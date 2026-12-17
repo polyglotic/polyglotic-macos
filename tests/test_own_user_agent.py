@@ -1,7 +1,5 @@
-"""Every web request the app makes itself names the app (core/shared/client.py):
-Python's default User-Agent got a 403 from Cloudflare's Browser Integrity
-Check on 2026-11-11, so no installed copy could sign in or read the update
-feed."""
+"""Identify the app in web requests because proxies can reject Python's default
+User-Agent."""
 
 from __future__ import annotations
 

@@ -1,14 +1,4 @@
-"""Quiet speech, on real speech: the app's speech detection and Instant's
-timing rules over one public FLEURS clip (`tests/audio/README.md`).
-
-polyglotic-hq project 145 found quiet speech after digital silence missed
-(the reset, #219); project 180 found it missed again after a quiet noise
-floor, and project 186 what sets it off: a loud speaker before the noise.
-The clip peaks at -44.9 dBFS as recorded; played loud (-3 dBFS) and then,
-after 1.5s of pink noise, as recorded, today's detector never heard the
-second one. The gain (`DetectionGain`, decision 0039) hears it as it would
-on its own.
-"""
+"""Detect quiet speech after silence and background noise."""
 
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -44,7 +34,7 @@ AS_RECORDED_DBFS = -44.9
 LOUD_DBFS = -3.0
 GAP_SEC = 1.5
 LATE_SEC = 1.0
-"""Heard more than this after the clip heard on its own is late (180)."""
+"""Heard more than this after the clip heard on its own is late."""
 
 
 @pytest.fixture(scope="module")
@@ -124,7 +114,6 @@ def test_quiet_speech_after_a_loud_speaker_and_a_noise_floor_is_heard(
 def test_quiet_speech_after_a_loud_speaker_and_digital_silence_is_heard(
     model: "InferenceSession",
 ) -> None:
-    """145's case on real speech (#219's reset): still heard with the gain."""
     quiet = _clip(AS_RECORDED_DBFS)
     alone = _first_speech(model, quiet)
     loud = _clip(LOUD_DBFS)
@@ -141,8 +130,8 @@ def test_quiet_speech_after_a_loud_speaker_and_digital_silence_is_heard(
 def test_after_digital_silence_the_gain_starts_afresh_too(
     model: "InferenceSession",
 ) -> None:
-    """After #219's reset the stream is heard exactly as a new one: the
-    model's state and the gain both forget the loud speaker."""
+    """After a reset, both the speech model and the gain should behave as on a new
+    stream."""
     quiet = _clip(AS_RECORDED_DBFS)
     loud = _clip(LOUD_DBFS)
     zeros = int(SILENCE_RESET_SEC * SR) + FRAME_SAMPLES
@@ -166,7 +155,6 @@ def test_the_audio_given_is_never_changed(model: "InferenceSession") -> None:
 
 
 def _noises() -> dict[str, np.ndarray]:
-    """Project 180's sounds that aren't speech, 6s each, at 0 dBFS RMS."""
     n = 6 * SR
     t = np.arange(n) / SR
     rng = np.random.default_rng(180)
@@ -208,8 +196,6 @@ def _noises() -> dict[str, np.ndarray]:
 def test_sounds_that_arent_speech_are_never_sent(
     model: "InferenceSession", dbfs: float
 ) -> None:
-    """Quiet noise is what the gain raises most (+40 dB at -60): it must
-    still not be speech. 186's probe ran these at -70 to -18 dBFS."""
     for name, sound in _noises().items():
         assert _finished(model, sound * np.float32(10 ** (dbfs / 20))) == [], name
 
@@ -218,7 +204,7 @@ def test_sounds_that_arent_speech_are_never_sent(
 def test_speech_like_sounds_are_sent_as_speech(
     model: "InferenceSession", dbfs: float
 ) -> None:
-    """Known, with the gain or without (180): a voice played backwards and
+    """Known, with the gain or without: a voice played backwards and
     babble are speech to the detector, at any level. What the server's
     speech model makes of them is the server's to filter."""
     voice = _clip(0.0)[::-1]

@@ -1,6 +1,6 @@
-"""Measure Arabic dialect lookup coverage on spoken test lines (polyglotic-hq 1029).
+"""Measure Arabic dialect lookup coverage on spoken test lines.
 
-Reproduces project 1011's spoken Arabic coverage measurement directly against
+Measures spoken Arabic coverage measurement directly against
 a built `wiktar` SQLite pack through Polyglotic's installed lookup path
 (`BasicDictionary` + `SpacedSplit("ar", simplemma=False)`).
 
@@ -30,7 +30,7 @@ from polyglotic_desktop.core.lexicon import arabic as ar_core
 from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 
 VARIETIES = ("egy", "lev", "glf", "mag")
-"""Spoken Arabic varieties measured in project 1011."""
+"""Spoken Arabic varieties."""
 
 TARGETS_1011: Mapping[str, float] = {
     "egy": 94.22,
@@ -38,7 +38,7 @@ TARGETS_1011: Mapping[str, float] = {
     "glf": 89.84,
     "mag": 85.15,
 }
-"""Project 1011 spoken token-coverage targets (%, origin/main lookup + all 7
+"""Spoken token-coverage targets (%, origin/main lookup + all 7
 Kaikki Wiktionary Arabic dialect sections)."""
 
 TARGETS_1011_POST_989: Mapping[str, float] = {
@@ -47,11 +47,11 @@ TARGETS_1011_POST_989: Mapping[str, float] = {
     "glf": 91.02,
     "mag": 87.07,
 }
-"""Project 1011 spoken token-coverage targets with 989's Arabic lookup
+"""Spoken token-coverage targets with the Arabic lookup
 (PR #1270) + all 7 Kaikki Wiktionary Arabic dialect sections."""
 
 TOLERANCE_PP = 0.5
-"""Maximum allowed shortfall below 1011's spoken targets (percentage points)."""
+"""Maximum allowed shortfall below the spoken targets (percentage points)."""
 
 SAMPLE_WORDS = ("مش", "عشان", "دا", "بدي", "هلا")
 """Everyday dialect words checked for lookup and dialect tagging."""

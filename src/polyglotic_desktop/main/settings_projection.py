@@ -65,17 +65,11 @@ def listening_settings(
     own: Mapping[SourceId, tuple[Language, ...]] | None = None,
     spoken: Mapping[SourceId, Language | None] | None = None,
 ) -> ListeningSettings:
-    """What the server needs from the user's settings. `own`: each source's
-    languages from the new interface's caption windows (the developer
-    switch; none: Original only). The session's targets are then all of
-    theirs together - or, if every window is Original only, today's as
-    before, which an older server translates into and the windows don't
-    show. `spoken`: each source's spoken language from its window (None:
-    Detect); the session's is then the one they all name, or Detect
-    (`agreed_language`: what a server before 2026-11-09 hears every
-    source as) - without windows, today's setting as before. Dictation,
-    when it's on, is a source of its own: never translated, heard in its
-    own language (decision 0073) - left out of the session's own."""
+    """Combine per-window targets and use the shared spoken language or Detect.
+
+    Keep session targets for older servers when every window shows only the
+    original. Dictation uses a separate source and never affects the session
+    language (decision 0073)."""
     targets = tuple(Language(t) for t in value.targets)
     if own:
         together = tuple(dict.fromkeys(t for langs in own.values() for t in langs))
@@ -84,9 +78,7 @@ def listening_settings(
     if spoken:
         heard = agreed_language(spoken.values())
     source_targets, source_spoken = dict(own or {}), dict(spoken or {})
-    # Dictation is never translated and is always detected (0073).
-    # A forced dictation language or translated typing in an older file is
-    # kept there, never read (1871, DECISIONS #301).
+    # Ignore any forced language or translation stored for dictation (decision 0073).
     if value.dictation:
         source_targets[DICTATION] = ()
         source_spoken[DICTATION] = None
@@ -98,13 +90,11 @@ def listening_settings(
         targets=targets,
         source_targets=source_targets,
         source_spoken=source_spoken,
-        # each target's: the learner's, or English for all but English (555)
         second_languages={
             Language(t): Language(s)
             for t, s in value.second_languages_for(map(str, targets)).items()
         },
-        # Spelling hints stay in the file for rollback and the message keeps
-        # its empty default (1871).
+        # Keep spelling hints on disk for rollback only.
         # Instant-type windows always translate. Paced windows translate
         # their clauses live unless Acquisition deliberately holds
         # the translation until after the original.
@@ -114,9 +104,7 @@ def listening_settings(
 
 SETTLE_MS = 300
 
-"""How long a change waits for the next before the session is handed the
-listening settings: a control dragged hands over its last value once it
-stops, never each mouse move (polyglotic-hq 273)."""
+"""Milliseconds to wait after the last change before sending settings."""
 
 
 class TakesSettings(Protocol):
@@ -126,15 +114,8 @@ class TakesSettings(Protocol):
 
 
 class SettingsHandoff(QObject):
-    """The listening settings handed to the session once a change has
-    settled - `SETTLE_MS` after the last - and only when what the server
-    needs differs from what the session last had (polyglotic-hq 273: a
-    drag of the panel's slider sent the server a settings message on every
-    mouse move; it answered `rate_limited` six times, dropping what came
-    with them, and each hand-over held the interface up to 410 ms). A drag
-    of a control the server doesn't need - the look - hands over nothing.
-    `session`: the listening session now, if any; `chosen`: the listening
-    settings now."""
+    """Coalesce slider changes to avoid rate limiting. Send only settings
+    that differ from the session's last update."""
 
     def __init__(
         self,
@@ -207,13 +188,8 @@ def chosen_capture(value: AppSettings) -> Capture:
 
 
 def readings_by_default(value: AppSettings, own: Iterable[str] = ()) -> tuple[str, ...]:
-    """The reading lines of a learner who hasn't chosen them (the user,
-    2026-11-18: "default pinyin/script assistance on for next release";
-    polyglotic-hq 511): every language with a reading line but the
-    learner's own - the interface's language (chosen, else the one it runs
-    in), the overlays' and `own`, the caption windows' translations. An
-    English learner reading Chinese sees pinyin; a Chinese one sees none
-    over Chinese."""
+    """Default to readings except for the learner's own languages, including
+    the interface, overlay and caption translation languages."""
     app = QApplication.instance()
     running = interface_language.in_use(app) if app else interface_language.ENGLISH
     theirs = (value.interface_language or running, *value.targets, *own)
@@ -252,31 +228,19 @@ def japanese_readings_status(tools: LearningTools | None) -> str:
 
 FROZEN_SHOW_ON_SPEECH = True
 
-"""A hidden caption window comes back when its app's speech starts:
-`show_hidden_on_speech`'s fresh value (REMOVALS.md F row, on; a bool, no
-range), fixed since its Behaviour row went (decision 0306)."""
+"""Show hidden windows when speech resumes (decision 0306)."""
 
 
 def caption_look(value: AppSettings, own: Iterable[str] = ()) -> CaptionLook:
-    """How every caption window looks. Only the choices a learner still
-    makes are read - word links, readings, contrast and the display
-    toggles; every retired look setting
-    (REMOVALS.md's F rows: colours, opacity, fonts, faces, edges, weight,
-    vibrance, fades, link style, reading size and colour,
-    the word-class palette...) is `CaptionLook`'s default, today's fresh
-    look, whatever the file holds (decision 0306). `own`: the caption
-    windows' translations, the learner's own languages
-    (`readings_by_default`)."""
+    """Apply active display preferences and use defaults for retired settings
+    (decision 0306). Include each window's translations in reading defaults."""
     label = LanguageLabel(value.language_label)
     return CaptionLook(
-        # with no translation (a preset's Original only, 556) what was said
-        # always shows: else nothing would
+        # Always leave at least one line visible.
         show_original=value.show_original or not value.show_translation,
         show_language=label is not LanguageLabel.NEVER,
         language_label=label,
         show_on_speech=FROZEN_SHOW_ON_SPEECH,
-        # a diagnostic, off unless the file says so: its tray switch went
-        # in 1871, and the windows still follow the file
         show_delay=value.show_delay,
         word_links=WordLinks(value.word_links),
         word_link_coverage=LinkChoice(value.word_link_coverage),
@@ -303,11 +267,8 @@ def second_language_chosen(
 
 
 def second_languages(value: AppSettings) -> dict[Language, Language]:
-    """Each target's second language, for every language captions can be
-    translated into - a window can switch to any - and those chosen: the
-    learner's, or English for all but English (`AppSettings.
-    second_language_of`; polyglotic-hq 555). The server is sent those of
-    the session's targets alone (`connection.listening.settings`)."""
+    """Resolve second languages for all available and selected targets.
+    Only session targets go to the server."""
     every = [str(code) for code in target_languages(())]
     found = value.second_languages_for([*every, *value.targets])
     return {Language(t): Language(s) for t, s in found.items()}

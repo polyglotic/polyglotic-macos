@@ -1,8 +1,7 @@
-"""A caption window's chrome follows Windows' text size (polyglotic-hq 138,
-135's proposal A): the hover band, its buttons and label, the notice, Back
-to live and the settings popover grow with `style.text_scale()`, and so
-does the width a window needs for its band; its captions keep the window's
-own text size (A- / A+). Offscreen, made-up captions."""
+"""A caption window's chrome follows Windows' text size: the hover band, its buttons
+and label, the notice, Back to live and the settings popover grow with
+`style.text_scale()`, and so does the width a window needs for its band; its captions
+keep the window's own text size (A- / A+). Offscreen, made-up captions."""
 
 from collections.abc import Iterator
 
@@ -76,10 +75,7 @@ def test_open_windows_follow_a_change_while_running(at_100: QApplication) -> Non
 
 
 def test_the_popover_is_as_big_as_its_rows_need(at_100: QApplication) -> None:
-    """198: in Segoe UI its rows needed 2 px more than `WIDTH`, and at 200 %,
-    with Position open, more height than `adjustSize` gives a window (two
-    thirds of the screen): Position's choices were squashed and cut. (No
-    Position since 249: the language list is what opens inside it.)"""
+    """The menu must fit its rows even with large text and Position open."""
     for scale in (1.0, 2.0):
         style.use_text_scale(scale)
         window = window_of(at_100)
@@ -101,9 +97,8 @@ def test_the_popover_is_as_big_as_its_rows_need(at_100: QApplication) -> None:
 def test_its_notice_is_measured_again_at_a_new_text_size(
     at_100: QApplication,
 ) -> None:
-    """A text size change while it's open (Windows', or the app's own:
-    polyglotic-hq 292): the notice restyled and measured again - at its old
-    width the larger text was cut."""
+    """A text size change while it's open: the notice restyled and measured again - at
+    its old width the larger text was cut."""
     window = window_of(at_100)
     window.set_paused(True)
     window._tick()
@@ -117,10 +112,8 @@ def test_its_notice_is_measured_again_at_a_new_text_size(
 def test_a_place_kept_from_a_smaller_text_size_widens_to_its_least_width(
     at_100: QApplication,
 ) -> None:
-    """polyglotic-hq 999: a window kept at 320 px, then Windows' Text size
-    raised to 200 %, stayed at 320 and squashed its hover band's buttons
-    over each other (its layout needed 394 px of 300). Open, it widens as
-    the text size changes; placed again at 320, it takes its least width."""
+    """Increasing Windows text size must leave the hover controls usable at minimum
+    width."""
     window = window_of(at_100)
     window._set_place(placement.Rect(100, 100, 320, 200))
     assert window.width() == max(320, window._minimum().width)

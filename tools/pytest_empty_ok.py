@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import sys
-from collections import Counter
 from collections.abc import Generator
 from pathlib import Path
 
 import pytest
+
+from tools.ci_output import TOP_WRITERS, output_blocks, record_output
 
 _TIMING = pytest.StashKey[set[str]]()
 _PARTIAL = pytest.StashKey[bool]()
@@ -23,48 +24,51 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     parser.addoption(
         "--ci-batch", type=Path, help="Linux batch's private output folder"
     )
+    parser.addoption("--ci-output", type=Path, help="Functional test metrics file")
 
 
-if sys.platform == "linux":
-    import resource
+def pytest_configure(config: pytest.Config) -> None:
+    if sys.platform == "linux" and config.getoption("ci_batch"):
+        config.pluginmanager.register(_BatchWriters())
 
-    def _output_blocks() -> int:
-        return (
-            resource.getrusage(resource.RUSAGE_SELF).ru_oublock
-            + resource.getrusage(resource.RUSAGE_CHILDREN).ru_oublock
-        )
 
-    def pytest_configure(config: pytest.Config) -> None:
-        if config.getoption("ci_batch"):
-            config.pluginmanager.register(_BatchWriters())
+class _BatchWriters:
+    def __init__(self) -> None:
+        self.samples: list[tuple[str, int]] = []
+        self.complete = True
 
-    class _BatchWriters:
-        def __init__(self) -> None:
-            self.blocks: Counter[str] = Counter()
+    @pytest.hookimpl(wrapper=True)
+    def pytest_runtest_protocol(
+        self, item: pytest.Item
+    ) -> Generator[None, object, object]:
+        # Include setup and teardown. Parameter IDs can contain private values.
+        before = output_blocks()
+        result = yield
+        after = output_blocks()
+        if before is not None and after is not None and after >= before:
+            self.samples.append((item.nodeid.partition("[")[0], after - before))
+        else:
+            self.complete = False
+        return result
 
-        @pytest.hookimpl(wrapper=True)
-        def pytest_runtest_protocol(
-            self, item: pytest.Item
-        ) -> Generator[None, object, object]:
-            # Wrap the whole protocol so fixture setup and teardown count too.
-            before = _output_blocks()
-            result = yield
-            delta = _output_blocks() - before
-            if delta > 0:
-                self.blocks[item.nodeid] += delta
-            return result
+    def pytest_sessionfinish(self, session: pytest.Session) -> None:
+        # Even a batch containing only deselected timing tests must check in.
+        if path := session.config.getoption("ci_output"):
+            record_output(path, self.samples, complete=self.complete)
 
-        def pytest_terminal_summary(
-            self, terminalreporter: pytest.TerminalReporter
-        ) -> None:
-            if self.blocks:
-                terminalreporter.section("top filesystem writers in this batch")
-                terminalreporter.write_line(
-                    "Estimated output in 512-byte blocks, including waited children. "
-                    "Shared fixtures count where they run."
-                )
-                for nodeid, blocks in self.blocks.most_common(5):
-                    terminalreporter.write_line(f"  {blocks} blocks  {nodeid}")
+    def pytest_terminal_summary(
+        self, terminalreporter: pytest.TerminalReporter
+    ) -> None:
+        ranked = sorted(self.samples, key=lambda sample: sample[1], reverse=True)
+        if ranked and ranked[0][1]:
+            terminalreporter.section("top filesystem writers in this batch")
+            terminalreporter.write_line(
+                "Estimated output in 512-byte blocks, including waited children. "
+                "Shared fixtures count where they run."
+            )
+            for name, blocks in ranked[:TOP_WRITERS]:
+                if blocks:
+                    terminalreporter.write_line(f"  {blocks} blocks  {name}")
 
 
 def pytest_deselected(items: list[pytest.Item]) -> None:

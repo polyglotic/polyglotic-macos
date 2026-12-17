@@ -100,7 +100,7 @@ def showing(qapp: QApplication, look: CaptionLook, last: str = "") -> Shown:
     and with `last` "live", a live update holding it too."""
     tools = chinese_tools()
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=tools)
-    windows.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    windows.stored.joined = SEPARATE  # on their own: windows start joined
     tools.changed.connect(windows.learning_changed)
     transcripts = Transcripts(windows, None, learner=tools, areas=lambda: [AREA])
     tools.changed.connect(transcripts.learning_changed)
@@ -423,9 +423,9 @@ def _box_diff_pixels(
 def test_saved_mark_survives_colour_links_in_both_themes_and_at_half_scale(
     qapp: QApplication, theme_key: str
 ) -> None:
-    """2945: with colour links on, a linked saved word keeps a visible saved cue
-    in both themes and at 0.5x ad scale without disturbing neighbouring linked
-    words, and a live caption paints the saved mark before it finishes."""
+    """With colour links on, a linked saved word keeps a visible saved cue in both
+    themes and at 0.5x ad scale without disturbing neighbouring linked words, and a
+    live caption paints the saved mark before it finishes."""
     preset = BY_KEY[theme_key]
     look = CaptionLook(
         background=preset.background,

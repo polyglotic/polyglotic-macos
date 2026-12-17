@@ -1,29 +1,27 @@
-"""Crosswalk rows 29 and 30, proven on release through the visible Words page
-(1885): four counted tabs, each its own surface; newest or oldest first;
-Remove keeps your place, and Undo puts the sentence back where it was.
-
-Every step is a click or a key on what a learner sees; the counts compared
-are the made-up learner's own saved sentences and words."""
+"""Four counted tabs, each its own surface; newest or oldest first; Remove keeps your
+place, and Undo puts the sentence back where it was. Every step is a click or a key on
+what a learner sees; the counts compared are the made-up learner's own saved sentences
+and words."""
 
 import pytest
 from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QComboBox, QTabBar, QWidget
-from tests.ui_next.test_words import page, settle, tools, windows_deleted
+from tests.ui_next.test_words import page, settle, tools
 from tests.ui_next.test_words_sentences import originals, rows, save
 
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
+__all__ = ["page", "tools"]  # the fixtures, shared
 
 SURFACES = (
     ("words.sentence_search", "words.sentence_sort"),
     ("words.show", "words.sort", "words.search", "words.list"),
     ("words.change_level",),
 )
-"""Each tab's own surface on the three-tab Words page (2909), in tab order."""
+"""Each tab's own surface on the three-tab Words page, in tab order."""
 
 
 def save_words(tools: LearningTools, words: tuple[str, ...]) -> None:

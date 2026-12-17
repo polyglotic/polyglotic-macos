@@ -1,35 +1,28 @@
 """The shared panels - Languages and the look's groups (Word links,
 Readings) - each one widget class bound to one view
 (`views.panels`), usable in any container: Settings > Captions, a
-transcript's rail (polyglotic-hq project 109's structure, section 4;
-248's Settings > Captions, section 2.2).
+transcript's rail.
 
 A panel draws its view's value and hands the learner's changes to it;
 every panel bound to the same view shows a change at once (it's told
-through `subscribe`, and stops being told when it goes). Content and
-wording are today's Languages and Captions pages', less what moved to the
-caption window - "Translate into", the text size, the position and the
-width - and 248's copy (section 2.4).
+through `subscribe`, and stops being told when it goes).
 
 - **Languages:** "This window" (its language - or
   Original only - and Show my speech here) only in a transcript's rail,
   otherwise one line saying each window picks its own; Spoken language;
-  When they already speak the window's language (its second language,
-  named by the window's: 465), a row per language in use.
+  When they already speak the window's language (its second language, named by the
+  window's), a row per language in use.
   Settings > Captions shows it as **Speech**, without what's learned (the
   Learning page's).
 - **Word links:** which words get links, and how links are drawn, in Settings.
 - **Readings:** which scripts get a reading line, Pinyin or Zhuyin, and
   Japanese readings with its dictionary.
 
-The Look, Quiet view, Behaviour and Reset panels went with the flattened
-Settings (desktop decision 0306): their values are fixed at today's
-defaults and stay on disk. Timing went with every timing but Instant
-(polyglotic-hq DECISIONS #325). A caption window's "All caption
-settings…" opens Word links in Settings.
+Settings keeps the fixed appearance defaults on disk (desktop decision 0306).
+A caption window's "All caption settings…" opens Word links in Settings.
 
-In Settings each setting has its line under its name (`notes`, F18); in a
-transcript's narrow rail, on hover (176). No stylesheet of their own: the
+In Settings each setting has its line under its name (`notes`); in a
+transcript's narrow rail, on hover. No stylesheet of their own: the
 window they're in dresses them (`style.stylesheet`), so they take its
 theme.
 """
@@ -101,7 +94,7 @@ def _seconds(value: float) -> str:
 
 def _minutes(value: int | None) -> str:
     """A hidden window's limit as Behaviour offers it: "5 min", "1 h",
-    "Never" (polyglotic-hq 335)."""
+    "Never"."""
     if value is None:
         return _tr("Never")
     if value % 60 == 0:
@@ -184,7 +177,7 @@ class LanguagesPanel(Panel):
             self.add(label(_tr("Every caption window").upper(), "SectionLabel"))
 
         # every language the speech model hears, findable by name, the
-        # recent ones first (`spoken_list`; polyglotic-hq 317)
+        # recent ones first (`spoken_list`)
         self.spoken = SpokenPicker(
             value.spoken, recent=lambda: session.value.recent_spoken
         )
@@ -202,7 +195,7 @@ class LanguagesPanel(Panel):
         self.add(spoken)
 
         # songs mode for music players on Detect, under what it depends on
-        # (polyglotic-hq 595, decision 0287): Settings' half of the switch a
+        # (decision 0287): Settings' half of the switch a
         # music player's window offers
         self.lyrics: SwitchButton | None = None
         if speech:
@@ -221,7 +214,7 @@ class LanguagesPanel(Panel):
             self.add(lyrics)
 
         # beside the language it's about: Mandarin's script, converted on
-        # this PC - with Detect too (polyglotic-hq 375; decision 0164)
+        # this PC - with Detect too (decision 0164)
         self.mandarin_script = Segmented(
             [
                 (False, _tr("Simplified ({sample})").format(sample="汉字")),
@@ -252,8 +245,7 @@ class LanguagesPanel(Panel):
         self._in_use: tuple[str, ...] | None = None
         self.add(
             Row(
-                # named by the window's language, as each caption window
-                # names it (polyglotic-hq 465, 449: one name)
+                # Use the same language label as the caption window.
                 _tr("Lines already in a window's language"),
                 _tr(
                     "They aren't translated there unless you pick a second "
@@ -367,9 +359,7 @@ class LanguagesPanel(Panel):
             row.setSpacing(3)
             row.addWidget(
                 label(
-                    # the user, 2026-11-17: "Why english? what if you're
-                    # targetting chinese translation?" - each row is the
-                    # windows translating into its language (465)
+                    # Group windows by their translation language.
                     in_sentence(
                         _tr(
                             "For windows translating into {language}, translate "
@@ -397,8 +387,8 @@ class LanguagesPanel(Panel):
 
 class _LookGroup(Panel):
     """A group of the look's settings, bound to the one `LookView`.
-    `notes`: each setting's line under its name (Settings > Captions, F18);
-    without, it's said on hover only (a transcript's narrow rail, 176)."""
+    `notes`: each setting's line under its name (Settings > Captions);
+    without, it's said on hover only (a transcript's narrow rail)."""
 
     def __init__(
         self,
@@ -432,7 +422,7 @@ class _LookGroup(Panel):
 
 class WordLinksPanel(_LookGroup):
     """Global word-link coverage, style, per-language limits and the
-    Readings route (PARITY row 55)."""
+    Readings route."""
 
     readings_wanted = Signal()
     language_link_limit_chosen = Signal(str, object)
@@ -485,7 +475,7 @@ class WordLinksPanel(_LookGroup):
                 (WordLinks.OFF, _tr("Off")),
                 (WordLinks.HOVER, _tr("On hover")),
                 (WordLinks.COLOURS, _tr("Underline")),
-                (WordLinks.ARROWS, _tr("Arrows")),  # its curves back (F7, 249)
+                (WordLinks.ARROWS, _tr("Arrows")),  # its curves back
             ],
             value.word_links,
         )
@@ -549,16 +539,8 @@ class WordLinksPanel(_LookGroup):
 
 
 class ReadingLinesPanel(_LookGroup):
-    """Pinyin above Chinese (polyglotic-hq 369, decision 0155), Jyutping
-    above Cantonese (polyglotic-hq 450, decision 0160) and furigana above
-    Japanese (polyglotic-hq 511): a small reading over the characters, on
-    whichever row is in that language - what was said or its translation -
-    each with its own switch; over which words, how big and in what
-    colour, for all - and Russian's stress marks (молоко́), Korean in
-    Revised Romanization and Hindi in Latin letters (511). And
-    English respelled as it sounds (KAY-oss, 511):
-    its own switch and its own choice of words, past what you know at
-    first."""
+    """Choose readings by language for both original and translated rows.
+    Japanese combines the script choice and on/off state in one control."""
 
     def __init__(
         self,

@@ -77,7 +77,7 @@ def send_report(
 
 def report_request(server: str, token: str, report: Report) -> urllib.request.Request:
     """The request that sends `report` (`send_report`'s; and the release
-    check's, with a token that's no one's: polyglotic-hq 563)."""
+    check's, with a token that's no one's)."""
     address = server_address(server)
     body = protocol.encode(protocol.validate(protocol.FeedbackRequest, asdict(report)))
     return urllib.request.Request(

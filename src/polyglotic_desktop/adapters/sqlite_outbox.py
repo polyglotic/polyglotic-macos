@@ -15,8 +15,7 @@ connection shared under a lock. Items dropped for room, or for a kind
 forgotten, are logged by count and kind - never what they held.
 
 `open_outbox` is how the app opens it: a file that can't be read is set
-aside and a fresh one started, rather than the app failing to start
-(polyglotic-hq project 042, Medium 4).
+aside and a fresh one started, rather than the app failing to start.
 
 Tables (schema version in SQLite's `user_version`, as in
 `sqlite_learning`):
@@ -61,7 +60,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             exposures INTEGER NOT NULL
         )""",
     ),
-    (  # version 2: the tester agreement accepted with each choice (185)
+    (  # version 2: the tester agreement accepted with each choice
         "ALTER TABLE consent ADD COLUMN agreement TEXT",
         "ALTER TABLE consent ADD COLUMN agreement_at TEXT",
     ),

@@ -34,9 +34,9 @@ APP = AppInfo("0.1.0", "windows-11")
 GOOD_CODE = "7KQM-X2PD-9VHT-C4RA"
 LIMIT = "1111-1111-1111-1111"  # the stand-in answers 429
 BROKEN = "2222-2222-2222-2222"  # the stand-in answers 500 with no JSON
-RUNNING = "4444-4444-4444-4444"  # a subscription pays already: 409 (193, 185)
-NEW_ACCOUNT = "5555-5555-5555-5555"  # an invite code: with a token, 409 (208)
-ENDED = "6666-6666-6666-6666"  # its subscription ended before it was used (258)
+RUNNING = "4444-4444-4444-4444"  # A subscription pays already.
+NEW_ACCOUNT = "5555-5555-5555-5555"  # an invite code: with a token, 409
+ENDED = "6666-6666-6666-6666"  # its subscription ended before it was used
 NEWER = "7777-7777-7777-7777"  # not valid, for a reason this app doesn't know
 
 
@@ -125,7 +125,7 @@ def test_a_new_code_keeps_the_install_id(server: RedeemServer) -> None:
 def test_after_signing_out_the_code_goes_with_the_same_install_id(
     server: RedeemServer,
 ) -> None:
-    """polyglotic-hq 288: signing out (or a refused token) deleted the install
+    """Signing out (or a refused token) deleted the install
     id with the token, so the same code came from a "new PC" and the server
     refused it. The install id stays (decision 0080); the server signs that
     install in again with its code (server decision 0057)."""
@@ -141,7 +141,7 @@ def test_after_signing_out_the_code_goes_with_the_same_install_id(
 def test_signed_in_the_code_goes_onto_this_account_with_its_token(
     server: RedeemServer,
 ) -> None:
-    """polyglotic-hq 185 (server #192): the code from a Plus email, typed
+    """The code from a Plus email, typed
     while signed in, carries the device token; signing in never does."""
     saved = DeviceCredentials("3c5e7a9b-mine", "pgd_mine")
     store = MemoryCredentialStore(saved)
@@ -168,9 +168,6 @@ def test_a_subscription_already_and_a_sign_in_run_out_are_said_plainly(
 def test_signed_in_an_invite_code_never_changes_the_account(
     server: RedeemServer,
 ) -> None:
-    """203's item 1: "I have a code" with an invite code opened a new
-    account and the app carried on as it. The server refuses it now
-    (#205); this PC keeps its sign-in and says to sign out first."""
     mine = DeviceCredentials("3c5e7a9b-mine", "pgd_mine")
     store = MemoryCredentialStore(mine)
     assert redeem(server.url, NEW_ACCOUNT, store, APP, signed_in=True) == (
@@ -187,9 +184,6 @@ def test_a_used_code_is_not_valid_and_nothing_is_saved(server: RedeemServer) -> 
 
 
 def test_an_ended_subscriptions_code_says_so(server: RedeemServer) -> None:
-    """`invite_code_not_valid` with `reason` `subscription_ended`: the code's
-    subscription was cancelled before it was used (server #252, polyglotic-hq
-    256, 258). Any other reason is read as none."""
     store = MemoryCredentialStore()
     assert redeem(server.url, ENDED, store, APP) == SubscriptionEnded()
     assert redeem(server.url, NEWER, store, APP) == InviteNotValid()
@@ -206,21 +200,21 @@ def test_an_unreadable_answer_fails_without_the_code(server: RedeemServer) -> No
     result = redeem(server.url, BROKEN, MemoryCredentialStore(), APP)
     assert isinstance(result, RedeemFailed) and "500" in result.why
     assert BROKEN not in result.why and "2222" not in result.why
-    # a 500 that isn't our server's answer: the server is down (251)
+    # a 500 that isn't our server's answer: the server is down
     assert result.unreachable is Unreachable.DOWN
 
 
 def test_no_server() -> None:
     result = redeem("http://127.0.0.1:9", GOOD_CODE, MemoryCredentialStore(), APP, 2)
     assert isinstance(result, RedeemFailed) and GOOD_CODE not in result.why
-    # refused - or no answer, if Windows takes longer than the timeout (251)
+    # refused - or no answer, if Windows takes longer than the timeout
     assert result.unreachable in (Unreachable.DOWN, Unreachable.NO_ANSWER)
 
 
 @pytest.mark.internet
 def test_no_internet_is_said_as_the_learners_side() -> None:
     """A name that never resolves (`.invalid`, RFC 6761): DNS failing, or
-    no network at all - "check your internet" (polyglotic-hq 251)."""
+    no network at all - "check your internet"."""
     result = redeem(
         "https://polyglotic-251.invalid", GOOD_CODE, MemoryCredentialStore(), APP, 5
     )
@@ -282,5 +276,5 @@ def test_this_app_says_the_os_it_was_given() -> None:
     assert (app.os, app.os_version, app.app_version) == (
         "windows-11",
         "10.0.26200",
-        source_version(),  # from source: the newest release its notes name (0224)
+        source_version(),  # from source: the newest release its notes name
     )

@@ -1,4 +1,4 @@
-"""585's reading constraints for a complete candidate layer. No files or windows."""
+"""Reading constraints for a complete candidate layer."""
 
 from collections.abc import Mapping
 from itertools import pairwise
@@ -19,7 +19,7 @@ HOLD_LIMITS = (
     (dwell.HOLD_CONVERSATION, 1),
     (dwell.HOLD_EVERYDAY, 4),
     (dwell.HOLD_LEARNING, 8),
-)  # constant: 585 rule 5 budgets in seconds
+)  # constant: reading budgets in seconds
 
 
 def reading_rule(

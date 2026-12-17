@@ -1,28 +1,11 @@
-"""One app's captions as its caption window or transcript shows them: what
-was said and its translation into one language - or no translation
-("captions only").
+"""Caption lines and scroll state for one caption window or transcript.
 
-Each app captioned (a source) gets a caption window and a transcript of
-its own, each with the original and one translation (polyglotic-hq
-DECISIONS.md #53); the user's own speech (the mic, "You") can show in it
-too, so a view takes one or more sources (the user, 2026-11-07).
-`CaptionLines` keeps those sources' captions in a caption history of its
-own - so a transcript holds its 1,000 lines, not the session's last 300
-across every app - and turns each into a `Line`: the rows core's display
-rules give it (`core.listening.display`), in the language chosen. With
-no language chosen a clause is its original row alone - no translation
-row, not an empty one. A line is rebuilt only when its caption changes,
-or the language or display options do; the text size changes no rows.
+Each view keeps its own history so busy sources cannot evict another
+window's lines. The microphone can contribute to multiple views.
+`core.listening.display` supplies the rows. Changes to text size affect
+layout without rebuilding those rows.
 
-Above each caption a small line can say where it came from and the
-language spoken ("Discord  Mandarin", "You"): `Labels`, in the source's
-colour - the user's own always, the others' with "show the source" on.
-
-`revision` goes up on anything that changes what shows; the widget
-drawing the view repaints then. Where it's scrolled to is `scroll`.
-
-Holds caption text: never log it. Not thread-safe - one thread (the
-interface's).
+Use only on the interface thread. Never log caption text.
 """
 
 import time
@@ -63,38 +46,25 @@ DELAYS_KEPT = 512
 
 CAPTION_WINDOW_LINES = 150
 
-"""Lines a caption window keeps to scroll back through (as today's overlay)."""
+"""Caption window scrollback limit."""
 
 TRANSCRIPT_LINES = 1_000
 """Lines a transcript lists - laid out, searched and scrolled through; the
 surfaces' budgets hold at this many."""
 
-TRANSCRIPT_MOST_LINES = 10_000
-"""The most lines a transcript lists when the learner keeps three hours or
-the whole session in it (polyglotic-hq 334): about eight hours of a
-lecture's constant speech, at 20 captions a minute. Each caption update
-costs a transcript about 0.15 ms per 1,000 lines it lists (measured,
-2026-11-14): 1.5 ms at this many, inside a new caption's budget; past it
-the oldest lines are in Copy all and Save only (`SESSION_LINES`)."""
-
 SESSION_LINES = 50_000
-"""Lines a transcript keeps for Copy all and Save: the whole session (a
-film, a long call) - about two days of constant speech - kept as text
-beyond the `TRANSCRIPT_LINES` it lists (polyglotic-hq 137). The cap only
-keeps an app left captioning for days from growing without end."""
+"""Keep earlier captions as text for export. Bound memory even when the
+learner leaves captioning on for days."""
 
 TEXT_SIZES = (0.7, 2.0)
-"""The smallest and largest text size, as a scale of the base size (as
-today's setting): a transcript's."""
+"""Transcript text scale limits."""
 CAPTION_TEXT_SIZES = (0.6, 4.0)
-"""A caption window's (the user, 2026-11-14: "maximal logical
-customisation for caption and translation text sizes"; polyglotic-hq 305).
+"""A caption window's.
 60 %: 12.6 px at the base 21 px - the 12 px the app's smallest text keeps
 (the lookup card's floor), Windows' 9 pt. 400 %: the largest at which a
 caption of two short lines (a 37-character English sentence and its
 12 Chinese characters, label and all) still fits a full-width 1080p window
-at its default height, 300 px - each line on one row (measured with real
-fonts: 299 px tall at 400 %, one row each up to 530 %)."""
+at its default height, 300 px, with each line on one row."""
 
 
 _NO_ID = CaptionId("")
@@ -116,8 +86,8 @@ class Line:
     italic until its finished caption. `label`: the small line above it
     (`Labels`), in `label_color` ("#rrggbb"); empty for none. `heard`: the
     languages spoken in it.
-    `respoken`: the learner re-spoke it for its source (polyglotic-hq
-    567): its label and heading say so."""
+    `respoken`: the learner re-spoke it for its source: its label and heading say so.
+    """
 
     key: int
     source: SourceId
@@ -132,12 +102,12 @@ class Line:
     label_color: str = ""
     heard: tuple[Language, ...] = ()
     model: CaptionModel | None = None
-    """The caption's model (polyglotic-hq 340, `CaptionLines.set_models`):
+    """The caption's model (`CaptionLines.set_models`):
     what the one layout composes."""
 
 
 def line_time(line: Line) -> str:
-    """A line's local HH:MM timestamp (shown on hover on captions, 1017 §7)."""
+    """A line's local HH:MM timestamp (shown on hover on captions)."""
     return line.started_at.astimezone().strftime("%H:%M")
 
 
@@ -166,12 +136,12 @@ class Labels:
     ("You", `you`), for the others with `show_source` - and the language
     spoken, with `show_language` (`spoken` names it: "Mandarin",
     "Mandarin + English"); and, with `delay`, how long the caption took to
-    show (`delay` says it: polyglotic-hq 271, off unless the learner asks).
+    show (`delay` says it: off unless the learner asks).
     `language_once`: the language is named when it changes - on the first
     caption, when a caption's languages differ from the one before, and
-    after `NAMED_AGAIN_SEC` of nothing - not over every caption
-    (polyglotic-hq 526, DECISIONS #230 item 3). `respoken`: the word a
-    re-spoken caption is marked with ("re-spoken", polyglotic-hq 567) - its
+    after `NAMED_AGAIN_SEC` of nothing - not over every caption.
+    `respoken`: the word a
+    re-spoken caption is marked with ("re-spoken") - its
     source then named whatever `show_source` says, so whose it is shows."""
 
     sources: Mapping[SourceId, SourceLabel] = field(default_factory=dict)
@@ -193,7 +163,8 @@ class Labels:
 
     @property
     def keeps_heading(self) -> bool:
-        """A card keeps its heading while the text changes or the row above leaves (552)."""
+        """A card keeps its heading while the text changes or the row above
+        leaves."""
         return self.language_once and self.source_once and not self.show_time
 
     def of(
@@ -234,7 +205,7 @@ class Labels:
         )
         named = self.show_language and heard and self.spoken is not None
         # with the time on every header too (a caption window's): it was
-        # named over every caption there (polyglotic-hq 1010)
+        # named over every caption there
         if named and self.language_once and before is not None:
             was = before.languages_heard or (
                 (before.language,) if before.language else ()
@@ -357,8 +328,8 @@ class CaptionLines:
     @property
     def fallbacks(self) -> tuple[Language, ...]:
         """The translation target and the second language - in that order,
-        those set: the dictionaries a lookup tries after its row's
-        (polyglotic-hq 337)."""
+        those set: the dictionaries a lookup tries after its row's.
+        """
         return tuple(
             x for x in (self._display.target, self._display.second) if x is not None
         )
@@ -407,8 +378,9 @@ class CaptionLines:
         return self._history.settle_after
 
     def set_settle_after(self, seconds: float) -> None:
-        """How long shown text may still change (the caption history's;
-        polyglotic-hq 309). Nothing shown changes for it."""
+        """Set how long the history accepts changes to displayed text.
+
+        Changing this interval leaves the current display intact."""
         self._history.set_settle_after(seconds)
 
     def set_display(self, display: LineDisplay) -> None:
@@ -429,7 +401,7 @@ class CaptionLines:
 
     def set_models(self, on: bool) -> None:
         """Whether each line carries its caption's model, for a surface
-        laid out by the one layout (polyglotic-hq 340)."""
+        laid out by the one layout."""
         self.set_display(replace(self._display, models=on))
 
     def set_labels(self, labels: Labels) -> None:
@@ -437,14 +409,14 @@ class CaptionLines:
         self.set_display(replace(self._display, labels=labels))
 
     def set_limits(self, keep: int, keep_for: float | None = None) -> None:
-        """Lines kept from now on: at most `keep`, and with `keep_for` only
-        those whose caption first appeared in that many seconds - what's
-        past them goes at once (into `earlier`, if it keeps any), and lines
-        dropped before come back from it under a raised limit (a
-        transcript's length, polyglotic-hq 334)."""
+        """Apply count and age limits immediately. Raising the limits can
+        restore finished captions still held in `earlier`."""
         self.keep = keep
         self._history.set_limits(keep, keep_for)
         self._history_changed(None)
+
+    def drop_drafts(self, source: SourceId) -> None:
+        self._history_changed(self._history.drop_drafts(source))
 
     def show_sources(self, sources: Collection[SourceId]) -> None:
         """Whose captions show from now on (the user's own mic shown or
@@ -471,7 +443,7 @@ class CaptionLines:
     def _apply_change(self, change: Change) -> bool:
         """Project an ordinary history change without walking the history."""
         # The established production projection deliberately preserves card
-        # labels after a preceding card leaves (project 552). Hidden live
+        # labels after a preceding card leaves. Hidden live
         # captions also mean a history-front count is not a line-front count.
         # Those structural cases therefore use that exact old path.
         if (change.removed or change.dropped_front) and (

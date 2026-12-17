@@ -2,9 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-11
-- **Decided by:** polyglotic-hq project 285 (the user, 2026-11-11 ~20:37:
-  "Can you do per app captioning support for windows 10 too?"); Claude
-  reviews it with the pull request. Amends [0006](0006-windows-capture-with-own-ctypes-wasapi.md),
+- Amends [0006](0006-windows-capture-with-own-ctypes-wasapi.md),
   which captured one app only from Microsoft's documented build.
 
 ## Situation

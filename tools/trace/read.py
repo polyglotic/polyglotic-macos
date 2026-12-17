@@ -17,7 +17,7 @@ CAPTION_LOG_NAME = "captions.log"
 _CAPTION_LINE = re.compile(r"^(\S+ \S+) caption (\w+) id=(\S+)(.*)$")
 
 _BEFORE_PACE = tuple(stage for stage in APP_STAGES if stage != "released")
-"""The stages a report's rows have from an app before 551's `released`."""
+"""The stages a report's rows have from an app without `released`."""
 
 
 def expand(row: Sequence[Any]) -> dict[str, Any]:
@@ -122,8 +122,8 @@ def _report(text: str) -> list[dict[str, Any]]:
 
 
 def _caption_log(paths: list[Path]) -> list[dict[str, Any]]:
-    """The caption log's sent, answered and shown lines as records (polyglotic-hq
-    271's log, before the trace): each speech frame sent, its answer - the
+    """The caption log's sent, answered and shown lines as records: each speech
+    frame sent, its answer - the
     latest answer of the same caption and kind after it - and its shown
     line. Times are the log's wall clock, in seconds; only differences
     matter."""

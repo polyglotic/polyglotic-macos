@@ -1,13 +1,4 @@
-"""Songs mode (core.listening.songs, decision 0287; polyglotic-hq 595,
-DECISIONS.md #248): behind the Lyrics switch, a known music player heard
-on Detect has sound that goes on unheard sent as speech, a piece at a time.
-
-The rules on frames; the pipeline, which runs only the sources it's told
-through songs mode; and the whole on a recorded song - 梦中的你 (CC BY,
-tests/audio/README.md) - through the app's own detection and caption
-timing: with songs mode the singing is sent with no long quiet, without it
-the song goes long stretches with nothing sent.
-"""
+"""Songs mode and its effect on speech detection."""
 
 from collections.abc import Sequence
 from pathlib import Path
@@ -61,8 +52,6 @@ QUIET = SONGS_PEAK / 4
 
 
 def test_only_a_music_player_on_detect_with_the_switch_on() -> None:
-    """DECISIONS.md #248's guard: the switch off, another app, or a
-    language named - heard as speech only, as before."""
     assert heard_as_songs(True, True, None)
     assert not heard_as_songs(False, True, None)  # the switch off: the default
     assert not heard_as_songs(True, False, None)  # not a music player
@@ -261,11 +250,6 @@ def _longest_quiet(sent: list[tuple[float, float]], seconds: float) -> float:
 
 
 def test_a_band_alone_is_sent_only_in_songs_mode(model: "InferenceSession") -> None:
-    """30 s of a rock instrumental (558's bed): with songs mode off - every
-    app, and a music player with the switch off - nothing is sent, as
-    before (DECISIONS.md #248's guard); in songs mode a piece in every
-    SONGS_AFTER_SEC + SONGS_SEND_SEC, so never a long stretch with nothing
-    sent (on Detect live's model wrote nothing for such pieces: 558)."""
     bed = _read(BED)
     seconds = len(bed) / SR
     assert _sent(model, bed, songs=False) == []
@@ -277,10 +261,6 @@ def test_a_band_alone_is_sent_only_in_songs_mode(model: "InferenceSession") -> N
 def test_a_song_is_sent_with_no_long_quiet_in_songs_mode(
     model: "InferenceSession",
 ) -> None:
-    """梦中的你's first 48 s: in songs mode more of the song goes to the
-    speech model than without, and no stretch with nothing sent is much
-    longer than a count and a piece (a blip of speech too short to send
-    starts the count again: about 8 s here, as 558 measured)."""
     song = _read(SONG)
     seconds = len(song) / SR
     plain = _sent(model, song, songs=False)

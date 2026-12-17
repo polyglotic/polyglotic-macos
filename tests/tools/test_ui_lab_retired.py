@@ -1,4 +1,4 @@
-"""PARITY row 73 (polyglotic-hq 1032; 2896): the seven lab states the
+"""PARITY row 73: the seven lab states the
 Languages redesign retired, each re-shot where it lives now or removed with
 its reason - none dropped silently (`tools.ui_lab.retired`)."""
 
@@ -15,7 +15,6 @@ ROW_73 = {
     "ui_next.w4_help_learning_set_aside",
     "ui_next.w3_learning_action",
 }
-"""PARITY.md row 73's states, as it names them (2026-11-27)."""
 
 
 @pytest.mark.row(73)

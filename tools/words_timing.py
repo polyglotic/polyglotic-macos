@@ -1,5 +1,5 @@
 """Words at 1,000, 10,000 and 30,000 words met, timed and profiled
-(polyglotic-hq 1044, 933 learning-3; M1 criterion 1.6: the first show at
+(the first show at
 30,000 words met within 50 ms, a first search within 30).
 
     python -m tools.words_timing run --out RUN.json [--sizes 1000 10000 30000]
@@ -10,7 +10,7 @@
 `met_learner_tools`, read ahead as at the start), what the UI lab's
 `words_met` state times - the first show (the median of five fresh pages)
 and a first search - the same way, so its numbers stand beside job 12's on
-gpubox (83.9 and 60.7 ms at 30,000, 2026-11-26); and what that state
+gpubox (83.9 and 60.7 ms at 30,000); and what that state
 doesn't: the first show after a finished caption was counted (a learner
 listening, then opening Words), one counted caption, and a status set, a
 word saved and removed and a level change, each with the next read of what
@@ -41,7 +41,7 @@ from functools import partial
 from pathlib import Path
 
 SIZES = (1_000, 10_000, 30_000)
-"""Words met: the plan's three sizes (933 learning-3)."""
+"""Words met: the plan's three sizes."""
 FRESH = 5
 """Fresh pages per first show: the UI lab's `FRESH_TIMES`."""
 CAPTIONS = 40

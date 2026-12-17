@@ -1,24 +1,14 @@
-"""Selecting and copying in a caption window (polyglotic-hq 358, on 340's
-design and 343's shared pieces; the user, 2026-11-15: "I want drag and
-select and ctrl c / right click to copy. Should be able to freely copy all
-texts across all caption interface"; DECISIONS.md #159; decision 0150).
+"""Selecting and copying in a caption window (decision 0150 and decision 0177).
 
-- **Where:** a selection is two places in the window's captions
-  (`core.listening.selection`), never lines on the screen - so it is the
-  same words after a resize, in today's layout or the New layout, and as
-  captions arrive. Copy uses the displayed rows, leaving off a live
-  caption's trailing ellipsis. `place_at` gives the place
-  nearest the mouse; `held_rects` where the held words are drawn.
-- **Kept** (`HeldSelection`) from the drag's release until a click
-  elsewhere or Esc - in this app, through an event filter; over another
-  app (a game), by reading Windows' key state while it's held (`keys`,
-  read, not taken: Esc and a mouse button, as the lookup card does).
-- **Copied** by a right-click on it (`copying.copy_quietly`: no menu,
-  never the keyboard, "Copied" by the mouse), or by Ctrl+C while one of
-  this app's windows has the keyboard - the caption window itself never
-  takes it, so a game in front keeps it.
+Keep endpoints in caption text so rewrapping preserves the selection.
+Use displayed rows for both highlighting and copying to exclude hidden
+translations and the trailing live ellipsis.
 
-Only the clipboard: nothing selected or copied is logged, sent or kept.
+An event filter handles copy and dismissal in the app. While a selection
+is held, a supplied key-state reader can also detect the copy shortcut,
+Escape and outside clicks without taking focus from another app.
+
+Never log selected text. Copy sends it only to the clipboard.
 """
 
 import math
@@ -155,7 +145,7 @@ class Marked:
         """Read a followed word again after its drawn caption changes.
 
         The card's Here line can appear once speech or translation arrives.
-        If the line is no longer drawn, keep the card as it was (1111).
+        If the line is no longer drawn, keep the card as it was.
         """
         if card is None or (key := card.following(owner)) is None:
             return
@@ -374,7 +364,7 @@ class HeldSelection(QObject):
         """What's selected: drawn while it's dragged, then held."""
         self.keeps: list[QWidget] = []
         """Windows of its own whose clicks don't let go of it: the card
-        that saves it as a sentence (polyglotic-hq 459)."""
+        that saves it as a sentence."""
         self.watching = False
         self._poll = QTimer(self, interval=POLL_MS)
         self._poll.timeout.connect(self._look_at_keys)
@@ -412,6 +402,21 @@ class HeldSelection(QObject):
         if self.selection is not None:
             self.selection = None
             self.changed()
+
+    def original_bounds(self) -> tuple[int, int, int, int] | None:
+        from polyglotic_desktop.ui_next.views.save_strip_lines import original_bounds
+
+        if self.selection is None:
+            return None
+        lines = self.captions()
+        held = held_words(lines, self.selection)
+        return original_bounds(
+            (line, index, span.start, span.end)
+            for line in lines
+            for span in held.get(line.key, ())
+            for index, row in enumerate(line.rows)
+            if (row.clause, row.kind) == (span.clause, span.side)
+        )
 
     def text(self) -> str:
         if self.selection is None:

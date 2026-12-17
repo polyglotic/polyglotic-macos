@@ -2,10 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** Claude, for polyglotic-hq 512 (a P1: a Mac tester couldn't
-  sign in, 2026-11-18 12:21). The user asked for the fix to be released
-  as soon as possible ("release that fix asap", 2026-11-18 12:26). The
-  choice of root list is Claude's, and the user can reverse it.
 
 ## Situation
 
@@ -25,7 +21,7 @@ no roots, every handshake failed verification, and
 `connection.failures` read that as something on the network in the way.
 The tester saw "Something on this network is in the way" on Enter your
 code, with two valid codes, and none of their tries reached our server.
-Earlier Mac checks (408, 430, 433) ran against a stand-in server without
+Earlier Mac checks ran against a stand-in server without
 TLS, or on GitHub's Mac, so none of them could see the failure.
 
 ## Decision
@@ -38,14 +34,13 @@ exactly as on Windows. If the file can't be read, a warning is logged
 once and the app goes on with what OpenSSL found. Windows and Linux are
 unchanged (`MAC_ROOTS` is None there).
 
-How it's held:
-- `tests/test_tls_mac_roots.py` uses a Mac whose OpenSSL finds no roots.
-  It proves the store holds macOS's list, a TLS connection, and that
-  sign-in's own path reaches the server.
-- The packed app's `--check-tls` runs in `macos.yml`'s pack part (and so
-  in every Mac release build). It hides python.org's folder, as on a
-  learner's Mac, then fetches live's `/health` and signs in with a code
-  that's no one's. The job fails unless the server answers both.
+[Root tests](../../tests/test_tls_mac_roots.py) simulate a Mac where
+OpenSSL finds no roots. The [workflow](../../.github/workflows/macos.yml)
+hides developer tools and python.org's root list for `--check-tls`
+with `pack` or `release`. The [packed diagnostic](../../src/polyglotic_desktop/main/diagnostics.py)
+requires HTTP 200 from `/health`, rejection of a dummy invite and a
+successful session WebSocket handshake. [TLS tests](../../tests/test_check_tls.py)
+exercise the separate WebSocket path.
 
 Decision 0104 (a certificate outside its dates is tried again, its leaf
 checked against the build time) works on a Mac as on Windows. It rests on
@@ -63,6 +58,7 @@ OpenSSL's verify codes and its `NO_CHECK_TIME` flag, and both still apply.
   (0.1.8) the same day.
 
 Not taken:
+
 - **truststore** (MIT), which verifies with macOS's Security framework
   (`SecTrustEvaluateWithError`). It turns OpenSSL's verification off
   (`CERT_NONE`, host names unchecked) around the handshake and checks the

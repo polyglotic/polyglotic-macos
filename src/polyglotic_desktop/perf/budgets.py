@@ -1,11 +1,7 @@
-"""The interface's budgets: how long an action may keep the interface
-thread busy, in milliseconds (polyglotic-hq DECISIONS.md #53, from project
-108's audit; agreed by the user 2026-11-06/07; tightened by project 243's
-measurement of every operation, 2026-11-08 - PERFORMANCE.md there: the
-stricter of what people perceive and about three times the typical time
-measured on a loaded PC, so a budget never flakes on a busy runner) - and
-how much memory an hour of captions may leave behind (`MEMORY_HOUR`,
-polyglotic-hq 239, decision 0049).
+"""Interface-thread budgets in milliseconds and retained memory per hour.
+
+Use the tighter of the perceptual limit and about three times the typical
+latency on a loaded PC. See decision 0049 for `MEMORY_HOUR`.
 
 One place for the numbers: the budget tests and the UI lab read them from
 here. Changing one is the user's call (decision 0031).

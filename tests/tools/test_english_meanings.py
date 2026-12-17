@@ -1,5 +1,5 @@
-"""An English word's meanings in English (polyglotic-hq 447, decision
-0211): our own for the words WordNet lacks, WordNet's parts of speech in
+"""An English word's meanings in English: our own for the words WordNet lacks,
+WordNet's parts of speech in
 the order English uses them, short definitions, examples that use the word."""
 
 from tools.dictionaries import english_meanings as em
@@ -90,7 +90,7 @@ def test_our_own_file_reads_and_names_known_parts_of_speech() -> None:
     assert {pos for senses in core.values() for pos, _, _ in senses} <= parts
     assert all(definition for senses in core.values() for _, definition, _ in senses)
     # the words WordNet has nothing for, or the wrong first sense ("North":
-    # the US region; the card for a caption's "north", polyglotic-hq 462)
+    # the US region)
     for word in ("the", "of", "you", "I", "he", "can", "like", "do", "North"):
         assert word in core, word
 

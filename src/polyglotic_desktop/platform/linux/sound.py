@@ -1,17 +1,16 @@
-"""The app's own sound on Linux, through the sound server (polyglotic-hq
-546's slice 5, 591; `pulse.Playback`): libpulse, as capture uses it, on the
+"""The app's own sound on Linux, through the sound server: libpulse, as capture uses it, on the
 default output as it is when each sound starts.
 
 - `PulseOutput` - the speaker's `speaking.Output`, a recorded word's clip;
 - `PlayAloud` - `sample.SoundOut`: Home's sample played aloud while it's
-  captioned (polyglotic-hq 176).
+  captioned.
 
 Each sound is a connection, a stream and a thread of its own, closed when
 it ends: nothing held between words. The thread runs the connection's
 loop, so the server's asks for more sound are answered at once - asked
 only as often as the speaker looks (every 20 ms), PipeWire's pulse server
 (a 0.25 s buffer) ran dry between asks and a 0.8 s word played over 2.3 s
-with gaps (591's probe, GitHub's Ubuntu 24.04 runner). Never logs what is
+with gaps. Never logs what is
 played.
 """
 

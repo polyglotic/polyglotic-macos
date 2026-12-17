@@ -1,8 +1,8 @@
 # Our Russian words
 
 The app's own terms in Russian, said one way in every string. The machine
-draft (Polyglotic HQ 294, 2026-11-13) was reviewed for meaning and fit on
-2026-11-24 and refreshed for 0.1.12. The review sheet lists 20 entries for a
+draft was reviewed for meaning and fit and updated for 0.1.12.
+The review sheet lists 20 entries for a
 native speaker. Update the glossary and the affected strings together when a
 term changes.
 

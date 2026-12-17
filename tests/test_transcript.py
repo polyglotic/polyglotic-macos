@@ -123,7 +123,7 @@ def test_csv_has_a_row_per_finished_caption_and_a_column_per_language() -> None:
 
 
 def test_text_and_csv_name_each_source_in_the_time_zone_given() -> None:
-    """As the transcript shows them (project 062): several apps at once
+    """As the transcript shows them: several apps at once
     are told apart, and the times are the PC's, not UTC."""
     sydney = timezone(timedelta(hours=11))
     sources = {SourceId("app"): "Discord", SourceId("mic"): "Me"}
@@ -144,7 +144,7 @@ def test_text_and_csv_name_each_source_in_the_time_zone_given() -> None:
 
 
 def test_a_captions_translation_alone_one_language_a_line() -> None:
-    """The transcript's "Copy the translation" (polyglotic-hq 333): only
+    """The transcript's "Copy the translation": only
     the languages it was translated into, without their names."""
     first, second, untranslated = CAPTIONS
     assert translation_text(first, [EN, ZH]) == "Hello, today."
@@ -155,7 +155,7 @@ def test_a_captions_translation_alone_one_language_a_line() -> None:
     assert translation_text(first, []) == ""  # Original only
 
 
-# polyglotic-hq 432: in a window into English with Chinese its second
+# In a window into English with Chinese its second
 # language, an English caption's Chinese line comes under the window's
 # language, English (protocol.md's `second_languages`) - it was saved and
 # copied in the English column, and the Chinese column was empty.

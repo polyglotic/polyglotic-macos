@@ -2,12 +2,11 @@
 
 Qt 6's `QRasterPaintEngine` stops caching glyph bitmaps above 64 physical
 pixels (`font.pixelSize() * dpr > 64`) and software-rasterizes each glyph
-from its vector outline on every paint (polyglotic-hq 2907). Caching each
+from its vector outline on every paint. Caching each
 large glyph once as a tight premultiplied `QPixmap` at full RGB opacity and
 blitting with `painter.setOpacity` restores glyph caching across arrivals,
 glides, live updates, outlines and word-link colours.
 
-Rework 2924:
 - Translucent runs (`painter.opacity() * alpha < 1.0`) whose glyphs overlap
   (Arabic cursive joins, Devanagari shirorekha, combining marks) composite
   into one run-sized scratch `QImage` at full opacity and blit once, avoiding

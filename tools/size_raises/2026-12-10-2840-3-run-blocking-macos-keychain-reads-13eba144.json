@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 142700,
   "prior_ceiling": 142555,
-  "reason": "2840/3: run blocking macOS Keychain reads off the interface thread"
+  "reason": "run blocking macOS Keychain reads off the interface thread"
 }

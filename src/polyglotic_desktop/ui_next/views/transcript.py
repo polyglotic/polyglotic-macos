@@ -1,34 +1,9 @@
-"""A transcript's own state, as plain Python - no Qt (polyglotic-hq project
-109's structure, section 3: W2).
+"""Transcript state, search, selection and placement on the UI thread.
 
-One transcript per app captioned (the user, 2026-11-06: "a different
-transcript per app"): that app's finished captions this session - and the
-user's own ("You") while its caption window shows my speech - in its
-caption window's language (or Original only: no translation lines), up to
-`TRANSCRIPT_LINES` listed. The whole session (`SESSION_LINES`) is kept for Copy
-all and Save, and the list's foot says so once they differ (polyglotic-hq 137). It collects from the moment the app is captioned,
-whether its window is open or not, so closing the window loses nothing.
+List the newest `TRANSCRIPT_LINES` lines and search finished speech.
+Keep up to `SESSION_LINES` earlier finished captions for export.
 
-- **Search** filters the lines to those that match (in any row, any case)
-  and counts them; the matches are highlighted where they show
-  (`match_spans`). A new search shows the newest match.
-- **Following or scrolled back**, as a caption window: `new_since_scroll`
-  counts the lines that arrived since the learner scrolled back ("Back to
-  live · N new").
-- **What it remembers, per app** (`TranscriptChoices`): its own text size
-  (A- / A+; 100 % at first) and whether its settings rail is open - one
-  setting, `transcripts`, beside today's.
-- **Where it opens** (`beside`): beside its caption window - right, left,
-  above or below - if there's room on that screen, else centred on it;
-  720 x 520 at first, 520 x 320 at least. Never exactly over another open
-  transcript (`clear_of`). Below 700 px wide the rail is a popover instead (`rail_inline`).
-
-The caption layout engine lays out the lines a transcript shows - each
-transcript with a layout cache of its own, never shared with its caption
-window: the two never lay a line out at the same width, text size and
-style (decided in project 116; see `ui_next.transcript_window`).
-
-Holds caption text: never log it. Not thread-safe - the interface thread.
+Never log caption text.
 """
 
 import bisect
@@ -69,12 +44,11 @@ DEFAULT_SIZE = Size(720, 520)
 MOST_OF_AREA = 0.75
 """A transcript's minimum is never more than this share of its work area,
 each way: at Windows' 150 % and the app's Larger or Largest, MIN_SIZE times
-the text size (1131 x 696, 1170 x 720) was taller than a 1080p laptop's
-672 px at 150 % (polyglotic-hq 586)."""
+the text size (1131 x 696) was taller than a 1080p laptop's
+672 px at 150 %."""
 RAIL_WIDTH = 356
-"""The settings rail, beside the list: the session's panels are 320 px wide
-(project 115), with the rail's margins and scroll bar around them (109
-said 300)."""
+"""The settings rail, beside the list: the session's panels are 320 px wide, with the
+rail's margins and scroll bar around them."""
 RAIL_INLINE_FROM = 700
 """At least this wide, the rail slides in beside the list; narrower, it
 opens as a popover."""
@@ -102,8 +76,9 @@ SAVED_LINE_ANCHOR = tunable(
 
 @dataclass(frozen=True)
 class _Unlabelled(Labels):
-    """No label line above a transcript's lines: the transcript draws its
-    own heading (time, "You", the language spoken, checked)."""
+    """The transcript draws its own headings."""
+
+    language_once: bool = False
 
     def of(
         self,
@@ -118,7 +93,7 @@ class _Unlabelled(Labels):
 class TranscriptChoices:
     """What a transcript remembers for its app: its text size, whether its
     settings rail is open, and its window's size as the learner left it
-    (None: the usual first size; polyglotic-hq 586)."""
+    (None: the usual first size)."""
 
     text_size: float = 1.0
     rail_open: bool = False
@@ -217,7 +192,7 @@ def clear_of(
     `place` itself if there's no room to move. On a screen too small for a
     transcript beside its caption window - 1280 x 720 at 150 %, 1366 x 768 -
     each opened centred, exactly over the one before, so a second transcript
-    looked like the first one replaced (polyglotic-hq 184)."""
+    looked like the first one replaced."""
     corners = {(r.x, r.y) for r in taken}
     moved = place
     while (moved.x, moved.y) in corners:
@@ -261,6 +236,8 @@ def match_edit(
     unchanged between the as-heard and edited texts never raise a heard-only
     or edited-only qualifier.
     """
+    if line.live:
+        return False, False, False
     heard = _matches(line, search)
     if edit is None:
         return heard, False, False
@@ -271,7 +248,7 @@ def match_edit(
 Spot = tuple[int, int, int]
 """A place in a transcript's text: a line's key, a row of it (what was
 said, its translation), and a place in that row's text - in reading order
-as tuples are ordered (polyglotic-hq 343)."""
+as tuples are ordered."""
 
 
 def _spans(line: Line, start: Spot, end: Spot) -> Iterator[tuple[int, int, int]]:
@@ -345,7 +322,7 @@ class TranscriptEdit:
 
 
 class Transcript:
-    """One app's transcript: its finished captions, searched or not."""
+    """One app's transcript: live lines and searchable finished captions."""
 
     def __init__(
         self,
@@ -376,7 +353,6 @@ class Transcript:
             yours=(mic,) if mic else (),
             text_size=text_size,
             labels=_Unlabelled(),
-            finished_only=True,
             clock=clock,
         )
         # Transcript rows use the same retained composer as live captions,
@@ -389,7 +365,7 @@ class Transcript:
         self.edits: dict[SavedKey, TranscriptEdit] = {}
         self.showing_heard: set[SavedKey] = set()
         self._heard_match = self._edited_match = False
-        self._seen = -1  # the newest line's key when last following
+        self._seen: set[int] = set()
 
     # -- what shows -----------------------------------------------------------------
 
@@ -434,15 +410,9 @@ class Transcript:
     def _edited_lines(self, search: re.Pattern[str] | None) -> tuple[Line, ...]:
         found = []
         self._heard_match = self._edited_match = False
-        if not self.edits:
-            return tuple(
-                line
-                for line in self.captions.lines
-                if search is None or _matches(line, search)
-            )
         for line in self.captions.lines:
             key = saved_key(line)
-            edit = self.edits.get(key)
+            edit = None if line.live else self.edits.get(key)
             if search is not None:
                 matched, heard_only, edited_only = match_edit(line, edit, search)
                 if not matched:
@@ -459,18 +429,17 @@ class Transcript:
         self._searches += 1
 
     def captions_kept(self) -> list[Caption]:
-        """What Copy all and Save write out: the whole session - the lines
-        kept from before the list's, then the list's - or, while
-        searching, the matches shown."""
-        shown = self.captions.captions_of(self.lines)
+        """Export all retained captions, or just the matches during a search."""
+        finished = [line for line in self.lines if not line.live]
+        shown = self.captions.captions_of(finished)
         if self.search_pattern is not None:
             return shown
         return [*self.captions.earlier, *shown]
 
     @property
     def kept(self) -> int:
-        """How many lines Copy all and Save have: the whole session's."""
-        return len(self.captions.earlier) + len(self.captions.lines)
+        """Number of retained captions before filtering."""
+        return len(self.captions.earlier) + sum(not ln.live for ln in self.all_lines)
 
     def languages(self) -> list[Language]:
         """The translations copied and saved: the window's language, and the
@@ -483,26 +452,24 @@ class Transcript:
     def seconds(self) -> dict[Language, Language]:
         """The second language of the window's language, as `transcript`'s
         exports read it: a line already in the window's language is
-        translated into the second, kept under the window's language
-        (polyglotic-hq 432)."""
+        translated into the second, kept under the window's language."""
         target, second = self.target, self.second
         return {} if target is None or second is None else {target: second}
 
     def foot(self) -> Foot:
-        """What the line under the list says now (and, while following, the
-        newest line seen - for "N new" once scrolled back)."""
+        """Count finished lines, including speakers who finish out of order."""
         lines = self.lines
         following = self.scroll.following or not lines
+        finished = {line.key for line in lines if not line.live}
         if following:
-            self._seen = lines[-1].key if lines else self._seen
-        new = 0 if following else sum(1 for ln in lines if ln.key > self._seen)
+            self._seen = finished
         return Foot(
-            len(lines),
+            len(finished),
             self.search_pattern is not None,
             following,
-            new,
+            0 if following else len(finished - self._seen),
             earlier=len(self.captions.earlier),
-            listed=len(self.captions.lines),
+            listed=sum(not line.live for line in self.all_lines),
             heard_match=self.search_pattern is not None and self._heard_match,
             edited_match=self.search_pattern is not None and self._edited_match,
         )
@@ -524,10 +491,13 @@ class Transcript:
         _ = word_links
 
     def set_show_mic(self, on: bool) -> None:
-        """My speech shown here from now on, or not (lines kept stay)."""
-        if on != self.show_mic:
-            self.show_mic = on
-            self.captions.show_sources(self._sources())
+        """Keep finished speech when the mic stops sending updates here."""
+        if on == self.show_mic:
+            return
+        if not on and self.mic is not None:
+            self.captions.drop_drafts(self.mic)
+        self.show_mic = on
+        self.captions.show_sources(self._sources())
 
     def _sources(self) -> tuple[SourceId, ...]:
         if self.show_mic and self.mic is not None:
@@ -555,7 +525,7 @@ class Transcript:
         return self.captions.settle_after
 
     def set_settle_after(self, seconds: float) -> None:
-        """How long listed text may still change (polyglotic-hq 309)."""
+        """How long listed text may still change."""
         self.captions.set_settle_after(seconds)
 
     def go_live(self) -> None:

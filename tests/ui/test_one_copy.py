@@ -1,8 +1,5 @@
-"""One copy per user and data folder (polyglotic-hq 310, decision 0101): the
-asking, on Qt's local socket (`ui/one_copy.py`). The copy that runs is this
-test's `SecondStarts`; each start that asks it is a process of its own, as a
-second start is - the real mechanism in two processes. `start`'s waiting
-and trying again is tested on its own, with a made-up clock."""
+"""Check single-instance requests over Qt's local socket for each user and data folder
+(decision 0101)."""
 
 import os
 import subprocess
@@ -86,9 +83,6 @@ import sys
 from polyglotic_desktop.ui.one_copy import tell
 print(tell(sys.argv[1], sys.argv[2]).value)
 """
-
-
-# --- A start with a command: what a hotkey does (570) ------------------------------
 
 
 def test_a_command_is_done_as_its_hotkey_does_and_the_window_stays(
@@ -420,8 +414,7 @@ def test_one_folder_however_its_written_is_one_copy(
 
 
 def test_another_folder_or_person_is_another_copy(tmp_path: Path) -> None:
-    """A test's folder, a copy from source beside the installed one, QA's on
-    private desktops: each runs beside the others; and another person's."""
+    """Different users and data folders must allow independent copies."""
     names = {
         copy_name(tmp_path / "Polyglotic", "learner"),
         copy_name(tmp_path / "harness", "learner"),

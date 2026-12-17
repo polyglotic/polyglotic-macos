@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 456,
   "prior_ceiling": 454,
-  "reason": "2913: add app/session_marks.py and ui_next/session_words.py for worker mark matching and History session unfamiliar words"
+  "reason": "add app/session_marks.py and ui_next/session_words.py for worker mark matching and History session unfamiliar words"
 }

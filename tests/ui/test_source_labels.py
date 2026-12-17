@@ -1,8 +1,4 @@
-"""Each source labelled and coloured (polyglotic-hq project 054): the
-colour each source gets, the palette's contrast on the caption windows'
-panel, and each source's label - all on this PC only. How the caption
-windows, the transcripts and Home's picker show them: tests/ui_next.
-Made-up apps."""
+"""Check source labels, assigned colours and palette contrast."""
 
 from PySide6.QtGui import QColor
 from PySide6.QtWidgets import QApplication
@@ -86,7 +82,7 @@ def test_each_source_is_labelled_with_its_name_in_its_colour(
     assert labels[MIC] == SourceLabel("You", blue)  # as before: "You", in blue
     assert labels[APP_1] == SourceLabel("Chat", cyan)  # in the order picked
     assert labels[APP_2] == SourceLabel("Player", green)
-    this = pc_or_mac("Everything the PC plays", "Everything the Mac plays")  # 484
+    this = pc_or_mac("Everything the PC plays", "Everything the Mac plays")
     assert labels[SourceId("system")] == SourceLabel(this, orange)  # not on
     app.settings.update(
         source_names={"Chat.exe": "Team stream"}, source_colors={"Chat.exe": "#ff6e9c"}

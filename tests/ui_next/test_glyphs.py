@@ -1,7 +1,6 @@
-"""The caption windows' icons are drawn (`ui_next.glyphs`), not Windows' icon
-font, whose characters are empty boxes on macOS and Linux (polyglotic-hq
-171, 179); and the font lists end with each OS's own fonts (`ui_next.fonts`)
-while Windows' stay as they were."""
+"""The caption windows' icons are drawn (`ui_next.glyphs`), not Windows' icon font,
+whose characters are empty boxes on macOS and Linux; and the font lists end with each
+OS's own fonts (`ui_next.fonts`) while Windows' stay as they were."""
 
 import sys
 from pathlib import Path
@@ -10,8 +9,9 @@ import pytest
 from PySide6.QtCore import QRectF, QSize, Qt
 from PySide6.QtGui import QColor, QImage, QPainter
 from PySide6.QtWidgets import QApplication
+from tests.ui.fakes import WindowStore
 from tests.ui_next.test_caption_window import window_of
-from tests.ui_next.test_joined_window import THREE, Store, areas
+from tests.ui_next.test_joined_window import THREE, areas
 from tools.recorded_captions import MIC
 
 from polyglotic_desktop.core.listening.sources import SourceLabel
@@ -52,9 +52,7 @@ def test_each_glyph_is_drawn_inside_its_square(
 
 
 def test_a_glyph_takes_the_room_windows_icon_font_gave_it(qapp: QApplication) -> None:
-    """An em and a space either side: 12 + 4 + 4 at 12 px with Windows'
-    icon fonts (measured on 2026-11-08: the band's buttons were 37 px wide
-    at 100 %, 40 at 125 %, 45 at 150 %); a third of an em without them."""
+    """Allow an em and a space on either side of the icon."""
     assert text_width(12) == 20
     assert text_width(24) == 24 + 2 * 7 or text_width(24) == 24 + 2 * 8
 
@@ -116,7 +114,7 @@ def test_the_band_buttons_are_drawn_icons(qapp: QApplication) -> None:
 
 
 def test_the_joined_windows_buttons_are_drawn_icons(qapp: QApplication) -> None:
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     windows.set_labels(
         {source: SourceLabel(name, "#4dd0e1") for name, source in THREE}, "You"
     )

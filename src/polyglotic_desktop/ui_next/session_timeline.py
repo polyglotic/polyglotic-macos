@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Sequence
+from itertools import accumulate
+from math import ceil, floor
 
-from PySide6.QtCore import QPointF, QRect, QSignalBlocker, Qt
+from PySide6.QtCore import QRect, QSignalBlocker, Qt
 from PySide6.QtGui import (
-    QBrush,
     QColor,
     QKeyEvent,
     QMouseEvent,
@@ -26,6 +27,30 @@ from polyglotic_desktop.ui_next.views.sentence_playback import (
     SEEK_PAGE_MS,
     SEEK_STEP_MS,
 )
+
+_BAR_WIDTH_PX = 2
+_BAR_PITCH_PX = _BAR_WIDTH_PX + 1
+_MAX_LEVEL = 5  # Keep the tallest bar within the slider handle height.
+
+
+def caption_density(
+    segments: Sequence[tuple[float, float]], duration_ms: int, buckets: int
+) -> tuple[int, ...]:
+    """Count captions touching each half-open bucket in one pass over the spans."""
+    if buckets <= 0:
+        return ()
+    if duration_ms <= 0:
+        return (0,) * buckets
+    changes = [0] * (buckets + 1)
+    for start, end in segments:
+        if end <= start:
+            continue
+        first = max(0, floor(start * buckets / duration_ms))
+        stop = min(buckets, ceil(end * buckets / duration_ms))
+        if first < stop:
+            changes[first] += 1
+            changes[stop] -= 1
+    return tuple(accumulate(changes[:-1]))
 
 
 def _tr(text: str) -> str:
@@ -60,6 +85,7 @@ class _Timeline(QSlider):
         self.setAccessibleName(_tr("Audio position"))
         self._custom_colors: tuple[str, str, str] | None = None
         self._caption_activity: tuple[tuple[float, float], ...] = ()
+        self._density: tuple[int, ...] = ()
         self._has_captions = False
         self._saved_markers: tuple[int, ...] = ()
         self._step_caption: Callable[[int], bool] | None = None
@@ -78,6 +104,7 @@ class _Timeline(QSlider):
     ) -> None:
         if self._caption_activity != segments or self._has_captions != has_captions:
             self._caption_activity = segments
+            self._density = ()
             self._has_captions = has_captions
             self.update()
 
@@ -110,6 +137,7 @@ class _Timeline(QSlider):
     ) -> None:
         """Update recorded stretches and recompute unrecorded gap marks."""
         self._ranges = ranges
+        self._density = ()
         self.gap_ranges = _unrecorded_gaps(duration_ms, ranges)
         self.has_gaps = bool(self.gap_ranges)
         self.setToolTip(
@@ -155,15 +183,8 @@ class _Timeline(QSlider):
     def _colors(self) -> tuple[QColor, QColor, QColor, bool]:
         theme = style.current()
         if self._custom_colors is not None:
-            gap_color, track_color, played_color = (
-                QColor(c) for c in self._custom_colors
-            )
-            return (
-                gap_color,
-                track_color,
-                played_color,
-                played_color.lightnessF() < 0.35,
-            )
+            gap, track, played = map(QColor, self._custom_colors)
+            return gap, track, played, played.lightnessF() < 0.35
         return (
             QColor(theme["TEXT_FAINT"]),
             QColor(theme["SURFACE_3"]),
@@ -179,12 +200,6 @@ class _Timeline(QSlider):
         option = QStyleOptionSlider()
         self.initStyleOption(option)
         gap_color, track_color, played_color, light_surface = self._colors()
-        silence_track = QColor(track_color)
-        silence_track.setAlpha(140)
-        silence_played = QColor(played_color)
-        silence_played.setAlpha(120)
-        speech_tint = QColor(played_color)
-        speech_tint.setAlpha(88)
         marker_color = QColor("#d97706") if light_surface else QColor("#fbbf24")
         pos = self.sliderPosition()
         with QPainter(self) as painter:
@@ -203,70 +218,45 @@ class _Timeline(QSlider):
                 if end < total - 1.0:
                     painter.drawLine(x2, center.y() - 4, x2, center.y() + 4)
             # Draw recorded stretches (recessed silence baseline when mapped).
-            base_w = 2.5 if self._has_captions else 4.0
-            base_unplayed = silence_track if self._has_captions else track_color
-            base_played = silence_played if self._has_captions else played_color
+            progress = QColor(played_color)
+            if self._has_captions:
+                track_color.setAlpha(140)
+                progress.setAlpha(120)
+            rail = QPen(track_color, 2.5 if self._has_captions else 4.0)
+            rail.setCapStyle(Qt.PenCapStyle.RoundCap)
+            played = QPen(rail)
+            played.setColor(progress)
             for start, end in self._ranges:
                 x1 = round(left + span * start / total)
                 x2 = round(left + span * end / total)
-                painter.setPen(
-                    QPen(
-                        base_unplayed,
-                        base_w,
-                        Qt.PenStyle.SolidLine,
-                        Qt.PenCapStyle.RoundCap,
-                    )
-                )
+                painter.setPen(rail)
                 painter.drawLine(x1, center.y(), x2, center.y())
-                played = min(pos, end)
-                if played > start:
-                    x = round(left + span * played / total)
-                    painter.setPen(
-                        QPen(
-                            base_played,
-                            base_w,
-                            Qt.PenStyle.SolidLine,
-                            Qt.PenCapStyle.RoundCap,
-                        )
-                    )
+                if pos > start:
+                    x = round(left + span * min(pos, end) / total)
+                    painter.setPen(played)
                     painter.drawLine(x1, center.y(), x, center.y())
-            # Overlay elevated speech-activity segments along recorded stretches.
-            for s_start, s_end in self._caption_activity:
-                sx1 = round(left + span * s_start / total)
-                sx2 = min(right, max(sx1 + 2, round(left + span * s_end / total)))
-                painter.setPen(
-                    QPen(
-                        track_color, 5.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing, False)
+            if self._caption_activity:
+                buckets = (span + 1) // _BAR_PITCH_PX
+                if len(self._density) != buckets:
+                    self._density = caption_density(
+                        self._caption_activity, total, buckets
                     )
-                )
-                painter.drawLine(sx1, center.y(), sx2, center.y())
-                painter.setPen(
-                    QPen(
-                        speech_tint, 5.5, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap
+                for index, count in enumerate(self._density):
+                    if not count:
+                        continue
+                    x = left + index * _BAR_PITCH_PX
+                    level = min(count, _MAX_LEVEL)
+                    half = min(center.y(), level + 1)
+                    ink = QColor(played_color if x < center.x() else gap_color)
+                    ink.setAlpha(105 + 150 * level // _MAX_LEVEL)
+                    painter.fillRect(
+                        x, center.y() - half, _BAR_WIDTH_PX, 2 * half + 1, ink
                     )
-                )
-                painter.drawLine(sx1, center.y(), sx2, center.y())
-                if pos > s_start:
-                    spx = min(sx2, round(left + span * min(pos, s_end) / total))
-                    if spx > sx1:
-                        painter.setPen(
-                            QPen(
-                                played_color,
-                                5.5,
-                                Qt.PenStyle.SolidLine,
-                                Qt.PenCapStyle.RoundCap,
-                            )
-                        )
-                        painter.drawLine(sx1, center.y(), spx, center.y())
-            # Draw subtle markers for saved lines along the top edge of the rail.
-            if self._saved_markers:
-                marker_y = max(3.0, center.y() - 5.0)
-                painter.setPen(Qt.PenStyle.NoPen)
-                painter.setBrush(QBrush(marker_color))
-                for pos_ms in self._saved_markers:
-                    mx = float(round(left + span * pos_ms / total))
-                    painter.drawEllipse(QPointF(mx, marker_y), 2.0, 2.0)
             option.subControls = QStyle.SubControl.SC_SliderHandle
             self.style().drawComplexControl(
                 QStyle.ComplexControl.CC_Slider, option, painter, self
             )
+            for pos_ms in self._saved_markers:
+                x = round(left + span * pos_ms / total)
+                painter.fillRect(x, max(1, center.y() - 7), 2, 6, marker_color)

@@ -12,7 +12,7 @@ from tests.window_sweep import kept_widgets
 @pytest.fixture(scope="module")
 def window_sweep_probe(qapp: QApplication) -> Iterator[Callable[[], None]]:
     # A combo box's popup frame has no Python owner. Its wrapper can disappear
-    # between the sweep's snapshots unless it keeps a strong reference (1784).
+    # between the sweep's snapshots unless it keeps a strong reference.
     combo = QComboBox()
     combo.addItems(["one", "two"])
     existing = "made-before-the-test"

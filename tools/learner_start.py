@@ -1,21 +1,16 @@
-"""The app's start with a made-up learner of many words met: `main()` from
-source, offscreen, timed from its call to the main window's first paint -
-the span `--check-install`'s `window_seconds` measures, held to
-`perf.budgets.START_FROM_SOURCE` (polyglotic-hq 220, 229). CI's start gate
-(`tests/ui/test_start_with_a_big_learner.py`) runs it on the real CC-CEDICT;
-by hand:
+"""Measure startup with synthetic learning data from `main()` to first paint.
+
+The offscreen check uses the same interval as `--check-install` reports in
+`window_seconds`. The CI test `tests/ui/test_start_with_a_big_learner.py`
+checks `perf.budgets.START_FROM_SOURCE` with CC-CEDICT. To run locally, use
 
     uv run python -m tools.dictionaries.build --only cedict
     uv run python -m tools.learner_start --words 10000 --runs 5
 
-With `--english-words N` the learner learns English too, N words met in
-ECDICT: both dictionaries and both learning data files open at the start
-(polyglotic-hq 306; `build --only ecdict` first).
-
-The learner is made up, never a real learner's file: CC-CEDICT's commonest
-N entries, heard on 163's Zipf curve, HSK 4 picked, with 212's proportions
-of deck, known and saved words. A returning learner: the learning language
-chosen, the tester agreement accepted, so nothing is asked.
+Use `--english-words N` after `build --only ecdict` to open both dictionaries
+and both sets of learning data at startup. The synthetic profile uses the
+most common entries, with encounter counts following a Zipf distribution.
+The learner has selected HSK 4 and accepted the tester agreement.
 
 Each start is a process of its own (`--child`), as a real start is. It
 signs in nowhere and captures, plays and connects nothing: no hotkeys, no
@@ -24,13 +19,9 @@ empty folder; it ends at the window's first paint, before the connection,
 speech detection or anything after the window is reached. It writes in
 the data folder it's given, and its time in a file beside it.
 
-**With real windows** (`timed_start(..., real_windows=True)`, polyglotic-hq
-322): the same start on Qt's `windows` platform, on a private desktop
-(`tools/private_desktop.py`) - nothing reaches anyone's screen. Offscreen
-skips what a learner's start spends most on: Windows' fonts read, and the
-first native window. That start goes on past its paint, signed out (so
-nothing is captured), to the event loop's first turn - the first moment a
-click is answered - and ends there: `TimedStart.answers_ms`.
+With `real_windows=True`, Qt runs on a private Windows desktop to include
+font loading and creation of the first native window. The app stays signed
+out and runs until the event loop can handle a click (`TimedStart.answers_ms`).
 """
 
 from __future__ import annotations
@@ -70,12 +61,10 @@ report is written), that start counts: only its ending hung."""
 def made_up_learner(cedict: Path, words: int, out: Path) -> None:
     """A learning data file at `out` for a Chinese learner who has met
     `cedict`'s commonest `words` entries: entry rank r heard
-    max(1, round(20 * words / r ** 1.15)) times (163's Zipf curve), first
-    heard up to 180 days before `TODAY`; HSK `LEVEL` picked; of the words
-    still new at that level, words/40 in the deck, words/25 known by hand
-    and words/50 saved (212's proportions). `cedict` may be ECDICT
-    (`ecdict.sqlite`): an English learner the same way, no level picked
-    (polyglotic-hq 306: both open at once)."""
+    max(1, round(20 * words / r ** 1.15)) times, first heard up to 180
+    days before `TODAY`. Of the words still new at HSK `LEVEL`, put words/40
+    in the deck, mark words/25 known and save words/50. For ECDICT use
+    the same distribution without a level."""
     from polyglotic_desktop.adapters.sqlite_dictionary import GuardedDictionary
     from polyglotic_desktop.adapters.sqlite_learning import open_learning_store
     from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -159,12 +148,10 @@ def returning_learner(
     """A data folder at `folder` for a returning Chinese learner whose
     learning data is a copy of `learning`: the language chosen and the
     tester agreement accepted (no usage statistics, crash reports or
-    exposures shared), so the start asks nothing. With `english`, a copy
-    of it as English's learning data, and English learned too: both
-    dictionaries open at the start (polyglotic-hq 306). With
-    `pack_language`, that language learned too - a pack learner (decision
-    0175): its learning data opens once its pack does, which must be in the
-    dictionaries' `packs` folder (polyglotic-hq 436)."""
+    exposures shared), so the start asks nothing. With `english`, open
+    both dictionaries and copy the learning data for English. With
+    `pack_language`, learning data opens once the language pack loads
+    from the dictionaries' `packs` folder."""
     from polyglotic_desktop.adapters.sqlite_outbox import open_outbox
     from polyglotic_desktop.core.shared.papers import TESTER_AGREEMENT_VERSION
     from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
@@ -211,10 +198,7 @@ class TimedStart:
     that everything but the start used (`busy_pc.OthersMeanwhile`); None
     where the counters can't be read."""
     threads: tuple[str, ...] = ()
-    """The Python threads begun from `main()`'s call to the first paint, by
-    name: each takes the interpreter from the window's build by turns, so
-    only what the window or the moment after it needs belongs here
-    (polyglotic-hq 314)."""
+    """Threads started before first paint compete with the GUI for the interpreter."""
     parts: Mapping[str, float] = dataclasses.field(default_factory=dict)
     """Where the time went: each part of the start in milliseconds, in
     order, adding up to `window_ms` (`perf.start_parts`)."""
@@ -240,16 +224,12 @@ def timed_start(
     real_windows: bool = False,
     until_pack: str | None = None,
 ) -> TimedStart:
-    """A start from `main()`'s call to the main window's first paint, in a
-    process of its own, on the learner's data folder `data` and the
-    dictionaries in `dictionaries`, with how busy the rest of the PC was
-    meanwhile. Offscreen - or with `real_windows`, on a private desktop,
-    going on to the first moment a click is answered (the module's words).
-    With `until_pack` (a pack language the learner learns,
-    `returning_learner(..., pack_language=...)`): going on past the paint
-    until that language's learning data has opened and settled, for the
-    interface thread's longest stretch meanwhile (`pack_busy_ms`,
-    polyglotic-hq 436)."""
+    """Measure startup in a separate process and record CPU load.
+
+    By default, stop at first paint. With `real_windows`, wait until the
+    private desktop can handle a click. With `until_pack`, measure the
+    longest GUI stall while the pack's learning data opens (`pack_busy_ms`).
+    """
     report = data.parent / f"{data.name}-start.json"
     command = [
         sys.executable,
@@ -329,9 +309,8 @@ def _offscreen(command: list[str], output: Path, cwd: Path) -> str:
     """`command` run offscreen, stopped if it outlasts `CHILD_TIMEOUT_SECONDS`;
     how it went, in words. Its errors go to `output`, not a pipe: a venv's
     python.exe launches the real one, which can hold a pipe after the
-    launcher is stopped and keep `run` waiting without bound. A start
-    stopped after its report was written still counts - it reached its
-    window; only its ending hung (polyglotic-hq 312: one in about 500)."""
+    launcher is stopped and keep `run` waiting without bound. A report
+    written before a shutdown hang still measures a completed startup."""
     with output.open("wb") as errors:
         try:
             code: int | str = subprocess.run(
@@ -367,13 +346,11 @@ def _on_a_private_desktop(command: list[str], output: Path, cwd: Path) -> str:
 
 
 def ended_now() -> None:
-    """This process ended at once, its threads where they are. On Windows
-    by TerminateProcess, not os._exit: os._exit's ExitProcess runs every
-    library's detach code once the other threads are stopped, and a thread
-    stopped mid-way through loading a library (the start's imports thread)
-    can leave that waiting for ever - one start in about 500 hung so after
-    writing its time (polyglotic-hq 312, 2026-11-14: two hours, one thread
-    left), as 302's start test once timed out."""
+    """Stop immediately on Windows with TerminateProcess.
+
+    os._exit uses ExitProcess, which runs library detach code after stopping
+    other threads. If a thread was loading a library, detach can deadlock.
+    """
     if sys.platform == "win32":
         import ctypes
 
@@ -395,6 +372,8 @@ def _child(
     from PySide6.QtWidgets import QApplication
     from tests.fakes import MemoryCredentialStore
 
+    import polyglotic_desktop.main.boot as boot_module
+    import polyglotic_desktop.main.first_window as first_window_module
     from polyglotic_desktop import main as m
     from polyglotic_desktop.main import diagnostics
     from tools import busy_pc
@@ -426,7 +405,7 @@ def _child(
         def stop(self) -> None:
             pass
 
-    real = m.os_adapters
+    real = boot_module.os_adapters
 
     def os_adapters(system: str = sys.platform) -> m.OsAdapters:
         return dataclasses.replace(
@@ -443,7 +422,7 @@ def _child(
     others: busy_pc.OthersMeanwhile | None = None
     begun: list[str] = []  # the threads begun before the first paint
 
-    class Shown(m.DesktopApp):
+    class Shown(first_window_module.DesktopApp):
         def show_window(self) -> None:
             super().show_window()
             shown.append(True)
@@ -525,9 +504,9 @@ def _child(
                 # whose first turn runs this
                 QTimer.singleShot(0, partial(answered, painted))
 
-    m.os_adapters = os_adapters
-    m.DesktopApp = Shown  # type: ignore[misc]
-    m.QApplication = Timed  # type: ignore[misc]
+    boot_module.os_adapters = os_adapters
+    first_window_module.DesktopApp = Shown  # type: ignore[misc]
+    boot_module.QApplication = Timed  # type: ignore[misc]
     argv = [
         "--server",
         "http://127.0.0.1:9",  # never reached: the start ends at the window

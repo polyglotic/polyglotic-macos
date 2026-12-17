@@ -1,6 +1,4 @@
-"""W1, the caption window, offscreen (project 109's structure, section 2;
-the interaction specs 10.1-10.4): its parts and states, and the windows
-kept one per app."""
+"""Caption window controls and state across windows."""
 
 import ctypes
 import json
@@ -8,11 +6,12 @@ import logging
 import sys
 import time
 from collections.abc import Iterator
+from contextlib import ExitStack, closing
 from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
-from typing import Any, cast
+from typing import Any
 
 import pytest
 from PySide6.QtCore import (
@@ -59,8 +58,9 @@ from tests.lexicon.sample import chinese_sample
 from tests.test_connection import App
 from tests.test_session import SETTINGS
 from tests.test_session import finished as finished_speech
-from tests.ui.fakes import FakeAppList, MemorySettingsStore, tools_for
+from tests.ui.fakes import FakeAppList, MemorySettingsStore, WindowStore, tools_for
 from tests.ui_next.hand_clock import wheel
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.made_up import (
     EN,
     SEPARATE,
@@ -73,7 +73,6 @@ from tests.ui_next.made_up import (
 from tests.ui_next.paint_detector import capture_frame
 from tools.recorded_captions import APP, MIC
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.app.sessions import CaptionArchiveSubscription, caption_archive
 from polyglotic_desktop.connection import session as session_module
@@ -116,6 +115,7 @@ from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next import caption_window as caption_window_module
 from polyglotic_desktop.ui_next import capture_status, maintenance, style
 from polyglotic_desktop.ui_next.caption import canvas as caption_canvas_module
+from polyglotic_desktop.ui_next.caption import panel_paint
 from polyglotic_desktop.ui_next.caption_selection import word_rects
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import (
@@ -176,8 +176,17 @@ class _SentenceClipsFake:
         self.refs.pop(key, None)
 
 
+@pytest.fixture
+def learning_stores() -> Iterator[ExitStack]:
+    """Keep simultaneous readers alive through the test and close them on failure."""
+    with ExitStack() as stores:
+        yield stores
+
+
 def _stored_tools(
-    path: Path, clips: _SentenceClipsFake | None = None
+    stores: ExitStack,
+    path: Path | str = ":memory:",
+    clips: _SentenceClipsFake | None = None,
 ) -> tuple[LearningTools, _SentenceClipsFake]:
     dictionary = ChineseDictionary(chinese_sample())
     dictionary.prepare()
@@ -186,9 +195,8 @@ def _stored_tools(
         entry = dictionary.entry(entry_id)
         return entry.facts(scheme) if entry else None
 
-    vocabulary = Vocabulary(
-        SqliteLearningStore(path), facts, "hsk-2025", LearningClock()
-    )
+    store = stores.enter_context(closing(SqliteLearningStore(path)))
+    vocabulary = Vocabulary(store, facts, "hsk-2025", LearningClock())
     clips = clips or _SentenceClipsFake()
     vocabulary.sentence_clips = clips
     return LearningTools(vocabulary, dictionary), clips
@@ -203,9 +211,8 @@ FOURTH_APP = SourceId("app-4")
 def test_long_translations_are_new_rows_not_wrapped_text_items(
     qapp: QApplication,
 ) -> None:
-    """Preview 8's real caption-window path at about 450 px: both sides use
-    the composer, rather than letting Qt wrap a long translation inside one
-    painted text item."""
+    """The caption-window path at about 450 px: both sides use the composer, rather
+    than letting Qt wrap a long translation inside one painted text item."""
     windows = CaptionWindows(None, MIC, areas)
     try:
         windows.set_captioned([("app", APP)])
@@ -266,29 +273,12 @@ def areas() -> list[Rect]:
     return [AREA]
 
 
-class Store:
-    """The settings port, in memory."""
-
-    def __init__(self, values: dict[str, object] | None = None) -> None:
-        self.values = dict(values or {})
-        self.saves = 0
-
-    def load(self) -> dict[str, object]:
-        return dict(self.values)
-
-    def save(self, values: object) -> None:
-        assert isinstance(values, dict)
-        self.values = dict(values)
-        self.saves += 1
-
-
 class PaceBridge(QObject):
     caption = Signal(object)
     changed = Signal(object)
 
 
 FADING = CaptionLook(fade_after=8.0)
-"""A look that fades after quiet: off by default since F15 (249)."""
 
 
 def window_of(
@@ -372,8 +362,7 @@ def _three_captions(
     learner: object | None = None,
     history: CaptionArchiveSubscription | None = None,
 ) -> CaptionWindow:
-    """Three synthetic server captions, each its own line in a real caption
-    window (they shared one card until the cards went in 0.2.0)."""
+    """Three synthetic captions occupy separate lines in a real caption window."""
     shown = CaptionWindow(
         "Discord.exe",
         APP,
@@ -402,10 +391,10 @@ def _three_captions(
 
 
 def test_window_created_before_history_wiring_saves_and_copies_both_lines(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_stores: ExitStack
 ) -> None:
     """A start-up window follows History when main wires it a moment later."""
-    tools, clips = _stored_tools(tmp_path / "learning.sqlite")
+    tools, clips = _stored_tools(learning_stores)
     windows = CaptionWindows(None, MIC, areas, learner=tools)
     windows.set_captioned([("Discord.exe", APP)])
     shown = windows.windows["Discord.exe"]
@@ -414,7 +403,7 @@ def test_window_created_before_history_wiring_saves_and_copies_both_lines(
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 2, tzinfo=UTC)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "history.sqlite", rules=rules, now=now),
+        lambda: history_archive(rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -467,14 +456,13 @@ def test_window_created_before_history_wiring_saves_and_copies_both_lines(
 
 
 def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_file: Path, learning_stores: ExitStack
 ) -> None:
-    path = tmp_path / "learning.sqlite"
-    tools, clips = _stored_tools(path)
+    tools, clips = _stored_tools(learning_stores, learning_file)
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 2, tzinfo=UTC)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "legacy-history.sqlite", rules=rules, now=now),
+        lambda: history_archive(rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -496,9 +484,9 @@ def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
     before_refs = clips.refs[legacy.id]
     assert history.recorder.flush()
     first_window.close()
-    cast(SqliteLearningStore, tools.vocabulary._store).close()
+    learning_stores.close()
 
-    reopened, clips = _stored_tools(path, clips)
+    reopened, clips = _stored_tools(learning_stores, learning_file, clips)
     shown = _three_captions(qapp, learner=reopened)
     shown.line_for = history.line_for
     line = shown._finished_lines()[0]
@@ -513,20 +501,18 @@ def test_a_sentence_saved_before_keeps_its_text_and_shows_saved(
     assert shown._line_save_glyph() is Glyph.SAVE
     shown.close()
     history.close()
-    cast(SqliteLearningStore, reopened.vocabulary._store).close()
     hide_toast()
 
 
 def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_file: Path, learning_stores: ExitStack
 ) -> None:
     """Words keeps History's identity while editing, then clears the live line."""
-    learning_path = tmp_path / "words-learning.sqlite"
-    tools, clips = _stored_tools(learning_path)
+    tools, clips = _stored_tools(learning_stores, learning_file)
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 2, tzinfo=UTC)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "words-history.sqlite", rules=rules, now=now),
+        lambda: history_archive(rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -551,7 +537,7 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
 
     # A reopened reader sees the persisted learner row, while the already-created
     # caption window resolves its line through the late-wired History method.
-    reopened, _ = _stored_tools(learning_path, clips)
+    reopened, _ = _stored_tools(learning_stores, learning_file, clips)
     (reopened_saved,) = reopened.vocabulary.sentences
     assert (reopened_saved.session_id, reopened_saved.line_number) == original_location
     shown.line_for = history.line_for
@@ -583,7 +569,7 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
     assert (edited.session_id, edited.line_number) == original_location
 
     # A second reopen proves the edit did not replace the durable reference.
-    after_edit, _ = _stored_tools(learning_path, clips)
+    after_edit, _ = _stored_tools(learning_stores, learning_file, clips)
     (persisted,) = after_edit.vocabulary.sentences
     assert (persisted.session_id, persisted.line_number) == original_location
     assert shown._line_save_glyph() is Glyph.SAVE_FILLED
@@ -608,14 +594,14 @@ def test_words_sentence_edit_and_delete_updates_restored_group_bookmark(
 
 
 def test_unsaved_line_bookmark_does_not_rescan_a_large_vocabulary_on_hover(
-    qapp: QApplication, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, learning_stores: ExitStack
 ) -> None:
     """A negative durable lookup is cached until a sentence change invalidates it."""
-    tools, _clips = _stored_tools(tmp_path / "large-learning.sqlite")
+    tools, _clips = _stored_tools(learning_stores)
     rules = Retention(KeepFor.FOREVER)
     now = datetime(2026, 12, 2, tzinfo=UTC)
     history = caption_archive(
-        lambda: SqliteHistory(tmp_path / "large-history.sqlite", rules=rules, now=now),
+        lambda: history_archive(rules=rules),
         rules=rules,
         now=lambda: now,
         enabled=True,
@@ -644,12 +630,11 @@ def test_unsaved_line_bookmark_does_not_rescan_a_large_vocabulary_on_hover(
 
 
 def test_selection_copy_still_copies_only_the_selection(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, learning_stores: ExitStack
 ) -> None:
     from tests.sandbox.test_caption_selection_journeys import SAID, drag, point
 
-    tools, _clips = _stored_tools(tmp_path / "selection.sqlite")
-    # the three captions drawn at one moment, each its own line (0.2.0)
+    tools, _clips = _stored_tools(learning_stores)
     shown = CaptionWindow(
         "Discord.exe",
         APP,
@@ -735,7 +720,7 @@ def test_unsave_toast_undo_restores_the_same_caption_occurrence_and_id(
 @pytest.fixture
 def window(qapp: QApplication) -> Iterator[CaptionWindow]:
     shown = window_of(qapp)
-    at_one_moment(shown)  # never a slide begun by a busy runner's pause (578)
+    at_one_moment(shown)  # never a slide begun by a busy runner's pause
     yield shown
     shown.close()
 
@@ -854,13 +839,13 @@ REAL_LENGTH = (
         ),
     ),
 )
-"""Made-up lines of a real sentence's length: FLEURS's median is about 40
-characters of Chinese, or 120 of English (polyglotic-hq 158)."""
+"""Made-up lines of a real sentence's length: FLEURS's median is about 40 characters
+of Chinese, or 120 of English."""
 
 
 def test_a_new_window_shows_two_real_sentences_whole(qapp: QApplication) -> None:
-    """145: a default window held about one real sentence, a long one's
-    original cut at the top."""
+    """A default window held about one real sentence, a long one's original cut at the
+    top."""
     window = window_of(qapp, captions=0)
     for n, (original, translation) in enumerate(REAL_LENGTH):
         clause = Clause(original, {EN: translation})
@@ -987,7 +972,7 @@ def test_finished_captions_route_from_the_session_to_their_real_windows_and_pace
     )
     server = FakeServer()
     app = App(server.url)
-    windows = CaptionWindows(Store(), MIC, areas)
+    windows = CaptionWindows(WindowStore(), MIC, areas)
     windows.set_captioned([("video", APP), ("other", SECOND_APP)])
     windows.set_show_mic("video", True)
     windows.set_show_mic("other", False)
@@ -1105,7 +1090,7 @@ def test_finished_captions_route_from_the_session_to_their_real_windows_and_pace
 def test_the_hover_band_is_drawn_over_the_captions_which_dont_move(
     window: CaptionWindow, qapp: QApplication
 ) -> None:
-    """108's bug 4: today's header pushed the captions down."""
+    """Today's header pushed the captions down."""
     before = window.canvas.geometry()
     tops = {line.key: rect.top() for line, _, rect in window.canvas.placed}
     window.hovered = True
@@ -1115,7 +1100,7 @@ def test_the_hover_band_is_drawn_over_the_captions_which_dont_move(
     assert window.canvas.geometry() == before == window.rect()
     after = {line.key: rect.top() for line, _, rect in window.canvas.placed}
     assert after and all(after[key] == tops[key] for key in after)  # none moved
-    assert window.band.geometry().bottom() < BAND_HEIGHT
+    assert window.band.geometry().bottom() < window.band_bottom()
 
 
 def test_the_band_shows_80_ms_after_the_mouse_comes_and_goes_300_ms_after_it_leaves(
@@ -1138,12 +1123,10 @@ def _shown(window: CaptionWindow) -> list[tuple[int, float]]:
 
 
 def _on_words(window: CaptionWindow) -> QPointF:
-    """A point on the text of the newest caption drawn where the mouse can
-    be on it: in the window, on no edge and not under the hover band. A
-    caption sliding in is drawn from below the window's foot: a point on it
-    there was on the bottom edge, which never holds (polyglotic-hq 578: on
-    GitHub's slower machines a pause between two arrivals made the second
-    slide, and the hold tests failed 3 runs in 9)."""
+    """A point on the text of the newest caption drawn where the mouse can be on it:
+    in the window, on no edge and not under the hover band. A caption sliding in is
+    drawn from below the window's foot: a point on it there was on the bottom edge,
+    which never holds."""
     window.canvas.repaint()
     band = window.band.geometry() if window.band.isVisible() else QRect()
     refused = []
@@ -1310,12 +1293,8 @@ def test_hover_release_preserves_an_intentional_wheel_scroll(
 def test_the_mouse_on_the_words_holds_the_view_not_the_captions(
     window: CaptionWindow,
 ) -> None:
-    """109: nothing moves on hover. 145: lines moved under the mouse as
-    captions arrived, so a click a moment late landed on another word.
-    583 (the user, 2026-11-21: "The mouse shouldn't hold up delivery,
-    could hold up pushing text by introducing back to live / new messages
-    alert right?"): the caption comes in at once; the view holds, and Back
-    to live counts it."""
+    """Lines must stay under the pointer as captions arrive so a click still hits the
+    same word."""
     QApplication.sendEvent(window, _enter())
     _move(window, _on_words(window))  # reaching for a word
     before = _shown(window)
@@ -1334,10 +1313,9 @@ def test_the_mouse_on_the_words_holds_the_view_not_the_captions(
 
 
 def test_only_the_words_hold_the_view(window: CaptionWindow) -> None:
-    """polyglotic-hq 554 (DECISIONS #242's C): the mouse coming over the
-    window, or moving over the panel around the text, held every new
-    caption. Only the words hold now - the view, not the captions (583) -
-    and moving off them lets it go."""
+    """The mouse coming over the window, or moving over the panel around the text,
+    held every new caption. Only the words hold now - the view, not the captions - and
+    moving off them lets it go."""
     first, second, third, fourth = finished_updates(4, start=40)
     panel = _off_words(window)
     QApplication.sendEvent(window, QEnterEvent(panel, panel, panel))
@@ -1361,11 +1339,11 @@ def test_only_the_words_hold_the_view(window: CaptionWindow) -> None:
 def test_a_busy_runners_pause_never_slides_a_tests_captions(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 578: on GitHub's machines a pause of 0.1 s between two
-    arrivals - the runner busy, or collecting garbage - slid the second in,
-    drawn below the window's foot with nothing above it, and the hold and
-    drag tests missed the words. A test's window (`at_one_moment`) has its
-    captions arrive at one moment, whatever the runner does between them."""
+    """On GitHub's machines a pause of 0.1 s between two arrivals - the runner busy,
+    or collecting garbage - slid the second in, drawn below the window's foot with
+    nothing above it, and the hold and drag tests missed the words. A test's window
+    (`at_one_moment`) has its captions arrive at one moment, whatever the runner does
+    between them."""
     window = window_of(qapp)
     at_one_moment(window)
     paused = [0.0]
@@ -1386,9 +1364,9 @@ def test_a_busy_runners_pause_never_slides_a_tests_captions(
 def test_the_words_of_a_caption_still_sliding_in_hold_the_view(
     window: CaptionWindow,
 ) -> None:
-    """polyglotic-hq 578: a pause between two arrivals - a busy runner's
-    0.1 s - and the second slides in from below the window's foot. The
-    mouse on visible words holds the view as the next caption arrives."""
+    """A pause between two arrivals - a busy runner's 0.1 s - and the second slides in
+    from below the window's foot. The mouse on visible words holds the view as the
+    next caption arrives."""
     # Keep the two arrivals and their metadata within a screenful of motion.
     window.resize(window.width(), 360)
     now = [window.clock() + 10.0]  # well after the window opened
@@ -1411,12 +1389,7 @@ def test_the_words_of_a_caption_still_sliding_in_hold_the_view(
 def test_a_mouse_moving_over_the_words_for_20_s_holds_no_caption(
     window: CaptionWindow,
 ) -> None:
-    """polyglotic-hq 554, a tester's report 40f40850 (2026-11-20, "Another
-    stall and hang, 5-10+ seconds til text"): with the mouse moving over a
-    caption window, its captions waited up to 19.9 s, then came all at
-    once. 20 s of a mouse moving over the words every 0.25 s while a
-    caption comes each second: every one is in the window as it comes
-    (583), and the lines shown never move under the mouse."""
+    """Moving the pointer over a caption window must not stall incoming text."""
     now = [0.0]
     window.clock = lambda: now[0]
     QApplication.sendEvent(window, _enter())
@@ -1451,8 +1424,8 @@ def test_a_mouse_left_on_the_words_keeps_the_view_and_the_captions_come(
 def test_no_pill_after_the_mouse_leaves_and_the_view_returns_to_live(
     window: CaptionWindow,
 ) -> None:
-    """1448: a caption gliding home must not start a fresh hold when its
-    words pass under the pointer which just released the old hold."""
+    """A caption gliding home must not start a fresh hold when its words pass under
+    the pointer which just released the old hold."""
     QApplication.sendEvent(window, _enter())
     _move(window, _on_words(window))
     for update in finished_updates(3, start=40):
@@ -1549,9 +1522,9 @@ def test_back_to_live_pill_sweeps_once_from_held_caption_to_newest(
 def test_back_to_live_beats_pointer_jitter_until_the_mouse_reenters_words(
     qapp: QApplication, window: CaptionWindow, route: str
 ) -> None:
-    """1399: clicking the pill necessarily leaves the pointer beside caption
-    words.  Its first tiny movement there must not recreate the hold that the
-    learner just dismissed; leaving and returning deliberately may hold again."""
+    """Clicking the pill necessarily leaves the pointer beside caption words.  Its
+    first tiny movement there must not recreate the hold that the learner just
+    dismissed; leaving and returning deliberately may hold again."""
     from tests.ui.fakes import FakeAppList, MemorySettingsStore
     from tests.ui_next.test_hotkeys_settings import FakeHotkeys
 
@@ -1620,9 +1593,14 @@ def test_back_to_live_beats_pointer_jitter_until_the_mouse_reenters_words(
         assert window.scroll_bar.value() < window.scroll_bar.maximum()
         window.scroll_bar.setValue(window.scroll_bar.maximum())
     assert window.view.scroll.following and window.pill.isHidden()
-    _move(window, words + QPointF(2, 1))  # the founder's 1-5 px jitter
+    _move(window, words + QPointF(2, 1))  # Small pointer jitter
+    now = window.clock()
+    window.clock = lambda: now
     for update in finished_updates(2, start=80):
         assert window.receive(update)
+        assert window.view.scroll.following and window.pill.isHidden()
+        now += 2
+        window._tick()
         assert window.view.scroll.following and window.pill.isHidden()
         assert _shown(window)[-1][0] == window.view.lines[-1].key
 
@@ -1663,11 +1641,11 @@ def _recording_strip() -> None:
     seed, wrap = recorder.seed_data_folder, recorder._install_main_wrappers
     errors: list[Exception] = []
 
-    def profile(data, *, settings):
+    def profile(data, *, settings, with_consent):
         settings.update(source_chosen=True, whole_system=True, interface_language="en")
         settings["history_enabled"] = True
         settings.update(kept_session_notice_shown=True, audio_clip_notice_seen=True)
-        seed(data, settings=settings)
+        seed(data, settings=settings, with_consent=with_consent)
 
     def exercise(interface):
         window = interface.windows.windows[SOURCE]
@@ -1727,8 +1705,8 @@ def _recording_strip() -> None:
 def test_band_gap_keeps_globe_on_left_at_widest_icon_width(
     window: CaptionWindow, with_stop: bool
 ) -> None:
-    """In icon mode the language globe stays left of the stretch (3124), so
-    _band_gap measures space between the left group and the right buttons."""
+    """In icon mode the language globe stays left of the stretch, so _band_gap
+    measures space between the left group and the right buttons."""
     window.record_button.setVisible(with_stop)
     window.record_button.setChecked(with_stop)
     window._show_band(True)
@@ -1773,9 +1751,9 @@ def test_band_gap_keeps_globe_on_left_at_widest_icon_width(
 def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     window: CaptionWindow, qapp: QApplication, text_scale: float
 ) -> None:
-    """The user, 2026-11-07: a minimal strip, no fold; when it's narrow the
-    label shortens first. Transcript follows Word links, is never folded, and
-    Open Polyglotic is gone; close stays last."""
+    """A minimal strip, no fold; when it's narrow the label shortens first. Transcript
+    follows Word links, is never folded, and Open Polyglotic is gone; close stays
+    last."""
     font = window.font()
     font.setPointSizeF(font.pointSizeF() * text_scale)
     window.setFont(font)
@@ -1792,15 +1770,13 @@ def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
     window._show_band(True)
     window.resize(960, 180)
     qapp.processEvents()
-    # "Report a problem" is an alpha tester's only (275): not here; Fill the
-    # width isn't on the strip at all (polyglotic-hq 556) and is behind its
-    # flag, off (555)
+    # Report a problem and Fill the width are absent from the default strip.
     assert window.buttons["report"].isHidden() and "fill" not in window.buttons
     shown = [b for name, b in window.buttons.items() if name != "report"]
-    # each its own width: its words', or an icon's as wide as its glyph was (179)
+    # each its own width: its words', or an icon's as wide as its glyph was
     hints = [max(b.sizeHint().width(), b.minimumWidth()) for b in shown]
     assert [b.width() for b in shown] == hints
-    # the language chip right after the label (465)
+    # the language chip right after the label
     assert window.chip.isVisible()
     assert window.chip.x() >= window.tag.geometry().right()
     assert window.chip.x() - window.tag.geometry().right() <= 8
@@ -1814,7 +1790,7 @@ def test_the_strip_keeps_open_transcript_and_has_no_main_window_button(
 def test_an_alpha_testers_strip_reports_a_problem_at_every_width(
     window: CaptionWindow, qapp: QApplication
 ) -> None:
-    """polyglotic-hq 275: one click from where the tester is looking."""
+    """The action is one click away in the caption window."""
     asked: list[bool] = []
     window.report_wanted.connect(lambda: asked.append(True))
     window.set_reporting(True)
@@ -1822,7 +1798,7 @@ def test_an_alpha_testers_strip_reports_a_problem_at_every_width(
     window._show_band(True)
     window.resize(MIN_PANEL.width, 180)
     qapp.processEvents()
-    shown = [b for name, b in window.buttons.items() if name != "fill"]  # 555
+    shown = [b for name, b in window.buttons.items() if name != "fill"]
     assert all(not b.isHidden() and b.width() > 0 for b in shown)
     window.buttons["report"].click()
     assert asked == [True]
@@ -1841,7 +1817,7 @@ def test_the_settings_popover_has_the_rest_in_order(
     assert [name for name in popover.rows if name in ROWS] == list(ROWS)
     shown = [name for name in ROWS if not popover.rows[name].isHidden()]
     order = [popover.rows[name].geometry().top() for name in shown]
-    hidden = ("join",)  # one window; lyrics lives in the language popover (655)
+    hidden = ("join",)  # one window; lyrics lives in the language popover
     assert order == sorted(order)
     assert all(popover.rows[name].isHidden() for name in hidden)
     stop = popover.rows["stop"]
@@ -1859,8 +1835,8 @@ def test_the_caption_window_is_shown_passively_but_can_take_focus(
     window.toggle_settings()
     popover = window.popover
     assert popover is not None
-    # on Linux the popover takes the keyboard while it's open (570): its test
-    # is test_popover_takes_the_keyboard.py
+    # on Linux the popover takes the keyboard while it's open: its test is
+    # test_popover_takes_the_keyboard.py
     assert not window.windowFlags() & Qt.WindowType.WindowDoesNotAcceptFocus
     if sys.platform == "win32":
         assert window.windowFlags() & Qt.WindowType.WindowMinimizeButtonHint
@@ -1878,8 +1854,8 @@ def test_the_caption_window_is_shown_passively_but_can_take_focus(
 def test_the_language_list_says_why_mongolian_and_kazakh_are_not_there(
     window: CaptionWindow,
 ) -> None:
-    """Under the list while it's open, as the transcript rail's Translate
-    into row says it (DECISIONS.md #40; polyglotic-hq 132's map, 144)."""
+    """Under the list while it's open, as the transcript rail's Translate into row
+    says it."""
     window.hovered = True
     window._show_band(True)
     window.toggle_languages()
@@ -2008,8 +1984,8 @@ def test_a_resize_stops_at_the_minimum_and_a_real_drag_saves_the_place(
 def test_a_resize_drag_says_what_it_did_in_sizes_only(
     window: CaptionWindow, caplog: pytest.LogCaptureFixture
 ) -> None:
-    """The log says each resize drag's edges and sizes - and when nothing
-    changed - never a caption or an app (polyglotic-hq 586)."""
+    """The log says each resize drag's edges and sizes - and when nothing changed -
+    never a caption or an app."""
     caplog.set_level(logging.INFO, logger="polyglotic_desktop.ui_next.caption_window")
     top_middle = QPointF(480, 2)
     _mouse(window, "press", top_middle)
@@ -2115,7 +2091,7 @@ def test_text_size_is_live_and_the_window_keeps_its_size(window: CaptionWindow) 
     assert window.canvas.placed[-1][0].key == newest  # still at the bottom
     for _ in range(40):
         window.step_text(1)
-    assert window.view.text_size == CAPTION_TEXT_SIZES[1] == 4.0  # 305
+    assert window.view.text_size == CAPTION_TEXT_SIZES[1] == 4.0
     for _ in range(40):
         window.step_text(-1)
     assert window.view.text_size == CAPTION_TEXT_SIZES[0] == 0.6
@@ -2273,7 +2249,7 @@ def test_show_my_speech_here_adds_my_lines(window: CaptionWindow) -> None:
     window.set_show_mic(True)
     assert window.view.apply(mine)
     assert window.view.lines[-1].by_you
-    # Mandarin, as the line before: named only when it changes (1010/1017), no HH:MM at rest
+    # Mandarin, as the line before: named only when it changes, no HH:MM at rest
     assert window.view.lines[-1].label == "You"
     assert "Mandarin" not in window.view.lines[-1].label
     assert window.view.lines[-1].label_color != ""
@@ -2294,8 +2270,6 @@ def test_scrolled_back_says_how_many_are_new(window: CaptionWindow) -> None:
 
 
 def test_no_looks_wrong_on_a_hovered_finished_caption(window: CaptionWindow) -> None:
-    """ "Looks wrong?" left the interface (polyglotic-hq 339; the user,
-    2026-11-15: "get rid of the looks wrong report button")."""
     _, _, rect = window.canvas.placed[-1]
     window._hover(QPointF(rect.center().x(), rect.center().y()))
     window.canvas.repaint()
@@ -2508,10 +2482,7 @@ def _settle(window: CaptionWindow, clock: Clock) -> None:
 def test_a_new_window_waits_for_audio_until_its_first_captions(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, look: CaptionLook
 ) -> None:
-    """The user (polyglotic-hq 270/272): "Caption screen should open up once
-    you connect an app / select from my PC displaying waiting for audio" -
-    it stays until captions come, fading on or off, in place of DECISIONS.md
-    #56's few seconds for a new window."""
+    """A newly connected app shows a caption window while it waits for audio."""
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     new = window_of(qapp, captions=0, look=look)
@@ -2526,8 +2497,7 @@ def test_a_new_window_waits_for_audio_until_its_first_captions(
 def test_reset_position_shows_a_window_with_captions_again(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """DECISIONS.md #56, still: put somewhere new, a faded window shows
-    itself for the fade-after time, then fades as an idle window does."""
+    """A repositioned window stays visible for the fade delay before fading again."""
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     shown = window_of(qapp, captions=2, look=FADING)
@@ -2566,14 +2536,13 @@ def test_its_first_caption_ends_the_waiting(
 STOPPED_SAID = pc_mac_or_linux(
     "Stopped - quit from the tray and start again",
     "Stopped - quit from the menu bar and start again",
-    "Stopped - quit Polyglotic and start it again",  # no tray on GNOME (571)
+    "Stopped - quit Polyglotic and start it again",  # no tray on GNOME
 )
 """What a stopped caption window says: where the app's icon is, on each OS."""
 
 
 def test_each_notice_in_087s_words(window: CaptionWindow) -> None:
-    """087 section 5.5's words (a busy time: slowed, as the server's pace
-    hint does - not paused)."""
+    """The server's pace hint slows captions without pausing them."""
     said = {}
     for notice in (Notice.NOT_SIGNED_IN, Notice.UPDATE_NEEDED, Notice.STOPPED):
         window.set_connection(notice, None)
@@ -2596,10 +2565,7 @@ def test_each_notice_in_087s_words(window: CaptionWindow) -> None:
 
 
 def test_stopped_says_what_to_do_as_home_does(window: CaptionWindow) -> None:
-    """polyglotic-hq 235 (228's note): a caption window's "Stopped" was a
-    dead end - the same one #340 fixed on Home - in the window testers
-    actually look at. It says what to do, in Home's words, short enough
-    for the notice line."""
+    """Stopped captions must offer a way to resume."""
     from PySide6.QtGui import QAction
 
     from polyglotic_desktop.ui_next.home import StateCard
@@ -2623,10 +2589,7 @@ def test_stopped_says_what_to_do_as_home_does(window: CaptionWindow) -> None:
 def test_not_signed_in_and_update_needed_say_where_to_go(
     window: CaptionWindow,
 ) -> None:
-    """polyglotic-hq 237 (235's finding): "Not signed in - captions paused"
-    and "Update needed - captions paused" were the same dead end as Stopped
-    (#357). Home has the Sign in button, and says which step the update
-    needs; the windows say to go there."""
+    """Paused captions explain how to sign in or update."""
     from PySide6.QtGui import QAction
 
     from polyglotic_desktop.ui_next.home import StateCard
@@ -2674,9 +2637,9 @@ def _faded(
 def test_a_faded_window_comes_back_when_the_mouse_rests_on_it(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """141: Windows passes the mouse through a faded window, so pointing
-    where it was never brought it back (109: "fades to 0 except in hover").
-    It looks where the mouse is instead; passing over isn't resting."""
+    """Windows passes the mouse through a faded window, so pointing where it was never
+    brought it back. It looks where the mouse is instead; passing over isn't
+    resting."""
     clock = Clock()
     monkeypatch.setattr(caption_window_module, "time", clock)
     faded = _faded(qapp, clock)
@@ -2752,7 +2715,7 @@ def test_an_empty_window_says_it_waits_and_whose_captions_appear_there(
         said.append(text)
         return text
 
-    monkeypatch.setattr(caption_canvas_module, "_tr", tr)
+    monkeypatch.setattr(panel_paint, "_tr", tr)
     empty = window_of(qapp, captions=0)  # not hovered: it says so anyway
     empty.canvas.repaint()
     assert empty.canvas.shown == 0
@@ -2769,14 +2732,14 @@ def test_an_empty_window_says_it_waits_and_whose_captions_appear_there(
 
 
 @pytest.fixture
-def caption_store() -> Store:
-    return Store({"targets": ["en"]})
+def caption_store() -> WindowStore:
+    return WindowStore({"targets": ["en"]})
 
 
 @pytest.fixture
-def windows(qapp: QApplication, caption_store: Store) -> Iterator[CaptionWindows]:
+def windows(qapp: QApplication, caption_store: WindowStore) -> Iterator[CaptionWindows]:
     found = CaptionWindows(caption_store, MIC, areas)
-    found.stored.joined = SEPARATE  # on their own: windows start joined (554)
+    found.stored.joined = SEPARATE  # on their own: windows start joined
     yield found
     found.close()
 
@@ -2817,7 +2780,7 @@ def test_each_sources_languages_and_the_mic_only_while_a_window_shows_it(
 
 
 def test_choices_are_saved_by_app_and_a_new_window_copies_the_last(
-    windows: CaptionWindows, caption_store: Store, qapp: QApplication
+    windows: CaptionWindows, caption_store: WindowStore, qapp: QApplication
 ) -> None:
     windows.set_captioned([("a", APP)])
     windows.windows["a"].set_language("ja")
@@ -2839,7 +2802,7 @@ def test_choices_are_saved_by_app_and_a_new_window_copies_the_last(
 
 def test_wheel_zoom_saves_both_language_sizes(
     windows: CaptionWindows,
-    caption_store: Store,
+    caption_store: WindowStore,
 ) -> None:
     windows.set_captioned([("a", APP)])
     first = windows.windows["a"]
@@ -2859,11 +2822,10 @@ def test_wheel_zoom_saves_both_language_sizes(
 
 def test_a_save_when_the_file_cant_be_read_keeps_todays_settings(
     windows: CaptionWindows,
-    caption_store: Store,
+    caption_store: WindowStore,
 ) -> None:
-    """Nothing read - the file gone, or locked for a moment - isn't "every
-    other key removed": today's settings, as last read, aren't lost (121's
-    mirror of 117 Low 9; the rule `Settings.update` follows)."""
+    """A missing or temporarily locked settings file must not clear the last known
+    settings."""
     windows.set_captioned([("a", APP)])
     caption_store.values["targets"] = ["zh"]  # changed since, by today's settings
     windows.save_now()
@@ -2878,10 +2840,12 @@ def test_a_save_when_the_file_cant_be_read_keeps_todays_settings(
 def test_a_stored_language_not_offered_isnt_sent_as_a_sources_targets(
     qapp: QApplication,
 ) -> None:
-    """117 Low 10: the windows read their choices against the languages the
-    interface offers - Kazakh (DECISIONS.md #40) falls back to the default."""
+    """The windows read their choices against the languages the interface offers -
+    Kazakh falls back to the default."""
     stored = {"windows": {"a": {"translate_into": "kk"}}, "last": {}}
-    windows = CaptionWindows(Store({"targets": ["en"], STORED_KEY: stored}), MIC, areas)
+    windows = CaptionWindows(
+        WindowStore({"targets": ["en"], STORED_KEY: stored}), MIC, areas
+    )
     windows.set_captioned([("a", APP)])
     assert windows.windows["a"].choices.target == Language("en")
     assert windows.targets()[APP] == (Language("en"),)
@@ -2889,15 +2853,14 @@ def test_a_stored_language_not_offered_isnt_sent_as_a_sources_targets(
 
 
 def test_a_saved_language_taken_off_is_noticed_once(qapp: QApplication) -> None:
-    """DECISIONS.md #40 (polyglotic-hq 132's map, 144): a saved Mongolian or
-    Kazakh falls back, and the windows say which were taken off - saved
-    without them at once, so the next start says nothing. One never offered
-    (a newer version's, edited by hand) falls back without a word."""
+    """A saved Mongolian or Kazakh falls back, and the windows say which were taken
+    off - saved without them at once, so the next start says nothing. One never
+    offered (a newer version's, edited by hand) falls back without a word."""
     stored = {
         "windows": {"a": {"translate_into": "kk"}, "b": {"translate_into": "xx"}},
         "last": {"translate_into": "mn"},
     }
-    store = Store({"targets": ["en"], STORED_KEY: stored})
+    store = WindowStore({"targets": ["en"], STORED_KEY: stored})
     windows = CaptionWindows(store, MIC, areas)
     assert windows.taken_off == ("mn", "kk")
     windows.close()
@@ -2908,11 +2871,11 @@ def test_a_saved_language_taken_off_is_noticed_once(qapp: QApplication) -> None:
     again = CaptionWindows(store, MIC, areas)
     assert again.taken_off == ()
     again.close()
-    clean = CaptionWindows(Store({"targets": ["zh"]}), MIC, areas)
+    clean = CaptionWindows(WindowStore({"targets": ["zh"]}), MIC, areas)
     assert clean.taken_off == ()
     clean.close()
     # today's settings only, from before the windows had their own: the same
-    old = Store({"targets": ["mn", "zh"]})
+    old = WindowStore({"targets": ["mn", "zh"]})
     for found in [("mn",), ()]:
         windows = CaptionWindows(old, MIC, areas)
         assert windows.taken_off == found
@@ -2946,10 +2909,9 @@ def test_the_close_button_asks_to_stop_captioning_its_app(
 def test_the_listening_mark_shows_per_window_in_every_timing(
     windows: CaptionWindows,
 ) -> None:
-    """polyglotic-hq 260 (the user's F33): the listening mark in every
-    timing, from the moment speech is under way until its finished caption
-    lands - a live update (Quick preview's line, Live updates' rewrites)
-    doesn't end it."""
+    """The listening mark in every timing, from the moment speech is under way until
+    its finished caption lands - a live update (Quick preview's line, Live updates'
+    rewrites) doesn't end it."""
     windows.set_captioned([("a", APP), ("b", SECOND_APP)])
     first, second = windows.windows["a"], windows.windows["b"]
     windows.heard([SECOND_APP])
@@ -2964,8 +2926,7 @@ def test_the_listening_mark_shows_per_window_in_every_timing(
 
 
 def test_the_listening_mark_shows_for_my_speech_too(windows: CaptionWindows) -> None:
-    """My speech (the mic) in a window that shows it, as an app's (F33:
-    "either through my own mic or others")."""
+    """Mic captions appear alongside app captions."""
     windows.set_captioned([("a", APP)])
     window = windows.windows["a"]
     windows.heard([MIC])
@@ -2981,10 +2942,9 @@ def test_the_listening_mark_shows_for_my_speech_too(windows: CaptionWindows) -> 
 def test_with_windows_animations_off_the_mark_stands_still(
     window: CaptionWindow, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Reduced motion (Windows' animation effects off): the mark is three
-    still dashes along its bar - drawn the same whenever it's drawn - and
-    needs no frame timer; with animations on its lit part sweeps (260,
-    267)."""
+    """Reduced motion (Windows' animation effects off): the mark is three still dashes
+    along its bar - drawn the same whenever it's drawn - and needs no frame timer;
+    with animations on its lit part sweeps."""
     from PySide6.QtGui import QImage
 
     def drawn() -> QImage:
@@ -3034,9 +2994,9 @@ def test_hidden_and_locked_for_every_window(windows: CaptionWindows) -> None:
 def test_signed_out_the_windows_say_so_then_go_until_signed_in(
     windows: CaptionWindows,
 ) -> None:
-    """109's section 7: signed out, the caption windows close - here they
-    say why on their notice line first, and are kept (captions, places,
-    transcripts) for when the learner signs in."""
+    """Signed out, the caption windows close - here they say why on their notice line
+    first, and are kept (captions, places, transcripts) for when the learner signs
+    in."""
     windows.set_captioned([("a", APP), ("b", SECOND_APP)])
     windows.apply(finished_updates(1)[0])
     windows.set_connection(Notice.NOT_SIGNED_IN, None)
@@ -3149,17 +3109,13 @@ def test_a_renamed_app_is_renamed_on_its_window(window: CaptionWindow) -> None:
     assert window.buttons["stop"].toolTip() == "Stop captioning Mei's video"
 
 
-# -- W1's first polish (project 113) ----------------------------------------------------
-
-
 def test_the_band_clips_rows_at_its_lower_edge(window: CaptionWindow) -> None:
-    """DECISIONS #379 (supersedes 113 / 151/W3 whole-row snapping under the band):
-    on hover, captions clip cleanly at `band_height() + 1.0` so nothing draws
-    under the band, while captions wholly above the band are excluded from placed."""
+    """On hover, captions clip cleanly at the painted band edge so nothing draws under
+    the band, while captions wholly above the band are excluded from placed."""
     window.set_labels({APP: SourceLabel("Discord", "#4dd0e1")}, "You")
     window._show_band(True)
     window.canvas.grab()
-    band_edge = float(BAND_HEIGHT + 1.0)
+    band_edge = window.band_bottom() + 1.0
     assert window.canvas.clear_top == pytest.approx(band_edge)
     for _, laid, rect in window.canvas.placed:
         bottoms = [
@@ -3199,9 +3155,6 @@ def test_show_my_speech_here_left_the_menu(
     assert switch is None and "show_mic" not in popover.rows
 
 
-# -- what the UI lab's checks found (project 119) -----------------------------------------
-
-
 def test_the_strips_buttons_have_names_a_screen_reader_can_say(
     window: CaptionWindow,
 ) -> None:
@@ -3222,7 +3175,7 @@ def test_the_strips_buttons_have_names_a_screen_reader_can_say(
         "saved_sentences": "Open in Polyglotic",
     }
     chip = QAccessible.queryAccessibleInterface(window.chip)
-    assert chip.text(QAccessible.Text.Name) == "Languages: Detect → English"  # (593)
+    assert chip.text(QAccessible.Text.Name) == "Languages: Detect → English"
 
 
 def test_source_name_and_popover_notes_are_never_under_12_px(
@@ -3244,9 +3197,8 @@ def test_source_name_and_popover_notes_are_never_under_12_px(
 def test_the_top_row_stays_visible_while_it_straddles_the_clip_edge(
     window: CaptionWindow,
 ) -> None:
-    """DECISIONS #379 (supersedes 151/W3 at-rest top-snapping): with more
-    captions than fit, captions remain rendered and naturally clipped at PAD
-    until their bottom scrolls completely above PAD."""
+    """With more captions than fit, captions remain rendered and naturally clipped at
+    PAD until their bottom scrolls completely above PAD."""
     assert not window.band_shown
     saw_straddling = False
     for height in range(180, 420, 7):  # rows land at every offset
@@ -3289,9 +3241,9 @@ LONG_EN = (
 def test_a_long_caption_in_a_small_window_shows_its_last_lines(
     qapp: QApplication, text_size: float, translation_size: float
 ) -> None:
-    """A wrapped caption taller than the window once left it blank (278).
-    The top clips naturally (#379). Keep a full original line in view even
-    when the translation alone would fill the window."""
+    """A wrapped caption taller than the window once left it blank. The top clips
+    naturally. Keep a full original line in view even when the translation alone would
+    fill the window."""
     window = window_of(qapp, captions=1, translation_size=translation_size)
     try:
         window.always_shown = True  # at rest at once, as the lab sees it
@@ -3365,12 +3317,11 @@ def test_the_lab_sees_new_captions_whole(window: CaptionWindow) -> None:
 def test_a_caption_windows_own_words_are_in_the_interfaces_fonts(
     window: CaptionWindow,
 ) -> None:
-    """176, 198: what names no font took Qt's own, Segoe UI alone, so the
-    Chinese of the labels, notices, Back to live, the empty window's hint,
-    Looks wrong? and the whole settings popover came from whatever face
-    Windows found - MS UI Gothic, a Japanese one, in an English locale.
-    Now the interface's fonts, its Chinese face among them, whatever the
-    size."""
+    """What names no font took Qt's own, Segoe UI alone, so the Chinese of the labels,
+    notices, Back to live, the empty window's hint, Looks wrong? and the whole
+    settings popover came from whatever face Windows found - MS UI Gothic, a Japanese
+    one, in an English locale. Now the interface's fonts, its Chinese face among them,
+    whatever the size."""
     families = style.UI_FAMILIES
     assert window.font().families() == families
     for shown in (window.canvas, window.notice, window.pill, window.band):
@@ -3385,10 +3336,7 @@ def test_a_caption_windows_own_words_are_in_the_interfaces_fonts(
 
 
 def test_it_keeps_layouts_only_for_the_lines_it_keeps(window: CaptionWindow) -> None:
-    """An evening's captions, each shown as it comes: the window keeps its
-    150 lines, and the layouts of no more than those - not of every line
-    it ever showed, which grew the app about 0.5 MB a minute
-    (polyglotic-hq 239)."""
+    """A long session must retain layouts for only the last 150 lines."""
     for update in finished_updates(CAPTION_WINDOW_LINES * 3, start=40):
         window.view.apply(update)
         window.apply_changed(new_caption=True)
@@ -3439,11 +3387,11 @@ def test_the_listening_dots_follow_the_windows_motion_preference(
 def test_a_look_change_that_leaves_the_labels_keeps_every_line(
     window: CaptionWindow,
 ) -> None:
-    """Polyglotic-hq 367: the labels were made again on each look change
-    with a new function naming the language spoken, so they never compared
-    equal and every caption's line was rebuilt - on each step of a drag of
-    the panel's opacity, half the step's time. A change that leaves the
-    labels as they were keeps the lines; one that changes them doesn't."""
+    """The labels were made again on each look change with a new function naming the
+    language spoken, so they never compared equal and every caption's line was rebuilt
+    - on each step of a drag of the panel's opacity, half the step's time. A change
+    that leaves the labels as they were keeps the lines; one that changes them
+    doesn't."""
     lines = window.view.lines
     window.set_look(replace(window.look, opacity=0.33))
     assert all(a is b for a, b in zip(window.view.lines, lines, strict=True))
@@ -3580,12 +3528,12 @@ def test_a_revealed_caption_strip_shows_its_move_cursor_under_a_stationary_point
 def test_exhausted_allowance_link_raises_upgrade_and_shows_the_reset(
     qapp: QApplication,
 ) -> None:
-    """1893 (1718's): the real windows, given the cap as `main` gives it
-    (`show_usage_meter`); the used-up notice says when captions come back on
-    this PC's clock, and its Get Plus asks for Upgrade."""
+    """The real windows, given the cap as `main` gives it (`show_usage_meter`); the
+    used-up notice says when captions come back on this PC's clock, and its Get Plus
+    asks for Upgrade."""
     store = MemorySettingsStore({"apps": ["Browser"], "targets": ["en"]})
     desktop = DesktopApp(store, None, FakeAppList())
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     windows.set_captioned([("Browser", APP)])
     window = windows.windows["Browser"]
     window.show()
@@ -3662,11 +3610,8 @@ def link_point(label: QLabel, href: str) -> QPoint | None:
 def test_get_plus_stays_inside_the_window_and_takes_a_real_click(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch, joined: bool, width: int
 ) -> None:
-    """1893 (desk codex-d2218's FIX 1 on #1658): the used-up notice with a
-    dated reset, given as `main` gives it, on a fixed clock - in a separate or
-    a joined window, at a 1280 px screen's default width and at the least -
-    stays inside the window, and a mouse click where Get Plus is drawn asks
-    for Upgrade. An 840 px line at x = -100 in a 640 px window clipped it."""
+    """Use a fixed clock to check the reset date and keep the notice inside a narrow
+    window."""
     melbourne = QTimeZone(b"Australia/Melbourne")
     reset = datetime(2026, 11, 22, 20, 30, tzinfo=UTC)  # Melbourne's 23rd, 7:30
     monkeypatch.setattr(maintenance, "pc_zone", lambda: melbourne)
@@ -3675,7 +3620,7 @@ def test_get_plus_stays_inside_the_window_and_takes_a_real_click(
     )
     store = MemorySettingsStore({"apps": ["Browser"], "targets": ["en"]})
     desktop = DesktopApp(store, None, FakeAppList())
-    windows = CaptionWindows(Store({"targets": ["en"]}), MIC, areas)
+    windows = CaptionWindows(WindowStore({"targets": ["en"]}), MIC, areas)
     sources = (
         [("Browser", APP), ("second", SECOND_APP)] if joined else [("Browser", APP)]
     )
@@ -3728,3 +3673,52 @@ def test_get_plus_stays_inside_the_window_and_takes_a_real_click(
     finally:
         windows.close()
         desktop.deleteLater()
+
+
+@pytest.mark.parametrize("panel", ["light", "dark"])
+def test_recording_dot_is_inset_inside_the_rounded_glass(
+    qapp: QApplication, panel: str
+) -> None:
+    from PySide6.QtCore import QRectF
+    from PySide6.QtGui import QPainterPath
+
+    from polyglotic_desktop.ui_next.caption.panel_paint import (
+        LIGHT_SHADOW_WIDTH,
+        PANEL_RADIUS,
+    )
+    from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+
+    look = CaptionLook().with_panel(panel, panel == "dark")
+    window = window_of(qapp, look=look, recording_available=True)
+    try:
+        window.band_shown = False
+        window.record_button.setChecked(True)
+        canvas = window.canvas
+        image = canvas.grab().toImage()
+        assert not window.band_shown and window.record_button.isChecked()
+        scale = image.devicePixelRatio()
+        extent = round(2 * PANEL_RADIUS * scale)
+        red = [
+            (x, y)
+            for x in range(extent)
+            for y in range(extent)
+            if (pixel := image.pixelColor(x, y)).red() - pixel.green() > 80
+        ]
+        assert red
+        xs, ys = zip(*red, strict=True)
+        left, top = min(xs) / scale, min(ys) / scale
+        assert left == pytest.approx(top, abs=1)
+        assert min(left, top) >= PANEL_RADIUS
+        bounds = QRectF(
+            left, top, (max(xs) - min(xs) + 1) / scale, (max(ys) - min(ys) + 1) / scale
+        )
+        assert bounds.width() == pytest.approx(10, abs=1)
+        assert bounds.height() == pytest.approx(10, abs=1)
+        glass = QPainterPath()
+        inset = LIGHT_SHADOW_WIDTH
+        panel_rect = QRectF(canvas.rect()).adjusted(inset, inset, -inset, -inset)
+        glass.addRoundedRect(panel_rect, PANEL_RADIUS, PANEL_RADIUS)
+        assert glass.contains(bounds.adjusted(-1, -1, 1, 1))
+        assert canvas.placed and bounds.bottom() + 0.5 <= canvas.clear_top
+    finally:
+        window.close()

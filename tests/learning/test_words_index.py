@@ -1,11 +1,4 @@
-"""Words' read model (`WordsIndex`, polyglotic-hq 1044, 933 learning-3): it
-answers as the three scans it replaced did, in every state - after any
-generated run of learning changes, the facts read ahead midway or not - and
-keeps up by the changes themselves: a counted caption works out only its
-own words, nothing is built at the start, a level change keeps the order.
-
-The scans are main's before 1044 (`old_*`, from 1c868cf54), kept here as
-the reference. Made-up words only."""
+"""Compare the Words index with a full scan after each vocabulary change."""
 
 import random
 from collections import Counter
@@ -104,7 +97,7 @@ def store(rng: random.Random) -> MemoryLearningStore:
     return found
 
 
-# -- the scans Words read before 1044 (main, 1c868cf54) ------------------------------
+# Reference scans for the Words index
 
 
 def old_status(v: Vocabulary, entry_id: EntryId) -> WordStatus:
@@ -371,10 +364,6 @@ def test_nothing_is_built_at_the_start(
 def test_a_counted_caption_works_out_only_its_own_words(
     estimates: list[EntryFacts], sorts: list[WordsIndex]
 ) -> None:
-    """Once built, a finished caption counted and Words read again estimates
-    the caption's words alone, reads nothing from the dictionary and sorts
-    nothing whole - before 1044's rework, every word met was worked out
-    again (five passes at 30,000 words met)."""
     v, dictionary = learner()
     v.know_facts(v.facts_to_read()())
     check(v)
@@ -422,9 +411,6 @@ def test_a_level_change_estimates_again_and_keeps_the_order(
 def test_a_level_change_counts_again_only_the_words_it_changed(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Only a word whose status the line changed is counted again in the
-    bands: before 1044's finish every word met was, and a level change and
-    the next read took 37.2 ms at 30,000 words met on gpubox (main: 29.2)."""
     v, _ = learner()
     v.set_status(eid(4), WordStatus.IGNORED)  # its own: the line can't move it
     v.words_index.warm()

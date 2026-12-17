@@ -1,5 +1,5 @@
-"""A shared cloud machine skips what it can't judge (`tests/shared_runner.py`,
-polyglotic-hq 1784): run through the repo's own collection hook
+"""A shared cloud machine skips what it can't judge (`tests/shared_runner.py`): run
+through the repo's own collection hook
 (`tests/conftest.py`'s `pytest_collection_modifyitems`), in a child pytest."""
 
 import pytest

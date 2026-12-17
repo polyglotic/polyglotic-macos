@@ -1,4 +1,4 @@
-"""Planned maintenance in the interface's words (polyglotic-hq 319, decision 0110).
+"""Planned maintenance in the interface's words (decision 0110).
 
 One place for every line about a planned maintenance window, so Home's
 banner, its state line, the tray (Home's title) and the caption windows
@@ -9,8 +9,8 @@ server's time, corrected for a PC whose clock is off - in that zone. The
 window's times are shown as they are; only "now" is corrected.
 
 Each line names that zone once, after its last time - "06:00-07:30
-(AEDT)" - so testers in other countries needn't guess whose 06:00 it is
-(polyglotic-hq 542): the short name the learner's locale gives it at that
+(AEDT)" - so testers in other countries needn't guess whose 06:00 it is: the short
+name the learner's locale gives it at that
 moment ("AEDT" in Melbourne's summer, "AEST" in its winter, "MEZ" in a
 German Berlin), or its offset from UTC ("UTC+11") where the locale has
 only an offset or nothing. A window with daylight saving starting or
@@ -137,8 +137,8 @@ def state_title(
 
 def state_detail() -> str:
     """Home's line under the title: whose it is, and that nothing's to do -
-    never "down": the title says it's planned, and until when (329's QA,
-    330). A fragment, as Home's other details are; Help makes it a
+    never "down": the title says it's planned, and until when. A fragment, as Home's
+    other details are; Help makes it a
     sentence (`home.unreachable_words`)."""
     #: Home's line under "Planned maintenance until 15:30"
     return _tr("not your internet - captions come back by themselves when it's over")
@@ -179,8 +179,7 @@ def notice_until(
     """The caption windows' notice while the server is away for planned
     maintenance, with until when - the end Home's title says, in the PC's
     zone, named: "Planned maintenance until 07:30 (AEDT) - captions come
-    back by themselves" (polyglotic-hq 563, 542's proposal: it said only
-    that it was planned). None with no window held: the notice then says
+    back by themselves". None with no window held: the notice then says
     only that (`caption_window.notice_text`)."""
     window = _held[0]
     if window is None:

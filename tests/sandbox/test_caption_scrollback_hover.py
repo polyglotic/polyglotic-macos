@@ -129,9 +129,8 @@ def test_hiding_the_hover_band_restores_the_same_scrolled_bilingual_rows(
         assert _until(lambda: not window.band_shown)
         assert window.view.scroll.anchor == held
         after = painted()
-        # DECISIONS #379: hovering the band clips the rows under it (the upper
-        # originals here) while leaving lower translation rows rendered, then
-        # restores the full scrolled state identically once the band closes.
+        # Hover clips the originals under the band but leaves translations visible.
+        # Closing the band must restore the exact scroll position.
         source_keys = {key for key in before if key[2] is RowKind.ORIGINAL}
         assert source_keys - during.keys(), (
             "the band did not actually occlude the pair's upper rows"

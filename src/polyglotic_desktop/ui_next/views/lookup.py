@@ -1,12 +1,11 @@
-"""W3, the lookup, as plain Python: what the card shows and what its
-actions do (polyglotic-hq project 109's structure, section 6; project 113).
+"""Lookup card content and actions.
 
-`Lookup` is the card's model (109's `LookupModel`): the word looked up and
+`Lookup` is the card's model: the word looked up and
 its context, hover or pinned, the parts drilled into (Back returns), and
 the commands - Add to deck, Known, Save,
 Remove, a part, Back, Close. `card()` is what the card shows now, as
 facts (`Card`); the words around them are the card's, through Qt's
-translations. Today's content (`ui.lookup`), in 109's shape:
+translations. The card includes
 - **hover**: the headword, its reading, its status and its first sense -
   no actions;
 - **pinned** (a click, or a drag across a phrase): up to `READINGS`
@@ -15,37 +14,37 @@ translations. Today's content (`ui.lookup`), in 109's shape:
   the parts ("Inside this word", each a click away - Back returns) and
   the context line: the caption's row and its translation;
 - **not in the dictionary**: for Chinese, a best-guess reading and the
-  words' meanings joined ("Not in the dictionary as a whole - ..."), with
+  words' meanings joined ("Not in the dictionary as a whole -..."), with
   its words and characters; otherwise "Not in the dictionary";
 - **an English word in a Chinese learner's caption**: "Chinese for it";
-- **the learner's dictionary out** (missing or damaged on the PC;
-  polyglotic-hq 199): the word, and what's wrong - the card says how to
+- **the learner's dictionary out** (missing or damaged on the PC): the word, and
+  what's wrong - the card says how to
   fix it. A basic dictionary's words are still looked up.
 
 A word is looked up in its row's own full dictionary when that language
 is learned - main or added - and reported, put in the deck and saved in
-that language's learning data (DECISIONS #110,
-decision 0095): a Chinese row in CC-CEDICT, an English one in ECDICT.
+that language's learning data (decision 0095): a Chinese row in CC-CEDICT, an English
+one in ECDICT.
 
 A pinned word in a language not being learned, with a dictionary, asks
-once (`LanguagesOffer`; DECISIONS.md #65, polyglotic-hq 262): "Learn
+once (`LanguagesOffer`): "Learn
 Japanese too" adds it to Learning's list; "Not now" isn't asked again.
 
 A word looked up in a finished caption line says what it is in the
-translation shown with that line - "Here: ngân hàng" (polyglotic-hq 328,
-326's stage 1): first under the word, hovered or pinned, whatever kind
+translation shown with that line - "Here: ngân hàng": first under the word, hovered or
+pinned, whatever kind
 of card; the main content where the row's language has no dictionary.
 From the line's word links (`with_counterpart`): nothing read, nothing
 sent, nothing kept - not with a saved word, not in Anki, not in the
 learning events.
 
 Every lookup shown is reported to Learning (`Vocabulary.looked_up`); a
-pinned one is evidence the learner doesn't know the word (as today). A
+pinned one is evidence the learner doesn't know the word. A
 command returns the entry it changed, so the caption windows repaint only
 the captions holding it.
 
 `copy_text`: what the card's Copy puts on the clipboard - the word, its
-readings and senses (polyglotic-hq 333).
+readings and senses.
 
 `place`: where the card goes - above the word, centred on it; below when
 there's no room above; never over the row being read; on the work area.
@@ -131,7 +130,7 @@ class Learner(Protocol):
     tools (`ui.learning.LearningTools`, handed over by `main`): the
     learner's vocabulary, the dictionary and the word split - the main
     language's, and through `of` each other full language's learned
-    (DECISIONS #110, decision 0095)."""
+    (decision 0095)."""
 
     @property
     def vocabulary(self) -> Vocabulary: ...
@@ -144,7 +143,7 @@ class Learner(Protocol):
     @property
     def choices(self) -> LanguageChoices:
         """What the learner chose for this language: the learning
-        window's size, and which words are linked (polyglotic-hq 323)."""
+        window's size, and which words are linked."""
         ...
 
     def choices_of(self, language: str | None) -> LanguageChoices | None:
@@ -167,7 +166,7 @@ class Learner(Protocol):
     def word_language(self, word: str, language: str | None) -> str | None:
         """The language `word`, in a row in `language`, is looked up in: the
         full language its script says, where that's learned too - an
-        English word in a Chinese row - else the row's (polyglotic-hq 337)."""
+        English word in a Chinese row - else the row's."""
         ...
 
     def found_in(
@@ -176,8 +175,7 @@ class Learner(Protocol):
         """The first language whose dictionary has `word`, of: its own
         script's (learned), the row's (`language`), `fallbacks` (the
         window's translation target and second language), then every other
-        learned one whose writing fits it - None if none has it
-        (polyglotic-hq 337)."""
+        learned one whose writing fits it - None if none has it."""
         ...
 
     def words_in(
@@ -187,8 +185,7 @@ class Learner(Protocol):
         said: Iterable[tuple[int, int, str]] = (),
     ) -> list[WordInLine]:
         """The words of a line in `language`; `said`: what a translation
-        says for words of it - a word it writes by its sound is a name
-        (polyglotic-hq 496)."""
+        says for words of it - a word it writes by its sound is a name."""
         ...
 
     def has_dictionary(self, language: str | None) -> bool:
@@ -221,7 +218,7 @@ class Learner(Protocol):
         """The pack on this PC for a row in `language`, learned or not - its
         own learner's once learned (`of`), else the one its lookups use -
         or None: no pack of its language here. What its reading line is
-        read from (`reading_lines.reader`; polyglotic-hq 1010)."""
+        read from (`reading_lines.reader`)."""
         ...
 
     def knowledge_of(self, language: str | None) -> WordKnowledge | None:
@@ -235,7 +232,7 @@ class Learner(Protocol):
 
     def parts(self, word: str, language: str | None = None) -> list[compounds.Part]:
         """The words a word a basic dictionary hasn't got is made of
-        (Blog-Erfahrung; Internetmaterialien), else [] (polyglotic-hq 390)."""
+        (Blog-Erfahrung; Internetmaterialien), else []."""
         ...
 
     def facts(self, entry: DictionaryEntry) -> EntryFacts: ...
@@ -278,9 +275,9 @@ class Shows(StrEnum):
     NO_DICTIONARY = "no_dictionary"
     """A word the learner's dictionary hasn't got, in a row whose language
     has no dictionary on this PC yet (Thai; Japanese without its pack):
-    said so, not "not in the dictionary" (polyglotic-hq 248's 3.3, 262).
-    Also one in a row whose full dictionary isn't open (Chinese, not
-    learned, while English is - the first run asks no language, 293): it
+    said so, not "not in the dictionary".
+    Also one in a row whose full dictionary isn't open (Chinese, not learned, while
+    English is - the first run asks no language): it
     opens once that language is learned too."""
 
 
@@ -330,7 +327,7 @@ class Card:
     """The word's other form: traditional or simplified."""
     simplified: tuple[str, ...] = ()
     """Where a Chinese word that isn't written in Simplified is found in
-    Simplified, best first (polyglotic-hq 439): its first entry's headword -
+    Simplified, best first: its first entry's headword -
     the reading the card shows first - then the Traditional converter's
     form. A recorded word is kept under its Simplified form (decision
     0197), so a Traditional learner's card plays that recording. () for a
@@ -341,7 +338,7 @@ class Card:
     status: WordStatus | None = None
     saved: bool = False
     note: str = ""
-    """The learner's own note on a saved word (row 105), shown above senses."""
+    """The learner's own note on a saved word, shown above senses."""
     readings: tuple[Reading, ...] = ()
     more_readings: int = 0
     guess: str = ""
@@ -375,17 +372,17 @@ class Card:
     """Its dictionary's download, in bytes, offered on Learning (0: none)."""
     saves_to: str = ""
     """A pinned pack word whose language isn't learned yet: its Save learns
-    that language too and keeps the word there (its code; polyglotic-hq
-    1783) - "" for none. Not now stops the question, never the Save."""
+    that language too and keeps the word there (its code) - "" for none. Not now stops
+    the question, never the Save."""
     counterpart: str = ""
     """What the word is in its line's translation - "Here: ngân hàng"
-    (polyglotic-hq 328) - hovered or pinned, whatever else the card
+     - hovered or pinned, whatever else the card
     shows; "" for none, and for a part looked into (Back returns it)."""
     counterpart_language: str = ""
     """The counterpart's language code, for its font ("" if unknown)."""
     answered_by: str = ""
     """The language whose dictionary answered, when it isn't the row's -
-    "From the English dictionary" (polyglotic-hq 337); "" when it is, and
+    "From the English dictionary"; "" when it is, and
     for a part looked into."""
 
     @property
@@ -406,7 +403,7 @@ class Card:
 
 
 def copy_text(card: Card) -> str:
-    """What the card's Copy puts on the clipboard (polyglotic-hq 333): the
+    """What the card's Copy puts on the clipboard: the
     word (and its other form), then each reading the card shows with its
     senses, one a line - "yín háng: bank; banking". Plain text to paste
     anywhere, without the card's own words. Holds a word: never log it."""
@@ -447,7 +444,7 @@ class WordAt:
     """The row's language, if known - it picks a basic dictionary."""
     fallbacks: tuple[str, ...] = ()
     """The window's translation target and second language: dictionaries
-    tried after the row's (polyglotic-hq 337)."""
+    tried after the row's."""
     lines: tuple[Rect, ...] = ()
     """Visible text lines on the card's surface (screen coordinates), so
     `place` covers whole lines or sits clear of them."""
@@ -462,7 +459,7 @@ def with_counterpart(
 ) -> LookupContext:
     """`context` with the counterpart of the word at `span` in `rows[index]`
     (`caption`'s rows as a caption window or transcript shows them): what
-    the card's "Here:" line says (polyglotic-hq 328). From what the caption
+    the card's "Here:" line says. From what the caption
     already holds - nothing read, nothing sent."""
     found = counterpart(caption, rows, index, span) if caption is not None else None
     if found is None:
@@ -518,7 +515,7 @@ class Lookup:
         """The learner for the word shown: its row's own full language's if
         that's learned too, else the main language's (`Learner.of`) - so a
         word is looked up, reported and saved in its own language's
-        dictionary and learning data (DECISIONS #110)."""
+        dictionary and learning data."""
         shown = self._shown
         return self.learner.of(shown.language if shown is not None else None)
 
@@ -537,8 +534,8 @@ class Lookup:
         in `language` if known), shown on hover or pinned - from the first
         dictionary that has it (`Learner.found_in`): its own script's
         language's if learned, the row's, the window's translation
-        languages (`fallbacks`), then any other learned one it fits
-        (polyglotic-hq 337). None has it: the row's, or its script's
+        languages (`fallbacks`), then any other learned one it fits. None has it: the
+        row's, or its script's
         (`word_language`), says so."""
         found = self.learner.found_in(word, language, fallbacks)
         row = learned_code(language or "")
@@ -569,8 +566,8 @@ class Lookup:
 
     def follow(self, context: LookupContext) -> bool:
         """The word shown's line as its caption holds it now - finished,
-        translated, its word links come (the card's "Here:" line;
-        polyglotic-hq 1111). Nothing is looked up or reported again: the
+        translated, its word links come (the card's "Here:" line). Nothing is looked
+        up or reported again: the
         same lookup, in its line as it stands. False if nothing's shown or
         the line is as it was."""
         shown = self._shown
@@ -624,8 +621,7 @@ class Lookup:
     def _entries(self, word: str) -> list[DictionaryEntry]:
         """`word`'s entries in its learner's dictionary. The word shown,
         capitalised inside its sentence, has its names first, as its
-        caption counted it ("and Bill said": the name, then bill, 帐单 -
-        `names_first`, polyglotic-hq 464)."""
+        caption counted it ("and Bill said": the name, then bill, 帐单 - `names_first`)."""
         entries = self._tools().lookup(word)
         shown = self._shown
         if not entries and self.pinned and shown is not None and not shown.history:
@@ -696,7 +692,7 @@ class Lookup:
             self.offer.not_now(code)
 
     def add_to_deck(self) -> DictionaryEntry | None:
-        """Merged into Save (2909): toggles Saved instead of deck."""
+        """Merged into Save: toggles Saved instead of deck."""
         return self.remove() if self.card().saved else self.save()
 
     def known(self) -> DictionaryEntry | None:
@@ -761,7 +757,7 @@ class Lookup:
         """What the card shows now. The learner's dictionary out, it says
         so - not "not in the dictionary", which it can't know. Asked after
         the card's own lookups: one of them may be what finds the file
-        damaged (polyglotic-hq 199)."""
+        damaged."""
         self.finish_saves()
         shown = self._shown
         if shown is None:
@@ -800,7 +796,7 @@ class Lookup:
         dictionary here: neither a full one (the learner's, or the other one
         - "Chinese for it" on an English row) nor its basic pack. Or not
         found in a row whose full dictionary isn't open: a full language
-        not learned (293). Or a pack language learned whose pack was
+        not learned. Or a pack language learned whose pack was
         removed: its learning data is open, its dictionary isn't here."""
         nothing = found.shows is Shows.NOT_FOUND or (
             found.shows is Shows.CHINESE_FOR and not found.parts
@@ -842,7 +838,7 @@ class Lookup:
         limit = READINGS if pinned else 1
         # A checked reading remains ahead of one carrying the explicit draft
         # label. Within an explained reading the Chinese draft itself remains
-        # ahead of its English fallback (DECISIONS #197).
+        # ahead of its English fallback.
         shown_entries = _machine_last(entries)
         other = "" if pack else self._other(word, entries)
         base = "" if han else other
@@ -934,7 +930,7 @@ class Lookup:
         """A word the basic dictionary hasn't got: not in it as a whole -
         and, if it's made of words it has (a hyphenated word, a German
         compound), their first meanings joined ("internet + material") and,
-        pinned, each part (polyglotic-hq 390)."""
+        pinned, each part."""
         meanings: list[str] = []
         parts: list[Part] = []
         for part in self.learner.parts(word, language):
@@ -1073,7 +1069,7 @@ def place(
     on the area (it may then cover the row).
     `side`: the side an open card is on (True above) - kept while it fits
     there whole, so a card that grows in place doesn't jump across its
-    word (polyglotic-hq 1111)."""
+    word."""
     x = min(
         max(word.x + word.width // 2 - size.width // 2, area.x + MARGIN),
         area.right - MARGIN - size.width,

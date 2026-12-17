@@ -1,8 +1,7 @@
-"""Copying from a transcript window (polyglotic-hq 343): a drag across
-lines and within them selects what was said and its translation as they
-show; Shift-click extends; Ctrl+C and the right-click menu copy it; a
-click without a drag still looks the word up. Offscreen, with made-up
-captions and the sample dictionary."""
+"""Copying from a transcript window: a drag across lines and within them selects what
+was said and its translation as they show; Shift-click extends; Ctrl+C and the
+right-click menu copy it; a click without a drag still looks the word up. Offscreen,
+with made-up captions and the sample dictionary."""
 
 import logging
 from collections.abc import Iterator
@@ -197,7 +196,6 @@ def test_the_right_click_menu_copies_the_selection_or_offers_the_line_s(
     _, start = find(shown, "电脑")
     menu = shown.menu_at(start.y())
     assert menu is not None
-    # the caption bar's order first (0.2.0 row 13): Save, then the copies
     assert [a.text() for a in menu.actions()][:3] == [
         "Save caption",
         "Copy",
@@ -226,8 +224,8 @@ def test_ctrl_c_is_the_transcript_s_with_a_card_pinned(
     shown: CaptionLineCanvas,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A pinned card's Ctrl+C copies the card (333) - but not over text
-    selected where the keyboard is."""
+    """A pinned card's Ctrl+C copies the card - but not over text selected where the
+    keyboard is."""
     shared = card(both[0])
     _, word = find(shown, "游戏")
     mouse(shown, QEvent.Type.MouseButtonPress, word)
@@ -254,7 +252,7 @@ def test_nothing_copied_is_logged(
 def test_without_speaker_play_is_offered_only_when_line_has_a_recording(
     shown: CaptionLineCanvas,
 ) -> None:
-    """2978: a wired recorded_listen callback alone must not offer Read aloud."""
+    """A wired recorded_listen callback alone must not offer Read aloud."""
     assert shown.line_speaker is None and shown.recorded_listen is not None
     word, start = find(shown, "电脑")
     mouse(shown, QEvent.Type.MouseMove, start)

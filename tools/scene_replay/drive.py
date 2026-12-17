@@ -12,8 +12,7 @@ is, on a screen, the frame before, and that is what is recorded.
 What this reads is where each row and character is, and how opaque a row
 is; asked (`ink=True`), it also photographs each repainted frame and reads
 each character's ink and each row's underlines off the picture (`inks`).
-It does not read link curves as such, or anything the pointer does;
-`REPORT.md` of polyglotic-hq projects 982 and 996 list what it cannot see.
+It does not read link curves as such, or anything the pointer does.
 """
 
 import hashlib
@@ -63,11 +62,10 @@ SURFACES = (
 )
 """The surfaces a stream is played into. `panel` is a caption window in
 Instant; `joined` is two caption windows as one, the stream in its first
-column. (Steady's `cards` and `zones` went with every timing but Instant:
-polyglotic-hq DECISIONS #325.)"""
+column. (Steady's `cards` and `zones` went with every timing but Instant)"""
 
 NARROW = (360, 690)
-"""The narrow window, in px: 969's width, where a caption overflows onto a
+"""The narrow window, in px: where a caption overflows onto a
 second line pair."""
 
 TAIL = 4.0
@@ -96,8 +94,8 @@ PATHS = {
     "_poured": "the pour",
     "_laid_row_text": "A clause rows",
 }
-"""`CaptionLayout`'s methods that mark which layout path laid a line out
-(827's SPEC, section 1.1). Clause rows are told apart by whether Qt may
+"""`CaptionLayout`'s methods that mark which layout path laid a line out. Clause
+rows are told apart by whether Qt may
 wrap them."""
 
 

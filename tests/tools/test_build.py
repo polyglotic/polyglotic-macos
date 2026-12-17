@@ -7,6 +7,7 @@ import gzip
 import hashlib
 import sys
 import zipfile
+from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
@@ -52,7 +53,7 @@ ECDICT_CSV = "\n".join(
 
 
 # Centibels below 1 -> words: "run" is 10^-2.5 of all words, "ran" 10^-3...
-# CMUdict, cut down: the words the wordfreq sample ranks (polyglotic-hq 511)
+# CMUdict, cut down: the words the wordfreq sample ranks
 CMUDICT_SAMPLE = """english IH1 NG G L IH0 SH
 left L EH1 F T
 procrastinate P R OW0 K R AE1 S T AH0 N EY2 T
@@ -125,7 +126,6 @@ EWT = "".join(
 
 def fixture_sources(folder: Path) -> dict[str, sources.Source]:
     """The sources as files under `folder`, pinned to their checksums."""
-    folder.mkdir()
     (folder / "cedict.txt.gz").write_bytes(gzip.compress(CEDICT_SAMPLE.encode("utf-8")))
     (folder / "jieba.txt").write_text(JIEBA, encoding="utf-8")
     with zipfile.ZipFile(folder / "hsk30.whl", "w") as wheel:
@@ -162,8 +162,18 @@ def fixture_sources(folder: Path) -> dict[str, sources.Source]:
     return pinned
 
 
-def built(tmp_path: Path, monkeypatch: MonkeyPatch, *options: str) -> Path:
-    pinned = fixture_sources(tmp_path / "upstream")
+@pytest.fixture(scope="module")
+def upstream(tmp_path_factory: pytest.TempPathFactory) -> Mapping[str, sources.Source]:
+    # The file URLs are read-only. Each build still fetches into its own cache.
+    return fixture_sources(tmp_path_factory.mktemp("upstream"))
+
+
+def built(
+    tmp_path: Path,
+    monkeypatch: MonkeyPatch,
+    pinned: Mapping[str, sources.Source],
+    *options: str,
+) -> Path:
     ewt = {s.name for s in treebanks.of("en")}
     monkeypatch.setattr(
         build, "SOURCES", tuple(s for s in pinned.values() if s.name not in ewt)
@@ -177,21 +187,33 @@ def built(tmp_path: Path, monkeypatch: MonkeyPatch, *options: str) -> Path:
     return out
 
 
-def test_fetch_checks_the_pinned_checksum(tmp_path: Path) -> None:
-    pinned = fixture_sources(tmp_path / "upstream")
-    path = sources.fetch(pinned["jieba"], tmp_path / "downloads")
+def test_fetch_checks_the_pinned_checksum(
+    tmp_path: Path, upstream: Mapping[str, sources.Source]
+) -> None:
+    path = sources.fetch(upstream["jieba"], tmp_path / "downloads")
     assert path.read_text(encoding="utf-8") == JIEBA
-    assert sources.fetch(pinned["jieba"], tmp_path / "downloads") == path  # kept
-    wrong = dataclasses.replace(pinned["jieba"], sha256="0" * 64, filename="other.txt")
+    assert sources.fetch(upstream["jieba"], tmp_path / "downloads") == path  # kept
+    wrong = dataclasses.replace(
+        upstream["jieba"], sha256="0" * 64, filename="other.txt"
+    )
     with pytest.raises(sources.ChecksumError):
         sources.fetch(wrong, tmp_path / "downloads")
     assert not (tmp_path / "downloads" / "other.txt").exists()
 
 
+@pytest.fixture(scope="module")
+def dictionaries(
+    tmp_path_factory: pytest.TempPathFactory, upstream: Mapping[str, sources.Source]
+) -> Path:
+    """Only readers share this build. Rebuilds and changed inputs get their own tree."""
+    with MonkeyPatch.context() as patch:
+        return built(tmp_path_factory.mktemp("dictionaries"), patch, upstream)
+
+
 def test_the_chinese_dictionary_has_ranks_both_hsk_schemes_and_names(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    dictionaries: Path,
 ) -> None:
-    file = SqliteDictionary(built(tmp_path, monkeypatch) / "cedict.sqlite")
+    file = SqliteDictionary(dictionaries / "cedict.sqlite")
     d = ChineseDictionary(file)
     computer = d.lookup("电脑")[0]
     assert computer.entry_id == default_id("cedict", "電腦 电脑 [dian4 nao3]")
@@ -208,13 +230,15 @@ def test_the_chinese_dictionary_has_ranks_both_hsk_schemes_and_names(
     assert d.split("我们一起打游戏") == [(0, 1), (1, 2), (2, 3), (3, 4), (4, 7)]
     assert d.reverse_lookup("computer")[0] == computer
     assert file.info["dictionary"] == "cedict" and "jieba" in file.info["sources"]
+    file.close()
 
 
 def test_the_english_dictionary_is_cut_with_inflections_and_ranks(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    dictionaries: Path,
 ) -> None:
-    path = built(tmp_path, monkeypatch) / "ecdict.sqlite"
-    d = EnglishDictionary(SqliteDictionary(path))
+    path = dictionaries / "ecdict.sqlite"
+    file = SqliteDictionary(path)
+    d = EnglishDictionary(file)
     run = d.lookup("run")[0]
     assert run.meanings == ("v. 跑", "n. 赛跑") and run.reading == "rʌn"
     assert d.entry_for_word("ran") == run and d.entry_for_word("running") == run
@@ -230,16 +254,17 @@ def test_the_english_dictionary_is_cut_with_inflections_and_ranks(
     assert d.lookup("ran")[0] == run  # no entry of its own: only "run的过去式"
     assert d.lookup("English")[0].is_name
     assert SECRET.encode() not in path.read_bytes()
+    file.close()
 
 
 def test_the_english_dictionary_in_english_has_the_same_entries_in_english(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    dictionaries: Path,
 ) -> None:
-    """`ecdict-en.sqlite` (polyglotic-hq 447, decision 0211): ECDICT's
+    """`ecdict-en.sqlite`: ECDICT's
     entries, IDs, inflections and ranks with English meanings - so a word
     saved in either is the same word - our own where WordNet has none,
     WordNet's verb first for "run" (the treebank's commoner use)."""
-    out = built(tmp_path, monkeypatch)
+    out = dictionaries
     chinese = SqliteDictionary(out / "ecdict.sqlite")
     file = SqliteDictionary(out / "ecdict-en.sqlite")
     try:
@@ -272,12 +297,9 @@ def test_the_english_dictionary_in_english_has_the_same_entries_in_english(
 
 
 def test_the_english_dictionaries_respell_the_commonest_words(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    dictionaries: Path,
 ) -> None:
-    """511: the reading line over English reads how a word sounds (471's
-    respelling, KAY-oss) as the English dictionary's form reading - in
-    both English files; a word CMUdict hasn't got has none."""
-    out = built(tmp_path, monkeypatch)
+    out = dictionaries
     for name in ("ecdict.sqlite", "ecdict-en.sqlite"):
         file = SqliteDictionary(out / name)
         try:
@@ -289,10 +311,8 @@ def test_the_english_dictionaries_respell_the_commonest_words(
             file.close()
 
 
-def test_credits_name_every_source_with_its_licence(
-    tmp_path: Path, monkeypatch: MonkeyPatch
-) -> None:
-    text = (built(tmp_path, monkeypatch) / "CREDITS.md").read_text(encoding="utf-8")
+def test_credits_name_every_source_with_its_licence(dictionaries: Path) -> None:
+    text = (dictionaries / "CREDITS.md").read_text(encoding="utf-8")
     for source in sources.SOURCES:
         assert source.title in text and source.notice in text
     assert "SUBTLEX is freely available data" in text
@@ -301,8 +321,10 @@ def test_credits_name_every_source_with_its_licence(
     assert "UD_English-EWT" in text and "Princeton University" in text
 
 
-def test_the_build_is_repeatable(tmp_path: Path, monkeypatch: MonkeyPatch) -> None:
-    out = built(tmp_path, monkeypatch)
+def test_the_build_is_repeatable(
+    tmp_path: Path, monkeypatch: MonkeyPatch, upstream: Mapping[str, sources.Source]
+) -> None:
+    out = built(tmp_path, monkeypatch, upstream)
     first = {p.name: p.read_bytes() for p in out.iterdir()}
     assert (
         build.main(["--sources", str(tmp_path / "downloads"), "--out", str(out)]) == 0
@@ -311,11 +333,11 @@ def test_the_build_is_repeatable(tmp_path: Path, monkeypatch: MonkeyPatch) -> No
 
 
 def test_one_dictionary_alone_from_its_own_sources(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch, upstream: Mapping[str, sources.Source]
 ) -> None:
     """`--only cedict`: CI's start gate needs CC-CEDICT alone, without
-    ECDICT's and wordfreq's downloads (polyglotic-hq 229)."""
-    out = built(tmp_path, monkeypatch, "--only", "cedict")
+    ECDICT's and wordfreq's downloads."""
+    out = built(tmp_path, monkeypatch, upstream, "--only", "cedict")
 
     assert sorted(p.name for p in out.glob("*.sqlite")) == ["cedict.sqlite"]
     assert sorted(p.name for p in (tmp_path / "downloads").iterdir()) == [
@@ -347,10 +369,10 @@ def _row(word: str, rank: int, meaning: str, **exchange: str) -> ecdict.EcdictRo
 
 def test_a_form_opens_on_the_likelier_of_its_lemmas() -> None:
     """ECDICT's "does" says "0:doe" (the deer's plural), and "do" lists it:
-    the card opened on "doe" (polyglotic-hq 447's top-200 check). A lemma
+    the card opened on "doe". A lemma
     that lists the form wins over the form's own "0:" when it's commoner,
     the form is its regular inflection, and a verb for a verb's form -
-    unless the form's own meaning names its "0:" (polyglotic-hq 462)."""
+    unless the form's own meaning names its "0:"."""
     rows = [
         _row("do", 18, "v. 做", **{"3": "does"}),
         _row("doe", 9309, "n. 母鹿", s="does"),
@@ -431,9 +453,9 @@ def test_update_ids_reads_ecdict_too(tmp_path: Path) -> None:
 
 
 def test_english_ranks_can_come_from_ecdict_instead(
-    tmp_path: Path, monkeypatch: MonkeyPatch
+    tmp_path: Path, monkeypatch: MonkeyPatch, upstream: Mapping[str, sources.Source]
 ) -> None:
-    out = built(tmp_path, monkeypatch, "--english-frequency", "ecdict")
+    out = built(tmp_path, monkeypatch, upstream, "--english-frequency", "ecdict")
     file = SqliteDictionary(out / "ecdict.sqlite")
     d = EnglishDictionary(file)
     assert d.lookup("run")[0].frequency_rank == 1
@@ -445,10 +467,6 @@ def test_english_ranks_can_come_from_ecdict_instead(
 def test_the_everyday_meaning_comes_first_and_capitals_are_found_in_lower_case(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    """polyglotic-hq 463's top-500 check of `ecdict.sqlite`: "can" opened
-    on 装罐 ("to can", as in tins) - ECDICT's own order - though English
-    uses it as an auxiliary; "tv" was in neither dictionary (ECDICT has
-    only "TV"); "number" opened on numb (ECDICT: numb's comparative)."""
     this = sys.modules[__name__]
     rows = [
         HEADER,
@@ -471,7 +489,7 @@ def test_the_everyday_meaning_comes_first_and_capitals_are_found_in_lower_case(
             for n, (form, lemma, tag) in enumerate(sentences)
         ),
     )
-    out = built(tmp_path, monkeypatch)
+    out = built(tmp_path, monkeypatch, fixture_sources(tmp_path))
     for name in ("ecdict.sqlite", "ecdict-en.sqlite"):
         file = SqliteDictionary(out / name)
         try:
@@ -492,7 +510,7 @@ def test_the_everyday_meaning_comes_first_and_capitals_are_found_in_lower_case(
 
 def test_a_word_ecdict_makes_a_form_of_another_is_not_one() -> None:
     """ECDICT's "number" says "0:numb" (numb's comparative), and numb lists
-    it: the card for "number" opened on 麻木的 (polyglotic-hq 463)."""
+    it: the card for "number" opened on 麻木的."""
     rows = [
         _row("numb", 9317, "a. 麻木的", r="number"),
         _row("number", 143, "n. 数", **{"0": "numb", "1": "r"}),
@@ -515,10 +533,6 @@ def test_words_ecdict_has_only_in_capitals_are_found_in_lower_case() -> None:
 def test_given_names_are_names_and_a_bit_is_not_a_bite(
     tmp_path: Path, monkeypatch: MonkeyPatch
 ) -> None:
-    """polyglotic-hq 464's top-500 check: "John" opened john, 厕所
-    ("toilet"), as ECDICT has no "John"; "mary" (玛丽（女子名）) was a word,
-    counted as heard; "bit" opened bite (咬) and counted for it; "evening"
-    opened even. In both dictionaries."""
     this = sys.modules[__name__]
     rows = [
         HEADER,
@@ -538,7 +552,7 @@ def test_given_names_are_names_and_a_bit_is_not_a_bite(
         "WORDFREQ_BUCKETS",
         {250: ["bit", "even"], 300: ["bill", "evening"], 350: ["bite", "mary"]},
     )
-    out = built(tmp_path, monkeypatch)
+    out = built(tmp_path, monkeypatch, fixture_sources(tmp_path))
     for name in ("ecdict.sqlite", "ecdict-en.sqlite"):
         file = SqliteDictionary(out / name)
         try:

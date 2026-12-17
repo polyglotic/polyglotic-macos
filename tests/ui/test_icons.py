@@ -1,7 +1,4 @@
-"""The app's icons from symbol A's SVG masters (polyglotic-hq project 098):
-the app icon at the .ico's sizes, the tray's three states for a light and
-a dark taskbar, the 16 px versions on the pixel grid, and the tray
-following the app's state. Offscreen."""
+"""Check the application and tray icons rendered from the SVG masters."""
 
 import pytest
 from PySide6.QtCore import QSize
@@ -59,8 +56,7 @@ def test_the_tray_states_on_the_16_px_grid(
 def test_paused_reads_apart_from_listening_at_16_px(
     qapp: QApplication, light: bool
 ) -> None:
-    """141: paused differed from listening only by three 2 px dots (12
-    pixels at 16 px) - not at a glance. Now the whole inside differs."""
+    """Paused and listening must remain distinguishable at tray icon sizes."""
     taskbar = "light" if light else "dark"
     paused = icons.render(f"tray-{taskbar}-paused", 16)
     for listening_or_idle in ("listening", "idle"):
@@ -105,11 +101,8 @@ def test_the_app_icon_has_the_ico_sizes(qapp: QApplication) -> None:
 def test_each_size_windows_asks_for_comes_from_its_master(
     qapp: QApplication, size: int, master: str
 ) -> None:
-    """Windows picks the window icon's size - the small one 16 px at 100%
-    scaling, 24 at 150%, the big one 32 and 48 - and Qt takes it from the
-    app icon as its window code does (`createHIcon`: `actualSize`, then the
-    pixmap at a ratio of 1): the 16-pixel master's for the small sizes, the
-    64-unit master's above (polyglotic-hq 245)."""
+    """Provide the small and large icon sizes Windows requests at different display
+    scales."""
     icon = icons.app_icon()
     image = icon.pixmap(icon.actualSize(QSize(size, size)), 1).toImage()
     other = "polyglotic" if master == "polyglotic-16" else "polyglotic-16"
@@ -217,8 +210,7 @@ def test_the_sidebar_logo_turns_paper_on_the_dark_window(qapp: QApplication) -> 
 
 
 def test_the_tray_menu_follows_the_taskbar_not_the_apps(qapp: QApplication) -> None:
-    """141: Qt drew the tray menu light (the apps' mode) beside a dark
-    taskbar; Windows' own tray menus follow the taskbar."""
+    """The tray menu follows the taskbar theme even when the app theme differs."""
     dark = _tray_app(light=False)
     dark.set_connection(ConnectionState.NOT_CONNECTED)
     assert dark.tray_menu.styleSheet() == DARK_TRAY_MENU
@@ -233,9 +225,6 @@ def test_the_tray_menu_follows_the_taskbar_not_the_apps(qapp: QApplication) -> N
     light.set_connection(ConnectionState.NOT_CONNECTED)
     assert light.tray_menu.styleSheet() == ""  # Windows' light menu, as Qt draws it
     light.close()
-
-
-# --- the Mac's menu bar (polyglotic-hq 428) ---------------------------------------
 
 
 @pytest.mark.parametrize("state", list(TrayState))
@@ -278,7 +267,7 @@ def test_on_a_mac_the_tray_is_the_menu_bars_template(
     from polyglotic_desktop.ui import app as app_module
 
     monkeypatch.setattr(app_module, "on_a_mac", lambda: True)
-    monkeypatch.setattr(app_module, "platform", lambda: Platform.MAC)  # its keys (567)
+    monkeypatch.setattr(app_module, "platform", lambda: Platform.MAC)
     app = DesktopApp(
         MemorySettingsStore({"whole_system": False}),
         None,

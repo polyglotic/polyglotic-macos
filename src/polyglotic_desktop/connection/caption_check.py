@@ -17,7 +17,7 @@ CAPTION_CHECK_TIMEOUT = tunable(
     4.0,
     "seconds",
     (1.0, 10.0),
-    source="1051: enough for a distant TLS health request without holding checkout",
+    source="Enough for a distant TLS health request without holding checkout",
 )
 
 

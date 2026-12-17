@@ -1,17 +1,6 @@
-"""The alpha's end on Home, through the app's real start (2064; polyglotic-hq
-1353).
-
-The started-app tests run `main.main` the way `tests/shell` does: in a fresh
-offscreen Python, through `tests.shell.recorder`'s fakes, stand-in server
-and temporary data folder (RULES #26, #30). Its scenario `normal_tray_quit`
-is reused unchanged except for what happens once the app runs: this file's
-`_drive` replaces the scenario's Quit with its own steps. A plan reaches the
-real `QtListener` the way the session hands it over, decoded by
-`protocol.decode` and given to `plan_changed` from another thread. The
-notice's clock is the module's `clock`, set here to a fixed time.
-
-    python -m tests.ui.test_alpha_end CASE WORK   (from the repo root)
-"""
+"""Check the end of alpha on Home through main.main in a fresh offscreen process. The
+shell recorder supplies a temporary data folder and a stand-in server. Deliver the
+decoded plan to QtListener from another thread with the notice clock fixed."""
 
 from __future__ import annotations
 
@@ -328,8 +317,7 @@ def started(case: str, work: Path) -> list[dict[str, Any]]:
 
 
 def test_the_started_app_shows_a_decoded_alpha_plan_on_home(tmp_path: Path) -> None:
-    """Ended, signed in: REWORK 5's line, and Upgrade opens the app's own
-    Upgrade page."""
+    """For a signed-in learner, Upgrade opens the app's own Upgrade page."""
     [seen] = started("ended_signed_in", tmp_path)
     assert seen["shown"] is True
     assert seen["words"] == ENDED_SIGNED_IN
@@ -338,8 +326,7 @@ def test_the_started_app_shows_a_decoded_alpha_plan_on_home(tmp_path: Path) -> N
 
 
 def test_a_pass_holder_after_the_end_sees_nothing(tmp_path: Path) -> None:
-    """On Plus by a pass (and so by a subscription, or in grace), no ended
-    notice and no Upgrade (Claude, 2026-12-05 13:11)."""
+    """A Plus pass suppresses both the ended notice and Upgrade."""
     [seen] = started("ended_pass", tmp_path)
     assert seen["shown"] is False
 
@@ -395,8 +382,7 @@ def test_plus_by_subscription_grace_or_pass_hides_an_ended_notice(
 
 
 def test_ended_and_signed_in_copy_is_rework_5s_line(tmp_path: Path) -> None:
-    """Through the started app (the desk, 2026-12-05): REWORK 5's line,
-    Upgrade only."""
+    """Only the Upgrade action should remain."""
     [seen] = started("ended_signed_in", tmp_path)
     assert seen["words"] == ENDED_SIGNED_IN
     assert seen["upgrade"] is True and seen["sign_in"] is False

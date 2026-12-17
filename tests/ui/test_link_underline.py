@@ -1,10 +1,4 @@
-"""A word link's underline is drawn below the descenders, never through
-them, and its thickness and gap are the learner's (the user's rehearsal
-feedback F14, polyglotic-hq 249, 2026-11-08: "word link underline gets
-covered partly by characters, users should be able to customise the
-thickness of this"). Painted offscreen, in English and Chinese, at 100 %
-and 200 % text. (Here beside test_caption_marks: the made-up captions are
-`tools.recorded_captions`'.)"""
+"""Draw link underlines below descenders at each caption size."""
 
 from dataclasses import replace
 
@@ -117,8 +111,6 @@ def test_the_underline_is_below_the_descenders_never_through_them(
     words: tuple[str, str, tuple[tuple[str, str], ...]],
     translation_size: float,
 ) -> None:
-    """At every text size, and with the translation at half and twice what
-    was said (polyglotic-hq 305)."""
     line = _line(*words)
     image = _painted(
         line,
@@ -129,7 +121,7 @@ def test_the_underline_is_below_the_descenders_never_through_them(
     )
     red = _bands(_rows_with(image, "red"))
     white = _bands(_rows_with(image, "white"))
-    # both rows' glyphs drawn: fonts with Chinese (tests/conftest.py, 258)
+    # Use a font with glyphs for both rows.
     assert len(white) == 2, white
     assert len(red) == 2  # the Chinese row's link, and the English row's
     for top, _ in red:
@@ -173,9 +165,8 @@ def test_rows_make_room_for_it_only_while_links_are_underlined() -> None:
 
 
 def test_the_choices_are_kept_with_the_settings_and_the_window_draws_medium() -> None:
-    """Link line and gap are F rows fixed at medium (decision 0306): a
-    saved choice stays on disk, the window draws the default, and a save
-    never writes over the file's value."""
+    """Preserve saved line and gap choices while drawing the defaults (decision
+    0306)."""
     store = MemorySettingsStore({"link_line": "thick", "link_gap": "far"})
     settings = Settings(store)
     settings.update(interface_text_size="largest")

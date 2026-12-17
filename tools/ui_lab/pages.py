@@ -1,12 +1,11 @@
-"""Words, Account, Settings and Help in the new main window (polyglotic-hq
-project 109's structure, section 7; build step 6), held to their budgets:
+"""Words, Account, Settings and Help in the new main window, held to their budgets:
 each page's first show (a page switch, cold) and its next (warm); Words
 empty and full - a few hundred made-up words, the level picked, words
 heard, statuses set, saved words in three categories - and at the
 window's minimum; a status changed and a search typed on the full list;
 Words opened before the start's read ahead is back ("Reading your
-words...", 229); Account signed out and in; Settings; Help's check with an app gone
-quiet, and with the learning data set aside (206). No page may scroll
+words..."); Account signed out and in; Settings; Help's check with an app gone
+quiet, and with the learning data set aside. No page may scroll
 sideways.
 
 Made-up words (pairs of common characters, their meanings the two
@@ -328,7 +327,7 @@ def words_full(lab: Lab) -> QWidget:
 
 
 def word_note(lab: Lab, *, note: bool, editing: bool = False) -> QWidget:
-    """A saved word with its note, its editor, or no note (1141)."""
+    """A saved word with its note, its editor, or no note."""
     window, page = _full_words(lab, scaled(NORMAL))
     word = page.learners[0].vocabulary.saved_words[0]
     if note:
@@ -360,7 +359,7 @@ SENTENCES = (
     ("这个游戏很好玩,我天天玩。", "This game is fun, I play it every day.", "saved"),
     ("明天的天气怎么样?", "What's the weather like tomorrow?", "saved"),
 )
-"""Made-up saved sentences for Words' Saved sentences (polyglotic-hq 459)."""
+"""Made-up saved sentences for Words' Saved sentences."""
 
 
 SEARCH_CLEAR_FADE_S = 0.4
@@ -384,7 +383,7 @@ def clear_button_settled(lab: Lab, field: QLineEdit) -> None:
 
 def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
     """Words' default Sentences tab, scrolled into view, searched in either
-    language (polyglotic-hq 459): "天 game" finds two, the one with both
+    language: "天 game" finds two, the one with both
     first."""
     window, page = _full_words(lab, scaled(NORMAL))
     vocabulary = page.learners[0].vocabulary
@@ -416,7 +415,7 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
         card._searching.stop()
         # This state demonstrates the word filter's real use: open a kept
         # word that occurs in the sample sentences rather than an empty list,
-        # with two kept session lines History linked to it (2874).
+        # with two kept session lines History linked to it.
         opened = vocabulary.saved_words[0]
         archive, kept = _history_archive(lab, 1)
         heard_at = datetime(2026, 11, 29, 12, 1, tzinfo=UTC)
@@ -451,7 +450,7 @@ def words_sentences(lab: Lab, *, word_open: bool = False) -> QWidget:
 
 
 def words_sentences_word_links(lab: Lab) -> QWidget:
-    """Words' Sentences tab with the word-links toggle enabled (2942)."""
+    """Words' Sentences tab with the word-links toggle enabled."""
     from polyglotic_desktop.core.learning.sentences import SentenceLink
     from polyglotic_desktop.core.listening.display import WordLinks
 
@@ -584,11 +583,11 @@ def at_floor(lab: Lab) -> QWidget:
     """The main window at its floor (760 x 520: 1280 x 720 at 150 %, or
     1366 x 768, has no more - `FLOOR`): no page, no Settings section,
     scrolls sideways, in the interface language and text size the lab runs
-    at (polyglotic-hq 354: 16 of 21 languages did, by up to 153 px) - up to
+    at (16 of 21 languages did, by up to 153 px) - up to
     FLOOR_SCALE. Words full, three apps captioned; shown on Home. Over
     FLOOR_SCALE (CI's Windows 200 % run) it's photographed as tall as it
     opens (`roomy_size`), still at the floor's width: 520 px is shorter
-    than its sidebar there (354's report), which isn't what this state is
+    than its sidebar there, which isn't what this state is
     about. Home must still fit that width at 200 %."""
     built = hub(
         lab,
@@ -625,10 +624,9 @@ def learning(
     installed: Sequence[InstalledPackLine] = (),
     recorded: Mapping[str, tuple[int, str]] | None = None,
 ) -> Callable[[Lab], QWidget]:
-    """Learning (polyglotic-hq 262): the languages being learned, each card
+    """Learning: the languages being learned, each card
     saying what its dictionary gives and its level. `running`: the full
-    languages open now (306:
-    every one learned, open at once). `packs`: a basic language's pack line
+    languages open now (every one learned, open at once). `packs`: a basic language's pack line
     on its card; `installed`: the packs on this PC (decision 0122).
     `recorded`: a full dictionary's recorded words, their size and credits
     (decision 0197)."""
@@ -767,7 +765,7 @@ def settings(
                     },
                 )
             else:
-                # every key in one place (567, 966): one changed, one cleared,
+                # every key in one place: one changed, one cleared,
                 # one another program has, and a modifier-only key refused
                 page.show_hotkeys(
                     {"hide": "", "copy": "ctrl+alt+c"},
@@ -799,7 +797,7 @@ def settings(
 def details_switches(lab: Lab, page: SettingsPage) -> None:
     """The readings and links shown for the first time (held to a first
     show's budget), then the rows and the details in turn (a warm
-    switch's budget, polyglotic-hq 381's split)."""
+    switch's budget)."""
     lab.time(
         "section_first_show",
         partial(page.show_section, "captions"),
@@ -835,7 +833,7 @@ def help_page(lab: Lab) -> QWidget:
 
 
 def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWidget]:
-    """Words for a made-up learner with real-looking numbers (project 163):
+    """Words for a made-up learner with real-looking numbers:
     the summary line, the tiles and the bands - by HSK level if asked.
 
     Each learner's first show of Words is timed but not held to its
@@ -845,7 +843,7 @@ def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWi
     Most of it is the page's lists that were there before: "Your words"
     (about 24 ms for the heavy learner) and "Words you keep hearing" (15
     ms) go through every word met; "What you've heard" takes about 8 ms.
-    Polyglotic-hq 163's report proposes the fix. The warm switch and the
+    The warm switch and the
     band switch are held to their budgets."""
 
     def run(lab: Lab) -> QWidget:
@@ -881,22 +879,22 @@ def words_heard(learner: Learner, by_level: bool = False) -> Callable[[Lab], QWi
 
 WORDS_MET_GATED = 30_000
 """Words' first show is held to its budget through 30,000 words met: the
-learning-3 M1 criterion 1.6 (polyglotic-hq 933)."""
+learning-3 M1 criterion 1.6."""
 
 
 def words_met(met: int) -> Callable[[Lab], QWidget]:
-    """Words for a made-up learner who has met `met` words (polyglotic-hq
-    212), as at the app's start: every word's facts, the bands' sizes and
+    """Words for a made-up learner who has met `met` words, as at the app's start:
+    every word's facts, the bands' sizes and
     every word's text read ahead on the dictionary's thread
     (`LearningTools.prepare`), then Words opened - its first show, a switch
     back, its refresh while shown (words heard while listening: at most
     once a second) and its first search held to their budgets up to
-    `WORDS_MET_GATED` words, recorded beyond. Before 212 the first show
+    `WORDS_MET_GATED` words, recorded beyond. Without preloading, the first show
     took 126 ms at 10,000 words met and 377 ms at 30,000 on the user's PC;
     before 220 the first search 54-59 ms here at 10,000 (137-162 ms on
     CC-CEDICT). The first show is judged on the median of five fresh
     pages over the same learner (decision 0047): timed once, at 22-26 ms,
-    a busy runner put it over 50 ms twice running (polyglotic-hq 234)."""
+    a busy runner put it over 50 ms twice running."""
 
     def run(lab: Lab) -> QWidget:
         tools = met_learner_tools(met, met_dictionary(met))
@@ -999,7 +997,7 @@ def words_reading(lab: Lab) -> QWidget:
 def help_learning_set_aside(lab: Lab) -> QWidget:
     """Help's check with captions coming and the learner's learning data
     set aside at the start: what happened, that the words come back, and
-    where the old file is - for a report (polyglotic-hq 206)."""
+    where the old file is - for a report."""
     app = SourceId("app-1")
 
     def facts() -> Facts:
@@ -1033,9 +1031,7 @@ def _history_archive(
     """Made-up History data owned for one lab state."""
     temporary = tempfile.TemporaryDirectory(prefix="polyglotic-1140-")
     archive = SqliteHistory(
-        Path(temporary.name) / "history.db",
-        rules=Retention(KeepFor.FOREVER),
-        now=datetime(2026, 11, 29, tzinfo=UTC),
+        Path(temporary.name) / "history.db", rules=Retention(KeepFor.FOREVER)
     )
     start = datetime(2026, 11, 29, 12, tzinfo=UTC)
     latest: SessionHeader | None = None
@@ -1111,7 +1107,7 @@ def history_state(lab: Lab, state: str) -> QWidget:
 
 
 def session_word_links_state(lab: Lab) -> QWidget:
-    """History SessionPage with the word-links toggle enabled (2942)."""
+    """History SessionPage with the word-links toggle enabled."""
     import json
 
     from polyglotic_desktop.core.listening.display import WordLinks
@@ -1388,7 +1384,7 @@ STATES = [
             learning(LearningLanguages("zh")),
         ),
         (
-            # Chinese and English both open (306), each with its level
+            # Chinese and English both open, each with its level
             "learning_both_open",
             learning(
                 LearningLanguages("zh", ("en",)),
@@ -1396,7 +1392,7 @@ STATES = [
             ),
         ),
         (
-            # English main but not open (its learning data couldn't be: 306);
+            # English main but not open (its learning data couldn't be);
             # Japanese (basic, its pack not here) and Thai (no dictionary) too
             "learning_several",
             learning(LearningLanguages("en", ("zh", "ja", "th"))),
@@ -1435,7 +1431,7 @@ STATES = [
                 },
             ),
         ),
-        (  # none in the list held (Vietnamese): no dictionary yet (330)
+        (  # none in the list held (Vietnamese): no dictionary yet
             "learning_pack_none_yet",
             learning(
                 LearningLanguages("zh", ("vi", "ru")),
@@ -1445,7 +1441,7 @@ STATES = [
                 },
             ),
         ),
-        (  # the list couldn't be read: no promise either way (330's addendum)
+        (  # the list couldn't be read: no promise either way
             "learning_pack_unchecked",
             learning(
                 LearningLanguages("zh", ("ru",)),
@@ -1511,7 +1507,7 @@ STATES = [
                 ),
             ),
         ),
-        (  # recorded words come after it: the offer says both sizes (423)
+        (  # recorded words come after it: the offer says both sizes
             "learning_pack_offer_recorded",
             learning(
                 LearningLanguages("zh", ("es",)),
@@ -1519,7 +1515,7 @@ STATES = [
             ),
         ),
         (
-            "learning_pack_recorded",  # its commonest words recorded (418)
+            "learning_pack_recorded",  # its commonest words recorded
             learning(
                 LearningLanguages("zh", ("es",)),
                 packs={
@@ -1533,7 +1529,7 @@ STATES = [
             ),
         ),
         (
-            "learning_built_in_recorded",  # CC-CEDICT's words recorded (424)
+            "learning_built_in_recorded",  # CC-CEDICT's words recorded
             learning(
                 LearningLanguages("zh", ("es",)),
                 recorded={

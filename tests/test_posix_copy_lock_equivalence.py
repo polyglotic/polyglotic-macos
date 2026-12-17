@@ -1,4 +1,4 @@
-"""Contract tests for both POSIX one-copy adapters (project 1288)."""
+"""Contract tests for both POSIX one-copy adapters."""
 
 import os
 import select
@@ -217,11 +217,11 @@ def test_contention_guard_bounds_blocking_and_reaps_child(
     ],
 )
 def test_windows_reports_each_adapters_literal_unsupported_error(
-    lock_type: Any, message: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    lock_type: Any, message: str, test_profile: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(sys, "platform", "win32")
     with pytest.raises(OSError, match=f"^{message}$"):
-        lock_type("profile", tmp_path).take()
+        lock_type("profile", test_profile).take()
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="requires real POSIX flock")

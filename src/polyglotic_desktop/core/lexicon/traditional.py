@@ -1,5 +1,4 @@
-"""Chinese in Traditional characters, from Simplified (polyglotic-hq 375;
-decision 0164).
+"""Chinese in Traditional characters, from Simplified (decision 0164).
 
 The speech model writes Mandarin as it was trained to - mostly in
 Simplified characters. A learner who reads Traditional chooses "Show

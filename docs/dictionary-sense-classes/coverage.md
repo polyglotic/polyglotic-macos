@@ -5,7 +5,7 @@ Each row counts the final displayed senses in one SQLite pack. Classifier notes 
 
 - Wiktionary packs with English glosses have 1,155,768 of 1,170,540 (98.74%) senses with a structured class. The rate across the packs excluding Korean and Malay is 1,100,682 of 1,101,866 (99.89%). Malay includes Indonesian fallback glosses that remain pending. Korean includes pending phrase and replacement glosses and 744 senses reviewed outside the seven classes.
 - The Japanese Chinese-gloss variant uses the originating Chinese Wiktionary class when a gloss aligns with a single JMdict headword and reading and the source classes agree. Unresolved glosses remain pending.
-- This run had no reviewed project 746 drafts for Mandarin or Cantonese. Their lexical senses remain pending.
+- This run had no reviewed drafts for Mandarin or Cantonese. Their lexical senses remain pending.
 
 Structured senses carry source classes. Verified senses carry classes imported with reviewer and source records. Multi-class is a subset of structured and verified. The denominator is structured plus verified plus reviewed outside the seven classes plus pending.
 

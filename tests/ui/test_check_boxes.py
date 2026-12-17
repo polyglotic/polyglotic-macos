@@ -1,15 +1,4 @@
-"""Check boxes and radio buttons in the window theme's colours, and the
-first run's code box with an edge you can see (polyglotic-hq 425,
-offscreen).
-
-Preview 2 (the user, 2026-11-16): "a UI visibility bug with contrast,
-particularly with the checkboxes for the consent screen". Windows' own
-style drew them for Windows' light or dark mode: on a window in the other
-mode, an empty box measured 1.1:1 against the window and a ticked one
-1.7:1 (the radio buttons of the level picker too). Now the stylesheet
-draws them from the theme - the same whatever the style underneath - at
-least 3:1 against the window (WCAG 2.2's 1.4.11) in every theme, light
-and dark."""
+"""Check themed controls and the first-run code field offscreen."""
 
 from collections import Counter
 from collections.abc import Iterator
@@ -46,8 +35,7 @@ MADE: list[QWidget] = []
 
 @pytest.fixture(autouse=True)
 def deleted(qapp: QApplication) -> Iterator[None]:
-    """Each dialog deleted as its test ends, Qt's style and the theme as
-    they were (261's finding: one left over crashes the run at its exit)."""
+    """Delete each dialog before restoring the Qt style and theme."""
     before = qapp.style().name()
     yield
     while MADE:
@@ -153,8 +141,7 @@ def test_the_level_pickers_radio_buttons_are_seen_in_every_theme(
 def test_the_tester_s_boxes_that_stay_on_still_read_as_ticked(
     qapp: QApplication, look: tuple[str, str]
 ) -> None:
-    """A tester's usage statistics and crash reports are on and can't be
-    turned off (275): drawn ticked, quieter - not empty."""
+    """Disabled diagnostic controls must still show their checked state."""
     dialog = shown(qapp, ConsentDialog(tester=True), look)
     assert isinstance(dialog, ConsentDialog)
     t = window_theme()

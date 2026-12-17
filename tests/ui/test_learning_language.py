@@ -1,9 +1,4 @@
-"""The language being learned: never asked at the first run - the app opens
-for anyone (polyglotic-hq 293, decision 0085) - and chosen on Learning,
-from the next start; until then the dictionary in use is a guess from
-Windows' display languages, and new settings translate into the first of
-them captions are translated into. Each language keeps its own learning
-data. Offscreen."""
+"""Defer the choice of learning language until after first run (decision 0085)."""
 
 from dataclasses import replace
 from datetime import UTC, datetime
@@ -15,7 +10,6 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QLabel, QWidget
 from tests.ui.fakes import Built, MemorySettingsStore
 from tests.ui.first_run_script import Built as FirstRunBuilt
-from tests.ui.test_check_install import sample_dictionaries
 from tools.i18n import extract
 
 from polyglotic_desktop import main
@@ -23,6 +17,7 @@ from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.lexicon.packs import FROM_SOURCE, PackOffer
 from polyglotic_desktop.core.shared import papers
 from polyglotic_desktop.dialog_widgets import TextDialog
+from polyglotic_desktop.main.first_window import first_run
 from polyglotic_desktop.ports.consent import Agreement, ConsentChoice
 from polyglotic_desktop.ports.learning import StoredLevel
 from polyglotic_desktop.ui.settings import AppSettings
@@ -186,7 +181,7 @@ def started(
         return 0
 
     monkeypatch.setattr(TextDialog, "exec", exec_)
-    run = main.first_run(
+    run = first_run(
         store,
         FirstRunBuilt(),
         AGREED,
@@ -194,7 +189,7 @@ def started(
         windows_languages=windows,
         kept=lambda c: c in kept,
     )
-    assert asked == []  # no language, no level (293)
+    assert asked == []
     return "zh" if run.tools.is_chinese else "en"
 
 
@@ -209,7 +204,7 @@ def targets(store: MemorySettingsStore) -> tuple[str, ...]:
         (["zh-Hans-CN", "en-US"], ("zh",), "en"),
         (["zh-Hant-TW"], ("zh-hant",), "en"),
         (["ja-JP"], ("ja",), "en"),
-        (["mn-MN", "fr-FR"], ("fr",), "en"),  # Mongolian isn't offered (#40)
+        (["mn-MN", "fr-FR"], ("fr",), "en"),
         (["sw-KE"], ("en",), "en"),  # no translation into Swahili: English
         ([], ("en",), "en"),
     ],
@@ -221,11 +216,8 @@ def test_the_first_run_asks_no_language_and_starts_from_windows(
     translated: tuple[str, ...],
     learned: str,
 ) -> None:
-    """polyglotic-hq 293 (the user, 2026-11-11: "Keep that in the main app
-    configuration rather than a prerequisite step to entering the app"):
-    "Translate into" is the PC's own language where captions are
-    translated into it, else English; the spoken language is Detect; the
-    dictionary is a guess - and no language is saved as learned."""
+    """Guess a dictionary without saving a learning language. Use automatic speech
+    detection and a supported translation target."""
     store = MemorySettingsStore()
     assert started(monkeypatch, store, windows) == learned
     assert targets(store) == translated
@@ -264,15 +256,13 @@ def test_windows_languages_are_read_as_caption_languages() -> None:
     assert caption_language_of("zh-Hant-TW") == "zh-hant"
     assert caption_language_of("fil-PH") == "tl"
     assert caption_language_of("pt_BR") == "pt"
-    assert caption_language_of("mn-MN") is None  # taken off (#40)
+    assert caption_language_of("mn-MN") is None
     assert own_targets(["en-AU", "en-GB", "ja-JP", "sw"]) == ["en", "ja"]
 
 
 @pytest.mark.row(69)
 def test_learning_switches_it_for_next_time(qapp: QApplication) -> None:
-    """On Learning (polyglotic-hq 262; it was Home's Languages panel): English
-    learned too, then used instead - from the next start, Chinese still
-    learned and keeping its words."""
+    """Switch the active learning language after adding English."""
     store = MemorySettingsStore({"learning": "zh"})
     built = Built(store)
     try:
@@ -335,9 +325,7 @@ def test_languages_removal_without_a_saved_change_does_not_offer_undo(
 def test_with_none_chosen_learning_says_so_and_offers_every_language(
     qapp: QApplication,
 ) -> None:
-    """Where the language is chosen now (293, 1032 §2): Learning, with none
-    yet, shows no empty placeholder card and offers every language in Add a
-    language; a full dictionary picked is the one learned."""
+    """Offer a language when none is selected without displaying an empty card."""
     store = MemorySettingsStore()
     built = Built(store)
     page = built.hub.learning
@@ -349,11 +337,14 @@ def test_with_none_chosen_learning_says_so_and_offers_every_language(
     built.close()
 
 
-def test_each_language_keeps_its_own_learning_data(tmp_path: Path) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+def test_each_language_keeps_its_own_learning_data(
+    bundled_dictionaries: Path, tmp_path: Path
+) -> None:
+    folder = bundled_dictionaries
     data = tmp_path / "data"
-    main.learner_tools(folder, False, data)
-    main.learner_tools(folder, True, data)
+    for english in (False, True):
+        _, store = main.learner_tools(folder, english, data)
+        store.close()
     assert sorted(p.name for p in data.glob("*.sqlite")) == [
         "learning-en.sqlite",
         "learning.sqlite",
@@ -361,12 +352,11 @@ def test_each_language_keeps_its_own_learning_data(tmp_path: Path) -> None:
 
 
 def test_the_learning_store_is_handed_back_and_closes_after_its_writes(
+    bundled_dictionaries: Path,
     tmp_path: Path,
 ) -> None:
-    """117 Low 11: `main` keeps the store it opened and closes it at the end
-    (`stop`, last), not at finalisation: every write queued is in the file,
-    and the file is let go - Windows can't move one still open."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    """Close the learning store explicitly on shutdown so pending writes finish."""
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     _, store = main.learner_tools(folder, False, data)
     store.save_level(StoredLevel("hsk-2025", 2.5))  # queued just before the end
@@ -375,9 +365,6 @@ def test_the_learning_store_is_handed_back_and_closes_after_its_writes(
     again = SqliteLearningStore(moved)
     assert again.load().level == StoredLevel("hsk-2025", 2.5)
     again.close()
-
-
-# -- no "captioned less accurately" line (the user, 2026-11-13) ----------------
 
 
 def says_less_accurate(widget: QWidget) -> bool:
@@ -389,11 +376,6 @@ def says_less_accurate(widget: QWidget) -> bool:
 def test_no_line_says_a_spoken_language_is_captioned_less_accurately(
     qapp: QApplication,
 ) -> None:
-    """The user, 2026-11-13 (their feedback's item 20): "Remove the line
-    'Cantonese and Vietnamese is captioned less accurately' in the
-    detect-language section and anywhere else" - Settings > Captions'
-    Spoken language said it, and so did a caption window's settings, and
-    Help's "Which languages work best?" in other words."""
     built = Built()
     assert not says_less_accurate(built.hub.settings)  # Settings, every row
     built.close()

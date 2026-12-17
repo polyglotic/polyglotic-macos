@@ -1,5 +1,5 @@
 """Chinese and Japanese can be typed into the app on Linux whichever input
-method the desktop runs (polyglotic-hq 571, decision 0279): the app carries
+method the desktop runs: the app carries
 Qt's IBus plugin, not Fcitx's, so Kubuntu's `QT_IM_MODULE=fcitx` - and a
 session that names none - left it with compose alone, and pinyin typed
 "nihao" on GitHub's runner."""

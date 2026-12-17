@@ -2,5 +2,5 @@
   "date": "2026-12-11",
   "file": "src/polyglotic_desktop/ui_next/saved_sentences.py",
   "new_ceiling": 1145,
-  "reason": "2934 replaces deleted saved sentence rows in place with a same-height timed Undo tile"
+  "reason": "replaces deleted saved sentence rows in place with a same-height timed Undo tile"
 }

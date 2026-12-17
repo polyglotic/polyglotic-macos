@@ -3,7 +3,7 @@ to look each up as.
 
 Chinese is split by core's own longest match over the dictionary's
 headwords (`core.lexicon.chinese`) and English by its letters; the basic
-dictionaries' languages need more (polyglotic-hq project 157): Japanese
+dictionaries' languages need more: Japanese
 has no spaces and inflects ("食べました" is 食べる), Spanish inflects
 ("hablábamos" is hablar). An analyser for each is an adapter behind this
 port - Sudachi for Japanese, simplemma for spaced languages - loaded only
@@ -27,7 +27,7 @@ class SplitWord:
     word. `content` is False for a particle, an auxiliary or a symbol -
     words a probe of the dictionary's coverage doesn't count. `kana` is how
     the analyser read the word in its line, in katakana, where it says
-    (Japanese: 食べ in 食べました -> タベ; furigana, polyglotic-hq 511) -
+    (Japanese: 食べ in 食べました -> タベ; furigana) -
     "" where it doesn't.
     """
 

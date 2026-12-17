@@ -11,7 +11,7 @@ if TYPE_CHECKING:
     from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 
 PANEL_MIN_WIDTH_PX = 320
-"""Logical pixels. The redesign's minimum usable tab width (1017 §4)."""
+"""Logical pixels. The redesign's minimum usable tab width."""
 PANEL_MAX_WIDTH_PX = 560
 """Logical pixels. Leave space for the captions and the app underneath."""
 PANEL_WIDTH_PX = tunable(
@@ -19,28 +19,28 @@ PANEL_WIDTH_PX = tunable(
     360,
     "px",
     (PANEL_MIN_WIDTH_PX, PANEL_MAX_WIDTH_PX),
-    source="HQ 1017 section 4. Room for tab labels and caption text.",
+    source="Room for tab labels and caption text.",
 )
 PANEL_HEIGHT_PX = tunable(
     "side_panel.height",
     400,
     "px",
     (240, 640),
-    source="HQ 1017 section 4. Room to read several caption lines.",
+    source="Room to read several caption lines.",
 )
 PANEL_GAP_PX = tunable(
     "side_panel.gap",
     0,
     "px",
     (0, 24),
-    source="HQ 3043: Option A 'one piece of glass' joins caption window and docked panel with a hairline seam.",
+    source="Join the caption window and docked panel with a hairline seam.",
 )
 DOCKED_PANEL_MIN_OPACITY = tunable(
     "side_panel.min_opacity",
     0.58,
     "opacity",
     (0.57, 1.0),
-    source="HQ 3353 / DECISIONS #386: follow CaptionLook.opacity down to the WCAG AA (4.5:1) readability floor for small text over bright/dark backdrops.",
+    source="Follow CaptionLook.opacity down to the WCAG AA (4.5:1) readability floor for small text over bright/dark backdrops.",
 )
 
 
@@ -54,21 +54,21 @@ CARD_PAD_PX = tunable(
     8,
     "px",
     (4, 16),
-    source="2951 row 6: inset padding inside themed Side panel Saved and Words cards.",
+    source="Inset padding inside themed Side panel Saved and Words cards.",
 )
 DOT_PX = tunable(
     "side_panel.source_dot",
     8,
     "px",
     (6, 12),
-    source="2951 row 6/90: source colour dot diameter on Side panel cards and chips.",
+    source="Source colour dot diameter on Side panel cards and chips.",
 )
 MAX_INLINE_MEANINGS = tunable(
     "side_panel.max_inline_meanings",
     3,
     "senses",
     (1, 6),
-    source="2951 row 8: maximum dictionary senses shown inline in an expanded Words row.",
+    source="Maximum dictionary senses shown inline in an expanded Words row.",
 )
 
 

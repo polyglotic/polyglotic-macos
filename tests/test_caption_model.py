@@ -1,4 +1,4 @@
-"""One model of a caption (polyglotic-hq 340, decision 0132): its links
+"""One model of a caption: its links
 numbered across the whole caption, and its clauses kept through updates.
 Made-up captions."""
 
@@ -35,8 +35,6 @@ def models(*updates: object, before: list[CaptionModel] | None = None) -> list:
 
 
 def test_no_two_links_of_a_caption_share_a_number() -> None:
-    """Numbered from 0 in each clause, two clauses on one line shared a
-    colour (340's picture 02): 我们 and 好不好 both orange."""
     (model,) = models(finished("a", WEEKEND, OKAY))
     numbers = [link.number for link in model.links]
     assert numbers == list(range(5))  # four in the first clause, one in the next
@@ -110,7 +108,7 @@ def test_a_second_language_line_kept_under_the_target_is_in_the_second() -> None
     """The one layout reads the translation's language for its font and
     pinyin: a caption already in the target, its line in the second
     language kept under the target, is in the second - its links still the
-    target's (polyglotic-hq 427)."""
+    target's."""
     from tools.recorded_captions import clause
 
     zh = Language("zh")
@@ -124,7 +122,7 @@ def test_a_second_language_line_kept_under_the_target_is_in_the_second() -> None
 
 
 def test_an_equal_clause_keeps_its_model_and_a_changed_one_does_not() -> None:
-    """1941 (1720's finding 9): each live update is decoded anew - new,
+    """Each live update is decoded anew - new,
     equal clauses - and an equal clause keeps its model; a clause whose
     translation, word links, settling or language changed gets a new one."""
     clauses = (RESTART, COMPUTER, WEEKEND)

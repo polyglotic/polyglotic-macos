@@ -1,13 +1,5 @@
-"""Each server its own Credential Manager entry (main.credentials_entry; polyglotic-hq 288).
-
-On 2026-11-11 the user's PC ran the app from source against a test server,
-signed in, and kept that token in `Polyglotic/device` - the entry every
-installed copy reads. The installed copy then sent the test server's token
-to the live server, which refused it (`auth_failed`), so the token was
-forgotten and the installed copy asked for a code; the next run from source
-would have lost its sign-in the same way. Now only the live server's token
-is kept in the app's own entry.
-"""
+"""Scope credentials to the server so one installation can use different servers
+independently."""
 
 from polyglotic_desktop.main import SERVER, credentials_entry
 

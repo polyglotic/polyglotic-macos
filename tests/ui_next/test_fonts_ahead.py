@@ -1,6 +1,6 @@
-"""Windows' fonts read ahead of the first window (`ui_next/fonts_ahead.py`,
-polyglotic-hq 322, decision 0112), and the interface's fonts set without a
-look at Windows' while they are (`style.use_interface_language`)."""
+"""Windows' fonts read ahead of the first window (decision 0112), and the interface's
+fonts set without a look at Windows' while they are
+(`style.use_interface_language`)."""
 
 import threading
 

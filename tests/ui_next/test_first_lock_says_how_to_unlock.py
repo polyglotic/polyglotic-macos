@@ -1,7 +1,6 @@
-"""The first lock on Linux says at length how to unlock again (polyglotic-hq
-546, 570): some Linux desktops have no tray, and GNOME's Wayland session
-gives the app no hotkey - so the corner's lock, the hotkey where it works,
-and Home. Once: kept in the settings."""
+"""The first lock on Linux says at length how to unlock again: some Linux desktops
+have no tray, and GNOME's Wayland session gives the app no hotkey - so the corner's
+lock, the hotkey where it works, and Home. Once: kept in the settings."""
 
 from collections.abc import Iterator
 

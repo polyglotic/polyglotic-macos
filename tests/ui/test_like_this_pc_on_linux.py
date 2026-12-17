@@ -1,8 +1,5 @@
-"""Like this PC where the OS's light or dark is read by the app, not Qt
-(polyglotic-hq 571): on GNOME preferring dark, GitHub's runner showed Qt
-saying light, so the window was light. Linux's settings portal is read
-instead (`theme.os_mode`, from `OsAdapters.system_mode`), and a change is
-followed."""
+"""Follow the desktop's light or dark preference on Linux even when Qt reports a
+different theme."""
 
 from collections.abc import Iterator
 

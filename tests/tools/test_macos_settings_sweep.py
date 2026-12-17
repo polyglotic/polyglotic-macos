@@ -1,4 +1,4 @@
-"""Every setting changed and put back (polyglotic-hq 523, from 515's sweep):
+"""Every setting changed and put back:
 the verdict on made-up sweeps and the real learner journey on GitHub's Mac."""
 
 import dataclasses
@@ -351,21 +351,34 @@ def _drive_steps(qapp: QApplication, steps: kit.Step) -> None:
 
 
 class _SyncJsonSettingsStore(MemorySettingsStore):
-    """SettingsStore that mirrors saves synchronously to `settings.json`."""
+    """Freeze JSON at save time so unsaved mutations cannot reach the sweep."""
 
-    def __init__(self, path: Path, initial: Mapping[str, object]) -> None:
+    def __init__(self, initial: Mapping[str, object]) -> None:
         super().__init__(initial)
-        self._path = path
-        self._write()
+        self.snapshot = json.dumps(self.values, ensure_ascii=False)
 
     def save(self, values: Mapping[str, object]) -> None:
         super().save(values)
-        self._write()
+        self.snapshot = json.dumps(self.values, ensure_ascii=False)
 
-    def _write(self) -> None:
-        self._path.write_text(
-            json.dumps(self.values, ensure_ascii=False), encoding="utf-8"
-        )
+
+def _sweep_store(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, initial: Mapping[str, object]
+) -> _SyncJsonSettingsStore:
+    store = _SyncJsonSettingsStore(initial)
+
+    class SweepOutput(Path):
+        # Keep the sweep's path lookup and JSON parser, and its real report
+        # and stack files. Only the fake store's synchronous saves stay in memory.
+        def read_text(
+            self, encoding: str | None = None, errors: str | None = None
+        ) -> str:
+            if self == tmp_path / "data" / "settings.json":
+                return store.snapshot
+            return super().read_text(encoding, errors)
+
+    monkeypatch.setattr(kit, "OUT", SweepOutput(tmp_path))
+    return store
 
 
 def _run_offscreen_settings_sweep(
@@ -378,13 +391,9 @@ def _run_offscreen_settings_sweep(
     """Drive `sweep.sweep()` against a real offscreen `SettingsPage` and
     `MainWindow` wired through `DesktopApp` + `new_interface`."""
     before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
-    data = tmp_path / "data"
-    data.mkdir(parents=True, exist_ok=True)
-    settings_file = data / "settings.json"
-    # Seed the full default Settings snapshot on disk just as first-run does
-    # so `first_stored` reflects initial preference values before the sweep.
-    store = _SyncJsonSettingsStore(
-        settings_file,
+    store = _sweep_store(
+        tmp_path,
+        monkeypatch,
         AppSettings(learning="zh", history_enabled=False).to_stored(),
     )
     desktop = DesktopApp(store, None, FakeAppList())
@@ -399,7 +408,6 @@ def _run_offscreen_settings_sweep(
             qapp.processEvents()
 
         captions = _StubCaptionWindow()
-        monkeypatch.setattr(kit, "OUT", tmp_path)
         monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
         monkeypatch.setattr(kit, "STATE", {"interface": built, "desktop": desktop})
         monkeypatch.setattr(kit, "caption_window", lambda: captions)
@@ -868,11 +876,9 @@ def test_settings_control_toggles_and_restores_checkable_buttons_without_space_k
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     before_windows = {id(widget) for widget in qapp.topLevelWidgets()}
-    data = tmp_path / "data"
-    data.mkdir(parents=True, exist_ok=True)
-    settings_file = data / "settings.json"
-    store = _SyncJsonSettingsStore(
-        settings_file,
+    store = _sweep_store(
+        tmp_path,
+        monkeypatch,
         AppSettings(learning="zh", history_enabled=False).to_stored(),
     )
     desktop = DesktopApp(store, None, FakeAppList())
@@ -899,7 +905,6 @@ def test_settings_control_toggles_and_restores_checkable_buttons_without_space_k
         switch.installEventFilter(switch_filter)
 
         captions = _StubCaptionWindow()
-        monkeypatch.setattr(kit, "OUT", tmp_path)
         monkeypatch.setattr(kit, "RESULTS", {"checks": [], "facts": {}, "pictures": []})
         monkeypatch.setattr(kit, "STATE", {"interface": built, "desktop": desktop})
         monkeypatch.setattr(kit, "caption_window", lambda: captions)
@@ -962,15 +967,8 @@ def test_popover_rows_visits_segmented_alternatives_and_restores_original(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    data = tmp_path / "data"
-    data.mkdir(parents=True, exist_ok=True)
-    settings_file = data / "settings.json"
     state: dict[str, object] = {"caption_panel": "dark", "extra_toggle": False}
-
-    def save_state() -> None:
-        settings_file.write_text(json.dumps(state), encoding="utf-8")
-
-    save_state()
+    store = _sweep_store(tmp_path, monkeypatch, state)
 
     class _Popover(QWidget):
         def __init__(self) -> None:
@@ -999,15 +997,14 @@ def test_popover_rows_visits_segmented_alternatives_and_restores_original(
 
         def _on_panel(self, value: object) -> None:
             state["caption_panel"] = str(value)
-            save_state()
+            store.save(state)
 
         def _on_extra(self, checked: bool) -> None:
             state["extra_toggle"] = checked
-            save_state()
+            store.save(state)
 
     popover = _Popover()
     captions = _StubCaptionWindow()
-    monkeypatch.setattr(kit, "OUT", tmp_path)
     monkeypatch.setattr(kit, "STATE", {})
     monkeypatch.setattr(kit, "caption_window", lambda: captions)
     monkeypatch.setattr(sweep, "SWEEP", {"changes": [], "notes": []})

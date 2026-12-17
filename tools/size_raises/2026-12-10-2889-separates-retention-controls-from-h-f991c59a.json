@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 442,
   "prior_ceiling": 440,
-  "reason": "2889 separates retention controls from Home, Settings and main"
+  "reason": "separates retention controls from Home, Settings and main"
 }

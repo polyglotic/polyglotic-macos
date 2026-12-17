@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import json
 import threading
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
-from pathlib import Path
 from typing import Protocol
 
 import numpy as np
@@ -43,23 +41,26 @@ class PcmReader(Protocol):
     def close(self) -> None: ...
 
 
-ReaderFactory = Callable[[Path], PcmReader]
+ReaderFactory = Callable[[str], PcmReader]
 
 
 @dataclass(frozen=True)
-class _RecordedStretch:
-    path: Path
-    source: tuple[object, object]
+class Recording:
+    name: str
     start_ms: int
-    end_ms: int
+    duration_ms: int
+
+    @property
+    def end_ms(self) -> int:
+        return self.start_ms + self.duration_ms
 
 
 class HistoryPlayback:
-    """Read one session recording folder and stream a selected line."""
+    """Stream a selected line from synthetic session recordings."""
 
     def __init__(
         self,
-        folder: Path,
+        recordings: Sequence[Recording],
         lines: Sequence[TimedLine],
         output: PcmOutput,
         reader_factory: ReaderFactory,
@@ -67,40 +68,10 @@ class HistoryPlayback:
         self._lines = tuple(lines)
         self._output = output
         self._reader_factory = reader_factory
-        self._recordings = self._read_sidecars(folder)
+        self._recordings = tuple(sorted(recordings, key=lambda item: item.start_ms))
         self._lock = threading.Lock()
         self._generation = 0
         self._playing = False
-
-    @staticmethod
-    def _read_sidecars(folder: Path) -> tuple[_RecordedStretch, ...]:
-        if not folder.is_dir():
-            return ()
-        recordings: list[_RecordedStretch] = []
-        for sidecar in sorted(folder.glob("*.json")):
-            try:
-                entry = json.loads(sidecar.read_text(encoding="utf-8"))
-            except (OSError, UnicodeError, json.JSONDecodeError):
-                continue
-            if not isinstance(entry, dict):
-                continue
-            # SessionAudio owns paired, same-stem files; metadata cannot redirect I/O.
-            path = sidecar.with_suffix(".opus")
-            try:
-                start_ms = int(entry["start_ms"])
-                end_ms = int(entry["end_ms"])
-            except (KeyError, TypeError, ValueError):
-                continue
-            if path.is_file() and end_ms > start_ms:
-                recordings.append(
-                    _RecordedStretch(
-                        path,
-                        (entry.get("source"), entry.get("label")),
-                        start_ms,
-                        end_ms,
-                    )
-                )
-        return tuple(sorted(recordings, key=lambda item: item.start_ms))
 
     @property
     def has_audio(self) -> bool:
@@ -131,10 +102,10 @@ class HistoryPlayback:
         readers: list[PcmReader] = []
         try:
             for recording in selected:
-                readers.append(self._reader_factory(recording.path))
+                readers.append(self._reader_factory(recording.name))
             stretches = tuple(
                 Stretch(
-                    recording.source,
+                    ("system", recording.name),
                     recording.start_ms,
                     reader.sample_rate,
                     reader.frame_count,

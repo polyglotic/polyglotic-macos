@@ -1,9 +1,6 @@
-"""Report a problem, for alpha testers: one click, everything ticked, each part shown (polyglotic-hq 275).
+"""Let testers inspect and choose the contents of each problem report.
 
-The user, 2026-11-11: "Give the testers a one click functionality to
-submit issues including all data associated with their bug. We can
-retrace it and fix it." Decided with the user: audio and caption text go
-only inside a report the tester sends, shown and agreed each time.
+Sending audio and caption text requires consent for each report.
 
 A small window, not modal - captions go on while it's open:
 - a line for what happened (optional);
@@ -130,18 +127,13 @@ class LookDialog(QDialog):
 
 
 MEASURE_CH = 72
-"""The most characters a line of the dialog's wrapped notes holds, in its
-own font's average character (45-75 reads best; the UI lab's design check
-allows 80). At the dialog's 560 px its intro ran ~81 and the note under
-it ~86 (polyglotic-hq 999)."""
+"""Maximum line width in average characters. Keep wrapped notes within
+the recommended 45–75 characters and the UI lab limit of 80."""
 
 
 class _TickWords(QLabel):
-    """A part's words beside its tick, wrapping onto more lines as the
-    dialog narrows - a check box's own text never wraps, so at 200 % text
-    size the longest ran past the dialog's edge (polyglotic-hq 999). A
-    click on them ticks or unticks the box, as a click on a box's own
-    text does."""
+    """A clickable label that wraps at large text sizes. QCheckBox's
+    built-in label stays on one line."""
 
     def __init__(self, text: str, tick: QCheckBox, parent: QWidget) -> None:
         super().__init__(text, parent)
@@ -160,11 +152,7 @@ class _TickWords(QLabel):
 class ProblemReportDialog(ReportForm):
     """`sent` when the tester sends it; read `chosen()` then.
 
-    The title stays at the top and Send at the bottom; what's between them
-    (the line, the parts, what else goes) scrolls on a screen too short for
-    it all (`_fit`; polyglotic-hq 300: in German at the Largest text size on
-    a 1366 x 768 laptop the window was squeezed to the screen and its text
-    overlapped - the note's box over the first part, the last lines cut)."""
+    Scroll the body on short screens so the title and Send stay visible."""
 
     sent = Signal()
 
@@ -224,8 +212,7 @@ class ProblemReportDialog(ReportForm):
         layout.addWidget(self.intro)
         self.text = QPlainTextEdit()
         self.text.setObjectName("problem_report.text")
-        # Tab goes on to the ticks and Send, as everywhere else: a tab
-        # character is never wanted here, and the keyboard was stuck (278)
+        # Let Tab reach the checkboxes and Send.
         self.text.setTabChangesFocus(True)
         self.text.setMinimumHeight(90)
         layout.addWidget(self.text)
@@ -454,10 +441,7 @@ class ProblemReportDialog(ReportForm):
 
 
 class OneReportWindow:
-    """At most one report window at a time: asked for again while one is
-    open - a double-click on the caption window's button, or the tray's
-    entry after the bar's - the open one comes to the front instead of a
-    second (polyglotic-hq 278: a double-click opened two)."""
+    """Raise the open report window on repeated requests."""
 
     def __init__(self) -> None:
         self._open: ProblemReportDialog | None = None

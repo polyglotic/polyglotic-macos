@@ -1,6 +1,5 @@
-"""The Learning page (polyglotic-hq 262; 248's IA.md section 3; the user's
-F19, F29, F30): a card per language - its tier, its level, what it can do
-now - and Learn another language. Offscreen."""
+"""The Learning page: a card per language - its tier, its level, what it can do now -
+and Learn another language. Offscreen."""
 
 import itertools
 import time
@@ -152,16 +151,15 @@ def test_the_language_in_use_can_change_its_level_now() -> None:
 
 
 def test_every_full_language_learned_is_open_each_with_its_level() -> None:
-    """306 (DECISIONS #110): Chinese and English both open - each its own
-    level, changed at once; the other can be made the main one."""
+    """Chinese and English both open - each its own level, changed at once; the other
+    can be made the main one."""
     chinese, english = cards(LearningLanguages("zh", ("en",)), ("zh", "en"), levels)
     assert chinese.can_change_level and english.can_change_level
     assert english.can_switch and not chinese.can_switch  # "Make English main"
 
 
 def test_a_full_language_not_open_has_no_level_to_change_yet() -> None:
-    """Only if it couldn't open (306: `main` opens one at once as it's
-    added): its level as kept, nothing to change."""
+    """Show the stored level if the dictionary cannot open."""
     _, english = cards(LearningLanguages("zh", ("en",)), ("zh",), levels)
     assert not english.can_change_level and english.can_switch
     assert english.level is not None and not english.level.picked  # none kept
@@ -181,12 +179,11 @@ def test_basic_and_no_dictionary_cards_say_what_they_can_do() -> None:
 def test_a_basic_language_with_no_pack_in_the_list_says_there_is_none_yet(
     qapp: QApplication,
 ) -> None:
-    """329's QA (K11): Vietnamese's card said "lookups in Vietnamese
-    captions once it's downloaded", but no Vietnamese pack is published or
-    built. With the list held and nothing in it for the language, the card
-    says there's no dictionary yet and what works without one, and its row
-    "isn't ready" with Retry - a pack published since is found (330's
-    addendum); one whose pack is offered keeps today's words (330)."""
+    """Vietnamese's card said "lookups in Vietnamese captions once it's downloaded",
+    but no Vietnamese pack is published or built. With the list held and nothing in it
+    for the language, the card says there's no dictionary yet and what works without
+    one, and its row "isn't ready" with Retry - a pack published since is found; one
+    whose pack is offered keeps today's words."""
     from polyglotic_desktop.ui_next.views.learning import PackLine
 
     languages = LearningLanguages("zh", ("vi", "ru"))
@@ -232,10 +229,9 @@ def test_a_basic_language_with_no_pack_in_the_list_says_there_is_none_yet(
 def test_with_no_list_held_a_basic_card_promises_no_download(
     qapp: QApplication,
 ) -> None:
-    """The release may come before any list is published (330's addendum):
-    with none read yet, or one that couldn't be read, a basic language's
-    card says what's true either way - and its row, that it's checking or
-    couldn't check, never "isn't ready"."""
+    """The release may come before any list is published: with none read yet, or one
+    that couldn't be read, a basic language's card says what's true either way - and
+    its row, that it's checking or couldn't check, never "isn't ready"."""
     from polyglotic_desktop.ui_next.views.learning import PackKnown, PackLine
 
     languages = LearningLanguages("zh", ("ru", "ja"))
@@ -268,10 +264,10 @@ def test_with_no_list_held_a_basic_card_promises_no_download(
 def test_learn_another_says_only_what_the_app_knows_of_a_pack(
     qapp: QApplication,
 ) -> None:
-    """ "Learn another language" said "lookups ... once it's downloaded" for
-    every basic language, list or not (330's addendum): from the list held,
-    none to be had says so ("No dictionary yet"), one offered keeps today's
-    words, and with nothing known it promises nothing either way."""
+    """ "Learn another language" said "lookups ... once it's downloaded" for every
+    basic language, list or not: from the list held, none to be had says so ("No
+    dictionary yet"), one offered keeps today's words, and with nothing known it
+    promises nothing either way."""
     from polyglotic_desktop.ui_next.views.learning import PackLine
 
     lines = {
@@ -319,8 +315,7 @@ def test_learn_another_says_only_what_the_app_knows_of_a_pack(
 
 
 def test_learn_another_offers_those_not_learned_in_the_order_given() -> None:
-    """No tier first (polyglotic-hq 293: Chinese and English on top made the
-    app look as if it were only for them) - each names its tier instead."""
+    """No tier first - each names its tier instead."""
     codes = ["fr", "en", "zh", "yue", "th", "ja", "es", "fr"]
     assert offered(LearningLanguages("zh"), codes) == [
         "fr",
@@ -382,7 +377,7 @@ def test_the_cards_say_the_tier_and_the_level(page: LearningPage) -> None:
     assert chinese.change_level is not None and chinese.stop is None
     assert japanese.change_level is None and japanese.stop is not None
     assert page.choices.findData("zh") == page.choices.findData("ja") == -1
-    assert page.choices.itemData(0) == "ar"  # by name, none pinned (293)
+    assert page.choices.itemData(0) == "ar"  # by name, none pinned
     assert page.choices.itemText(page.choices.findData("en")) == (
         "English - Full dictionary"  # each says its tier instead
     )
@@ -403,9 +398,9 @@ def test_learning_another_and_stopping_one_ask_for_the_list(
 
 
 def test_a_double_click_on_learn_it_adds_one_language(page: LearningPage) -> None:
-    """Learn it's list moves on to the next language once one is added, so
-    a double-click's second click added that one too - English, then
-    Japanese (269). The page is told the new list at once, as `main` does."""
+    """Learn it's list moves on to the next language once one is added, so a
+    double-click's second click added that one too - English, then Japanese. The page
+    is told the new list at once, as `main` does."""
     from PySide6.QtCore import Qt
     from PySide6.QtTest import QTest
 
@@ -419,7 +414,7 @@ def test_a_double_click_on_learn_it_adds_one_language(page: LearningPage) -> Non
     page.add.click()
     page.add.click()  # the second click of a double-click, the mouse not moved
     assert wanted == [LearningLanguages("zh", ("ja", "en"))]
-    # once added, none is chosen (293): Learn it waits for the next choice
+    # once added, none is chosen: Learn it waits for the next choice
     assert page.choices.currentIndex() == -1 and not page.add.isEnabled()
     page.choices.setCurrentIndex(page.choices.findData("fr"))
     QTest.keyClick(page.add, Qt.Key.Key_Space)  # a keyboard has no double-click
@@ -427,8 +422,7 @@ def test_a_double_click_on_learn_it_adds_one_language(page: LearningPage) -> Non
 
 
 def test_learning_leaves_word_introductions_to_the_lab(qapp: QApplication) -> None:
-    """1036 moved word introductions to the Lab, which says what they do;
-    Learning's dictionary lines still say what each dictionary gives."""
+    """Learning explains each dictionary. Word introductions belong in the Lab."""
     lines = {
         "zh": what_it_gives("zh", Tier.FULL),
         "en": what_it_gives("en", Tier.FULL),
@@ -448,7 +442,7 @@ def test_with_nothing_learned_it_says_so(qapp: QApplication) -> None:
     page.show_learning(LearningLanguages(), ())
     assert page.cards == [] and not page.another.isHidden()
     assert not hasattr(page, "none_yet")
-    assert page.choices.itemData(0) == "ar"  # by name: Arabic (293)
+    assert page.choices.itemData(0) == "ar"  # by name: Arabic
     assert page.choices.currentIndex() == -1  # none suggested: "Choose a language"
     assert not page.add.isEnabled()
 
@@ -463,7 +457,7 @@ def test_a_card_has_its_parent_before_it_shows(qapp: QApplication) -> None:
 def test_nothing_opens_as_a_window_of_its_own_while_the_page_is_built(
     qapp: QApplication,
 ) -> None:
-    """Building Languages must not open a window for its Account link (314)."""
+    """Building Languages must not open a window for its Account link."""
 
     class Shown(QObject):
         def __init__(self) -> None:
@@ -505,10 +499,9 @@ def test_the_same_again_rebuilds_nothing(page: LearningPage) -> None:
 
 
 def test_each_open_language_asks_for_its_own_level(qapp: QApplication) -> None:
-    """306: with Chinese and English both open, each card's Change opens
-    its own language's level list (1032 §2) and a level chosen there names
-    its language, and English's switch makes it the main one - not
-    "instead": both stay open."""
+    """With Chinese and English both open, each card's Change opens its own language's
+    level list and a level chosen there names its language, and English's switch makes
+    it the main one - not "instead": both stay open."""
     page = made()
     languages = LearningLanguages("zh", ("en",))
     page.show_learning(
@@ -669,7 +662,7 @@ def test_row69_dictionary_credits_and_removal_are_reached_on_the_language_card(
     assert requested == [("ja", "remove"), ("ja", "remove")]
 
 
-# -- a pack language that keeps learning data (decision 0175; 391) -----------
+# -- a pack language that keeps learning data (decision 0175) -----------
 
 
 def test_an_open_pack_language_has_a_level_to_change_like_a_full_one() -> None:
@@ -692,7 +685,7 @@ def test_an_open_pack_language_has_a_level_to_change_like_a_full_one() -> None:
     assert japanese.tier is Tier.BASIC and japanese.pack_here
     assert japanese.running and japanese.can_change_level
     assert japanese.level is not None and japanese.level.words == 2000
-    assert not hasattr(japanese, "window")  # no editor (U5)
+    assert not hasattr(japanese, "window")
     assert japanese.quick is not None
     assert not japanese.can_switch  # the main language is a full one's
     # Russian's pack isn't here: nothing kept yet, as before
@@ -722,10 +715,9 @@ def test_an_open_pack_language_with_no_line_yet_says_not_set(
 def test_learn_another_says_checking_while_an_old_list_is_checked(
     qapp: QApplication,
 ) -> None:
-    """425 (preview 2): from the list an earlier run kept, "Learn another
-    language" named a language published since "No dictionary yet". While
-    that list is checked again it says so instead - its tier as it is - and
-    once the list comes, what it offers."""
+    """From the list an earlier run kept, "Learn another language" named a language
+    published since "No dictionary yet". While that list is checked again it says so
+    instead - its tier as it is - and once the list comes, what it offers."""
     from polyglotic_desktop.ui_next.views.learning import PackLine
 
     lines = {"de": PackLine(checking=True)}
@@ -774,8 +766,8 @@ def test_a_full_dictionarys_recorded_words_are_said_on_its_card(
 
 
 def test_learn_another_sits_above_the_language_cards(page: LearningPage) -> None:
-    """1032 §2 / 2867: Add a language sits directly below the language cards,
-    under the one-line introduction, with no empty placeholder card."""
+    """Add a language sits directly below the language cards, under the one-line
+    introduction, with no empty placeholder card."""
     cards_at = page.content.indexOf(page.cards_column)
     another_at = page.content.indexOf(page.another)
     assert cards_at > 0 and cards_at + 1 == another_at
@@ -1091,7 +1083,7 @@ def test_remove_and_undo_restore_language_through_hub(qapp: QApplication) -> Non
 
 @pytest.mark.timing
 def test_first_show_with_twelve_languages_meets_budget(qapp: QApplication) -> None:
-    """First show with 12 languages stays within the 50 ms budget (1032 §9)."""
+    """First show with 12 languages stays within the 50 ms budget."""
     languages = LearningLanguages(
         "zh",
         ("en", "ja", "ru", "es", "fr", "de", "ko", "it", "pt", "vi", "th"),

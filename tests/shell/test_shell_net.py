@@ -1,6 +1,4 @@
-"""The shell net (933 unit shell-2, polyglotic-hq 1008): records and pins the
-exact order in which `polyglotic_desktop.main` starts parts, wires Qt signal
-connections, and stops parts across:
+"""Pin startup, Qt signal wiring and shutdown order in `polyglotic_desktop.main`.
 
 - a normal start-to-quit run (identical on three runs);
 - Linux start-to-quit (runs in Linux CI);
@@ -16,8 +14,8 @@ connections, and stops parts across:
   end and Ctrl+C);
 - planted faults (a swapped close, a doubled `aboutToQuit` connection, and a
   doubled settings connection) that must each fail the net;
-- the one quit path for each quit source (polyglotic-hq 1009): its order and
-  the running note removed; the 3 s limit for a hung part through Qt's
+- shutdown order for each quit source, including when
+  the running note is removed, and the 3 s limit for a hung part through Qt's
   event loop and Windows' direct session-end callback;
 - the freeze watch as `main` installs it, and an improper exit end to end:
   the next start's offer, what it would send, and Report a problem sending
@@ -45,6 +43,7 @@ from typing import Any
 # (in offscreen subprocesses) so environments without libGL/libEGL skip it.
 import PySide6.QtWidgets  # noqa: F401
 import pytest
+from tests.shell.probe import read_result
 from tests.shell.recorder import (
     ALL_SCENARIOS,
     CONSENT_ID,
@@ -52,6 +51,8 @@ from tests.shell.recorder import (
     OTHER_LINE,
     PLANTED,
     QUIT_STARTED,
+    SHARED_FIELDS,
+    baseline_json,
     make_sample_dictionaries,
     recorder_command,
     seed_data_folder,
@@ -63,8 +64,13 @@ from polyglotic_desktop.adapters.sqlite_outbox import VERSION, SqliteOutbox
 RECORDED_PATH = Path(__file__).with_name("recorded_order.json")
 
 
-def load_recorded() -> dict[str, dict[str, Any]]:
-    return dict(json.loads(RECORDED_PATH.read_text(encoding="utf-8")))
+def load_recorded(path: Path = RECORDED_PATH) -> dict[str, dict[str, Any]]:
+    recorded: dict[str, dict[str, Any]] = json.loads(path.read_bytes())
+    for row in recorded.values():
+        for field in SHARED_FIELDS:
+            if isinstance(source := row.get(field), str):
+                row[field] = recorded[source][field].copy()
+    return recorded
 
 
 def record_in_subprocess(
@@ -72,26 +78,15 @@ def record_in_subprocess(
     work_dir: Path,
     *,
     fault: str | None = None,
+    pack_feed: str | None = None,
 ) -> dict[str, Any]:
     """Run `tests.shell.recorder` in a fresh offscreen Python subprocess."""
-    out = work_dir / f"{scenario}.json"
-    cmd = recorder_command(scenario, work_dir / "run", out)
-    if fault is not None:
-        cmd.extend(["--fault", fault])
-    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    done = subprocess.run(
-        cmd,
-        env=env,
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
+    done, _ = run_recorder(scenario, work_dir, fault=fault, pack_feed=pack_feed)
     assert done.returncode == 0, (
         f"recorder failed for {scenario!r} (fault={fault!r}, exit={done.returncode}):\n"
         f"STDOUT:\n{done.stdout[-2000:]}\nSTDERR:\n{done.stderr[-2000:]}"
     )
-    return dict(json.loads(out.read_text(encoding="utf-8")))
+    return read_result(done.stdout)
 
 
 def assert_matches_net(
@@ -189,6 +184,24 @@ def test_consent_seed_is_private_and_preserves_existing_outbox(tmp_path: Path) -
 def test_recorded_baseline_covers_all_scenarios() -> None:
     recorded = load_recorded()
     assert tuple(recorded) == ALL_SCENARIOS
+    assert baseline_json(recorded) == RECORDED_PATH.read_text(encoding="utf-8")
+
+
+def test_shared_traces_keep_each_scenarios_own_observations(tmp_path: Path) -> None:
+    path = tmp_path / RECORDED_PATH.name
+    recorded: dict[str, dict[str, Any]] = {
+        "first": {"start": ["open"], "stop": [], "connections": {"quit": 1}},
+        "early": {"start": [], "stop": []},
+        "changed": {"start": ["open"], "stop": [], "connections": {"quit": 2}},
+        "again": {"start": ["open"], "stop": [], "connections": {"quit": 1}},
+    }
+    path.write_text(baseline_json(recorded), encoding="utf-8")
+    loaded = load_recorded(path)
+    assert loaded == recorded
+    loaded["again"]["connections"]["quit"] = 3
+    loaded["again"]["start"].append("extra")
+    loaded["again"]["stop"].append("close")
+    assert loaded["first"] == recorded["first"]
 
 
 def test_normal_run_is_identical_across_three_runs(tmp_path: Path) -> None:
@@ -219,7 +232,6 @@ def test_normal_run_is_identical_across_three_runs(tmp_path: Path) -> None:
 
 
 def test_linux_start_to_quit(tmp_path: Path) -> None:
-    """Acceptance #3: a full start-to-quit run executes and passes in Linux CI."""
     expected = load_recorded()["linux_start_to_quit"]
     recorded = record_in_subprocess("linux_start_to_quit", tmp_path)
     assert_matches_net(recorded, expected)
@@ -308,7 +320,6 @@ def test_quit_paths_match_recorded_order(scenario: str, tmp_path: Path) -> None:
     assert_matches_net(recorded, expected)
 
 
-# polyglotic-hq 1009: each way the app is asked to quit, as `main` wires it
 QUIT_SOURCES = {
     "tray Quit": "normal_tray_quit",
     "closing the last window": "quit_close_last_window_no_tray_quit",
@@ -333,11 +344,21 @@ and the test to see it end (seconds): a loaded runner's slowest."""
 
 
 def run_recorder(
-    scenario: str, work_dir: Path, *, hang: str | None = None, timeout: float = 120
+    scenario: str,
+    work_dir: Path,
+    *,
+    hang: str | None = None,
+    fault: str | None = None,
+    pack_feed: str | None = None,
+    timeout: float = 120,
 ) -> tuple[subprocess.CompletedProcess[str], float]:
     """The recorder as `record_in_subprocess` runs it, for a run that may
     end without writing its trace; and the time it ended."""
-    cmd = recorder_command(scenario, work_dir / "run", work_dir / f"{scenario}.json")
+    cmd = recorder_command(scenario, work_dir / "run")
+    if fault is not None:
+        cmd.extend(["--fault", fault])
+    if pack_feed is not None:
+        cmd.extend(["--pack-feed", pack_feed])
     if hang is not None:
         cmd.extend(["--hang", hang])
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
@@ -415,7 +436,7 @@ def details_of(work: Path) -> dict[str, Any]:
 def test_an_improper_exit_is_offered_and_sends_that_runs_details_alone(
     tmp_path: Path,
 ) -> None:
-    """End to end (polyglotic-hq 1009): a crash, then the next start offers
+    """After a crash, the next start offers
     to send; See what's sent shows the exact text; Send opens Report a
     problem, which sends that text as its log - B's version, B's own
     records and B's frames, never A's, a library's line, a planted caption,
@@ -448,10 +469,8 @@ def test_an_improper_exit_is_offered_and_sends_that_runs_details_alone(
 def test_a_crash_while_the_window_is_built_is_offered_at_the_next_start(
     tmp_path: Path,
 ) -> None:
-    """997's start crash (1 in 250 starts, in `Flow.add_layout`) comes
-    before the first paint: the running note is written before the window
-    is built, so a fault there is offered at the next start, its frames
-    and its own records with it."""
+    """The running note must precede window construction so the next start
+    can offer a crash report even for a fault before the first paint."""
     done, _ = run_recorder("crash_before_paint", tmp_path)
     assert done.returncode != 0, "the fault ended the run"
     assert (tmp_path / "run" / "data" / "running.json").exists()
@@ -478,8 +497,7 @@ def test_a_required_update_exit_does_not_offer_a_crash_report(
                 "from tests.shell import recorder\n"
                 "from polyglotic_desktop.adapters.run_health import hard_exit\n"
                 "recorder._FakeUpdater.restart_into = lambda *_: hard_exit(0)\n"
-                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]), "
-                "prepared_dictionaries=True)"
+                "recorder.run_scenario('quit_update_restart_forced', Path(sys.argv[1]))"
             ),
             str(tmp_path / "run"),
         ],
@@ -558,7 +576,6 @@ def test_dont_send_sends_nothing(tmp_path: Path) -> None:
 
 
 def test_planted_swapped_close_fails(tmp_path: Path) -> None:
-    """Acceptance #4: swapping two close calls in `stop()` must fail the net."""
     expected = load_recorded()["normal_tray_quit"]
     mutated = record_in_subprocess("normal_tray_quit", tmp_path, fault="swapped_close")
     with pytest.raises(AssertionError, match="stop order mismatch"):
@@ -582,8 +599,7 @@ def test_planted_doubled_about_to_quit_fails(tmp_path: Path) -> None:
 
 
 def test_planted_doubled_connection_fails(tmp_path: Path) -> None:
-    """Acceptance #4: doubling a wiring `.connect(...)` in `_start_and_run`
-    must fail the net even when the stop list itself is unchanged."""
+    """Duplicate connections must fail even when shutdown order is unchanged."""
     expected = load_recorded()["normal_tray_quit"]
     mutated = record_in_subprocess(
         "normal_tray_quit", tmp_path, fault="doubled_connection"

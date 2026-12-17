@@ -1,14 +1,13 @@
-"""Words in the new main window - today's Vocabulary, renamed, everything
-kept (project 109's structure, section 7; build step 6): the rows' text
-from the dictionary or what was saved, looked up only when shown; the
-level; words you keep hearing into the deck; a status corrected; saved
-words moved and removed; categories; the Anki export; the lookup pinned
-from a word. Made-up learning, kept in memory; offscreen."""
+"""Words in the new main window - today's Vocabulary, renamed, everything kept: the
+rows' text from the dictionary or what was saved, looked up only when shown; the
+level; words you keep hearing into the deck; a status corrected; saved words moved and
+removed; categories; the Anki export; the lookup pinned from a word. Made-up learning,
+kept in memory; offscreen."""
 
 import gc
 import threading
 import time
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -56,21 +55,6 @@ from polyglotic_desktop.ui_next.words_page import (
     words_count,
 )
 
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    """Every window a test makes is deleted after it. A page kept alive to
-    the end of the run (its signals' lambdas hold it) is destroyed after the
-    application, and the process can end with an error once every test has
-    passed (CI, 2026-11-07)."""
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
 # -- the views: plain Python ------------------------------------------------------------
 
 
@@ -98,9 +82,8 @@ def test_a_search_finds_the_word_its_reading_or_its_meaning() -> None:
      "腦\ndiàn", "αΣ", "ας", "ασ", "φια", "i̇s", "dom; öl"],
 )  # fmt: skip
 def test_a_search_finds_what_matches_finds(query: str) -> None:
-    """A search looks once in each word's `search_text` (polyglotic-hq 220)
-    and finds just what `matches` finds - a query that would span two of a
-    word's texts too."""
+    """A search looks once in each word's `search_text` and finds just what `matches`
+    finds - a query that would span two of a word's texts too."""
     words = [
         WordText("电脑", "電腦", "diàn nǎo", "computer"),
         WordText("ΣΟΦΙΑ", "", "ΣΟΦΊΑΣ", "WISDOM; ÖL"),
@@ -194,7 +177,7 @@ class ShowCounter(QObject):
 def test_settled_progress_stays_settled_when_reopened(
     page: WordsPage,
 ) -> None:
-    """1258: changing tabs must not restore Progress's loading line."""
+    """Changing tabs must not restore Progress's loading line."""
     open_tab(page, 2)
     loading_shows = ShowCounter(page.first_progress.reading)
     open_tab(page, 1)
@@ -208,7 +191,7 @@ def test_settled_progress_stays_settled_when_reopened(
 def test_read_ahead_stays_on_progress_and_completion_restores_all_parts(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1258: a reopened Progress swaps loading for every part immediately."""
+    """A reopened Progress swaps loading for every part immediately."""
     tools.reading_ahead = True
     open_tab(page, 2)
     open_tab(page, 1)
@@ -250,7 +233,7 @@ def test_cold_progress_keeps_its_detail_hidden_while_reading_ahead(
 def test_read_ahead_completion_waits_for_cold_progress_delay(
     page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """1258: completion before 16 ms cannot build or reveal detail early."""
+    """Completion before 16 ms cannot build or reveal detail early."""
     tools.reading_ahead = True
     refreshes = 0
     page.select_tab(2)
@@ -285,7 +268,7 @@ def test_read_ahead_completion_waits_for_cold_progress_delay(
 def test_cold_progress_delay_can_finish_before_read_ahead(
     page: WordsPage, tools: LearningTools, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """1258: an elapsed delay reveals detail once read-ahead later completes."""
+    """An elapsed delay reveals detail once read-ahead later completes."""
     tools.reading_ahead = True
     refreshes = 0
     page.select_tab(2)
@@ -317,7 +300,7 @@ def test_cold_progress_delay_can_finish_before_read_ahead(
 def test_cold_progress_delay_survives_a_sentences_round_trip(
     page: WordsPage, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """1258: navigation cannot cancel the cold Progress detail deferral."""
+    """Navigation cannot cancel the cold Progress detail deferral."""
     refreshes = 0
     page.select_tab(2)
     section = page.first_progress
@@ -348,7 +331,7 @@ def test_cold_progress_delay_survives_a_sentences_round_trip(
 def test_read_ahead_completion_on_saved_keeps_progress_hidden(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1258: completion refreshes data, but cannot leak Progress onto Words."""
+    """Completion refreshes data, but cannot leak Progress onto Words."""
     tools.reading_ahead = True
     open_tab(page, 2)
     open_tab(page, 1)
@@ -480,7 +463,7 @@ def test_the_level_and_change(page: WordsPage) -> None:
 def test_words_you_keep_hearing_go_into_the_deck_in_one_click(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """2909: Unknown sorted by Most heard replaces Repeated; Save replaces Add to deck."""
+    """Unknown sorted by Most heard replaces Repeated; Save replaces Add to deck."""
     open_tab(page, 1)
     page.show_filter.buttons[1].click()  # Unknown
     page.sort_filter.setCurrentIndex(page.sort_filter.findData(WordSort.MOST_HEARD))
@@ -497,7 +480,8 @@ def test_words_you_keep_hearing_go_into_the_deck_in_one_click(
 def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
     qapp: QApplication,
 ) -> None:
-    """2909: Unknown sorted by Most heard lists SAVED_WORDS_ROWS, then Show all / Show fewer."""
+    """Unknown sorted by Most heard lists SAVED_WORDS_ROWS, then Show all / Show
+    fewer."""
     from tools.ui_lab.pages import full_tools
 
     tools = full_tools()
@@ -527,7 +511,7 @@ def test_words_you_keep_hearing_lists_a_few_then_more_in_steps(
 def test_known_toggle_and_bulk_mark_unknown(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """2909: Known toggle and bulk Mark unknown work without In deck / LEARNING."""
+    """Known toggle and bulk Mark unknown work without In deck / LEARNING."""
     computer = entry(tools, "电脑")
     act(page, "words", Column.KNOWN, computer)
     assert tools.vocabulary.status_of_entry(computer).status is WordStatus.KNOWN
@@ -966,7 +950,7 @@ def chosen_file(monkeypatch: pytest.MonkeyPatch, path: Path) -> None:
     )
 
 
-written = export_written  # its file written on its own thread, and said (273)
+written = export_written  # its file written on its own thread, and said
 
 
 def test_an_export_says_how_many_words_went_and_where(
@@ -985,7 +969,7 @@ def test_an_export_says_how_many_words_went_and_where(
     _trigger_export(page, "words.export_csv")
     written(page)
     assert page.export_result.isVisible()
-    where = str(tmp_path / "words.csv")  # the full path: where it went (273)
+    where = str(tmp_path / "words.csv")  # the full path: where it went
     assert page.export_result.text() == f"1 word written to {where}."
     _set_only_new(page, True)
     chosen_file(monkeypatch, tmp_path / "again.csv")
@@ -1037,8 +1021,8 @@ def test_a_csv_of_only_new_words_after_a_deck_file_has_them(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """368 (QA 361's B5): after an .apkg, Export CSV with words not yet
-    exported in this format still includes them; each format has its own record."""
+    """After an .apkg, Export CSV with words not yet exported in this format still
+    includes them; each format has its own record."""
     computer = entry(tools, "电脑")
     tools.vocabulary.save(
         computer, "电脑", "電腦", "diàn nǎo", "computer", LookupContext("")
@@ -1227,7 +1211,7 @@ def test_what_an_export_says(qapp: QApplication) -> None:
         "Every word available to export was already exported in this format. w.csv is empty."
     )
     assert "open" in export_said(None, "w.csv", False)
-    # saved sentences go with the words (polyglotic-hq 459)
+    # saved sentences go with the words
     assert export_said(12, "w.apkg", False, 3) == (
         "12 words written to w.apkg. And 3 saved sentences."
     )
@@ -1237,7 +1221,7 @@ def test_what_an_export_says(qapp: QApplication) -> None:
 def test_the_meaning_opens_the_word_detail(
     qapp: QApplication, tools: LearningTools
 ) -> None:
-    """2909: clicking a word's meaning opens its detail view in Words."""
+    """Clicking a word's meaning opens its detail view in Words."""
     page = WordsPage(tools)
     page.show()
     settle()
@@ -1302,14 +1286,14 @@ def test_words_heard_while_listening_refresh_at_most_once_a_second(
 
 
 def test_counts_read_as_words(qapp: QApplication) -> None:
-    """No "time(s)" or "word(s)" (the user, 2026-11-07)."""
+    """No "time(s)" or "word(s)"."""
     assert heard_times(1) == "heard once"
     assert heard_times(12) == "heard 12 times"
     assert words_count(1) == "1 word" and words_count(0) == "0 words"
 
 
 def test_a_saved_words_row_says_its_counts_in_words(qapp: QApplication) -> None:
-    """2909: no deck counts; heard and spoken counts read in words."""
+    """No deck counts; heard and spoken counts read in words."""
     assert heard_line(ExposureCount()) == "not heard yet"
     assert heard_line(ExposureCount(1)) == "heard once"
     assert heard_line(ExposureCount(12, 1, 3)) == "heard 12 times · you said it once"

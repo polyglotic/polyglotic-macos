@@ -2,16 +2,13 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-05
-- **Decided by:** polyglotic-hq project 051 (brief item 8, from project
-  050's "code now" list, under the user's "build with mobile in mind",
-  2026-11-05); Claude reviews
 
 ## Situation
 
 The rules that decide what a learner sees are in Python here: the
 live-update timing rules, the level curve, highlights, the Chinese word
 split and the caption display rules (about 1,300 lines of `core`). A
-phone app (project 050: Kotlin Multiplatform, Android first) would write
+phone app (Kotlin Multiplatform, Android first) would write
 them again, and protocol v2 may move the timing rules to the server.
 Rules written twice drift apart unless both are held to the same answers,
 and the answers are cheapest to write down while the rules are fresh.

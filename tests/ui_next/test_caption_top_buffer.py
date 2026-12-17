@@ -1,4 +1,5 @@
-"""3034: keep a 1-caption buffer above the caption window so captions scroll off naturally."""
+"""Keep a 1-caption buffer above the caption window so captions scroll off
+naturally."""
 
 from __future__ import annotations
 
@@ -28,7 +29,7 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.core.shared.tunables import install
-from polyglotic_desktop.ui_next.caption.canvas import MIN_PANEL, band_height
+from polyglotic_desktop.ui_next.caption.canvas import MIN_PANEL
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
@@ -461,7 +462,7 @@ def test_top_buffer_works_docked_in_study_and_popped_out(qapp: QApplication) -> 
 def test_straddling_top_caption_stays_rendered_and_inked_at_rest_after_glide(
     qapp: QApplication,
 ) -> None:
-    """DECISIONS #379: a half-clipped caption stays rendered at rest until bottom <= top."""
+    """A half-clipped caption stays rendered at rest until bottom <= top."""
     from polyglotic_desktop.ui_next.views.card_window_defaults import (
         TOP_BUFFER_CAPTIONS,
     )
@@ -541,7 +542,7 @@ def test_straddling_top_caption_stays_rendered_and_inked_at_rest_after_glide(
 def test_natural_top_clipping_holds_across_modes_and_hover_band(
     qapp: QApplication, long_lines: LongLines, split_flow: bool
 ) -> None:
-    """DECISIONS #379: natural top clipping holds in paired, split, poured, and hover-band."""
+    """Natural top clipping holds in paired, split, poured, and hover-band."""
     from polyglotic_desktop.ui_next.views.flow import FlowOptions
 
     now = [0.0]
@@ -605,10 +606,10 @@ def test_natural_top_clipping_holds_across_modes_and_hover_band(
                 f"no straddling caption remained inked at rest in {long_lines}"
             )
 
-            # Hover band: clip edge moves to band_height() + 1.0, whole captions
+            # Hover band: clip edge follows the painted band, whole captions
             # above the band do not leak into placed, and straddling captions stay rendered.
             window._show_band(True)
-            band_edge = float(band_height() + 1.0)
+            band_edge = window.band_bottom() + 1.0
             saw_straddling_at_band = False
             for height in range(160, 300, 5):
                 window.resize(520, height)
@@ -641,7 +642,7 @@ def test_natural_top_clipping_holds_across_modes_and_hover_band(
 def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
     qapp: QApplication,
 ) -> None:
-    """DECISIONS #379 + 3104: natural top clipping honors notice_foot and ReadingQueue holds."""
+    """Top clipping respects the notice and held reading queue."""
     from polyglotic_desktop.ui_next.views.dwell import LATE_TRANSLATION_SEC
 
     now = [100.0]

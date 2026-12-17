@@ -1,4 +1,4 @@
-"""A learner's Mac on GitHub's Mac (polyglotic-hq 523): the parts that judge,
+"""A learner's Mac on GitHub's Mac: the parts that judge,
 on any OS - what a Mach-O file loads and whether a learner's Mac has it,
 Gatekeeper's verdict, the quarantine a browser writes, what may be hidden.
 The checks themselves run on GitHub's Mac (the macOS job's learner part)."""
@@ -159,8 +159,6 @@ def test_the_plan_runs_anywhere_and_the_checks_only_on_a_mac(
 def test_a_path_that_cant_be_seen_yet_isnt_there(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """523's first run: mid-unpacking, Archive Utility's folders couldn't
-    be read, and `exists()` raised PermissionError instead of saying no."""
     assert learner.there(tmp_path)
     assert not learner.there(tmp_path / "missing")
 

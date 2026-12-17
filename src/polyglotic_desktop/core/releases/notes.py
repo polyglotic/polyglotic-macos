@@ -1,9 +1,8 @@
-"""Release notes, and what's new after an update (polyglotic-hq 345,
-decision 0137).
+"""Release notes, and what's new after an update (decision 0137).
 
 The notes are RELEASE-NOTES.md's sections - one per version, newest first,
 `## 0.1.5 - 2026-11-15`, then New, Better and Fixed - the same text the
-update feed carries (polyglotic-hq 299). The app carries the whole file, so
+update feed carries. The app carries the whole file, so
 an updated copy knows its own version's notes and every version's before
 it, whichever it updated from.
 

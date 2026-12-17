@@ -15,16 +15,13 @@ import json
 import sqlite3
 import subprocess
 import sys
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 import pytest
 from tools.settings_corpus.reopen import (
     LAST_RELEASE_REF,
-    PROVISION_COMMAND,
-    ReleaseSourceUnavailable,
-    load_release_src,
-    release_writer_required,
 )
 
 from polyglotic_desktop.adapters.sqlite_learning import VERSION, SqliteLearningStore
@@ -33,8 +30,6 @@ from polyglotic_desktop.ports.learning import (
     StoredSentence,
     StoredSentencePart,
 )
-
-LAST_RELEASE = LAST_RELEASE_REF
 
 
 def _digest(path: Path) -> str:
@@ -103,23 +98,14 @@ def _user_version(path: Path) -> int:
         connection.close()
 
 
-def _release_source(tmp_path: Path) -> Path:
-    try:
-        return load_release_src(LAST_RELEASE, tmp_path / "release")
-    except ReleaseSourceUnavailable as exc:
-        if release_writer_required():
-            pytest.fail(f"{exc} (provision with `{PROVISION_COMMAND}`)")
-        pytest.skip(str(exc))
-
-
 def test_last_release_refuses_newer_learning_store_and_leaves_it_unharmed(
-    tmp_path: Path,
+    tmp_path: Path, release_source: Callable[[str], Path]
 ) -> None:
     """Today's store is version `VERSION`. When the last release reads that
     version (0.1.16 reads 14) it opens it without an error, changing no table or
     row and adding at most indexes; otherwise it reports the newer-data refusal
     and leaves the file byte for byte unchanged."""
-    source = _release_source(tmp_path)
+    source = release_source(LAST_RELEASE_REF)
 
     path = tmp_path / "learning.sqlite"
     SqliteLearningStore(path).close()
@@ -146,16 +132,11 @@ AT = datetime(2026, 11, 17, 4, 30, 15, tzinfo=UTC)
 
 
 def test_after_the_last_release_opens_todays_learning_data_today_still_opens_it(
-    tmp_path: Path,
+    tmp_path: Path, release_source: Callable[[str], Path]
 ) -> None:
-    """Today's store, opened by LAST_RELEASE_REF's own SqliteLearningStore in a
-    child process (as the test above does), then reopened by today's
-    SqliteLearningStore: no LearningStoreFormatError, and every saved word,
-    note and saved-sentence line written before is read back. PRAGMA
-    user_version after the release's open is <= today's VERSION. Desk
-    desktop-d1 (PR #1556): at 51884397e029 this was red, 'learning data
-    version 14; this app reads up to 13'."""
-    source = _release_source(tmp_path)
+    """Reopen the current store after the last release has read it in a child process.
+    Saved words, notes and sentences must survive the round trip."""
+    source = release_source(LAST_RELEASE_REF)
     path = tmp_path / "learning.sqlite"
     word = StoredSavedWord(
         "e1", "吃饭", "吃飯", "chī fàn", "to eat", "我们去吃饭吧", "Let's go and eat.", AT,

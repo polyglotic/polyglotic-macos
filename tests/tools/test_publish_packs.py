@@ -74,7 +74,7 @@ def test_a_dry_run_lays_out_the_bucket_and_signs_the_list(
 def test_vietnamese_goes_up_in_english_only_for_apps_with_its_split(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Vietnamese's pack is written in English only (polyglotic-hq 325),
+    """Vietnamese's pack is written in English only,
     and splits by its own words: an app without that split - one from
     before it, which would cut "học sinh" in two - is never offered it."""
     built = tmp_path / "built"
@@ -103,7 +103,7 @@ def test_thai_goes_up_in_english_only_for_apps_with_its_split(
 ) -> None:
     """Thai's pack is cut by its own words (decision 0173): an app from
     before that split would take a phrase written without spaces for one
-    word, so it is never offered the pack (polyglotic-hq 389)."""
+    word, so it is never offered the pack."""
     built = tmp_path / "built"
     tiny_pack(built, language="th", dictionary="wiktth")
     out = tmp_path / "bucket"

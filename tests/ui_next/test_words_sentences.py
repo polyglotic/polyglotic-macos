@@ -1,15 +1,11 @@
-"""Words' Saved sentences (polyglotic-hq 459; the user, 2026-11-14:
-"filtering for a given save word or plain text search, matching on both
-original / translation texts"): the search over both sides, the
-saved-word filter, Show more and Remove. Offscreen,
-the sample dictionary, made-up sentences."""
+"""Words' Saved sentences: the search over both sides, the saved-word filter, Show
+more and Remove. Offscreen, the sample dictionary, made-up sentences."""
 
 import gc
 import os
 import sys
 from dataclasses import replace
 from datetime import UTC, datetime
-from pathlib import Path
 from time import perf_counter, thread_time
 from unittest.mock import patch
 
@@ -27,20 +23,18 @@ from PySide6.QtWidgets import (
 from tests import budget_judge, linux_click
 from tests.learning.fakes import Clock
 from tests.local_zone import local_zone
+from tests.ui_next.history_seed import history_archive
 from tests.ui_next.test_words import (
     entry,
     page,
     settle,
     tools,
     wait_until,
-    windows_deleted,
 )
 from tools.i18n import __main__ as i18n
 from tools.pytest_budgets_not_judged import budgets_not_judged
 from tools.ui_lab import reference
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.lookups import LookupContext
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.perf.budgets import CLICK
@@ -69,7 +63,7 @@ from polyglotic_desktop.ui_next.word_speech import WordSpeech
 from polyglotic_desktop.ui_next.word_table import Column
 from polyglotic_desktop.ui_next.words_page import WordsPage
 
-__all__ = ["page", "tools", "windows_deleted"]  # the fixtures, shared
+__all__ = ["page", "tools"]  # the fixtures, shared
 
 
 def save(
@@ -163,7 +157,7 @@ def test_saved_clips_still_play_while_recording_is_hidden(
     page.use_clips(lambda key: key == sentence.id, line_speaker)
     page.sentences.refresh()
     row = rows(page)[0]
-    row.play.click()  # the one Listen: the sentence's own clip first (1124, 1128)
+    row.play.click()  # the one Listen: the sentence's own clip first
     language = page.learners[0].language
     play_clip.assert_called_once_with(sentence.id, sentence.original, language, ANY)
     assert line_speaker.playing(sentence.original, language, sentence.id)
@@ -171,7 +165,7 @@ def test_saved_clips_still_play_while_recording_is_hidden(
     row.remove.click()
     assert not line_speaker.playing(sentence.original, language, sentence.id)
     clips.mark_sentence_removed.assert_called_once_with(sentence.id)
-    clips.delete_sentence.assert_not_called()  # marked & hidden while Undo can restore it (1424)
+    clips.delete_sentence.assert_not_called()  # marked & hidden while Undo can restore it
     assert page.undo_stack.undo()
     clips.restore_sentence_clip.assert_called_once_with(sentence.id)
     assert tools.vocabulary.sentence(sentence.id) is not None
@@ -314,9 +308,8 @@ def test_a_saved_word_stops_the_sentence_and_tracks_play_state(
 def test_leaving_the_page_stops_its_own_play_only(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """Review lead 2 (1043): the page going stops a saved sentence it was
-    reading, but not a Say it that a caption window or transcript started
-    on the same reader."""
+    """The page going stops a saved sentence it was reading, but not a Say it that a
+    caption window or transcript started on the same reader."""
     save(tools, "第一句", "First")
     settle()
     _, reading, _ = _speech(page)
@@ -641,12 +634,10 @@ def test_heard_in_200_sentences_is_answered_within_30_ms(
 
 
 def test_words_save_repaints_the_open_sessions_marks(
-    qapp: QApplication, tmp_path, tools: LearningTools
+    qapp: QApplication, tools: LearningTools
 ) -> None:
     now = datetime(2026, 11, 29, tzinfo=UTC)
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = history_archive()
     header = SessionHeader(
         "kept",
         now.isoformat(),
@@ -676,6 +667,7 @@ def test_words_save_repaints_the_open_sessions_marks(
     )
 
     assert history.session._marked_lines == (7,)
+    archive.close()
 
 
 def test_saved_sentences_list_newest_first_and_a_search_finds_either_side(
@@ -720,10 +712,9 @@ def test_a_category_and_a_saved_word_filter_it(
 def test_the_saved_word_filter_is_built_when_opened_and_keeps_up(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1067: Words' first show doesn't list the saved words (about 8 ms at
-    30,000 words met); the closed box still says "All saved words", and
-    opening it lists them as before, sorted, including a word saved after
-    it was first opened."""
+    """Words' first show doesn't list the saved words; the closed box still says "All
+    saved words", and opening it lists them as before, sorted, including a word saved
+    after it was first opened."""
     save(tools, "我的电脑又卡了", "My computer froze again")
     words = ["电脑", "游戏", "个人"]
     for word in words:
@@ -767,8 +758,8 @@ def test_newest_first_is_the_default(page: WordsPage, tools: LearningTools) -> N
 def test_sentence_row_highlight_reaches_margin_without_moving_contents(
     page: WordsPage, tools: LearningTools, selected: bool
 ) -> None:
-    """1515: row ink reaches into the card margin, while the text and the
-    trailing action stay on the heading/search edges in either visual state."""
+    """Row ink reaches into the card margin, while the text and the trailing action
+    stay on the heading/search edges in either visual state."""
     save(tools, "第一句", "First")
     page.resize(900, 700)
     page.show()
@@ -797,7 +788,7 @@ def test_sentence_row_highlight_reaches_margin_without_moving_contents(
 def test_saved_selection_wash_extends_into_the_margin(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1515: the selected paint, not merely selected state, covers old padding."""
+    """The selected paint, not merely selected state, covers old padding."""
     save(tools, "第一句", "First")
     page.setStyleSheet(style.stylesheet(style.current()))  # the app's real paint
     page.resize(900, 700)
@@ -1053,10 +1044,9 @@ def test_what_the_count_says(qapp: QApplication) -> None:
 def test_a_sentence_shows_its_category_speaker_and_local_time(
     page: WordsPage, tools: LearningTools, zone: str, shown: str
 ) -> None:
-    """Saved at 09:00 UTC (the made-up learner's clock), it says when in this
-    PC's local time: 20:00 in Melbourne, 04:00 in New York. In zones the test
-    sets explicitly because Linux CI uses UTC and GPUbox uses Melbourne time
-    (polyglotic-hq 1108)."""
+    """Saved at 09:00 UTC (the made-up learner's clock), it says when in this PC's
+    local time: 20:00 in Melbourne, 04:00 in New York. In zones the test sets
+    explicitly because Linux CI uses UTC and GPUbox uses Melbourne time."""
     with local_zone(zone):
         save(tools, "好吃吗", "Is it good?")
         settle()
@@ -1236,9 +1226,9 @@ def test_each_accessible_tab_name_carries_its_count(page: WordsPage) -> None:
 def test_a_filter_box_has_room_for_its_widest_choice_as_drawn(
     page: WordsPage,
 ) -> None:
-    """472: Qt sizes a box to its choices' ink but draws them by their
-    advance - in Korean ("모든 저장한 단어", Malgun Gothic) 2 px wider, past
-    the box's text room. The filters have room for what they draw."""
+    """Qt sizes a box to its choices' ink but draws them by their advance - in Korean
+    ("모든 저장한 단어", Malgun Gothic) 2 px wider, past the box's text room. The filters
+    have room for what they draw."""
     card = page.sentences
     card.setStyleSheet(style.stylesheet(style.current()))  # the app's, as in the lab
     font = QFont(card.word.font())
@@ -1267,13 +1257,11 @@ def test_a_filter_box_has_room_for_its_widest_choice_as_drawn(
 def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
     qapp: QApplication,
 ) -> None:
-    """1744 (the founder, 2026-12-04, on 0.1.16: "the save and click doesn't
-    link to the right place in sentences"): the caption window's hover Save,
-    then its toast's "Open in Polyglotic", opens Words on the section of the
-    language the line was spoken in - not the first - with that very
-    sentence selected, wholly in view and lit as a hover lights it. Its
-    language is second, and 35 older saves sorted oldest first put it at
-    the bottom of its list, past the first Show more."""
+    """The caption window's hover Save, then its toast's "Open in Polyglotic", opens
+    Words on the section of the language the line was spoken in - not the first - with
+    that very sentence selected, wholly in view and lit as a hover lights it. Its
+    language is second, and 35 older saves sorted oldest first put it at the bottom of
+    its list, past the first Show more."""
     from PySide6.QtTest import QTest
     from tests.ui.fakes import Built, MemorySettingsStore
     from tests.ui.test_every_dictionary_at_once import english
@@ -1409,8 +1397,8 @@ def test_open_in_polyglotic_lands_on_the_saved_sentence_in_its_language(
 def test_sentence_unsave_offers_6s_undo_restoring_category_edit_and_spoken_language(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """1017 §5 / 2872 / 2934: deleting replaces the row with an in-place Undo tile
-    that stays open for UNDO_TILE_SEC (8 s) and restores edits and spoken language."""
+    """Deleting replaces the row with an in-place Undo tile that stays open for
+    UNDO_TILE_SEC (8 s) and restores edits and spoken language."""
     from PySide6.QtTest import QTest
 
     saved = tools.vocabulary.save_sentence(
@@ -1449,7 +1437,7 @@ def test_sentence_unsave_offers_6s_undo_restoring_category_edit_and_spoken_langu
 def test_delete_then_undo_restores_sentence_in_place_without_jumping(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """2934: deleting a middle row replaces it in place with a same-height Undo tile;
+    """Deleting a middle row replaces it in place with a same-height Undo tile;
     neighbors do not jump or re-sort, and Undo restores the exact sentence there."""
     from PySide6.QtTest import QTest
 
@@ -1500,8 +1488,8 @@ def test_delete_then_undo_restores_sentence_in_place_without_jumping(
 def test_undo_tile_times_out_and_clears_when_leaving_page(
     page: WordsPage, tools: LearningTools
 ) -> None:
-    """2934: the undo tile disappears and finalizes clip deletion after UNDO_TILE_SEC
-    or when the learner leaves the page."""
+    """The undo tile disappears and finalizes clip deletion after UNDO_TILE_SEC or
+    when the learner leaves the page."""
     from unittest.mock import Mock
 
     from polyglotic_desktop.ui_next.saved_sentences import UNDO_TILE_SEC
@@ -1540,7 +1528,7 @@ def test_undo_tile_times_out_and_clears_when_leaving_page(
 
 @pytest.mark.row(36)
 def test_row36_opened_word_hides_empty_copy_when_history_matches_exist(
-    page: WordsPage, tools: LearningTools, tmp_path: Path
+    page: WordsPage, tools: LearningTools
 ) -> None:
     now = datetime(2026, 12, 10, 4, tzinfo=UTC)
     computer = entry(tools, "电脑")
@@ -1551,9 +1539,7 @@ def test_row36_opened_word_hides_empty_copy_when_history_matches_exist(
     tools.vocabulary.save(
         football, "足球", "足球", "zú qiú", "football", LookupContext("")
     )
-    archive = SqliteHistory(
-        tmp_path / "history.db", rules=Retention(KeepFor.FOREVER), now=now
-    )
+    archive = history_archive()
     header = SessionHeader(
         "kept", now.isoformat(), None, "video", "Video Player", "zh", "", "", True
     )

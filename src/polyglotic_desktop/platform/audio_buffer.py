@@ -39,7 +39,7 @@ class AudioBuffer:
 
     def peak(self, seconds: float = 0.1) -> float | None:
         """The loudest sample over the newest `seconds` of audio, 0.0 to
-        1.0 of full scale: a level meter's reading (polyglotic-hq 372).
+        1.0 of full scale: a level meter's reading.
         None while the buffer has nothing."""
         with self._lock:
             newest = list(self._chunks)[-8:]  # a capture's chunks are short

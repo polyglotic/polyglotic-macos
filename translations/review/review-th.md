@@ -1,7 +1,7 @@
 # Thai strings for native review
 
-These 20 choices are from the refresh for Polyglotic 0.1.12 on 2026-11-26
-(HQ 874 and 971). The first three are marked unfinished in Qt Linguist.
+These 20 choices are from Polyglotic 0.1.12. The first three are marked
+unfinished in Qt Linguist.
 All 20 have Thai wording. Open the named control when comparing alternatives.
 
 | Where it appears | English | Current Thai | Alternative | What to check |

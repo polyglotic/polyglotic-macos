@@ -1,5 +1,5 @@
 """A pack or meanings file closed while another thread's query is under way
-on it: the query finishes and the process lives (polyglotic-hq 995).
+on it: the query finishes and the process lives.
 
 The app closes a replaced pack on the interface thread 2 s after the swap
 (`main.PACK_OLD_CLOSED_AFTER_MS`), and every pack at its quit, while other
@@ -94,7 +94,7 @@ def test_a_file_closed_under_another_threads_query_lets_it_finish(
         timeout=60,
         check=False,
     )
-    # before 995: the reader crashed (Windows 0xC0000005, -11 elsewhere)
+    # A reader crash can return 0xC0000005 on Windows or -11 elsewhere.
     assert done.returncode == 0, (done.returncode, done.stderr[-800:])
     # the query got its answer, and every connection was closed after it:
     # the opening one at once, the reader's by its own thread as it ended
@@ -105,7 +105,7 @@ def test_close_closes_idle_connections_at_once_and_reads_then_refuse(
     tmp_path: Path,
 ) -> None:
     """An idle thread's connection is closed by whichever thread closes the
-    file, so Windows can delete it (polyglotic-hq 441); a read after the
+    file, so Windows can delete it; a read after the
     close is refused on every thread, as before."""
     path = tmp_path / "cedict.sqlite"
     write_sample(path)

@@ -5,15 +5,14 @@ and Linux later), which `main` picks in one place (`main.os_adapters`) and
 hands over:
 - `OnTop` and `ForegroundWatch` - the caption windows kept above a game
   that is itself always on top;
-- `Hotkeys` - Ctrl+Alt+L, P, H and J, or the keys the learner chose
-  (polyglotic-hq 567), wherever the learner is;
+- `Hotkeys` - Ctrl+Alt+L, P, H and J, or the keys the learner chose, wherever the learner is;
 - `HoldKey`, `TypeText`, `KeyboardWindow` - dictation's key, held, and
-  its text typed into the program with the keyboard (polyglotic-hq 283);
+  its text typed into the program with the keyboard;
   `TypingPermission` - where the OS lets an app type only with the
   learner's leave (a Mac's Accessibility), whether it has it and where to
-  give it (polyglotic-hq 438);
+  give it;
 - `MicPermission` - where the OS asks the learner before an app hears the
-  microphone (a Mac's), whether it may and the question (polyglotic-hq 478);
+  microphone (a Mac's), whether it may and the question;
 - `KeyState` - whether a key or the mouse is held now, for the settings
   popovers;
 - `LightTaskbar` - whether the taskbar the tray icon sits on is light;
@@ -28,7 +27,7 @@ hands over:
 - `LaunchClock` - seconds since this process was launched, for the
   install check's start time;
 - `Translocation` - whether macOS runs the app from a temporary copy it
-  can't update itself in, and moving it to Applications (polyglotic-hq 433).
+  can't update itself in, and moving it to Applications.
 
 Audio has its own: `ports/capture.py`; the device token too:
 `ports/credentials.py`.
@@ -88,8 +87,8 @@ class Hotkeys(Protocol):
 
 
 class HoldKey(Protocol):
-    """A key or combination held anywhere - dictation's (polyglotic-hq 283,
-    289); made with the key as kept (`core.listening.dictation_keys.
+    """A key or combination held anywhere - dictation's; made with the key as kept
+    (`core.listening.dictation_keys.
     DictationKey`, "ctrl+alt+d", "right_ctrl") and what to call, on the
     key's own thread: when the whole of it is down, when any of it comes
     up, and - for a key held alone (Right Ctrl), which other programs still
@@ -126,8 +125,7 @@ class TypingPermission(Protocol):
 class MicPermission(Protocol):
     """The OS's leave to hear the microphone, where it asks the learner for
     one (a Mac: Privacy & Security > Microphone; Windows asks none) - asked
-    when a caption window first shows the learner's speech (polyglotic-hq
-    478)."""
+    when a caption window first shows the learner's speech."""
 
     def allowed(self) -> bool | None:
         """True if given, False if refused (or not the learner's to give),
@@ -183,7 +181,7 @@ imports included)."""
 
 
 class Translocation(Protocol):
-    """macOS's App Translocation (polyglotic-hq 433, decision 0205): an app
+    """macOS's App Translocation (decision 0205): an app
     downloaded from the internet and opened outside Applications (from
     Downloads, say) runs from a read-only copy macOS makes at a random path,
     which Velopack can't replace, so it never updates."""

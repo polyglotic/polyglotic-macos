@@ -1,4 +1,4 @@
-"""The install's milestones, kept between runs and sent as usage statistics (polyglotic-hq project 134).
+"""The install's milestones, kept between runs and sent as usage statistics.
 
 `core.releases.milestones` decides; this keeps its `Kept` as one note in
 the outbox (`milestones`, JSON: times, versions, names - nothing else)

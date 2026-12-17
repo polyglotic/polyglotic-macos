@@ -1,6 +1,6 @@
-"""The sample's made captions (polyglotic-hq 1891): signed out, Home's
-sample plays with a caption track made beforehand, so a learner who
-hasn't signed in yet sees what the app does - and nothing is sent.
+"""Play Home's sample with prerecorded captions while signed out.
+
+Playback sends nothing to the server.
 
 A **track** is what the server made of one sample, for one translation
 language: each caption update with its time in seconds from the sample's

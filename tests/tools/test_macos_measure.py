@@ -1,4 +1,4 @@
-"""What the macOS job measures for Mac capture (polyglotic-hq 410): the
+"""What the macOS job measures for Mac capture: the
 commands, the permission row's form and the summary - here on any OS; the
 commands themselves run on GitHub's macOS machine."""
 

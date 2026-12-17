@@ -2,14 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-06
-- **Decided by:** polyglotic-hq project 097 (094's C1; DECISIONS.md #42, #44); Claude reviews
 
 ## Situation
 
-"Looks wrong?" (a re-run on the best model) and clips for cards both need
-the audio of a caption that was already sent. Today the app keeps only a
-30 s raw buffer per source and discards each request's encoded audio once
-sent.
+[Continuation refresh](0131-looks-wrong-leaves-the-interface.md) needs
+one finished caption's audio by ID. [Alpha problem reports](0067-alpha-testers-report-a-problem-with-everything-attached.md)
+offer the held audio by source. Both need the encoded speech as sent.
 
 ## Decision
 
@@ -21,17 +19,18 @@ over, so what is held is what left the PC.
 - Memory only. Cleared when the app closes (`stop`), when a source is
   removed, and when learning data is deleted (`forget_recent`, called from
   the delete-learning flow).
-- Held 2 minutes of speech per source (`HOLD_SECONDS`, #42), measured
+- Held 2 minutes of speech per source (`HOLD_SECONDS`), measured
   against each entry's end on the app's clock; the oldest drop first. A
-  per-category override (`category_hold`) is the hook for #44 ("whole
-  session for videos"), unused and not in the UI.
-- A hard cap of 4 MB per source (`MAX_BYTES_PER_SOURCE`) bounds memory
-  whatever the setting; the newest entry is always kept.
+  per-category override (`category_hold`) is the hook for keeping the whole
+  session for videos, unused and not in the UI.
+- The [store](../../src/polyglotic_desktop/core/listening/recent_speech.py)
+  removes older entries over 4 MB per source. A single oversized entry
+  can stay until it expires.
 - A joined caption's audio covers the whole stretch; it replaces the
   captions it joined.
-- The port, `RecentSpeechPort.get(caption_id) -> HeldSpeech | None`
-  (None: not held any more). "Keep this one" for a card is not built; it
-  arrives with #44.
+- [SpeechPipeline](../../src/polyglotic_desktop/platform/speech_pipeline.py)
+  reads the store under its lock. `get` returns nothing for expired audio
+  and `held_speech` returns the remaining entries by source.
 
 ## Why
 
@@ -42,6 +41,6 @@ injected clock, no I/O), so it needs no new import-linter rule.
 
 ## What would make us reverse it
 
-If clips need to outlive the app, they go to disk as their own storage
-(a clip store), not by making this one persistent. Windows may page memory
-to disk; that was already true of the 30 s buffer.
+A persistent recording needs its own storage and deletion policy. Keep
+the short refresh buffer independent of session recording. As with any
+in-memory buffer, the operating system can page its contents to disk.

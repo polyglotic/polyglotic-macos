@@ -1,5 +1,5 @@
 """Linux's system voice: speech-dispatcher, talked to over its own socket
-(polyglotic-hq 546's slice 5, 591; DECISIONS #243 item 3: the recordings,
+(the recordings,
 then the system's basic voice; decision 0294).
 
 speech-dispatcher is the desktops' speech server - Ubuntu 24.04's desktop
@@ -19,12 +19,12 @@ speech-dispatcher's or espeak-ng's is loaded into the app.
   24.04 only the 131 plain ones (`+Adam`, `+Alex`... are variants of
   them). Their languages as the app's tags (`cmn` is Mandarin, `zh-CN`;
   `yue` Cantonese, `zh-HK`). All `Quality.BASIC`: the word card says so
-  each time (518's notice, worded for Linux).
+  each time.
 - **Saying a word:** speech-dispatcher makes the sound and plays it - the
   app never has it - so a word is a `DispatcherSays` (`speaking.
   SaysItself`): sent (`SPEAK`), heard to its end when speech-dispatcher
   says `END`, stopped with `CANCEL`. Measured on GitHub's Ubuntu 24.04
-  runner (591's probe): the sound began within 20 ms of being sent; a
+  runner: the sound began within 20 ms of being sent; a
   cancel stopped it within 20 ms.
 
 Everything here runs on the speaker's thread. Never logs a word said.
@@ -64,7 +64,7 @@ Portugal's Portuguese have no region."""
 LONGEST_SEC = 5.0
 LONGEST_PER_CHAR_SEC = 0.25
 """A word is given up after `LONGEST_SEC` and this long a character at its
-pace: about four times espeak-ng's pace (591's probe: 42 characters in
+pace: about four times espeak-ng's pace (42 characters in
 2.4 s), so only a speech server that stopped answering is cut short."""
 
 

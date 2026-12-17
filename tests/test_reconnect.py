@@ -17,7 +17,7 @@ def always(value: float) -> Reconnects:
 
 
 def test_backoff_doubles_to_8_seconds_with_full_jitter() -> None:
-    """8, not 60 (polyglotic-hq 165, 184): after an outage the app comes back
+    """8, not 60: after an outage the app comes back
     within seconds of the server or the network, not up to a minute later."""
     top = always(1.0)  # the longest each wait can be
     waits = [top.after(Ended(1006)) for _ in range(7)]
@@ -86,7 +86,7 @@ def test_a_restarting_server_waits_at_least_a_second() -> None:
         ),
         (Ended(4003), StopReason.SIGN_IN_NEEDED),
         (Ended(4009), StopReason.LIMIT_REACHED),
-        # 193's limit_reached at hello, its close not seen in time (185)
+        # limit_reached at hello before the close arrives
         (
             Ended(None, protocol.LimitReached(kind="plus_ended")),
             StopReason.LIMIT_REACHED,

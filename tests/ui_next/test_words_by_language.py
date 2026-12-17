@@ -1,7 +1,5 @@
 """Words uses one list, with a language filter shared across tabs."""
 
-from collections.abc import Iterator
-
 import pytest
 from PySide6.QtCore import QEvent
 from PySide6.QtWidgets import QApplication
@@ -14,16 +12,6 @@ from polyglotic_desktop.core.lexicon.english import EnglishDictionary
 from polyglotic_desktop.core.shared import WordStatus
 from polyglotic_desktop.ui.learning import LearningTools
 from polyglotic_desktop.ui_next.words_page import WordsPage
-
-
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
 def settle() -> None:
@@ -67,7 +55,7 @@ def test_with_one_language_the_page_has_no_heading_and_is_open(
 def test_language_filter_limits_the_unified_list(
     qapp: QApplication,
 ) -> None:
-    """2909: one unified list across languages with a language filter when 2+."""
+    """One unified list across languages with a language filter when 2+."""
     zh, en = chinese(), english()
     page = shown([zh, en])
     assert page.language_filter.isVisible()
@@ -122,7 +110,7 @@ def test_no_words_yet_still_shows_zero_count_tabs(qapp: QApplication) -> None:
 
 
 def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> None:
-    """1271: a learner without dictionary read-ahead still gets counts."""
+    """A learner without dictionary read-ahead still gets counts."""
     learner = chinese()
     page = WordsPage(learner)
     assert page.tabs.tabText(0) == "Sentences"
@@ -141,7 +129,7 @@ def test_showing_words_counts_badges_without_read_ahead(qapp: QApplication) -> N
 def test_start_waits_for_read_ahead_before_counting_vocabulary(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """1271: neither paint nor the gap before prepare reads badge data."""
+    """Neither paint nor the gap before prepare reads badge data."""
     refreshes = 0
     real = WordsPage._refresh_tabs
 
@@ -199,7 +187,7 @@ def test_old_fold_state_is_ignored_but_preserved_for_rollback(
 
 
 def test_a_filtered_language_refreshes_when_shown_again(qapp: QApplication) -> None:
-    """2909: words heard in a filtered-out language appear when selected again."""
+    """Words heard in a filtered-out language appear when selected again."""
     zh, en = chinese(), english()
     page = shown([zh, en])
     en.changed.connect(page.learning_changed)
@@ -221,7 +209,7 @@ def test_a_filtered_language_refreshes_when_shown_again(qapp: QApplication) -> N
 def test_a_word_in_the_english_section_is_looked_up_in_english(
     qapp: QApplication,
 ) -> None:
-    """306 / 2909: with both open, opening an English word opens its English detail."""
+    """With both open, opening an English word opens its English detail."""
     zh, en = chinese(), english()
     zh.learn_beside(en)
     page = WordsPage(list(zh.every))
@@ -239,9 +227,8 @@ def test_a_word_in_the_english_section_is_looked_up_in_english(
 def test_the_in_use_line_shows_only_for_a_main_language_not_open(
     qapp: QApplication,
 ) -> None:
-    """Both open: nothing to say. English made main this run before it
-    opened: the page says these are the Chinese words until the next
-    start (299's line)."""
+    """Both open: nothing to say. English made main this run before it opened: the
+    page says these are the Chinese words until the next start."""
     page = shown([chinese()])
     page.show_in_use(("zh", "en"), "zh")
     assert page.in_use.isHidden()
@@ -253,7 +240,7 @@ def test_the_in_use_line_shows_only_for_a_main_language_not_open(
 
 
 def test_progress_shows_the_word_count_for_each_language(qapp: QApplication) -> None:
-    """2909: Progress waits for read-ahead, then shows both languages' counts."""
+    """Progress waits for read-ahead, then shows both languages' counts."""
     zh, en = chinese(), english()
     en.reading_ahead = True
     page = shown([zh, en])
@@ -276,7 +263,7 @@ def test_progress_shows_the_word_count_for_each_language(qapp: QApplication) -> 
 
 
 def test_both_section_counts_wait_for_read_ahead(qapp: QApplication) -> None:
-    """1272 / 2909: startup waits for read-ahead across open languages."""
+    """Startup waits for read-ahead across open languages."""
     zh, en = chinese(), english()
     zh.reading_ahead = en.reading_ahead = True
     reads = [0, 0]

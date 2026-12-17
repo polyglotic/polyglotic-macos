@@ -2,26 +2,20 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-21
-- **Decided by:** the user, 2026-11-21 ~11:29 ("Yes to all", to Claude's
-  recommendations: polyglotic-hq DECISIONS.md #248's option C), from
-  polyglotic-hq 558's measurements; built by 595.
 
 ## Situation
 
 Silero, the speech detector, scores singing under a band as music, and no
-detector setting changes that (558). With the floor filter and the bed
+detector setting changes that. With the floor filter and the bed
 threshold (decision 0267) a rock song's singing was 29 % heard, and a song
 went 14-86 s with nothing sent: a learner listening to a song in Spotify
-sees almost nothing (the user's report b26df5af: 143 s with no caption).
+sees almost nothing (143 s without a caption in one report).
 
 Sending a music player's sound even where no speech is heard fixes most of
-it (558's option B): a rock song 25 % -> 53 % heard, the longest quiet
-about 8 s. On Detect, live's speech model wrote nothing for any of 558's
+it: a rock song 25 % -> 53 % heard, the longest quiet
+about 8 s. On Detect, live's speech model wrote nothing for any of the
 580 instrumental pieces, so music alone gives no invented lyrics; told a
 language, it turns music into words like "The." (decision 0275).
-
-The user (2026-11-21 ~10:35): "Music optimisations probably shouldn't
-affect non-music apps or have a toggle to translate music as well."
 
 ## Decision
 
@@ -43,7 +37,7 @@ affect non-music apps or have a toggle to translate music as well."
   speech, the next `SONGS_SEND_SEC` (3 s) count as speech, and the caption
   timing sends them as it would speech. Speech heard starts the count
   again; quiet starts it again; digital silence (the player paused) ends a
-  piece. 558's option B, with its measured values, named in one place.
+  piece. The measured values are defined in one place.
 - **Nothing else changes:** speech detection itself is untouched (the
   frame's peak is only reported, `FrameResult.peak`), so every other app,
   and a music player with the switch off, is heard exactly as before.
@@ -57,28 +51,27 @@ affect non-music apps or have a toggle to translate music as well."
 
 ## Why
 
-- **Opt-in, as the user asked:** music and singing alone stay uncaptioned
+- **Opt-in:** music and singing alone stay uncaptioned
   for everyone who doesn't turn it on.
 - **Kept to Detect:** on Detect live's model wrote nothing for 580 of 580
   instrumental pieces; a named language would turn the extra music into
   junk lines (decision 0275).
 - **Only known music players:** a game's or a video's music would be sent
-  all the time (558's option D, not recommended), and their dialogue is
+  all the time, and their dialogue is
   already heard over music (decision 0267).
 - **After detection, not in it:** the detector's measured behaviour
-  (decisions 0254, 0267) stays exactly as it is, and the stage is plain
+  (decision records 0254, 0267) stays exactly as it is, and the stage is plain
   Python, tested without the model.
 
 **Not taken:**
-- **Songs mode for every music player without a switch (558's B):** the
+- **Songs mode for every music player without a switch:** the
   user chose it opt-in.
-- **A lower threshold or a second detector (YAMNet) for singing:** 558
-  measured them; neither hears singing under a band.
+- **A lower threshold or a second detector (YAMNet) for singing.** Neither
+  detected singing under a band in tests.
 - **Starting the count again only on longer runs of speech:** blips the
   caption timing drops (under `MIN_SPEECH_SEC`) still restart it, which is
-  why a song can go about 8 s with nothing sent. Measured by 595 on 558's
-  bench as a possible change (595's report); not taken without the user
-  hearing songs mode first.
+  why a song can go about 8 s with nothing sent. This alternative was
+  measured but deferred pending a listening test.
 
 ## What would make us reverse it
 
@@ -86,7 +79,7 @@ affect non-music apps or have a toggle to translate music as well."
   usage share of `lyrics_switches` turned straight off, or "Looks wrong?"
   on music players).
 - The server's load: about half a speech listener's for every hour of
-  music with it on (558).
+  music with it on.
 - A detector that hears singing as speech, making the stage unneeded.
 
 ## How we'd reverse it

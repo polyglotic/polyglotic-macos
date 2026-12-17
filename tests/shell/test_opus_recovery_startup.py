@@ -44,6 +44,26 @@ KEEP_FOR = {
 }
 
 
+def seed_legacy_clips(path: Path) -> None:
+    clips = ClipStore(path)
+    block = flac(PCM)
+    for key, session, mode in [
+        ("legacy-flac", LEGACY, ClipMode.SESSION),
+        ("saved", RECOVERED, ClipMode.SENTENCE),
+    ]:
+        clips.append(Recording(key, session, 0, mode, "Legacy", 0), [(0, block)])
+
+
+@pytest.fixture(scope="module")
+def legacy_clips(
+    tmp_path_factory: pytest.TempPathFactory, empty_clip_store: bytes
+) -> bytes:
+    path = tmp_path_factory.mktemp("legacy-clips") / "audio-clips.sqlite"
+    path.write_bytes(empty_clip_store)
+    seed_legacy_clips(path)
+    return path.read_bytes()
+
+
 def probe(work: Path, case: str) -> None:
     seed = recorder.seed_data_folder
     wrap = recorder._install_main_wrappers
@@ -73,7 +93,7 @@ def probe(work: Path, case: str) -> None:
             **kwargs,
         )
         now = datetime.now(UTC)
-        archive = SqliteHistory(data / "history.db", rules=Retention(), now=now)
+        archive = SqliteHistory(data / "history.db", rules=Retention())
         archive.add_session(
             SessionHeader(
                 LEGACY,
@@ -109,17 +129,8 @@ def probe(work: Path, case: str) -> None:
                 future.execute("INSERT INTO future_history_labels VALUES ('Synthetic')")
                 future.execute("PRAGMA user_version=6")
             archive_before.append(history_path.read_bytes())
-        clips = ClipStore(data / "audio-clips.sqlite")
-        for key, mode in [
-            ("legacy-flac", ClipMode.SESSION),
-            ("saved", ClipMode.SENTENCE),
-        ]:
-            session = RECOVERED if mode is ClipMode.SENTENCE else LEGACY
-            clips.append(
-                Recording(key, session, 0, mode, "Legacy", 0), [(0, flac(PCM))]
-            )
         if case == "disabled":
-            clips.append(
+            ClipStore(data / "audio-clips.sqlite").append(
                 Recording(
                     ORPHAN_KEY, "unindexed", 0, ClipMode.SESSION, "Legacy orphan", 0
                 ),
@@ -363,9 +374,7 @@ def probe(work: Path, case: str) -> None:
     clips = ClipStore(work / "data" / "audio-clips.sqlite")
     assert list(clips.playback("saved")) == [(PCM.tobytes(), VAD_SAMPLE_RATE)]
     if case == "delete-audio":
-        archive = SqliteHistory(
-            work / "data" / "history.db", rules=Retention(), now=datetime.now(UTC)
-        )
+        archive = SqliteHistory(work / "data" / "history.db", rules=Retention())
         try:
             (line,) = archive.lines_after(RECOVERED, None, limit=2)
             assert line.original == kept_text
@@ -389,9 +398,10 @@ def probe(work: Path, case: str) -> None:
 )
 @pytest.mark.row(120)
 def test_interrupted_audio_follows_retention_at_real_startup(
-    tmp_path: Path, case: str
+    recording_work: Path, legacy_clips: bytes, case: str
 ) -> None:
-    result = run_probe(__file__, tmp_path, case)
+    (recording_work / "data" / "audio-clips.sqlite").write_bytes(legacy_clips)
+    result = run_probe(__file__, recording_work, case)
     assert result.returncode == 0, result.stdout + result.stderr
 
 

@@ -1,4 +1,4 @@
-"""Mac capture proven on GitHub's Mac (polyglotic-hq 411's checks, 412): the
+"""Mac capture proven on GitHub's Mac: the
 macOS job's `capture` part, after `measure` (BlackHole installed, the
 system-audio permission written). Each check prints a pass, fail or
 unknown line and goes in a JSON file; the job fails only on a fail -
@@ -10,7 +10,7 @@ unknown is what the machine didn't let us see, never a failure.
 In this order (the granted checks first: macOS's permission service may
 remember an answer, so the denied one comes last):
 - blackhole: BlackHole 2ch listed as a speaker and a mic, and macOS's
-  defaults (411's 3); installed here if `measure` didn't, and made the
+  defaults; installed here if `measure` didn't, and made the
   defaults if it isn't (SwitchAudioSource).
 - afplay, apps, app_tap: `afplay` plays a FLEURS clip (1); the apps list
   shows it playing (2); `AppCapture` of it hears it - non-zero 16kHz
@@ -32,7 +32,7 @@ remember an answer, so the denied one comes last):
   process's `AppCapture` of afplay must say `NOT_ALLOWED` within about
   11 s (5).
 - not_asked: the rows removed (never asked: macOS may hold the tap's start
-  for an answer, 419's run 1); the same within about 11 s; the rows are
+  for an answer); the same within about 11 s; the rows are
   written back allowed after.
 - permission_restored: a fresh process sees afplay in the normal picker
   and captures its clip again.
@@ -81,7 +81,7 @@ TONES = (1000.0, 3000.0)
 TONE_HEARD = 0.02
 """A tone's amplitude (of 0.3 played) that counts as heard."""
 NOT_ALLOWED_BY = 12.0
-"""411's "within about 11 s": the watch's 10 s and a check's second."""
+"""Within about 11 s": the watch's 10 s and a check's second."""
 WAIT_NOT_ALLOWED = 16.0
 RESTARTS_A_MINUTE = 2.0
 """More stamp restarts a minute than this is a fail: each can move the
@@ -116,8 +116,7 @@ def likeness(heard: np.ndarray, played: np.ndarray) -> float:
     """How closely one envelope follows the other: the best Pearson's r over
     every lag at which they overlap by at least OVERLAP of the shorter (when
     the capture started is unknown, and it may run on past the end of what
-    played: polyglotic-hq 419's app tap, which started 1.5 s into a clip
-    played once and listened 2 s past its end). 0 when either is flat."""
+    played). 0 when either is flat."""
     short, long_ = (heard, played) if len(heard) <= len(played) else (played, heard)
     n = len(short)
     need = max(10, int(np.ceil(n * OVERLAP)))
@@ -214,7 +213,7 @@ def not_allowed_verdict(
             (
                 "heard sound with the rows changed: macOS didn't take the"
                 " permission away (GitHub's Mac doesn't honour a written"
-                " denial: polyglotic-hq 419)"
+                " denial)"
             ),
         )
     if said_after is None:
@@ -370,7 +369,7 @@ def second_player(afplay: str, folder: Path) -> Path:
     line tool is known by its executable's name): its bytes only. Copying
     its file flags as well (`shutil.copy2`) is refused - System Integrity
     Protection marks /usr/bin's files restricted, and only the system may
-    set that flag (polyglotic-hq 419: run 1's PermissionError)."""
+    set that flag (run 1's PermissionError)."""
     copy = folder / "afplay-second"
     shutil.copyfile(afplay, copy)
     copy.chmod(0o755)

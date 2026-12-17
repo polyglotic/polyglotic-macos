@@ -1,5 +1,4 @@
-"""The start's parts beside main's last record, so a start that grew says
-which part grew (polyglotic-hq 314).
+"""Compare startup phases with main's last run to identify which grew.
 
 The timed start (`tools/learner_start.py`) reports where its time went, by
 part (`perf.start_parts`). CI's start test
@@ -22,13 +21,11 @@ this PC's alone - never sent anywhere - and holds part names and
 milliseconds, nothing else. Anything that goes wrong reading or writing it
 is left alone: the test's result never depends on it.
 
-**Two starts are recorded,** each beside its own record of main's
-(polyglotic-hq 322): the gate's, `OFFSCREEN`, and the one a learner sees,
-`REAL_WINDOWS` (`tests/ui/test_start_with_real_windows.py`) - with real
-windows on a private desktop, its parts followed by `AFTER_PAINT`, the time
-from the paint to the first moment a click is answered. Main's runs of that
-one are also kept, a row each (`history`), so that whether it holds steady
-enough to gate can be read off the PC (decision 0111).
+Main keeps separate records for the gated `OFFSCREEN` start and the
+`REAL_WINDOWS` start on a private desktop (`tests/ui/test_start_with_real_windows.py`).
+The latter includes `AFTER_PAINT`, the time from paint to the first answered
+click. Its `history` keeps one row per run to assess whether the measurement
+is stable enough to gate (decision 0111).
 """
 
 from __future__ import annotations

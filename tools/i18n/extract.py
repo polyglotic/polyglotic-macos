@@ -14,7 +14,7 @@ reads the code the way it runs instead:
 - `self.tr("text")` is a message in the enclosing class's context (what
   PySide6 looks up); `box.tr("text")` on any other object is a problem:
   PySide6 looks it up under that object's class (a QMessageBox's), where
-  our translations never are (polyglotic-hq 184: the sign-out question);
+  our translations never are (the sign-out question);
 - `<anything>.translate("Context", "text")` and `tr("Context", "text")`
   (`tr = QCoreApplication.translate`) name their context;
 - `QT_TRANSLATE_NOOP("Context", "text")` and `QT_TR_NOOP("text")` mark text

@@ -2,13 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude, within polyglotic-hq project 376's brief (UI
-  judge pass 3: fix the design detector's high and medium findings); a
-  reversible technical choice (polyglotic-hq CLAUDE.md, "Rhythm")
 
 ## Situation
 
-The main window's column is 720 px wide (109's 10.5) and a note in it is
+The main window's column is 720 px wide and a note in it is
 12 px: its lines ran to 90-120 characters, in Settings, Learning, Account,
 Help and Home. The design detector's `line_length` rule (Impeccable's 65-75
 characters; at most 80) found it on 129 state-and-label pairs, 91 of them
@@ -50,7 +47,7 @@ in the baseline. The notes are made in some forty places by
   Python calls added about half a millisecond a switch.
 - Not taken: narrowing the column (the cards hold controls and tables
   that use 720 px); a second column of notes beside the controls (a new
-  layout for every card: the user's to decide).
+  layout for every card).
 
 ## What would make us reverse it
 

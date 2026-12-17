@@ -1,6 +1,5 @@
 """The interface-thread watchdog: logs any stretch of interface-thread work
-over the slot budget (50 ms; DECISIONS.md #53, "nothing on the interface
-thread over 50 ms, ever") - by name and duration only.
+over the slot budget (50 ms) - by name and duration only.
 
 How it sees: Qt's event dispatcher says when the interface thread wakes
 (`awake`) and when it's about to wait again (`aboutToBlock`); the time
@@ -12,12 +11,12 @@ own code, as `file.py:function` - never locals, arguments or any text (so
 never caption text or words). It looks again every half budget while
 the work goes on, and the work is named by the place it saw most often:
 a look that lands as the work ends, before the thread gets back to
-answering, sees the code it went back to, and must not rename it
-(polyglotic-hq 344). When the stretch ends the warning is logged, e.g.
+answering, sees the code it went back to, and must not rename it. When the stretch
+ends the warning is logged, e.g.
 
     interface thread busy 312 ms in overlay.py:_render (from app.py:_retheme)
 
-**A loop that isn't Qt's** (polyglotic-hq 302): Windows' own Save dialog,
+**A loop that isn't Qt's**: Windows' own Save dialog,
 a window being moved or resized, a menu of Windows' own - each runs its
 own message loop on the interface thread, which still runs Qt's timers
 and posted events, so the app goes on answering; but Qt's dispatcher says
@@ -36,8 +35,7 @@ says a dialog was open or a window was moved:
     words_page.py:_export_deck (a dialog, a menu or a window being moved)
 
 and one with work in it says both - Windows' Save dialog kept the thread
-from answering for 424-488 ms of its own work, open 3 or 8 s (302,
-measured on a private desktop, 2026-11-13):
+from answering for 424-488 ms of its own work, open 3 or 8 s:
 
     interface thread busy 448 ms in words_page.py:_export_deck, of 3051 ms
     in a loop outside Qt's (a dialog, a menu or a window being moved)
@@ -251,8 +249,7 @@ class Watchdog(QObject):
                     seen[place] = seen.get(place, 0) + 1
                     # the place seen most often, the first on a tie: a look
                     # that lands as the work ends, before the thread answers,
-                    # sees the code it went back to (polyglotic-hq 344:
-                    # "run_loop", "loop_outside_qt" named for the work)
+                    # sees the code it went back to
                     most = max(seen, key=seen.__getitem__)
                     self._caught = (stretch, spell, most)
                 if not self._asked:

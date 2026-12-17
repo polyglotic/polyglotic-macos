@@ -1,20 +1,13 @@
-"""The session holds the planned maintenance window and waits through it (polyglotic-hq 319).
-
-Against the tests' FakeServer: the window and the server's time in
-`welcome` (as server decision 0066 sends them), a `maintenance` message
-while the session is open, a refusal for it, the close at its start, and
-the server gone while the window is on - and a server from before
-2026-11-14 (v0.1.2's `welcome`, without either field).
-"""
+"""A session waits through the planned maintenance window announced in the server's
+welcome."""
 
 import asyncio
 import json
 import socket
-from collections.abc import Callable, Iterator
+from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any, Self
 
-import pytest
 from tests.fake_server import FakeServer, refuse, wait_until, welcome_message
 from tests.fakes import MemoryCredentialStore
 from tests.test_session import SETTINGS, SIGNED_IN, Listener, Speech
@@ -82,13 +75,6 @@ class App:
         return next(
             s for s in self.listener.statuses if s.state is SessionState.WAITING
         )
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 def window_in(

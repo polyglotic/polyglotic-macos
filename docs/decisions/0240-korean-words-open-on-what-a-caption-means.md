@@ -2,14 +2,10 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-18
-- **Decided by:** Claude, for polyglotic-hq project 516 (the Korean pack
-  held under the floor by 510, draft #896). A technical choice,
-  reversible. The pack reaches testers only once it is published in the
-  signed list (decision 0122).
 
 ## Situation
 
-510's Korean pack (Wiktionary's Korean words, ranked by wordfreq) found
+The Korean pack (Wiktionary's Korean words, ranked by wordfreq) found
 87.8 % of the probe's words against the basic tier's 90 % and opened 78 %
 of an audit's lookups on the right first meaning. Three things in the data
 caused most of it:
@@ -39,7 +35,7 @@ caused most of it:
   affix's count (셨, -째). An entry that is no word a learner meets (a
   hanja syllable's reading, a root, a jamo's name) takes no rank.
 - **Which entry first:** hand-read tables over the commonest words, as
-  Thai's first meanings are (decision 0173, polyglotic-hq 461): particles
+  Thai's first meanings are (decision 0173): particles
   whose own entries are rarer words open on the dictionary's particle
   (`PARTICLE_FIRST`: 마다 on -마다); forms of a common predicate, or 것
   written short, open on it (`OPENS_ON`: 대한 on 대하다, 갈 on 가다, 게 on

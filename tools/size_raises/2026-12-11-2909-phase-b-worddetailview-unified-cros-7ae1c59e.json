@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 155221,
   "prior_ceiling": 154845,
-  "reason": "2909 Phase B: WordDetailView, unified cross-language Words list, and saved_sentence_history split"
+  "reason": "Phase B: WordDetailView, unified cross-language Words list, and saved_sentence_history split"
 }

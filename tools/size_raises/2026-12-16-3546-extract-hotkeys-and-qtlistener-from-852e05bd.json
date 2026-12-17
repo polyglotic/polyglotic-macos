@@ -4,5 +4,5 @@
   "dimension": "files",
   "new_ceiling": 487,
   "prior_ceiling": 485,
-  "reason": "3546: extract hotkeys and QtListener from main/__init__.py"
+  "reason": "extract hotkeys and QtListener from main/__init__.py"
 }

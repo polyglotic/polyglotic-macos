@@ -1,9 +1,4 @@
-"""The budget tests beside main's record on this PC (decision 0136,
-polyglotic-hq 344): on a pull request a test over its budget but not
-`timing_record.SLOWER` than main is "over its budget as main is", not a
-failure; twice as slow fails; main's own runs and the starts are held to
-the budget alone. On Windows and Linux, each with its own record (CI's
-Linux runner too since polyglotic-hq 563); not on a Mac."""
+"""Compare pull request timings with the main branch on the same machine."""
 
 import os
 import sys
@@ -75,7 +70,7 @@ def test_without_a_record_the_budget_is_the_gate() -> None:
 
 @pytest.mark.parametrize(
     "event",
-    ["push", "schedule", "workflow_dispatch"] if sys.platform == "linux" else ["push"],
+    ["push", "workflow_dispatch"] if sys.platform == "linux" else ["push"],
 )
 def test_main_is_held_to_the_budget_and_keeps_its_record(
     monkeypatch: pytest.MonkeyPatch,

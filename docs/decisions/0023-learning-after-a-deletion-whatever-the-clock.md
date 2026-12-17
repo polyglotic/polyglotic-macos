@@ -2,8 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-05
-- **Decided by:** polyglotic-hq project 061 (brief item 1, from project
-  059's deep review, Low 3); Claude reviews
 
 ## Situation
 
@@ -68,7 +66,7 @@ time it sends. In `connection/exchange.py` (`DataExchange`); tested in
 - Not taken: **the server accepting anything from the deleting install
   after the deletion** - a migration and a second rule on the server, and
   it would still lose events on other PCs right after they apply it.
-- Not taken: **accept and document only** (059's other option) - the
+- Not taken: **accept and document only** - the
   offline case loses a whole stretch of the learner's work, not seconds.
 
 ## What's left

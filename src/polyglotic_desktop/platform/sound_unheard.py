@@ -1,12 +1,8 @@
-"""Sound without speech: the stretches where a source played sound that speech detection never heard as speech (polyglotic-hq 549, decision 0256).
+"""Sound without speech: the stretches where a source played sound that speech
+detection never heard as speech (decision 0256).
 
-The user's problem report of 2026-11-20 18:11 ("Another long hang"): the
-caption log showed nothing *sent* for 28.2 s, 23.9 s and 16.5 s, with
-answers and drawing instant around them. Either nothing was said, or
-speech detection had gone deaf - polyglotic-hq 536 found Silero's state
-carried through a song's band stopped it hearing the singing (decision
-0254 forgets it after 5 s). The caption timelines (`perf.trace`) see only
-what was sent, so they couldn't tell which.
+Caption timelines only see audio sent to the server. Count sound locally to
+distinguish silence from missed speech.
 
 `SoundUnheard` watches one source's frames as speech detection judged
 them. A **stretch** begins at a frame heard as not speech whose level is

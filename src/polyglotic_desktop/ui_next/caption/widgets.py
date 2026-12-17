@@ -31,7 +31,6 @@ from polyglotic_desktop.ui_next.caption.canvas import (
     bar_ink,
     shade,
 )
-from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS
 from polyglotic_desktop.ui_next.glyphs import Glyph, icon, text_width
 from polyglotic_desktop.ui_next.live_pill import LivePill
 from polyglotic_desktop.ui_next.strip_tips import NoticeLabel
@@ -43,7 +42,7 @@ STRIP = ("links", "lock", "report", "settings") + (
     ("minimise", "stop") if CAPTION_TASKBAR else ("stop",)
 )
 """The hover strip's buttons at its right.
-Report a problem is shown for alpha testers (275)."""
+Report a problem is shown for alpha testers."""
 DESTINATIONS = ("transcript", "saved_sentences")
 """The strip's single way out, after Word links: never folded
 away, so the window's least width has room for it. A joined window shows it
@@ -56,7 +55,7 @@ STRIP_BUTTONS = (STRIP[0], *DESTINATIONS, *STRIP[1:])
 lock, report, settings and close - close stays at the far right."""
 
 
-STRIP_GAP_PX = 3
+STRIP_GAP_PX = 2
 """Pixels between adjacent strip items, at least 0. Matches the button gaps."""
 SHORT_SOURCE_PX = 40
 """Source-name text to keep before changing tier, at 100% text size.
@@ -167,14 +166,14 @@ def notice_style() -> str:
     """The notice line's look, at the text size now."""
     return (
         f"background: rgba(25,29,36,0.92); color: {TEXT}; border: 1px solid #262b34;"
-        f" border-radius: 9px; padding: 2px 12px; font-size: {style.px(12)}px;"
+        f" font-family: {style._UI_FAMILY_CSS};"
+        f" border-radius: 8px; padding: 2px 12px; font-size: {style.px(12)}px;"
     )
 
 
 def fit_notice(notice: QLabel, width: int) -> None:
     """`notice` sized for a window `width` px wide: on one line where that
-    keeps NOTICE_EDGE free each side, else wrapped to that room (1893: a
-    dated reset ran Get Plus past a narrow window's edge). Measured only
+    keeps NOTICE_EDGE free each side, else wrapped to that room. Measured only
     when its words, font or room change: it's placed at every caption."""
     room = max(1, width - 2 * style.px(NOTICE_EDGE.value))
     key = notice.key() if isinstance(notice, NoticeLabel) else ""
@@ -194,8 +193,9 @@ def fit_notice(notice: QLabel, width: int) -> None:
 
 def laid_width(widget: QWidget) -> int:
     """How wide the strip's layout makes `widget`: its size hint, or its
-    least width where that's more (`fit_glyph`'s buttons: 10 px more at
-    100 %, so the strip's sums came short - polyglotic-hq 593)."""
+    least width where that's more (`fit_glyph`'s buttons: 10 px more
+    at 100 %, so the
+    strip's sums came short)."""
     return max(widget.sizeHint().width(), widget.minimumWidth())
 
 
@@ -285,9 +285,11 @@ def band_style(ink: BarInk | None = None) -> str:
     """The hover band's buttons' look, at the text size now, in `ink` (the
     default panel's if None)."""
     ink = ink or bar_ink(CaptionLook().background)
+    # Qt can lose the inherited font family when the panel changes colour.
     base = (
         f"QToolButton {{ background: transparent; color: {ink.text}; border: 1px solid transparent;\n"
-        f"  border-radius: {MARK_RADIUS}px; padding: 0 6px; font-size: {style.px(12)}px;\n"
+        f"  font-family: {style._UI_FAMILY_CSS};\n"
+        f"  border-radius: 8px; padding: 0 6px; font-size: {style.px(12)}px;\n"
         f"  min-height: {style.px(20)}px; }}\n"
         f"QToolButton:focus {{ border-color: {ink.text}; }}\n"
     )
@@ -418,7 +420,8 @@ def pill_style() -> str:
     red, green, blue = ink.red(), ink.green(), ink.blue()
     key_ink = f"{red},{green},{blue}"
     return (
-        f"QPushButton {{ background: {ACCENT}; border: none; border-radius: 9px; }}"
+        f"QPushButton {{ background: {ACCENT}; border: none; border-radius: 8px; }}"
+        f" QLabel {{ font-family: {style._UI_FAMILY_CSS}; }}"
         f" QLabel#live_pill\\.words {{ color: {ACCENT_TEXT}; background: transparent;"
         f" font-size: {style.px(12)}px; font-weight: 600; }}"
         f" QLabel#live_pill\\.keycap {{ color: rgba({key_ink},{LivePill.KEY_INK_ALPHA});"

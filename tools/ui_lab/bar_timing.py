@@ -1,13 +1,13 @@
-"""A caption window's bar (polyglotic-hq 593): its language chip, and the
+"""A caption window's bar: its language chip, and the
 mic switch.
 
 - the bar hovered: "Detect → English ▾" and the mic level meter;
 - the gear menu;
 - a responsive bar at short labels, icons, and overflow into the gear
-  menu (polyglotic-hq 635).
+  menu.
 
 The preset and timing chips, and their dropdowns' states, went with the
-presets and every timing but Instant (polyglotic-hq DECISIONS #325). The
+presets and every timing but Instant. The
 states keep their names, so their approved pictures stay paired.
 """
 
@@ -43,7 +43,7 @@ def bar_state(lab: Lab) -> QWidget:
 
 
 def menu(lab: Lab) -> QWidget:
-    """The gear menu with independent Caption size and Translation size (655)."""
+    """The gear menu with independent Caption size and Translation size."""
     shown = bar(lab)
     shown.windows = 2  # Join windows shows
     shown.toggle_settings()
@@ -55,7 +55,7 @@ def menu(lab: Lab) -> QWidget:
 
 def sizes_apart(lab: Lab) -> QWidget:
     """Mandarin -> English with Caption size 150 % and Translation size 120 %,
-    and the gear menu showing both independent sliders and Match (655)."""
+    and the gear menu showing both independent sliders and Match."""
     shown = bar(lab)
     shown.set_spoken_language("zh")
     shown.set_language("en")

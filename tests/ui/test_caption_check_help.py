@@ -1,8 +1,5 @@
-"""Help's "no captions?" check on the app's facts (project 096), offscreen:
-the check's links in order with their fixes, "Check again", the report
-with the check's result attached (ticks and crosses, no names). Help's
-page itself and Settings: tests/ui_next/test_account_settings_help.py.
-Fakes only: no audio is captured. Made-up app names."""
+"""Check the caption troubleshooting steps, retry action and report contents using
+simulated capture."""
 
 import time
 
@@ -62,9 +59,7 @@ def test_the_check_passes_when_everything_works(qapp: QApplication) -> None:
 def test_captions_failing_on_the_server_is_named_while_the_windows_say_so(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 184: two finished captions failed on the server, the
-    caption windows and Home said "Captions failing on the server", and the
-    check still showed five ticks - a caption was drawn under a minute ago."""
+    """A recent successful caption must not hide subsequent server failures."""
     app, _ = working_app()
     app._last_caption = time.monotonic() - 10
     app.caption_failed()

@@ -1,30 +1,7 @@
-"""The start a learner sees, recorded: `main()` from source with real
-windows on a private desktop, a learner of 30,000 words met on the real
-CC-CEDICT, from `main()`'s call to the main window's first paint and on to
-the first moment a click is answered (`tools/learner_start.py`,
-polyglotic-hq 322, decision 0111).
-
-The start gate beside it (`test_start_with_a_big_learner.py`) is offscreen,
-and offscreen skips most of what this start is: Windows' fonts read (about
-0.3 s), the first native window (about 0.1 s). With real windows the start
-was 0.74-0.91 s at every release from 2026-11-08 on, against 0.29-0.37 s
-offscreen, and nothing measured it.
-
-**Recorded, not gated** - until it has held steady on main (decision 0111
-says how that's judged): this test fails only if the start never reaches
-its window. It prints each part beside main's last record on this PC
-(`tools/start_record.py`), the grown ones marked, then main's last runs; on
-a push to main it keeps the record and a row of history. A pull request
-that grows a part says so and why.
-
-Nothing reaches a screen: a desktop made with `CreateDesktop` is never
-shown (`docs/real-windows.md`). On CI's runners - services, in session 0 -
-the windows are made and painted but Windows never shows them; the fonts
-and the native windows cost the same. The start is signed out, so nothing
-is captured; its server is an address nothing answers at.
-
-It needs the real CC-CEDICT (POLYGLOTIC_REAL_DICTIONARIES), as the gate
-does; without it, it's skipped."""
+"""Record first paint and response to input on a private Windows desktop
+(docs/real-windows.md). Native windows include font and window initialization costs
+absent offscreen. Compare with previous runs without enforcing a timing budget. Requires
+CC-CEDICT in POLYGLOTIC_REAL_DICTIONARIES (decision 0111)."""
 
 import os
 import statistics

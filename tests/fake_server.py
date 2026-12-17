@@ -1,4 +1,5 @@
-"""A stand-in polyglotic-server for the connection's tests: protocol v1 over a real WebSocket.
+"""A stand-in polyglotic-server for the connection's tests: protocol v1 over a real
+WebSocket.
 
 Runs `websockets`' server on 127.0.0.1 in a thread of its own. Each
 connection reads `hello`, then follows the next behaviour in `script` (or
@@ -8,7 +9,7 @@ caption updates, `ping` with `pong`, `learning` / `usage` / `exposures` /
 `learning_sync` with the next of `learning_states` (an empty one when they
 run out) and `learning_delete` with `learning_deleted`. Everything the app
 sends is recorded.
-The real server is tried by hand (project 022's report); this one makes
+The real server is tried by hand; this one makes
 the app's side testable in CI.
 """
 
@@ -95,7 +96,7 @@ class FakeServer:
         *,
         http_replies: dict[str, object] | None = None,
     ) -> None:
-        """`tls`: a server context, for `https://` (wss) - 313's tests."""
+        """Supply a TLS context for secure WebSocket connections."""
         self.script: list[Behaviour] = []
         self.welcome = welcome_message()
         self.hellos: list[dict[str, Any]] = []
@@ -105,44 +106,45 @@ class FakeServer:
         self.app_closes: list[int | None] = []
         """Each connection's close code, recorded on the server's thread once
         it's closed - which can be after the app's side has finished closing
-        and its `stop()` returned (229): read it with `closes`."""
+        and its `stop()` returned: read it with `closes`."""
         self._closed = threading.Condition()
         self.answer_received = True
         self.learning_states: list[dict[str, Any]] = []
         self.connections = 0
         self.user_agents: list[str | None] = []
-        """Each connection's User-Agent, as its handshake said (287)."""
+        """Each connection's User-Agent, as its handshake said."""
         self._open: set[ServerConnection] = set()
-        self._port = port
-        self._tls = tls
         self._http_replies = http_replies
         self._loop = asyncio.new_event_loop()
-        self._ready = threading.Event()
-        self._server: Server | None = None
         self._thread = threading.Thread(target=self._run, daemon=True)
         self._thread.start()
-        self._ready.wait(5)
-        assert self._server is not None
+        try:
+            self._server = asyncio.run_coroutine_threadsafe(
+                self._start(port, tls), self._loop
+            ).result(5)
+        except BaseException:
+            self._stop_loop()
+            raise
         self.port: int = self._server.sockets[0].getsockname()[1]
         scheme = "https" if tls is not None else "http"
         self.url: str = f"{scheme}://127.0.0.1:{self.port}"
 
+    async def _start(self, port: int, tls: ssl.SSLContext | None) -> Server:
+        return await serve(
+            self._handle,
+            "127.0.0.1",
+            port,
+            ping_interval=None,
+            ssl=tls,
+            process_request=self._http if self._http_replies is not None else None,
+        )
+
     def _run(self) -> None:
         asyncio.set_event_loop(self._loop)
-
-        async def start() -> None:
-            self._server = await serve(
-                self._handle,
-                "127.0.0.1",
-                self._port,
-                ping_interval=None,
-                ssl=self._tls,
-                process_request=self._http if self._http_replies is not None else None,
-            )
-            self._ready.set()
-
-        self._loop.run_until_complete(start())
-        self._loop.run_forever()
+        try:
+            self._loop.run_forever()
+        finally:
+            self._loop.close()
 
     def _http(self, connection: ServerConnection, request: Request) -> Response | None:
         if request.headers.get("Upgrade", "").lower() == "websocket":
@@ -243,10 +245,8 @@ class FakeServer:
         asyncio.run_coroutine_threadsafe(close(), self._loop).result(5)
 
     def closes(self, count: int = 1, timeout: float = 5.0) -> list[int | None]:
-        """The close codes recorded once at least `count` connections have
-        closed: the record is made on the server's thread, and the app's
-        `stop()` can return before it is (229: a test read `[]` for
-        `[1000]`)."""
+        """Wait for the server thread to record the close codes. The application's
+        stop() can return first."""
         with self._closed:
             if not self._closed.wait_for(
                 lambda: len(self.app_closes) >= count, timeout
@@ -260,14 +260,22 @@ class FakeServer:
         return [m["type"] for m in self.messages]
 
     def stop(self) -> None:
-        async def shut() -> None:
-            if self._server is not None:
-                self._server.close()
-                await self._server.wait_closed()
+        if self._loop.is_closed():
+            return
 
-        asyncio.run_coroutine_threadsafe(shut(), self._loop).result(5)
+        async def shut() -> None:
+            self._server.close()
+            await self._server.wait_closed()
+
+        try:
+            asyncio.run_coroutine_threadsafe(shut(), self._loop).result(5)
+        finally:
+            self._stop_loop()
+
+    def _stop_loop(self) -> None:
         self._loop.call_soon_threadsafe(self._loop.stop)
         self._thread.join(5)
+        assert not self._thread.is_alive()
 
 
 def wait_until(condition: Callable[[], bool], timeout: float = 5.0) -> None:

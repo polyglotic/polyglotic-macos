@@ -1,4 +1,4 @@
-"""Linux's release check (polyglotic-hq 574, 2845; 546's section 3): the
+"""Linux's release check: the
 workflow the release script dispatches on GitHub's hosted ubuntu-24.04 runners
 in this private repo, and the verdict it ends with
 (`tools/linux_release_verdict.py`)."""
@@ -130,10 +130,6 @@ def test_a_fail_line_of_the_scripts_is_read(tmp_path: Path) -> None:
 
 
 def test_the_release_check_is_manual_and_keeps_artifacts_for_one_day() -> None:
-    """DECISIONS #346 (polyglotic-hq 2845): runs on GitHub's hosted ubuntu-24.04
-    in the private desktop repo by workflow_dispatch only, with no public-repo
-    guard. Nothing is kept more than a day, and nothing of the live server's
-    is asked for: no secret at all."""
     found = workflow()
     on = found[True] if True in found else found["on"]  # YAML reads `on:` as True
     assert set(on) == {"workflow_dispatch"}
@@ -148,10 +144,6 @@ def test_the_release_check_is_manual_and_keeps_artifacts_for_one_day() -> None:
 def test_the_release_script_starts_it_by_a_release_branch_and_the_desktops_are_the_verdicts() -> (
     None
 ):
-    """DECISIONS #346 (polyglotic-hq 2845): the release script dispatches
-    `linux-release.yml` on the release ref with `version` and `channel`
-    inputs instead of pushing a snapshot branch, and the desktops matrix
-    matches verdict.DESKTOPS."""
     found = workflow()
     on = found[True] if True in found else found["on"]  # YAML reads `on:` as True
     assert set(on) == {"workflow_dispatch"}
@@ -172,7 +164,7 @@ def test_the_release_script_starts_it_by_a_release_branch_and_the_desktops_are_t
 
 
 def test_what_is_published_is_what_every_job_checked() -> None:
-    """polyglotic-hq 592: the build packs VERSION as the release is (beside
+    """The build packs VERSION as the release is (beside
     the channel's published releases, with its notes), sets apart what the
     release script publishes - kept a day as `linux-publish-<run id>` - and
     the update checks read that set's feed back: an older AppImage updates
@@ -226,7 +218,7 @@ def test_the_build_packs_the_release_beside_the_channels_published_releases() ->
 def test_the_release_check_verifies_the_packed_appimage_says_a_word(
     tmp_path: Path,
 ) -> None:
-    """polyglotic-hq 646: xfce installs speech-dispatcher and runs `--voice`,
+    """Xfce installs speech-dispatcher and runs `--voice`,
     which checks speech-dispatcher isn't running before a card asks and that
     the packed AppImage speaks a word; any failure turns check 8 (manners) red."""
     found = workflow()
@@ -257,9 +249,6 @@ def test_the_release_check_verifies_the_packed_appimage_says_a_word(
 
 
 def test_rehearsal_channel_is_supported_by_workflow_and_build() -> None:
-    """640, 2845: linux-release.yml accepts a `channel` dispatch input (for
-    linux-x64-rehearsal) and linux_build.sh stamps a protocol channel while
-    packing the rehearsal one."""
     found = workflow()
     on = found[True] if True in found else found["on"]
     assert "channel" in on["workflow_dispatch"]["inputs"]

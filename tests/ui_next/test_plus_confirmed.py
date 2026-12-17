@@ -1,18 +1,11 @@
-"""After paying, the learner is told Plus is on within seconds, and the QR
-shows when the browser won't open (polyglotic-hq 1905; 1725 FINDINGS #7).
+"""After paying, the learner is told Plus is on within seconds, and the QR shows when
+the browser won't open. The plan-message and notice tests run the real app
+(`main.main`, as `tests.shell.recorder` runs it) in a fresh offscreen Python, with a
+made-up account server whose plan the test changes and the 30 s account poll pushed
+out of reach: only what the change asks for reads the account. Nothing is paid and
+nothing leaves the PC."""
 
-The plan-message and notice tests run the real app (`main.main`, as
-`tests.shell.recorder` runs it) in a fresh offscreen Python, with a made-up
-account server whose plan the test changes and the 30 s account poll pushed
-out of reach: only what the change asks for reads the account. Nothing is
-paid and nothing leaves the PC.
-"""
-
-import contextlib
 import json
-import os
-import subprocess
-import sys
 from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
@@ -21,12 +14,13 @@ import pytest
 from PySide6.QtCore import QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import QApplication
+from tests.shell.offscreen import OffscreenApp, run_journey
+from tests.shell.probe import send_result
 from tests.ui_next.test_open_beta import ACCOUNT, PLUS, billing
 
 from polyglotic_desktop.core.shared.open_beta import Offer, PriceList
 from polyglotic_desktop.ui_next.upgrade import UpgradePage
 
-ROOT = Path(__file__).resolve().parents[2]
 SCAN = "Scan the QR code to pay on your phone."
 
 
@@ -45,10 +39,10 @@ def _account(plan: str) -> dict[str, object]:
     return found
 
 
-def drive(work_dir: str, out: str, case: str) -> None:
+def drive(work_dir: str, case: str) -> None:
     """Run in the subprocess: start the app signed in to an open-beta account
     on `case`'s first plan, show the main window, then each step: the server's
-    account plan set, and a `plan` message with those words said. Writes the
+    account plan set, and a `plan` message with those words said. Reports the
     account reads after start, the Account page's plan and every toast -
     and those shown while the main window was hidden or minimised (`WINDOW`:
     the window put so after it is first shown, before the steps)."""
@@ -58,29 +52,19 @@ def drive(work_dir: str, out: str, case: str) -> None:
     from PySide6.QtCore import QTimer
     from tests.shell import recorder as r
 
+    import polyglotic_desktop.main.account_status as polling
     from polyglotic_desktop.connection import tls
     from polyglotic_desktop.ui_next import toast
     from polyglotic_desktop.ui_next.views.plan import PlanLine, PlanWords
 
     plan_at_start, steps = CASES[case]
-    work = Path(work_dir)
-    main_mod = r.load_main_module(None, work)
-    main_mod.BETA_ACCOUNT_REFRESH_MS = 10**9  # the 30 s poll never comes
-    log = r.EventLog()
-    state: dict[str, Any] = {}
-    data = work / "data"
-    dicts = r.make_sample_dictionaries(work / "dictionaries")
-    updates = work / "updates"
-    updates.mkdir(parents=True, exist_ok=True)
-    r.seed_data_folder(
-        data,
-        settings={
-            "learning": "zh",
-            "whole_system": False,
-            "apps": [],
-            "first_run_step": "done",
-        },
+    polling.BETA_ACCOUNT_REFRESH_MS = 10**9  # the 30 s poll never comes
+    journey = OffscreenApp(
+        work_dir,
+        {"learning": "zh", "whole_system": False, "apps": [], "first_run_step": "done"},
+        updates_exist_ok=True,
     )
+    state = journey.state
     server_plan = [plan_at_start]
     reads: list[str] = []
     toasts: list[str] = []
@@ -145,32 +129,8 @@ def drive(work_dir: str, out: str, case: str) -> None:
 
         ready()
 
-    server = r.FakeServer()
-    try:
-        fake_os = r._make_os_adapters(
-            main_mod, log, data, os_name="linux-6", lock_held=False,
-            signed_in=True, with_translocation=False, dictation=True,
-            list_voices_at_start=False,
-        )  # fmt: skip
-        main_mod.os_adapters = lambda system=sys.platform: fake_os
-        r._install_main_wrappers(
-            main_mod, log, state,
-            fake_updater=r._FakeUpdater(log, available=None, installed=False),
-            on_linux_override=False, tray_available=True, on_exec=run, hang=None,
-            work_dir=work,
-        )  # fmt: skip
-        r._install_run_health_wrappers(
-            main_mod, log, state, work, short_freeze=False, crash_before_paint=False
-        )
-        argv = [
-            "--data", str(data), "--dictionaries", str(dicts),
-            "--server", server.url, "--updates", str(updates),
-        ]  # fmt: skip
-        with contextlib.suppress(SystemExit):
-            main_mod.main(argv)
-    finally:
-        server.stop()
-    Path(out).write_text(json.dumps(seen), encoding="utf-8")
+    journey.run(run, signed_in=True)
+    send_result(seen)
 
 
 CASES: dict[str, tuple[str, list[tuple[str, str]]]] = {
@@ -196,23 +156,11 @@ WINDOW: dict[str, str] = {
 
 
 def run_app(case: str, tmp_path: Path) -> dict[str, Any]:
-    out = tmp_path / f"{case}.json"
     code = (
         "import sys; from tests.ui_next.test_plus_confirmed import drive; "
-        "drive(sys.argv[1], sys.argv[2], sys.argv[3])"
+        "drive(sys.argv[1], sys.argv[2])"
     )
-    done = subprocess.run(
-        [sys.executable, "-c", code, str(tmp_path / "run"), str(out), case],
-        cwd=ROOT,
-        env={**os.environ, "QT_QPA_PLATFORM": "offscreen"},
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=False,
-    )
-    assert done.returncode == 0 and out.is_file(), done.stderr[-3000:]
-    found: dict[str, Any] = json.loads(out.read_text(encoding="utf-8"))
-    return found
+    return run_journey(tmp_path, code, case)
 
 
 def test_paying_refreshes_the_account_and_announces_plus_once(tmp_path: Path) -> None:
@@ -283,10 +231,8 @@ def test_an_opened_browser_shows_no_qr(
 def test_a_hidden_or_minimised_main_window_gets_no_notice_over_other_apps(
     tmp_path: Path, case: str
 ) -> None:
-    """Desk FIX 1 (2026-12-04): the toast is a top-level window of its own,
-    so with the main window in the tray or minimised it would show over the
-    game or call. It is dropped; the account is still read, and the plan is
-    on the Account page when the window is next opened."""
+    """The toast has its own window so it can appear while the main window is
+    hidden."""
     seen = run_app(case, tmp_path)
     assert seen["plan_at_end"].startswith("Plus")
     assert seen["toasts_shown_while_hidden"] == []
@@ -294,8 +240,8 @@ def test_a_hidden_or_minimised_main_window_gets_no_notice_over_other_apps(
 
 
 def test_a_plan_the_app_cannot_name_is_not_announced(tmp_path: Path) -> None:
-    """Desk FIX 2: a newer server's plan code this app can't name is read
-    (the Account page says what it can) but not announced as on."""
+    """A newer server's plan code this app can't name is read (the Account page says
+    what it can) but not announced as on."""
     seen = run_app("unknown_plan", tmp_path)
     assert seen["reads_after_start"] == 1
     assert seen["toasts"] == []

@@ -1,7 +1,6 @@
-"""Account, Settings and Help in the new main window (project 109's
-structure, section 7; build step 6): today's pages' commands and states,
-in the new interface's words - caption windows, Home, Words. Made-up
-names only; offscreen."""
+"""Account, Settings and Help in the new main window: today's pages' commands and
+states, in the new interface's words - caption windows, Home, Words. Made-up names
+only; offscreen."""
 
 import re
 import sys
@@ -61,20 +60,6 @@ from polyglotic_desktop.ui_next.views.words import LevelLine
 APP = SourceId("app-1")
 
 
-@pytest.fixture(autouse=True)
-def windows_deleted(qapp: QApplication) -> Iterator[None]:
-    """Every window a test makes is deleted after it. A page kept alive to
-    the end of the run (its signals' lambdas hold it) is destroyed after the
-    application, and the process can end with an error once every test has
-    passed (CI, 2026-11-07)."""
-    before = set(QApplication.topLevelWidgets())
-    yield
-    for widget in QApplication.topLevelWidgets():
-        if widget not in before:
-            widget.deleteLater()
-    QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-
-
 def settle() -> None:
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     QApplication.processEvents()
@@ -105,9 +90,8 @@ def test_account_signed_out_offers_sign_in_and_no_deletion(qapp: QApplication) -
 def test_home_and_account_say_the_same_when_signed_out(
     qapp: QApplication, email: bool
 ) -> None:
-    """polyglotic-hq 228 (224's finding 4): Home's line trailed off on a
-    possessive ("... or your Plus email's") while Account's read well. One
-    string now says what signing in needs, in both."""
+    """Home's line trailed off on a possessive ("... or your Plus email's") while
+    Account's read well. One string now says what signing in needs, in both."""
     from polyglotic_desktop.ui_next.home import StateCard
     from polyglotic_desktop.ui_next.views.home import HomeState, ListeningState
 
@@ -147,7 +131,7 @@ def test_account_signed_in_shows_the_start_of_the_account_id(
 
 
 def test_signed_in_account_offers_i_have_a_code(qapp: QApplication) -> None:
-    """polyglotic-hq 185: the code from a Plus email goes onto this account."""
+    """The code from a Plus email goes onto this account."""
     page = AccountPage()
     assert page.have_code_button.isHidden()  # signed out: Sign in takes any code
     page.set_signed_in(True)
@@ -176,9 +160,8 @@ def test_accounts_buttons_run_the_commands_main_connects(qapp: QApplication) -> 
 def test_accounts_items_that_open_a_dialog_end_in_one_ellipsis(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 228 (224's finding 8): "Delete learning data..." used
-    three dots where the app's other items ("Report a problem…", "Save
-    transcript as…") use the one character."""
+    """ "Delete learning data..." used three dots where the app's other items ("Report
+    a problem…", "Save transcript as…") use the one character."""
     page = AccountPage()
     page.set_signed_in(True)
     texts = [button.text() for button in page.findChildren(QPushButton)]
@@ -228,7 +211,7 @@ def opened_by(
 def test_account_opens_the_privacy_notice_and_the_tester_agreement(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 185: in the browser, never inside the app."""
+    """In the browser, never inside the app."""
     names = ("account.privacy_notice", "account.tester_agreement")
     assert opened_by(AccountPage(), names, monkeypatch) == [
         PRIVACY_NOTICE,
@@ -270,9 +253,9 @@ PAGES: list[SettingsPage] = []
 
 @pytest.fixture(autouse=True)
 def settings_deleted() -> Iterator[None]:
-    """A Settings page deleted at the end of its test, its caption panels
-    with it - not left to the interpreter's exit, where panels still bound to
-    their views crashed Linux's run now and then (261)."""
+    """A Settings page deleted at the end of its test, its caption panels with it -
+    not left to the interpreter's exit, where panels still bound to their views
+    crashed Linux's run now and then."""
     yield
     while PAGES:
         page = PAGES.pop()
@@ -326,10 +309,9 @@ def test_settings_show_the_notices_in_app_language(
 def test_the_first_run_questions_again_are_split_where_each_belongs(
     qapp: QApplication,
 ) -> None:
-    """Settings' "Ask me the first-run questions again" asked the level and
-    what's shared, one after the other (polyglotic-hq 248's 1.4, 262): the
-    level is Learning's, on the language in use's card; what's shared is
-    Account's. Settings asks neither."""
+    """Settings' "Ask me the first-run questions again" asked the level and what's
+    shared, one after the other: the level is Learning's, on the language in use's
+    card; what's shared is Account's. Settings asks neither."""
     page = settings_page()
     assert not hasattr(page, "ask_again") and not hasattr(page, "first_run_again")
     texts = [b.text() for b in page.findChildren(QPushButton)]
@@ -345,7 +327,7 @@ def test_the_first_run_questions_again_are_split_where_each_belongs(
     learning.level_wanted.connect(lambda *_: wanted.append("level"))
     (shown,) = learning.cards
     assert shown.change_level is not None
-    shown.change_level.click()  # its level list (1032 §2), a level chosen
+    shown.change_level.click()  # its level list, a level chosen
     assert shown.levels is not None and shown.levels.isVisible()
     shown.levels.actions()[0].trigger()
     shown.levels.close()
@@ -405,15 +387,12 @@ def test_help_runs_the_check_and_says_the_fix(qapp: QApplication) -> None:
 
 
 def test_help_speaks_of_caption_windows_home_and_words(qapp: QApplication) -> None:
-    """The glossary's words (DOMAIN.md): no overlays, no Audio, Languages,
-    Captions or Vocabulary pages - they're Home, the caption windows' own
-    settings and Words now."""
+    """Page names follow the glossary."""
     page = HelpPage(lambda: facts_with(True))
     every = [t for p in Problem for t in help_page.problem(p, "Video Player")]
     every += texts(page)
     joined = " ".join(every)
-    # Home has no tick boxes: an app is added with "+" (135, 2026-11-07);
-    # "Captions >" was the old page, Settings > Captions is today's (261)
+    # Apps are added with "+". Caption settings live under Settings > Captions.
     without = joined.replace("Settings > Captions >", "")
     for old in ("overlay", "on Audio", "Vocabulary", "Captions >", "on Languages"):
         assert old not in without, old
@@ -435,11 +414,7 @@ def test_help_opens_the_privacy_notice_and_tester_agreement(
     assert opened_by(page, names, monkeypatch) == [PRIVACY_NOTICE, TESTER_AGREEMENT]
 
 
-# The ruled "What we keep" answer (1882; RULES #28, #60, the ruling of
-# 2026-12-05): sharing as chosen, transcripts and recordings kept or
-# deleted as chosen - not "only if you turn them on", not "until you quit".
-# It names the Account page's own button, "Choose shared data" (910's name;
-# main's 2030, carried by the forward merge of 0.1.17).
+# Sharing and retention follow the learner's settings.
 WHAT_WE_KEEP_PC = (
     "Only speech leaves this PC. Our server turns it into captions and "
     "translations and doesn't store them or the audio. Your transcripts and "
@@ -456,8 +431,7 @@ _UNTIL_YOU_QUIT = (
     "your minutes, a record of each session (never what was said) and the "
     "words you look up, save or mark. "
 )
-# The sources the ruled answer replaced (1882), main's 2030 wording of the
-# same answer, and 1882's first naming of the button: no catalogue keeps them.
+# Reject obsolete wording in every catalogue.
 OLD_WHAT_WE_KEEP = tuple(
     old.replace("{machine}", machine)
     for machine in ("PC", "Mac")
@@ -502,8 +476,7 @@ def test_no_catalogue_keeps_the_old_what_we_keep() -> None:
 def test_help_opens_the_servers_status_page_beside_check_again(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """Polyglotic-hq 563 (540's status page): whether the server is up,
-    from outside the app, a click from the check."""
+    """Whether the server is up, from outside the app, a click from the check."""
     page = HelpPage(lambda: facts_with(True))
     assert page.status_page.text() == "Server status"
     assert opened_by(page, ("help.status_page",), monkeypatch) == [
@@ -579,15 +552,15 @@ def test_settings_hide_dictation_where_the_os_has_none(
 def test_settings_turn_dictation_on_and_choose_its_key(
     qapp: QApplication, pc: None
 ) -> None:
-    """Dictation's card (polyglotic-hq 283): off until turned on; each change
-    asked for as the settings name it; a key another program has said. Its
-    language list and Australian spelling were retired (1663 U4)."""
+    """Dictation's card: off until turned on; each change asked for as the settings
+    name it; a key another program has said. Its language list and Australian spelling
+    were retired."""
     page = settings_page()
     page.show_section("dictation")
     page.show()
     settle()
     assert not page.dictation_on.switch.isChecked()
-    assert page.dictation_key.text() == "Right Ctrl"  # polyglotic-hq 289
+    assert page.dictation_key.text() == "Right Ctrl"
     assert page.dictation_on.detail.text().startswith("Hold Right Ctrl and speak")
     assert not hasattr(page, "dictation_language")  # it hears Detect
     assert not hasattr(page, "dictation_australian")
@@ -624,10 +597,10 @@ def key_event(kind: QEvent.Type, key: Qt.Key, scan: int = 0, vk: int = 0) -> QKe
 def test_settings_say_when_the_os_doesnt_let_dictation_type(
     qapp: QApplication,
 ) -> None:
-    """polyglotic-hq 438: a Mac without the Accessibility permission -
-    Settings > Dictation says why nothing is typed and where to allow it,
-    with a way to System Settings; asked again each time it shows, so it
-    goes once the learner has given it. Windows asks nothing: never shown."""
+    """A Mac without the Accessibility permission - Settings > Dictation says why
+    nothing is typed and where to allow it, with a way to System Settings; asked again
+    each time it shows, so it goes once the learner has given it. Windows asks
+    nothing: never shown."""
     page = settings_page()
     page.show_section("dictation")
     page.show()
@@ -658,9 +631,9 @@ def test_settings_say_when_the_os_doesnt_let_dictation_type(
 def test_settings_dictation_key_is_pressed_in_a_box(
     qapp: QApplication, pc: None
 ) -> None:
-    """polyglotic-hq 289: click the key, press the one you want - taken if
-    nothing refuses it, refused with why if something does, Reset back to
-    Right Ctrl; the dictation key let go meanwhile."""
+    """Click the key, press the one you want - taken if nothing refuses it, refused
+    with why if something does, Reset back to Right Ctrl; the dictation key let go
+    meanwhile."""
     page = settings_page()
     page.show_section("dictation")
     page.show()
@@ -704,8 +677,7 @@ def test_settings_dictation_key_is_pressed_in_a_box(
     press(box, Qt.Key.Key_A, 0x1E, 0x41)
     assert wanted == ["ctrl+alt+d", "right_ctrl", "a"]
     assert page.dictation_key_note.isHidden()
-    # one of the app's own hotkeys (Settings > App lists them): with Shift
-    # on Linux (570)
+    # one of the app's own hotkeys (Settings > App lists them): with Shift on Linux
     box.click()
     down(Qt.Key.Key_Control, 0x1D)
     down(Qt.Key.Key_Alt, 0x38)
@@ -794,9 +766,9 @@ def test_the_dictation_key_box_takes_tab_and_stops_when_left(
 
 
 def test_the_check_lines_words_start_in_one_column(qapp: QApplication) -> None:
-    """✓ ✗ and – are each a different width: as the first characters of a
-    line's own text they started its words 2 to 4 px apart from row to row
-    (polyglotic-hq 376, 403). The mark has a column of its own."""
+    """✓ ✗ and – are each a different width: as the first characters of a line's own
+    text they started its words 2 to 4 px apart from row to row. The mark has a column
+    of its own."""
     page = HelpPage(lambda: facts_with(True))
     page.resize(760, 600)
     page.show()
@@ -815,10 +787,7 @@ def test_the_check_lines_words_start_in_one_column(qapp: QApplication) -> None:
 
 
 def test_help_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
-    """polyglotic-hq 400 (found by 398): Help's Set up and its check said
-    "Lock all (Ctrl+Alt+L)", "press Ctrl+Alt+P" and "Press Ctrl+Alt+H" in a
-    build whose hotkeys did nothing (398's preview build registers none);
-    now only the hotkeys that work are named - all or none in a passage."""
+    """Help must show only registered shortcuts."""
     now = time.monotonic()
     speech = {APP: SourceActivity(now - 300, now - 200, now - 1, now - 20)}
     no_captions = replace(facts_with(False), activity=speech, last_caption=None)
@@ -835,7 +804,7 @@ def test_help_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
     assert keys("Ctrl+Alt+P") in said()
     page.show_hotkeys([])  # none works
     assert keys("Ctrl+Alt+L")[:-1] not in said(), said()
-    # Linux names Home alone: GNOME has no tray without an extension (571)
+    # Linux names Home alone: GNOME has no tray without an extension
     in_menu = pc_mac_or_linux(" or in the tray menu", " or in the menu bar's menu", "")
     or_menu = pc_mac_or_linux(" or the tray menu", " or the menu bar's menu", "")
     assert f"Choose Resume on Home{in_menu}." in said()
@@ -856,10 +825,9 @@ def test_help_names_only_the_hotkeys_that_work(qapp: QApplication) -> None:
 def test_dictation_key_on_a_mac(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 429: on a Mac the key is named as its menus write it
-    (Qt's Ctrl is Command, its Meta Control: "right_ctrl" is Right ⌘), the
-    box reads a Mac's key codes (Tab is 0x30, which is "0" on Windows), and
-    a refusal names a Mac's keys."""
+    """On a Mac the key is named as its menus write it (Qt's Ctrl is Command, its Meta
+    Control: "right_ctrl" is Right ⌘), the box reads a Mac's key codes (Tab is 0x30,
+    which is "0" on Windows), and a refusal names a Mac's keys."""
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     assert key_words("right_ctrl") == "Right ⌘"
     assert key_words("ctrl+win+d") == "⌃⌘D"
@@ -902,8 +870,8 @@ def test_dictation_key_on_a_mac(
     press(box, Qt.Key.Key_Tab, 0, 0x30)
     assert page.dictation_key_note.isHidden()
     assert wanted == ["right_ctrl", "ctrl+win+d", "tab"]
-    # ⌃⌘L, the Mac's Lock hotkey (polyglotic-hq 428, 438): one of the app's
-    # own - not "another program has it" once the OS refuses it
+    # ⌃⌘L, the Mac's Lock hotkey: one of the app's own - not "another program has it"
+    # once the OS refuses it
     box.click()
     down(Qt.Key.Key_Meta, 0x3B)
     down(Qt.Key.Key_Control, 0x37)
@@ -930,10 +898,9 @@ def test_dictation_key_on_a_mac(
 def test_settings_dictation_says_a_macs_keys_and_menu_bar(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """polyglotic-hq 451: on a Mac, Settings > Dictation's notes name a
-    Mac's keys (Right ⌘, ⌃⌘E, ⌃ ⌥ ⌘) and its menu bar, not Right Ctrl, Win
-    or the tray; the example combination is one the app takes; Windows'
-    text is unchanged."""
+    """On a Mac, Settings > Dictation's notes name a Mac's keys (Right ⌘, ⌃⌘E, ⌃ ⌥ ⌘)
+    and its menu bar, not Right Ctrl, Win or the tray; the example combination is one
+    the app takes; Windows' text is unchanged."""
     monkeypatch.setattr(os_words, "on_a_mac", lambda: False)  # Windows' first
     windows = settings_page()
     said = " ".join(texts(windows))
@@ -941,7 +908,7 @@ def test_settings_dictation_says_a_macs_keys_and_menu_bar(
         "Right Ctrl, F9, Ctrl + Alt + D… While dictation is on, the key you choose"
         in said
     )
-    # the dictation-language row and its tray note are retired (1663 U4)
+    # the dictation-language row and its tray note are retired
     assert "The tray's menu switches it too." not in said
     monkeypatch.setattr(os_words, "on_a_mac", lambda: True)
     page = settings_page()

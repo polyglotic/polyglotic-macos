@@ -1,8 +1,4 @@
-"""Regression tests for 2933: live multi-source grouping and orphaned-session recovery.
-
-Driven through the real ``new_interface`` / ``HistoryPage`` / ``SqliteHistory`` /
-``SessionAudio`` / ``ClipStore`` production paths with invented captions only.
-"""
+"""Live sessions grouped by source."""
 
 from __future__ import annotations
 
@@ -74,15 +70,15 @@ def _session_rows(page: HistoryPage) -> list[tuple[str, str]]:
 def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Bug 1: mic ('You') and system starting within a few ms in one run must
-    appear as one 'Live now' row with both sources, separate from earlier ended runs."""
+    """Mic ('You') and system starting within a few ms in one run must appear as one
+    'Live now' row with both sources, separate from earlier ended runs."""
     path = tmp_path / "history.db"
     now = datetime.now(UTC)
     earlier_start = now - timedelta(hours=2)
     earlier_end = now - timedelta(minutes=10)
 
     # Seed one normal ended multi-source session before the current run.
-    seeded = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=now)
+    seeded = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     try:
         for sid, category, source, lang in (
             ("ended-mic", "microphone", "mic", "en"),
@@ -179,9 +175,9 @@ def test_two_live_sources_starting_within_milliseconds_show_one_live_history_row
 def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Bug 2: sessions left open by an earlier process close on next start at
-    their last line's time (or start time if empty), and only the running app's
-    owned session may show 'Live now'."""
+    """Sessions left open by an earlier process close on next start at their last
+    line's time (or start time if empty), and only the running app's owned session may
+    show 'Live now'."""
     path = tmp_path / "history.db"
     yesterday = datetime(2026, 12, 10, 8, 32, 0, tzinfo=UTC)
     mic_last = yesterday + timedelta(minutes=1, seconds=15)
@@ -190,7 +186,7 @@ def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
     empty_start = yesterday - timedelta(hours=1)
 
     # Simulate an earlier process that exited uncleanly with open sessions.
-    earlier = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=yesterday)
+    earlier = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     try:
         mic_header = SessionHeader(
             "orphan-mic",
@@ -353,7 +349,7 @@ def test_orphaned_open_sessions_close_on_restart_and_only_owned_shows_live_now(
 def test_retention_treats_recovered_sessions_like_ordinary_sessions(
     qapp: QApplication, tmp_path: Path
 ) -> None:
-    """Bug 2 retention: recovered sessions obey Never keep, Keep/Ask, clips, and deletion."""
+    """Recovered sessions respect retention settings, clips and deletion."""
     path = tmp_path / "history.db"
     recordings_root = tmp_path / "session-recordings"
     clips_path = tmp_path / "audio-clips.sqlite"
@@ -364,7 +360,7 @@ def test_retention_treats_recovered_sessions_like_ordinary_sessions(
     unkept_id = str(uuid.uuid4())
 
     # Seed non-overlapping orphaned open sessions from an unclean exit, plus clips.
-    earlier = SqliteHistory(path, rules=Retention(KeepFor.FOREVER), now=started)
+    earlier = SqliteHistory(path, rules=Retention(KeepFor.FOREVER))
     expected_ends: dict[str, str] = {}
     try:
         for index, (sid, source, title) in enumerate(

@@ -1,4 +1,4 @@
-"""A release, end to end, against stand-ins (polyglotic-hq project 081).
+"""A release, end to end, against stand-ins.
 
 - A tag becomes the version the app reports in `hello`, and the channel it
   was packed for (decision 0015): tag -> stamp -> the app's reader -> the
@@ -45,13 +45,6 @@ from polyglotic_desktop.core.releases.updates import UpdateCheck, Updates
 from polyglotic_desktop.ports.updates import Update
 
 TAG = "v1.2.3"
-
-
-@pytest.fixture
-def server() -> Iterator[FakeServer]:
-    fake = FakeServer()
-    yield fake
-    fake.stop()
 
 
 def stamped(tmp_path: Path, tag: str, channel: str) -> AppInfo:
@@ -196,12 +189,10 @@ def test_a_feed_without_its_signature_is_refused(
 
 
 def test_a_dry_run_is_a_version_velopack_accepts() -> None:
-    """The first dry run (2026-11-06) failed at `vpk pack`: v0.0.0 is
-    refused, a package version must be >= 0.0.1."""
     workflows = Path(__file__).parent.parent / ".github" / "workflows"
     release = (workflows / "release.yml").read_text("utf-8")
     found = re.search(r"else tag=v(\d+)\.(\d+)\.(\d+); fi", release)
     assert found, "release.yml no longer names a dry run's version"
     assert tuple(map(int, found.groups())) >= (0, 0, 1)
     package = yaml.safe_load((workflows / "package.yml").read_text("utf-8"))
-    assert package["env"]["TAG"] == "v0.0.1"  # Package builds the same version
+    assert package["env"]["TAG"] == "v0.0.1"  # Windows package builds the same version

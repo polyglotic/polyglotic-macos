@@ -1,4 +1,4 @@
-"""The sample Home offers when nothing is playing (polyglotic-hq 176): a
+"""The sample Home offers when nothing is playing: a
 short recording in the language being learned - FLEURS sentences, CC BY
 4.0, credited in `data/samples/CREDITS.md` - played aloud by the app and
 handed to the speech pipeline as a source of its own, so it's captioned

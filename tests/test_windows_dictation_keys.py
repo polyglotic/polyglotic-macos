@@ -6,7 +6,7 @@ key goes down, and every key's state is read from a stand-in keyboard, so
 nothing is pressed and nothing reaches whatever has the keyboard;
 registration is tried with Ctrl+Alt+Shift+Pause - a combination nothing
 should be using - held for a moment only. A key held alone (Right Ctrl,
-Ctrl+Win; polyglotic-hq 289) is read from the stand-in alone. Typing's
+Ctrl+Win) is read from the stand-in alone. Typing's
 events are built and checked, never sent."""
 
 import ctypes
@@ -127,8 +127,8 @@ def test_a_combination_says_when_it_goes_down_and_when_any_of_its_keys_comes_up(
 
 
 def test_repeated_wm_hotkey_while_held_stays_one_hold() -> None:
-    """Real keyboards send repeated WM_HOTKEY notifications while a key is held
-    (651): they must not queue extra down/up pairs after release."""
+    """Real keyboards send repeated WM_HOTKEY notifications while a key is held: they
+    must not queue extra down/up pairs after release."""
     keys, calls = Keys(), Calls()
     key = HoldKey(
         UNUSUAL, calls("down"), calls("up"), key_down=keys, poll=0.005, release_polls=3
@@ -153,7 +153,7 @@ def test_repeated_wm_hotkey_while_held_stays_one_hold() -> None:
 
 def test_a_brief_async_key_state_drop_does_not_split_a_hold() -> None:
     """A single false poll from GetAsyncKeyState mid-hold must not end the hold
-    early (651); release requires consecutive up polls."""
+    early; release requires consecutive up polls."""
     calls = Calls()
     polls = 0
     released = threading.Event()

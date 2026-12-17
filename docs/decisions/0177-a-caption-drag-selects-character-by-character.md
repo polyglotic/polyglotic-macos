@@ -2,12 +2,6 @@
 
 - **Status:** accepted; amends [0150](0150-a-caption-window-selects-by-places-and-never-takes-the-keyboard.md) (its gesture's snap to whole words)
 - **Date:** 2026-11-16
-- **Decided by:** the user, trying 0.1.7 preview 1 (2026-11-16, polyglotic-hq
-  395): "in this situation gang gang can't highlight individual gang, then
-  can't highlight na individually. I want each character to be selectable
-  one by one for flexible copy paste, not clause by clause selection" -
-  0150's own "what would make us reverse it" ("learners wanting
-  character-exact ends: drop the snap to whole words").
 
 ## Situation
 
@@ -33,29 +27,19 @@ end jumped a word at a time instead of following the mouse.
 - **A double-click on a word selects the word whole** and holds it to
   copy, as in any text, so the whole word is still one gesture away; its
   first click has already looked it up.
-- The rest of 0150 stands: selections are places, both sides of a clause
-  are held whole when the drag crosses from what was said into its
-  translation, kept until a click elsewhere or Esc, copied by a
-  right-click or Ctrl+C, the window never takes the keyboard. Enforced by
-  `tests/ui_next/test_select_captions.py`.
+- Keep the [text endpoints](0150-a-caption-window-selects-by-places-and-never-takes-the-keyboard.md)
+  across line breaks. A selection spanning both sides of a clause clips
+  each endpoint row at the selected character. A click can focus the
+  window. The [caption guide](../caption-model.md#selection) describes
+  copying with and without focus.
 
 ## Why
 
-- It's what the learner asked for, and what every text field does: the
-  selection follows the mouse.
-- The double-click keeps a quick whole-word copy, the one thing the snap
-  gave, without making every drag jump.
-- Not taken: a modifier key to switch between words and characters (over a
-  game the key may be the game's, 0150's reason against keys).
+The selection follows the pointer even in scripts without spaces.
+Double-click keeps whole-word copying available without a modifier that
+a game might also consume.
 
-## What would make us reverse it
-
-- Learners finding it fiddly to select whole words with a drag in a
-  language without spaces: snap only the end the mouse is at, after a
-  pause, or offer the snap as a choice.
-
-## How we'd reverse it
-
-`CaptionWindow._select_to`, `_select_across` and `mouseDoubleClickEvent`
-hold the gesture (0150's `_snapped` and `_snapped_place` went in this
-change); each is a few lines, with its tests in `test_select_captions.py`.
+Revisit the gesture if selecting a whole word becomes difficult. Check
+both [drag thresholds](../../tests/ui_next/test_caption_gestures.py)
+and [character ranges](../../tests/test_caption_selection.py) when
+changing it.

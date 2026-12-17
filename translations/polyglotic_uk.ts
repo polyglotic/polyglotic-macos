@@ -335,7 +335,187 @@
 <context>
     <name>CaptionWindow</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption/canvas.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/band.py"/>
+        <source>Word links</source>
+        <translation>Зв’язки слів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller captions (Ctrl+wheel)</source>
+        <translation>Зменшити субтитри (Ctrl+коліщатко)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger captions (Ctrl+wheel)</source>
+        <translation>Збільшити субтитри (Ctrl+коліщатко)</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Smaller translation</source>
+        <translation>Переклад дрібніше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Bigger translation</source>
+        <translation>Переклад більше</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Match</source>
+        <translation>Зрівняти</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Set the translation size equal to the caption size</source>
+        <translation>Зробити розмір перекладу таким самим, як розмір субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lock all caption windows</source>
+        <translation>Закріпити всі вікна субтитрів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Settings</source>
+        <translation>Налаштування</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Minimise</source>
+        <translation>Згорнути</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Report a problem</source>
+        <translation>Повідомити про проблему</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Start new windows with these languages</source>
+        <translation>Застосовувати ці мови в нових вікнах</translation>
+    </message>
+    <message>
+        <location/>
+        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
+        <translation>Нові вікна субтитрів беруть мови цього вікна – і мову мовлення теж, а не «Авто»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Ask when a window opens</source>
+        <translation>Питати під час відкриття вікна</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
+        <translation>У кожному новому вікні субтитрів потрібно вибрати мову мовлення й мову перекладу, доки ви не натиснете «Зробити типовим»</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Lyrics</source>
+        <translation>Тексти пісень</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
+        <translation>Створює субтитри до співу в музичних програвачах із режимом «Авто» для мови мовлення. Звук надсилається по кілька секунд навіть без мовлення. Якщо вимкнути, надсилається лише мовлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Show my speech here</source>
+        <translation>Показувати моє мовлення тут</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your mic is sent for your captions only while this is on</source>
+        <translation>Звук із мікрофона надсилається для ваших субтитрів лише тоді, коли цю функцію ввімкнено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>All caption settings…</source>
+        <translation>Усі налаштування субтитрів…</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Colours, font, word links and the rest - for every window, in Settings</source>
+        <translation type="unfinished">Кольори, шрифт, зв’язки слів та решта — для всіх вікон, у Налаштуваннях</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Copy all captions</source>
+        <translation>Копіювати всі субтитри</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption this window holds, with its time and translation</source>
+        <translation>Усі субтитри цього вікна, з часом і перекладом</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Side panel</source>
+        <translation type="unfinished">Бічна панель</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open in Polyglotic</source>
+        <translation type="unfinished">Відкрити в Polyglotic</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Join windows</source>
+        <translation>Об’єднати вікна</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Every caption window side by side in one window</source>
+        <translation>Усі вікна субтитрів поруч в одному вікні</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Stop captioning {app}</source>
+        <translation>Зупинити субтитри для {app}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Languages: {languages}</source>
+        <translation>Мови: {languages}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>→ {code}</source>
+        <translation>→ {code}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Original only</source>
+        <translation>Лише оригінал</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Drag the top edge for more lines</source>
+        <translation>Потягніть верхній край, щоб рядків було більше</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/notices.py"/>
+        <source>Sessions and their audio are kept on this PC until you delete them.</source>
+        <translation type="unfinished">Сеанси та їхній звук зберігаються на цьому комп’ютері, доки ви їх не видалите.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
+        <translation type="unfinished">Сеанси та їхній звук зберігаються на цьому Mac, доки ви їх не видалите.</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Change</source>
+        <translation type="unfinished">Змінити</translation>
+    </message>
+    <message>
+        <location/>
+        <source>OK</source>
+        <translation type="unfinished">Гаразд</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/panel_paint.py"/>
         <source>Everything the PC plays is captioned here</source>
         <translation>Тут показуються субтитри до всього звуку з ПК</translation>
     </message>
@@ -358,6 +538,11 @@
         <location/>
         <source>Waiting for audio…</source>
         <translation>Чекаю на звук…</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/ui_next/caption/popovers.py"/>
+        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
+        <translation>Зв’язкам слів потрібен оригінал: увімкніть «Показувати оригінал над перекладом» у Налаштуваннях</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption/wording.py"/>
@@ -469,11 +654,6 @@
         <location/>
         <source>Detect</source>
         <translation>Авто</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Original only</source>
-        <translation>Лише оригінал</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/caption_notices.py"/>
@@ -647,164 +827,9 @@
     </message>
     <message>
         <location/>
-        <source>Sessions and their audio are kept on this PC until you delete them.</source>
-        <translation type="unfinished">Сеанси та їхній звук зберігаються на цьому комп’ютері, доки ви їх не видалите.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions and their audio are kept on this Mac until you delete them.</source>
-        <translation type="unfinished">Сеанси та їхній звук зберігаються на цьому Mac, доки ви їх не видалите.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Change</source>
-        <translation type="unfinished">Змінити</translation>
-    </message>
-    <message>
-        <location/>
-        <source>OK</source>
-        <translation type="unfinished">Гаразд</translation>
-    </message>
-    <message>
-        <location/>
         <source>re-spoken</source>
-        <extracomment>on a caption the learner said again for the other person (567)</extracomment>
+        <extracomment>on a caption the learner said again for the other person</extracomment>
         <translation>повтор</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links</source>
-        <translation>Зв’язки слів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller captions (Ctrl+wheel)</source>
-        <translation>Зменшити субтитри (Ctrl+коліщатко)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger captions (Ctrl+wheel)</source>
-        <translation>Збільшити субтитри (Ctrl+коліщатко)</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Smaller translation</source>
-        <translation>Переклад дрібніше</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Bigger translation</source>
-        <translation>Переклад більше</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Match</source>
-        <translation>Зрівняти</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Set the translation size equal to the caption size</source>
-        <translation>Зробити розмір перекладу таким самим, як розмір субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lock all caption windows</source>
-        <translation>Закріпити всі вікна субтитрів</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Settings</source>
-        <translation>Налаштування</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Minimise</source>
-        <translation>Згорнути</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Report a problem</source>
-        <translation>Повідомити про проблему</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Start new windows with these languages</source>
-        <translation>Застосовувати ці мови в нових вікнах</translation>
-    </message>
-    <message>
-        <location/>
-        <source>New caption windows take this one&apos;s languages - what they speak too, not Detect</source>
-        <translation>Нові вікна субтитрів беруть мови цього вікна – і мову мовлення теж, а не «Авто»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Ask when a window opens</source>
-        <translation>Питати під час відкриття вікна</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Each new caption window asks what its app speaks and what to translate into, until you choose Use as my default</source>
-        <translation>У кожному новому вікні субтитрів потрібно вибрати мову мовлення й мову перекладу, доки ви не натиснете «Зробити типовим»</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Lyrics</source>
-        <translation>Тексти пісень</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Captions singing in music players whose spoken language is Detect. Their sound is sent even without speech, a few seconds at a time. Off: only speech is sent</source>
-        <translation>Створює субтитри до співу в музичних програвачах із режимом «Авто» для мови мовлення. Звук надсилається по кілька секунд навіть без мовлення. Якщо вимкнути, надсилається лише мовлення</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Show my speech here</source>
-        <translation>Показувати моє мовлення тут</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your mic is sent for your captions only while this is on</source>
-        <translation>Звук із мікрофона надсилається для ваших субтитрів лише тоді, коли цю функцію ввімкнено</translation>
-    </message>
-    <message>
-        <location/>
-        <source>All caption settings…</source>
-        <translation>Усі налаштування субтитрів…</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Colours, font, word links and the rest - for every window, in Settings</source>
-        <translation type="unfinished">Кольори, шрифт, зв’язки слів та решта — для всіх вікон, у Налаштуваннях</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Copy all captions</source>
-        <translation>Копіювати всі субтитри</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption this window holds, with its time and translation</source>
-        <translation>Усі субтитри цього вікна, з часом і перекладом</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Side panel</source>
-        <translation type="unfinished">Бічна панель</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Open in Polyglotic</source>
-        <translation type="unfinished">Відкрити в Polyglotic</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Join windows</source>
-        <translation>Об’єднати вікна</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Every caption window side by side in one window</source>
-        <translation>Усі вікна субтитрів поруч в одному вікні</translation>
     </message>
     <message>
         <location/>
@@ -815,31 +840,6 @@
         <location/>
         <source>Hide side panel</source>
         <translation type="unfinished">Сховати бічну панель</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Stop captioning {app}</source>
-        <translation>Зупинити субтитри для {app}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Word links need what was said: turn on “Show the original above the translation” in Settings</source>
-        <translation>Зв’язкам слів потрібен оригінал: увімкніть «Показувати оригінал над перекладом» у Налаштуваннях</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Languages: {languages}</source>
-        <translation>Мови: {languages}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>→ {code}</source>
-        <translation>→ {code}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Drag the top edge for more lines</source>
-        <translation>Потягніть верхній край, щоб рядків було більше</translation>
     </message>
     <message>
         <location/>
@@ -868,11 +868,6 @@
     </message>
     <message>
         <location/>
-        <source>Caption unsaved — Undo</source>
-        <translation type="unfinished">Субтитр вилучено зі збережених — Скасувати</translation>
-    </message>
-    <message>
-        <location/>
         <source>Nothing to copy yet</source>
         <translation>Поки нічого копіювати</translation>
     </message>
@@ -891,6 +886,11 @@
         <translation type="unfinished">Наведіть вказівник на субтитр і натисніть закладку, щоб зберегти його.</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
+        <source>Caption unsaved — Undo</source>
+        <translation type="unfinished">Субтитр вилучено зі збережених — Скасувати</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/live_pill.py"/>
         <source>Back to the newest captions</source>
         <translation>До останніх субтитрів</translation>
@@ -899,7 +899,7 @@
 <context>
     <name>CaptionWindows</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/window_wiring.py"/>
         <source>Copied the newest caption</source>
         <translation>Останній субтитр скопійовано</translation>
     </message>
@@ -1246,11 +1246,6 @@
     <name>DesktopApp</name>
     <message>
         <location filename="../src/polyglotic_desktop/main/__init__.py"/>
-        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
-        <translation>Ваш Mac не дозволив Polyglotic користуватися мікрофоном, тому ваше власне мовлення не має субтитрів. Щоб вони були, дозвольте Polyglotic у «Системні параметри» &gt; «Приватність і безпека» &gt; «Мікрофон», а потім увімкніть «Показувати моє мовлення тут».</translation>
-    </message>
-    <message>
-        <location/>
         <source>PC audio</source>
         <translation type="unfinished">Звук ПК</translation>
     </message>
@@ -1281,7 +1276,7 @@
         <translation>Polyglotic {version}, {os} ({os_version})</translation>
     </message>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Some of your {language} learning data couldn&apos;t be deleted from this PC. Restart Polyglotic, then delete it again on Account.</source>
         <translation>Частину ваших навчальних даних (мова «{language}») не вдалося видалити з цього ПК. Перезапустіть Polyglotic і видаліть їх ще раз у розділі «Обліковий запис».</translation>
     </message>
@@ -1291,7 +1286,7 @@
         <translation>Частину ваших навчальних даних (мова «{language}») не вдалося видалити з цього Mac. Перезапустіть Polyglotic і видаліть їх ще раз у розділі «Обліковий запис».</translation>
     </message>
     <message>
-        <location/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>The Mac couldn&apos;t list audio sources. Check Screen &amp; System Audio Recording in System Settings.</source>
         <translation>Не вдалося отримати список джерел звуку на Mac. У Системних параметрах перевірте дозвіл на запис екрана й системного аудіо.</translation>
     </message>
@@ -1304,6 +1299,11 @@
         <location/>
         <source>Everything the Mac plays</source>
         <translation>Усе, що відтворює Mac</translation>
+    </message>
+    <message>
+        <location filename="../src/polyglotic_desktop/main/releases_and_notices.py"/>
+        <source>Your Mac didn&apos;t allow Polyglotic to use the microphone, so your own speech isn&apos;t captioned. To caption it, allow Polyglotic in System Settings &gt; Privacy &amp; Security &gt; Microphone, then turn on Show my speech here.</source>
+        <translation>Ваш Mac не дозволив Polyglotic користуватися мікрофоном, тому ваше власне мовлення не має субтитрів. Щоб вони були, дозвольте Polyglotic у «Системні параметри» &gt; «Приватність і безпека» &gt; «Мікрофон», а потім увімкніть «Показувати моє мовлення тут».</translation>
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/main/sources.py"/>
@@ -2160,7 +2160,7 @@
 <context>
     <name>Help</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_live.py"/>
         <source>Polyglotic isn&apos;t allowed to hear what the Mac plays</source>
         <translation>Polyglotic не має дозволу чути, що відтворює Mac</translation>
     </message>
@@ -4647,7 +4647,7 @@
 <context>
     <name>Learning</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/hub.py"/>
+        <location filename="../src/polyglotic_desktop/main/hub_learning.py"/>
         <source>Reset</source>
         <translation>Скинути</translation>
     </message>
@@ -5935,7 +5935,7 @@
 <context>
     <name>OpenBeta</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/auth.py"/>
         <source>To restore a purchase made with another email, sign out and verify that email.</source>
         <translation>Щоб відновити покупку з іншою адресою, вийдіть і підтвердьте цю адресу.</translation>
     </message>
@@ -8736,7 +8736,7 @@
 <context>
     <name>SidePanel</name>
     <message>
-        <location filename="../src/polyglotic_desktop/ui_next/caption_window.py"/>
+        <location filename="../src/polyglotic_desktop/ui_next/line_bookmarks.py"/>
         <source>Open in Polyglotic</source>
         <translation type="unfinished">Відкрити в Polyglotic</translation>
     </message>
@@ -9631,7 +9631,7 @@
 <context>
     <name>Upgrade</name>
     <message>
-        <location filename="../src/polyglotic_desktop/main/__init__.py"/>
+        <location filename="../src/polyglotic_desktop/main/account_status.py"/>
         <source>Local prices are unavailable.</source>
         <translation>Місцеві ціни недоступні.</translation>
     </message>

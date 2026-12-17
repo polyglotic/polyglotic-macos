@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Decided by:** Claude, in polyglotic-hq project 574 (Linux's slice 7),
-  from 571's finding; the port itself is the user's (polyglotic-hq
-  DECISIONS #243, 2026-11-20)
 
 ## Situation
 
@@ -16,7 +13,7 @@ on GNOME, Xfce and the like, with GTK's dialog; on KDE Qt's built-in KDE
 theme, which has no dialog of its own - KDE's own dialogs come from
 plasma-integration's plugin, built against the system's Qt.
 
-571 found `polyglotic.spec` dropping every platform theme plugin
+Tests found `polyglotic.spec` dropping every platform theme plugin
 (`platformthemes`) from the package. So the packed app drew Qt's own
 widget dialog everywhere - a different, plainer dialog from every other
 program's, without the desktop's bookmarks or recent places. Keeping GTK

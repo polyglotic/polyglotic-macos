@@ -1,4 +1,4 @@
-"""App Translocation (polyglotic-hq 433, decision 0205): `ports.system`'s
+"""App Translocation (decision 0205): `ports.system`'s
 `Translocation` for the Mac.
 
 A quarantined app - downloaded, unzipped, and opened anywhere but where

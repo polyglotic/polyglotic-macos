@@ -2,14 +2,12 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-16
-- **Decided by:** Claude (polyglotic-hq 419), a reversible tooling choice
-  inside the agreed start budget (DECISIONS.md #53)
 
 ## Situation
 
 The packed app's build launches it once with `--check-install` and fails
 if the main window takes longer than `START_PACKED` (1000 ms) from the
-launch. On GitHub's Mac (polyglotic-hq 419's run 1, 2026-11-16) the first
+launch. On GitHub's Mac (run 1, 2026-11-16) the first
 launch of the newly signed `Polyglotic.app` took 1.775 s. A newly signed
 app's first launch on a Mac includes macOS' own first look at it:
 Gatekeeper's assessment and the checking of every code page's signature
@@ -24,12 +22,11 @@ report as `first_launch` (its time reported, not judged; it must still
 exit cleanly), and the second launch is judged against `START_PACKED`.
 Windows launches once, as before.
 
-**On GitHub's own Mac runner** (added 2026-11-16, polyglotic-hq 420; the
-choice Claude made from 419's option B): the settled launch is reported and
+**On GitHub's Mac runner** the settled launch is reported and
 held to a ceiling of 2.5 s (`GITHUB_MAC_CEILING_MS`, picked by
 `start_limit_ms` when `RUNNER_ENVIRONMENT` is `github-hosted`), not to
 `START_PACKED`. On the same code that VM's settled launch took 1.051 s
-(419's run 2) and 1.627 s (run 3): its noise is more than half the budget,
+(run 2) and 1.627 s (run 3): its noise is more than half the budget,
 so it can't tell a slow app from a slow VM. The ceiling still catches a
 doubling, such as a heavy import on the start path. The 1000 ms budget is
 unchanged for people's Macs and is measured on one (a person's Mac, not

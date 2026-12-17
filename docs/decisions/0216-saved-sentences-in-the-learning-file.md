@@ -2,9 +2,6 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-17
-- **Decided by:** the user's design (polyglotic-hq journal 2026-11-14,
-  00:07 and 00:26); the open points are Claude's reversible choices in
-  polyglotic-hq 459's brief; built in 459.
 
 ## Situation
 
@@ -49,10 +46,10 @@ them to Anki.
   95th percentile) and 2.3 MB of prepared text. FTS5's own ranking is by
   matched terms' frequency, not "most of the query's words", its default
   tokenizer doesn't split Chinese into characters, and a second index in
-  the learning file would have to be kept in step and scrubbed (213). An
+  the learning file would have to be kept in step and scrubbed. An
   inverted index in memory would be faster at 50,000 (the scan is 73 ms
   median, 189 ms at the 95th percentile there) for more memory and code:
-  not needed at the user's 5,000.
+  not needed at 5,000.
 - Not in the start's read: the start is held to a budget
   (`perf.budgets`); a learner who never opens Sentences never pays.
 

@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/main/__init__.py",
   "new_ceiling": 10303,
-  "reason": "3041: wire History LookupCard, open-on-close lifecycle, live History-to-Study routing, and Settings toggle"
+  "reason": "wire History LookupCard, open-on-close lifecycle, live History-to-Study routing, and Settings toggle"
 }

@@ -1,21 +1,9 @@
-"""Chinese and English learned together: the card for a word comes from
-that word's language's dictionary, every time (polyglotic-hq 337,
-decision 0129) - whichever is main, whatever its row's language says.
-
-A caption has one language, and each of its rows was looked up in that
-language's dictionary alone. A mixed line - an English word in a Chinese
-line, a Chinese name in an English one, or a line the speech model named
-wrongly - then gave "Chinese for it" for an English word with English
-learned, and nothing at all for a Chinese word: not even found to hover.
-
-Through the real lookup path: `main.learner_tools` and `main.tools_beside`
-on dictionary files written from the samples, the real `Lookup`.
-Made-up text; offscreen."""
+"""Choose each word's dictionary by script even when a mixed caption has a different
+language label (decision 0129)."""
 
 import random
 import threading
 from collections.abc import Iterator
-from contextlib import contextmanager
 from dataclasses import replace
 from pathlib import Path
 
@@ -25,7 +13,7 @@ from PySide6.QtWidgets import QApplication
 from tests.lexicon.sample import FakeDictionaryFile, english_sample
 from tests.packs_storage import Bucket, tree_hash
 from tests.test_sqlite_dictionary import write_sample
-from tests.ui.fakes import tools_beside
+from tests.ui.fakes import close_learner_dictionaries, tools_beside
 from tools.recorded_captions import APP, MIC, clause, finished
 
 from polyglotic_desktop import main
@@ -34,7 +22,6 @@ from polyglotic_desktop.adapters.sqlite_dictionary import (
     SqliteDictionary,
     write_dictionary,
 )
-from polyglotic_desktop.adapters.sqlite_learning import SqliteLearningStore
 from polyglotic_desktop.core.learning.languages import LearningLanguages
 from polyglotic_desktop.core.learning.levels import LanguageChoices
 from polyglotic_desktop.core.learning.lookups import LookupContext
@@ -103,18 +90,14 @@ def dictionary_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
 
 def opened(
     bucket: Bucket,
-    tmp_path: Path,
+    data: Path,
     main_language: str,
     also: tuple[str, ...],
 ) -> tuple[LearningTools, list[BackgroundLearningStore | SqliteDictionary]]:
-    """The tools as `main` opens them: the main language's, then every
-    other full language learned beside it, with Russian's pack opened as
-    `main.open_pack` opens a downloaded one (327), and every language
-    learned told to the tools (`set_choices`, as the app does). With them,
-    what to close."""
+    """Open the primary language, the other learned languages and the Russian pack as at
+    startup."""
     folder = bucket.unchanged()
     pack, file = main.open_pack(folder / "wiktru-en.sqlite", "ru")
-    data = tmp_path / "data"
     tools, store = main.learner_tools(folder, main_language == "en", data, {"ru": pack})
     languages = LearningLanguages.of(main_language, also)
     beside = tools_beside(tools, folder, data, languages)
@@ -122,37 +105,27 @@ def opened(
     return tools, [store, *(s for _, s in beside), file]
 
 
-@contextmanager
-def opened_together(
-    dictionary_bucket: Bucket, tmp_path: Path, main_language: str
+@pytest.fixture(params=["zh", "en"])
+def both(
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    memory_learning_data: Path,
+    request: pytest.FixtureRequest,
 ) -> Iterator[LearningTools]:
     """Chinese and English learned, either main - and Russian, with its
     pack: its learning data opens beside theirs (decision 0175)."""
+    main_language = request.param
     other = "en" if main_language == "zh" else "zh"
-    tools, stores = opened(dictionary_bucket, tmp_path, main_language, (other, "ru"))
+    tools, stores = opened(
+        dictionary_bucket, memory_learning_data, main_language, (other, "ru")
+    )
     try:
         assert [t.language for t in tools.every] == [main_language, other, "ru"]
         yield tools
     finally:
         for store in stores:
             store.close()
-
-
-@pytest.fixture(params=["zh", "en"])
-def both(
-    qapp: QApplication,
-    dictionary_bucket: Bucket,
-    tmp_path: Path,
-    request: pytest.FixtureRequest,
-    monkeypatch: pytest.MonkeyPatch,
-) -> Iterator[LearningTools]:
-    # Lookups need fresh learning state per language, but only the save
-    # test needs the real per-language files to catch path collisions.
-    monkeypatch.setattr(
-        main, "open_learning_store", lambda path: SqliteLearningStore(":memory:")
-    )
-    with opened_together(dictionary_bucket, tmp_path, request.param) as tools:
-        yield tools
+        close_learner_dictionaries(tools)
 
 
 def words(tools: LearningTools) -> list[tuple[str, str, tuple[int, int], str | None]]:
@@ -234,37 +207,34 @@ def test_the_card_is_from_the_words_own_languages_dictionary(
         from_own_dictionary(lookup, word)
 
 
-@pytest.mark.parametrize("main_language", ["zh", "en"])
 def test_a_word_is_saved_in_its_own_languages_learning_data(
-    qapp: QApplication,
-    dictionary_bucket: Bucket,
-    tmp_path: Path,
-    main_language: str,
+    both: LearningTools,
 ) -> None:
     """A Chinese word pinned in an English row: saved in Chinese's words,
     not English's - and the reverse."""
-    with opened_together(dictionary_bucket, tmp_path, main_language) as both:
-        zh, en = both.of("zh"), both.of("en")
-        lookup = Lookup(both)
-        lookup.show("北京", LookupContext("I run to 北京"), True, (9, 11), "en")
-        saved = lookup.add_to_deck()
-        assert saved is not None
-        lookup.show("English", LookupContext("这个English游戏"), True, (2, 9), "zh")
-        english = lookup.add_to_deck()
-        assert english is not None
-        assert zh.vocabulary.saved_word(saved.entry_id) is not None
-        assert en.vocabulary.saved_word(english.entry_id) is not None
-        assert zh.vocabulary.saved_word(english.entry_id) is None
-        assert en.vocabulary.saved_word(saved.entry_id) is None
-        assert not any(e == saved.entry_id for e in en.vocabulary.met_entries())
+    zh, en = both.of("zh"), both.of("en")
+    lookup = Lookup(both)
+    lookup.show("北京", LookupContext("I run to 北京"), True, (9, 11), "en")
+    saved = lookup.add_to_deck()
+    assert saved is not None
+    lookup.show("English", LookupContext("这个English游戏"), True, (2, 9), "zh")
+    english = lookup.add_to_deck()
+    assert english is not None
+    assert zh.vocabulary.saved_word(saved.entry_id) is not None
+    assert en.vocabulary.saved_word(english.entry_id) is not None
+    assert zh.vocabulary.saved_word(english.entry_id) is None
+    assert en.vocabulary.saved_word(saved.entry_id) is None
+    assert not any(e == saved.entry_id for e in en.vocabulary.met_entries())
 
 
 def test_with_one_language_learned_a_row_keeps_its_own(
-    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    memory_learning_data: Path,
 ) -> None:
-    """Only Chinese learned: an English word in a Chinese row is still
-    "Chinese for it" (306), and nothing moves to a dictionary not open."""
-    tools, stores = opened(dictionary_bucket, tmp_path, "zh", ())
+    """With only Chinese selected, an English word still offers its Chinese
+    equivalent."""
+    tools, stores = opened(dictionary_bucket, memory_learning_data, "zh", ())
     try:
         assert tools.word_language("English", "zh") == "zh"
         lookup = Lookup(tools)
@@ -273,15 +243,18 @@ def test_with_one_language_learned_a_row_keeps_its_own(
     finally:
         for store in stores:
             store.close()
+        close_learner_dictionaries(tools)
 
 
 def test_a_russian_word_stays_its_rows_where_russian_isnt_learned(
-    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    memory_learning_data: Path,
 ) -> None:
     """Russian's pack on this PC but Russian not learned (stopped, say):
     nothing moves to it - a Cyrillic word in an English row is English's
     to answer, as before."""
-    tools, stores = opened(dictionary_bucket, tmp_path, "en", ("zh",))
+    tools, stores = opened(dictionary_bucket, memory_learning_data, "en", ("zh",))
     try:
         assert "ru" in tools.basic
         assert tools.word_language("руку", "en") == "en"
@@ -291,6 +264,7 @@ def test_a_russian_word_stays_its_rows_where_russian_isnt_learned(
     finally:
         for store in stores:
             store.close()
+        close_learner_dictionaries(tools)
 
 
 def test_a_few_hundred_lookups_in_mixed_order_while_both_read_ahead(
@@ -341,9 +315,7 @@ def test_a_few_hundred_lookups_in_mixed_order_while_both_read_ahead(
 def test_a_chinese_word_in_an_english_caption_is_clicked_in_a_caption_window(
     both: LearningTools, qapp: QApplication
 ) -> None:
-    """The user's way: a caption window, a click on the word - the card
-    pinned from Chinese's dictionary; and an English word in a Chinese
-    line from English's."""
+    """Pin cards by clicking words from both scripts in the same caption."""
     from tests.ui_next.test_lookup_card import AREA, click, find
 
     windows = CaptionWindows(None, MIC, lambda: [AREA], learner=both)
@@ -374,22 +346,14 @@ def test_a_chinese_word_in_an_english_caption_is_clicked_in_a_caption_window(
 
 
 LAYOUTS = ("today's", "display new lines")
-"""Today's layout (polyglotic-hq 340, decision 0132; runs
-on and lined-up parts went with the Lab in 0.2.0, 2405; line by line
-with Steady, 2301)."""
+"""Supported caption layouts (decision 0132)."""
 
 
 @pytest.mark.parametrize("layout", list(LAYOUTS))
 def test_every_word_of_a_mixed_caption_opens_its_own_languages_card_in_every_layout(
     both: LearningTools, qapp: QApplication, layout: str
 ) -> None:
-    """The user, 2026-11-15, on a preview with the New layout: "The multiple
-    dictionaries is not working in caption window" (polyglotic-hq 353).
-    Every word of the original rows of mixed and misnamed captions - found
-    where it's drawn, as a hover or a click finds it (`_marked_at`), and
-    looked up as a click pins it - opens its own script's language's
-    entry, in every layout: the New layout hit-tests and looks up through
-    the same word split as today's."""
+    """Hit testing and lookup must agree on word boundaries in every layout."""
     from tests.ui_next.hand_clock import Clock
     from tests.ui_next.test_lookup_card import AREA
 
@@ -477,15 +441,17 @@ def test_every_word_of_a_mixed_caption_opens_its_own_languages_card_in_every_lay
 
 
 def test_a_language_added_while_the_other_is_open_takes_its_words_at_once(
-    qapp: QApplication, dictionary_bucket: Bucket, tmp_path: Path
+    qapp: QApplication,
+    dictionary_bucket: Bucket,
+    memory_learning_data: Path,
 ) -> None:
     """English alone, then Chinese added during the run (`open_added`'s
     `tools_beside`): a Chinese word in an English line is found and looked
     up in Chinese's from then on - no restart."""
-    tools, stores = opened(dictionary_bucket, tmp_path, "en", ())
+    tools, stores = opened(dictionary_bucket, memory_learning_data, "en", ())
     try:
         assert tools.word_at("I run to 北京", 9, "en") is None
-        folder, data = dictionary_bucket.unchanged(), tmp_path / "data"
+        folder, data = dictionary_bucket.unchanged(), memory_learning_data
         added = LearningLanguages.of("en", ("zh",))
         stores += [s for _, s in tools_beside(tools, folder, data, added)]
         assert tools.word_at("I run to 北京", 9, "en") == (9, 11)
@@ -495,3 +461,4 @@ def test_a_language_added_while_the_other_is_open_takes_its_words_at_once(
     finally:
         for store in stores:
             store.close()
+        close_learner_dictionaries(tools)

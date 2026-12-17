@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 159947,
   "prior_ceiling": 159402,
-  "reason": "2944: Settings completeness (2908 unit 7: rows 42, 44, 46, 47, 55, 61, 63, 64)"
+  "reason": "Settings completeness (rows 42, 44, 46, 47, 55, 61, 63, 64)"
 }

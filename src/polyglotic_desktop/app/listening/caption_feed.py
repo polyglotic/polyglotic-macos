@@ -253,14 +253,8 @@ def _words_said(
     tools: CaptionTools, clauses: Sequence[Clause]
 ) -> tuple[list[WordInLine], list[str]]:
     """The dictionary words in each clause. A word its translation writes
-    by its sound is a name (496). Explicit curriculum replay also keeps
-    the spoken forms to recognise look-alikes (491)."""
+    by its sound is a name."""
     words: list[WordInLine] = []
-    forms: list[str] = []
-    replay_curriculum = tools.vocabulary.curriculum.on
     for clause in clauses:
-        found = tools.words_in(clause.original, said=_said(clause))
-        words += found
-        if replay_curriculum:
-            forms.extend(clause.original[w.start : w.end] for w in found)
-    return words, forms
+        words += tools.words_in(clause.original, said=_said(clause))
+    return words, []

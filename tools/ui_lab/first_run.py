@@ -1,6 +1,6 @@
 """The first run's screens - Your data (the consent screen), language, and
 the code - as `main.first_run` shows them: today's dialogs, each in the
-window theme's stylesheet (polyglotic-hq 425: the consent screen's check
+window theme's stylesheet (the consent screen's check
 boxes, drawn for Windows' mode, were unseen on a window in the other).
 Your data in each theme, light and dark, a choice ticked; a tester's, its
 two choices on for good; the language and the code in Margin, light and dark.
@@ -23,7 +23,7 @@ from tools.ui_lab.lab import Lab, State
 
 SIZE = (560, 820)
 """Your data's room. The lab's screen leaves it 760 px of height: in Margin
-and Glaze, their heading faces loaded, the text scrolls there (437), as it
+and Glaze, their heading faces loaded, the text scrolls there, as it
 does on a screen that short; Signal's fits."""
 
 FOCUS_WAIT_MS = 500
@@ -39,7 +39,7 @@ def _holds(dialog: QWidget, focus: QWidget) -> bool:
     """`focus` holds the dialog's own focus - what its golden draws. The
     app-wide focus counts only while the dialog is the active window: a
     window another test left in the process can win activation on a runner
-    desktop, and the dialog's focus field is drawn the same (1722 item 2)."""
+    desktop, and the dialog's focus field is drawn the same."""
     if dialog.focusWidget() is not focus:
         return False
     return not dialog.isActiveWindow() or QApplication.focusWidget() is focus
@@ -76,7 +76,7 @@ def _shown[Widget: QWidget](
 ) -> Widget:
     """`dialog` in theme `name`'s `mode`, as the first run styles it - its
     heading face loaded, as `main.first_run` has it (`theme.apply`), not
-    only if a state before happened to load it (polyglotic-hq 437: train
+    only if a state before happened to load it (train
     10's first-run titles came out in Margin's Literata, the goldens' in
     the fallback sans); the theme back to the lab's (Margin, dark) once
     photographed."""
@@ -89,7 +89,7 @@ def _shown[Widget: QWidget](
             _focus(lab, dialog, focus)
         except LabFocusFinding:
             # Nothing gets this dialog back to close it: left up, it would
-            # win activation from the next build's (1860).
+            # win activation from the next build's.
             _close(dialog)
             theme.use("dark", theme.DEFAULT_THEME)
             raise

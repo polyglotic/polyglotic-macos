@@ -136,7 +136,7 @@ def test_spaced_lookup_defers_split_guesses_until_the_pack_misses() -> None:
 def test_the_first_guess_that_finds_anything_is_the_one_shown() -> None:
     """Guesses come likeliest first (simplemma's lemma, then the word
     without a clitic): a later, far-fetched one isn't shown beside it - and
-    a guess that is an inflected form finds its lemma (polyglotic-hq 380)."""
+    a guess that is an inflected form finds its lemma."""
     split = FakeSplit({"casándose": SplitWord(0, 0, guesses=("casar", "casa"))})
     assert heads(BasicDictionary(SPANISH, split, "es"), "casándose") == ["casar"]
     split = FakeSplit({"lesupe": SplitWord(0, 0, guesses=("nada", "supe", "casa"))})
@@ -176,7 +176,7 @@ def test_japanese_grammar_words_open_on_their_grammatical_entry() -> None:
         by_word[word] = [lexical.entry_id, grammatical.entry_id]
     japanese = BasicDictionary(FakeDictionaryFile(records, by_word), FakeSplit(), "ja")
 
-    for word in grammar:  # every example in project 1144's brief
+    for word in grammar:
         assert japanese.lookup(word)[0].entry_id == f"jmdict:{word}:grammar"
 
 
@@ -217,14 +217,24 @@ def test_a_forms_own_reading_is_found_as_written_or_in_lower_case() -> None:
 
 def test_a_name_is_what_the_pack_says_not_a_capital() -> None:
     """German writes nouns with a capital: they had all been names, so no
-    German noun was ever pointed out as new (polyglotic-hq 380). A pack's
-    name is an entry whose meanings are all "(name) ..."."""
+    German noun was ever pointed out as new. A pack's
+    name is an entry whose meanings are all "(name)..."."""
     spanish = BasicDictionary(SPANISH, FakeSplit(), "es")
     assert [e.is_name for e in spanish.lookup("Navidad")] == [False]
     assert [e.is_name for e in spanish.lookup("Darwin")] == [True]
 
+    german = BasicDictionary(
+        FakeDictionaryFile(
+            [record("wiktde:Haus", "Haus", "(noun) house")],
+            {"Haus": ["wiktde:Haus"]},
+        ),
+        FakeSplit(),
+        "de",
+    )
+    assert not german.words_in("Das Haus", "de-frequency")[0].entry.is_name
 
-# -- a pack as a learner's dictionary (decision 0175; polyglotic-hq 391) -----
+
+# -- a pack as a learner's dictionary -----
 
 
 def test_a_pack_answers_what_learning_asks_of_a_learners_dictionary() -> None:
@@ -244,24 +254,12 @@ def test_a_pack_answers_what_learning_asks_of_a_learners_dictionary() -> None:
     assert spanish.merged_ids() == []
 
 
-def test_a_packs_words_come_in_order_of_rank_for_a_learning_load() -> None:
-    spanish = BasicDictionary(SPANISH, FakeSplit(), "es")
-    past = spanish.words_past(200, 3, "en-frequency")
-    assert [(rank, facts.entry_id) for rank, facts in past] == [
-        (270, "wiktes:venir"),
-        (300, "wiktes:casa"),
-        (2000, "wiktes:casar"),
-    ]
-    assert spanish.words_past(9000, 5, "en-frequency") == []
-
-
 def test_a_pack_that_is_not_here_finds_nothing() -> None:
     gone = absent("es")
     assert gone.language == "es"
     assert gone.lookup("casa") == [] and gone.entry(EntryId("wiktes:casa")) is None
     assert gone.words_in("vengo a casa", "en-frequency") == []
     assert gone.word_at("casa", 1) is None
-    assert gone.words_past(0, 10, "en-frequency") == []
     assert gone.words_in_ranks([(1, 1000)]) == [0]
     assert gone.merged_ids() == [] and gone.form_reading("casa") == ""
 

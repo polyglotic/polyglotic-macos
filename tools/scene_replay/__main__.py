@@ -1,4 +1,4 @@
-"""The display's replay and rulebook (polyglotic-hq 933, ADR-009; unit display-0).
+"""The display's replay and rulebook.
 
     uv run python -m tools.scene_replay record            # play the matrix once
     uv run python -m tools.scene_replay diff --base origin/main --candidate .
@@ -11,7 +11,7 @@
 (`matrix`) on the patched clock and keeps a digest of each run's frames.
 `diff` records two trees and says whether a learner could see a difference,
 to 1/64 px. Both open real Qt windows offscreen: run them under the Qt lock
-(`tools/qt_lock.py`; polyglotic-hq RULES #42).
+(`tools/qt_lock.py`).
 """
 
 import argparse
@@ -33,9 +33,9 @@ from typing import Any
 ROOT = Path(__file__).resolve().parents[2]
 JOBS = 2
 """Worker processes for one tree's recording. A diff records two trees at
-once, so four processes: the most a long CPU run may use (RULES #49)."""
+once, so four processes: the most a long CPU run may use."""
 BELOW_NORMAL = 0x00004000
-"""Windows' below-normal priority class, for the workers (RULES #49)."""
+"""Windows' below-normal priority class, for the workers."""
 
 
 def matrix(ink: bool = False) -> list[str]:

@@ -2,8 +2,7 @@
 return at once and run in order on one other thread, reads see the writes
 queued before them, nothing queued is lost when the app quits, the
 consent choice is saved before what depends on it is sent, and the
-interface thread never waits on the outbox's disk (polyglotic-hq projects
-136 and 144)."""
+interface thread never waits on the outbox's disk."""
 
 import json
 import logging
@@ -32,7 +31,7 @@ from polyglotic_desktop.ports.outbox import Waiting
 AT = datetime(2026, 11, 7, 9, 0, tzinfo=UTC)
 INSTALL = "3c5e7a9b-1d2f-4e6a-8b0c-2d4f6a8c0e1f"
 WORD = EntryId("cedict:y7p98nwvxq")
-SLOW = 0.08  # a commit while the disk is busy at start (project 136: 60-84 ms)
+SLOW = 0.08  # a commit while the disk is busy at start
 
 
 def item(kind: str, n: int) -> Waiting:
@@ -73,13 +72,11 @@ class Heard:
     def learning_deleted(self) -> None: ...
 
 
-def _queue_writes(
-    tmp_path: Path,
-) -> float:
+def _queue_writes() -> float:
     slow: list[SlowOutbox] = []
 
     def open_slow() -> SlowOutbox:
-        slow.append(SlowOutbox(tmp_path / "outbox.sqlite"))
+        slow.append(SlowOutbox(":memory:"))
         return slow[0]
 
     outbox = BackgroundOutbox(open_slow)
@@ -99,17 +96,13 @@ def _queue_writes(
     return elapsed
 
 
-def test_writes_run_in_order_on_one_other_thread(
-    tmp_path: Path,
-) -> None:
-    _queue_writes(tmp_path)
+def test_writes_run_in_order_on_one_other_thread() -> None:
+    _queue_writes()
 
 
 @pytest.mark.timing
-def test_queuing_outbox_writes_returns_before_one_disk_write(
-    tmp_path: Path,
-) -> None:
-    elapsed = _queue_writes(tmp_path)
+def test_queuing_outbox_writes_returns_before_one_disk_write() -> None:
+    elapsed = _queue_writes()
     if not budgets_not_judged():
         assert elapsed < SLOW
 
@@ -163,12 +156,10 @@ def test_what_is_queued_is_written_when_the_interpreter_ends(tmp_path: Path) -> 
     again.close()
 
 
-def _choose_consent(
-    tmp_path: Path,
-) -> float:
+def _choose_consent() -> float:
     """The first run: the choice and the first usage event return at once;
     a session that opens meanwhile waits for both, and sends the consent
-    first - with the choice already in the file."""
+    first - with the choice already committed to SQLite."""
     gate = threading.Event()
 
     class Held(SqliteOutbox):
@@ -176,11 +167,10 @@ def _choose_consent(
             gate.wait(5)  # the disk is busy
             super().save_consent(choice)
 
-    path = tmp_path / "outbox.sqlite"
     store: list[Held] = []
 
     def open_held() -> Held:
-        store.append(Held(path))
+        store.append(Held(":memory:"))
         return store[0]
 
     outbox = BackgroundOutbox(open_held)
@@ -206,29 +196,25 @@ def _choose_consent(
     return elapsed
 
 
-def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent(
-    tmp_path: Path,
-) -> None:
-    _choose_consent(tmp_path)
+def test_the_consent_choice_is_saved_before_what_depends_on_it_is_sent() -> None:
+    _choose_consent()
 
 
 @pytest.mark.timing
-def test_consent_and_usage_return_within_50_ms(
-    tmp_path: Path,
-) -> None:
-    elapsed = _choose_consent(tmp_path)
+def test_consent_and_usage_return_within_50_ms() -> None:
+    elapsed = _choose_consent()
     if not budgets_not_judged():
         assert elapsed < 0.05
 
 
 def test_a_failed_write_is_logged_and_the_next_goes_on(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     class Failing(SqliteOutbox):
         def save_note(self, key: str, value: str | None) -> None:
             raise OSError("disk full")
 
-    outbox = BackgroundOutbox(lambda: Failing(tmp_path / "outbox.sqlite"))
+    outbox = BackgroundOutbox(lambda: Failing(":memory:"))
     with caplog.at_level(logging.ERROR):
         outbox.save_note("cursor", "50")
         outbox.add(item("learning", 0), keep=10)
@@ -239,9 +225,9 @@ def test_a_failed_write_is_logged_and_the_next_goes_on(
 
 
 def test_a_write_after_closing_is_logged_not_raised(
-    tmp_path: Path, caplog: pytest.LogCaptureFixture
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
-    outbox = BackgroundOutbox(lambda: SqliteOutbox(tmp_path / "outbox.sqlite"))
+    outbox = BackgroundOutbox(lambda: SqliteOutbox(":memory:"))
     outbox.close()
     with caplog.at_level(logging.WARNING):
         outbox.add(item("usage", 0), keep=10)  # a session's last, say
@@ -257,13 +243,11 @@ def qapp() -> Iterator[QApplication]:
 
 
 @pytest.mark.timing
-def test_the_interface_thread_never_waits_on_the_outbox(
-    qapp: QApplication, tmp_path: Path
-) -> None:
+def test_the_interface_thread_never_waits_on_the_outbox(qapp: QApplication) -> None:
     """The watchdog (50 ms) over the interface thread's outbox work on a
     first run with a busy disk: the consent choice, a word saved, a usage
     event - none of it is a slow stretch."""
-    outbox = BackgroundOutbox(lambda: SlowOutbox(tmp_path / "outbox.sqlite"))
+    outbox = BackgroundOutbox(lambda: SlowOutbox(":memory:"))
     exchange = DataExchange(outbox, outbox, Heard(), "cedict")
     reported: list[tuple[float, str]] = []
     dog = Watchdog(report=lambda ms, where: reported.append((ms, where)))

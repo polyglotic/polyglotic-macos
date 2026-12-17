@@ -1,0 +1,8 @@
+{
+  "by": 470,
+  "date": "2026-12-17",
+  "dimension": "physical_lines",
+  "new_ceiling": 181073,
+  "prior_ceiling": 180603,
+  "reason": "Keep typed window interfaces, Qt ownership and existing caption entry points across the three modules."
+}

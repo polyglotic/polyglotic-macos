@@ -1,6 +1,6 @@
 """HTTPS adapter for email verification, account status, prices, codes,
 plan changes and checkout (the server's `docs/open-beta-contract.md`, with
-round 2: polyglotic-hq 683's CONTRACT-ROUND-2.md).
+round 2).
 
 Call from a worker thread. Device tokens only travel to the configured API
 and are saved in the OS credential store after a successful verification.
@@ -374,7 +374,7 @@ class _Portal(protocol.Message):
 
 
 class Accounts:
-    sandbox_quotes = False  # Only synthetic clients opt in (3129).
+    sandbox_quotes = False  # Only synthetic clients opt in.
 
     def __init__(self, server: str, store: CredentialStore) -> None:
         self._server = server

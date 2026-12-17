@@ -1,4 +1,4 @@
-"""The UI lab's design detector (polyglotic-hq 347, decision 0140): each of
+"""The UI lab's design detector: each of
 Impeccable's rules, translated for Qt, finds what it should on a window
 built to break it and nothing on one that keeps it; the gate fails on new
 findings only."""
@@ -86,7 +86,7 @@ def test_text_that_names_no_family_is_in_the_applications_font(
 ) -> None:
     """Offscreen on Linux the application's font is "Sans Serif", not
     Segoe UI: a button that named no font was a finding there, and the
-    lab's gate failed on any window with one (357, CI on #679)."""
+    lab's gate failed on any window with one."""
     before = QApplication.font()
     platform = QFont(before)
     platform.setFamilies(["Courier New"])  # not one the interface names
@@ -349,7 +349,7 @@ def test_a_radius_off_the_scale_and_too_many_radii_are_found(page: QWidget) -> N
 
 
 def test_a_fill_is_judged_by_its_border_beside_a_rounder_frame(page: QWidget) -> None:
-    # polyglotic-hq 376: a 9 px frame paired with a tile's 8 px border, and
+    # A 9 px frame paired with a tile's 8 px border, and
     # the 7 px fill inside that border was left alone, and flagged
     Rounded(page, [9, 8, 7])
     assert not found(page, "corner_radius")
@@ -381,8 +381,7 @@ def test_a_circle_has_no_corner() -> None:
 
 def test_an_icons_outline_has_no_corner() -> None:
     """A drawing in several pieces - a lock's body and its shackle, a
-    speaker and its wave - has curves and no corner to hold to the scale
-    (polyglotic-hq 376)."""
+    speaker and its wave - has curves and no corner to hold to the scale."""
     icon = QPainterPath()
     icon.addRoundedRect(QRectF(3, 7, 10, 7), 1.5, 1.5)  # the body
     icon.moveTo(5, 7)
@@ -396,7 +395,7 @@ def test_an_icons_outline_has_no_corner() -> None:
 
 
 def test_a_finding_says_where_it_is_on_the_picture(page: QWidget) -> None:
-    """Each rule boxes what it found (polyglotic-hq 376), so the judge's
+    """Each rule boxes what it found, so the judge's
     kit can draw it on the state's picture."""
     odd = label(page, "Odd", "page.odd", px=19)
     odd.move(120, 80)
@@ -499,7 +498,7 @@ def test_the_gate_fails_on_new_findings_only(tmp_path: Path) -> None:
 
 
 class _Renamed(QLabel):
-    """A label of the interface's own (343's `Text`)."""
+    """A label using the application's text style."""
 
 
 class _RenamedAgain(QLabel):
@@ -511,11 +510,9 @@ class _Layout(QHBoxLayout):
 
 
 def test_a_baseline_survives_renaming_a_widgets_class(tmp_path: Path) -> None:
-    """343 turned QLabels into its own `Text`: 124 known findings looked new
-    (polyglotic-hq 357). A widget is keyed by its name and Qt's class."""
     baseline = tmp_path / "baseline.json"
     kept = [
-        "s | line_length | page.note (QLabel)",  # as kept before 360
+        "s | line_length | page.note (QLabel)",  # legacy format
         "s | line_length | page.hint (_Renamed)",
         "s | corner_radius | caption_window.# > _Renamed",
         "s | spacing_grid | page.row (QWidget) _Layout",
@@ -605,7 +602,7 @@ def test_the_labs_gate_fails_on_a_new_design_finding_until_accepted(
     capsys.readouterr()
     assert cli.main(["--gate", "--checks-only", "--out", str(tmp_path / "a")]) == 1
     said = capsys.readouterr().err.splitlines()
-    assert said[-1] == (  # one line, last (polyglotic-hq 357)
+    assert said[-1] == (  # one line, last
         "gate failed: 0 over budget, 0 checks failed, 0 goldens differ,"
         " 1 new design finding"
     )

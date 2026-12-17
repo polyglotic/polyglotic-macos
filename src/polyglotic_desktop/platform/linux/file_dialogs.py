@@ -1,4 +1,4 @@
-"""The desktop's own file dialogs on Linux (polyglotic-hq 574; decision
+"""The desktop's own file dialogs on Linux (decision
 0280): Save transcript and the export for Anki open GNOME's dialog on GNOME
 and KDE's on KDE, through the desktop portal's file chooser
 (`org.freedesktop.portal.FileChooser`), which the portal's own process

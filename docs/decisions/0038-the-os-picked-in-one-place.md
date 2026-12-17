@@ -2,15 +2,11 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-08
-- **Decided by:** Claude, for polyglotic-hq project 179 (the desktop's
-  seams), from project 171's advice (`projects/171-mac-and-linux`,
-  RESEARCH.md sections 4 and 7) and DECISIONS.md #71. Reversible - a
-  technical choice. No behaviour change on Windows.
 
 ## Situation
 
-The app runs on Windows only, but macOS and Linux are on the plan
-(DECISIONS.md #71). Project 171's probe imported every module on Linux:
+The app targets Windows first, with macOS and Linux planned.
+An import check on Linux found that
 137 of 150 imported, and the 13 that failed were the Windows modules plus
 `main` and `harness`, which imported them at the top. Because 41 test
 files import `main`, none of those could even be collected off Windows.
@@ -27,9 +23,9 @@ version) called Windows directly. `OnTop` and `KeyState` were stated in
 - **One function picks the OS:** `main.os_adapters()` returns the OS's
   adapters (`main.OsAdapters`) - capture, the app list, the device token's
   store, hotkeys, key state, staying on top, the foreground watch, the
-  taskbar's look (and, since 245, the ID it knows the app by: decision
+  taskbar's look (and the ID it knows the app by: decision
   0051), the OS's name and version, the data folder, the start
-  failure box, the launch clock, and (since 176) the sample's sound
+  failure box, the launch clock, and the sample's sound
   (`platform.sample.SoundOut`) and starting at sign-in
   (`ports.startup.StartWithWindows`) - importing `platform.windows` (and
   `adapters.windows_credentials`) only when it's called. On an OS with no
@@ -62,7 +58,7 @@ version) called Windows directly. `OnTop` and `KeyState` were stated in
 
 ## Why
 
-- ENGINEERING.md already says `main` is the one place that wires
+- `main` is the one place that wires
   everything; picking the OS there keeps that true for a second OS, and
   the import-linter contract keeps Windows code from leaking into shared
   modules (`platform`'s speech pipeline sits in the same package as
@@ -72,10 +68,8 @@ version) called Windows directly. `OnTop` and `KeyState` were stated in
   import `adapters`; `main` may import both.
 - A dataclass of callables rather than a registry or plugin entry points:
   one OS today, two more planned, no need to find adapters at run time.
-- Ports for the small pieces now, which ENGINEERING.md's "no abstraction
-  without a second use" would otherwise delay: the second use (macOS and
-  Linux) is planned, and 171 found these were what kept `main` from
-  loading anywhere else.
+- The planned macOS and Linux ports need the same interfaces. Direct
+  Windows imports kept `main` from loading on either platform.
 
 ## What would make us reverse it
 

@@ -1,10 +1,5 @@
-"""Every full language learned at once (polyglotic-hq 306, DECISIONS #110,
-decision 0095): with Chinese and English both learned, a word on a Chinese
-line is looked up, marked, counted and saved in Chinese's dictionary and
-learning data, and one on an English line in English's - whichever is
-main. Each keeps its own saved words; one dictionary out leaves the other
-working. Made-up text and the sample dictionaries; offscreen. (Here with
-today's `ui.learning.LearningTools`, which `main` hands over.)"""
+"""Route lookups and learning data to the right dictionary when several languages are
+open (decision 0095)."""
 
 from pathlib import Path
 
@@ -98,8 +93,6 @@ def test_each_line_is_split_and_looked_up_in_its_own_dictionary(
 def test_without_english_learned_an_english_line_is_as_before(
     qapp: QApplication,
 ) -> None:
-    """Chinese alone: an English line is Chinese's - "Chinese for it" on its
-    words, as before 306."""
     zh = chinese()
     assert zh.of("en") is zh
     lookup = Lookup(zh)
@@ -131,8 +124,8 @@ def test_a_word_saved_from_either_line_goes_into_its_own_languages_words(
     # a lookup is reported to its own language's learning data too
     lookup.show("run", LookupContext("they run"), pinned=False, language="en")
     assert lookup.card().saved
-    assert en.vocabulary.lookups(RUN).pinned == 1  # English's (one click: still
-    assert zh.vocabulary.lookups(RUN).pinned == 0  # known, 397)
+    assert en.vocabulary.lookups(RUN).pinned == 1
+    assert zh.vocabulary.lookups(RUN).pinned == 0
 
 
 def test_each_language_keeps_its_own_categories(qapp: QApplication) -> None:
@@ -232,9 +225,9 @@ def test_one_dictionary_out_leaves_the_other_working(
 
 
 def test_main_opens_every_full_language_learned_each_in_its_own_file(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     tools, store = main.learner_tools(folder, False, data)
     beside = tools_beside(
@@ -253,13 +246,12 @@ def test_main_opens_every_full_language_learned_each_in_its_own_file(
 
 
 def test_nothing_learned_a_chinese_captions_words_are_looked_up_in_chinese(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, memory_learning_data: Path
 ) -> None:
-    """368: nothing learned on a German PC, the guess is English - and a
-    Chinese caption's words were looked up nowhere. Chinese opens beside it,
-    so they're split and looked up in Chinese's, as an English PC's are."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
-    data = tmp_path / "data"
+    """With no language selected, a default English dictionary must still allow Chinese
+    lookup."""
+    folder = bundled_dictionaries
+    data = memory_learning_data
     tools, store = main.learner_tools(folder, True, data)
     beside = tools_beside(tools, folder, data, LearningLanguages(), own="de")
     try:
@@ -274,11 +266,11 @@ def test_nothing_learned_a_chinese_captions_words_are_looked_up_in_chinese(
 
 
 def test_main_with_one_dictionary_missing_opens_the_other_and_says_which(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, tmp_path: Path, memory_learning_data: Path
 ) -> None:
     folder = sample_dictionaries(tmp_path / "dictionaries")
     (folder / "ecdict.sqlite").unlink()
-    data = tmp_path / "data"
+    data = memory_learning_data
     tools, store = main.learner_tools(folder, False, data)
     beside = tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
     try:
@@ -313,13 +305,13 @@ def test_each_languages_anki_export_holds_its_own_words(qapp: QApplication) -> N
 
 
 def test_one_added_during_the_run_opens_and_the_open_ones_dont_again(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, memory_learning_data: Path
 ) -> None:
     """`main` calls `tools_beside` again as the list changes (Learning's
     "Learn it", a lookup's "Learn it too"): what's open stays as it is; a
     new full language opens; a basic one opens nothing."""
-    folder = sample_dictionaries(tmp_path / "dictionaries")
-    data = tmp_path / "data"
+    folder = bundled_dictionaries
+    data = memory_learning_data
     tools, store = main.learner_tools(folder, False, data)
     stores = [store]
     try:
@@ -336,7 +328,7 @@ def test_one_added_during_the_run_opens_and_the_open_ones_dont_again(
 
 
 def test_a_newer_apps_learning_data_leaves_that_language_closed(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, tmp_path: Path
 ) -> None:
     """English's file from a newer app: refused, as for the main language -
     but beside it, it doesn't stop the start: English stays closed (its
@@ -345,7 +337,7 @@ def test_a_newer_apps_learning_data_leaves_that_language_closed(
 
     from polyglotic_desktop.adapters.sqlite_learning import VERSION, open_learning_store
 
-    folder = sample_dictionaries(tmp_path / "dictionaries")
+    folder = bundled_dictionaries
     data = tmp_path / "data"
     data.mkdir()
     english_file = main.learning_file(data, "en")
@@ -389,14 +381,8 @@ def test_the_hub_shows_a_language_opened_during_the_run(qapp: QApplication) -> N
         built.close()
 
 
-# -- each language's own choices (polyglotic-hq 323) --------------------------------------
-
-
 def test_each_open_language_has_its_own_links(qapp: QApplication) -> None:
-    """323 keeps word links per language (the window's size went in 1663
-    U5): with both
-    open, each language's own tools hold its own - set on the main tools,
-    handed on, and to a language opened after they were set."""
+    """Apply each language's word link settings to current and newly opened tools."""
     from polyglotic_desktop.core.learning.levels import LanguageChoices, LinkChoice
 
     zh, en = chinese(), english()
@@ -458,23 +444,20 @@ def test_an_english_row_beside_chinese_is_linked_by_englishs_own_rules(
     expected = links_with(alone)
     assert (0, 4) not in expected  # "they", known: no link
     assert links_with(zh) == expected
-    assert links_with(chinese_alone) != expected  # key links only, before 306
+    assert links_with(chinese_alone) != expected
 
 
 def test_every_language_has_the_main_tools_basic_packs(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication, bundled_dictionaries: Path, memory_learning_data: Path
 ) -> None:
-    """327: one dict of basic packs, `main`'s own, for every learner's tools.
-    A pack downloaded while English is open beside Chinese (327's delivery
-    puts it in that dict, `PackDelivery._open`) is looked up at once, with
-    no restart: a basic language's line goes to the main tools (`of`), and
-    English's tools hold the same dict."""
+    """All open languages share the same packs, including those downloaded during the
+    session."""
     from tests.lexicon.test_basic import SPANISH, FakeSplit
 
     from polyglotic_desktop.core.lexicon.basic import BasicDictionary
 
-    folder = sample_dictionaries(tmp_path / "dictionaries")
-    data = tmp_path / "data"
+    folder = bundled_dictionaries
+    data = memory_learning_data
     basic: dict[str, BasicDictionary] = {}
     tools, store = main.learner_tools(folder, False, data, basic)
     beside = tools_beside(tools, folder, data, LearningLanguages("zh", ("en",)))
@@ -524,10 +507,7 @@ def test_with_the_load_mode_on_another_languages_row_is_drawn_as_without_it(
 def test_a_full_language_added_is_asked_its_level_once_it_opens(
     qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """323 asks "how many words do you know?" when a language is added: with
-    several open, for any full one - English, added beside Chinese, once it
-    has opened (a moment after the click, `open_added`), for its own tools;
-    not for a basic one, nor again for one asked."""
+    """Ask for a level once the added language's tools are ready."""
     from tests.ui.fakes import Built, MemorySettingsStore
 
     built = Built(MemorySettingsStore({"learning": "zh"}), tools=True)

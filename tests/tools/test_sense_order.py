@@ -1,4 +1,4 @@
-"""A card shows a word's commonest meaning first (polyglotic-hq 393):
+"""A card shows a word's commonest meaning first:
 Wiktionary lists a word's entries by etymology, and a sense's tags say
 when it is rare, so the reader orders both - without changing any key, so
 no entry ID moves (decision 0089)."""
@@ -9,6 +9,7 @@ import gzip
 import json
 from pathlib import Path
 
+from tests.tools.text_inputs import text_input
 from tools.dictionaries import kaikki, packs, treebanks
 
 
@@ -154,12 +155,11 @@ def test_wiktionarys_order_stays_unless_the_treebanks_are_clear() -> None:
     assert rare.entries[0].meanings == ("trap; gin",)
 
 
-def test_treebanks_count_a_word_under_its_lemma_and_its_form(tmp_path: Path) -> None:
+def test_treebanks_count_a_word_under_its_lemma_and_its_form() -> None:
     """Spanish's poder, counted by its form alone, was a noun ("el poder",
     in news); its forms (puede) are the verb's. Multiword tokens' lines are
     skipped; a treebank without lemmas counts forms."""
-    conllu = tmp_path / "es.conllu"
-    conllu.write_text(
+    conllu = text_input(
         "# text = El poder puede del\n"
         "1\tEl\tel\tDET\n"
         "2\tpoder\tpoder\tNOUN\n"
@@ -168,7 +168,6 @@ def test_treebanks_count_a_word_under_its_lemma_and_its_form(tmp_path: Path) -> 
         "4\tde\tde\tADP\n"
         "5\tel\tel\tDET\n"
         "6\tกับ\t_\tADP\n",
-        encoding="utf-8",
     )
     found = treebanks.uses([conllu])
     assert found["poder"] == {"NOUN": 1, "AUX": 1}
@@ -178,9 +177,8 @@ def test_treebanks_count_a_word_under_its_lemma_and_its_form(tmp_path: Path) -> 
     assert found["กับ"] == {"ADP": 1}
 
 
-def test_arabic_treebanks_are_counted_without_vowel_marks(tmp_path: Path) -> None:
-    conllu = tmp_path / "ar.conllu"
-    conllu.write_text("1\tقد\tقَد\tPART\n", encoding="utf-8")
+def test_arabic_treebanks_are_counted_without_vowel_marks() -> None:
+    conllu = text_input("1\tقد\tقَد\tPART\n")
     assert treebanks.uses([conllu], packs.ARABIC.written) == {"قد": {"PART": 1}}
 
 
@@ -200,11 +198,9 @@ def test_a_packs_reader_orders_entries_by_its_treebanks(tmp_path: Path) -> None:
         gzip.compress("\n".join(json.dumps(x) for x in lines).encode("utf-8"))
     )
     ud = treebanks.of("pl")[0]
-    (tmp_path / ud.filename).write_text("1\tw\tw\tADP\n" * 9, encoding="utf-8")
+    bank = text_input("1\tw\tw\tADP\n" * 9)
     plain = packs.read_wiktionary("pl", {"kaikki-pl": source})
-    ordered = packs.read_wiktionary(
-        "pl", {"kaikki-pl": source, ud.name: tmp_path / ud.filename}
-    )
+    ordered = packs.read_wiktionary("pl", {"kaikki-pl": source, ud.name: bank})
     assert plain.forms["w"] == ["w|noun|1", "w|prep|2"]
     assert ordered.forms["w"] == ["w|prep|2", "w|noun|1"]
     assert {e.key for e in plain.entries} == {e.key for e in ordered.entries}
@@ -212,8 +208,8 @@ def test_a_packs_reader_orders_entries_by_its_treebanks(tmp_path: Path) -> None:
 
 def test_every_pack_reads_its_languages_treebanks() -> None:
     """A language's treebanks order its pack's cards, whichever reader it
-    has: Thai's pack has its own (#738, 389), which had left them out -
-    กับ showed "trap" before "with" (polyglotic-hq 389, 393, 394)."""
+    has: Thai's pack has its own, which had left them out -
+    กับ showed "trap" before "with"."""
     for language in {row[0] for row in treebanks.FILES}:
         pack = packs.PACKS.get(language)
         if pack is not None:
@@ -232,13 +228,12 @@ def test_thais_reader_orders_entries_by_its_treebanks(tmp_path: Path) -> None:
     source.write_bytes(
         gzip.compress("\n".join(json.dumps(x) for x in lines).encode("utf-8"))
     )
-    voice = tmp_path / "th.txt"
-    voice.write_text("กับ\n", encoding="utf-8")
+    voice = text_input("กับ\n")
     ud = treebanks.of("th")[0]
-    (tmp_path / ud.filename).write_text("1\tกับ\tกับ\tADP\n" * 9, encoding="utf-8")
+    bank = text_input("1\tกับ\tกับ\tADP\n" * 9)
     paths = {"kaikki-th": source, "commonvoice-th": voice}
     plain = packs.read_thai(paths)
-    ordered = packs.read_thai({**paths, ud.name: tmp_path / ud.filename})
+    ordered = packs.read_thai({**paths, ud.name: bank})
     assert plain.forms["กับ"] == ["กับ|noun|1", "กับ|prep|2"]
     assert ordered.forms["กับ"] == ["กับ|prep|2", "กับ|noun|1"]
 
@@ -248,7 +243,7 @@ def test_malays_indonesian_cards_are_ordered_by_indonesians_treebanks(
 ) -> None:
     """Malay's pack takes the words its Wiktionary hasn't got from
     Indonesian's, whose treebanks it hadn't listed, so those cards kept
-    Wiktionary's order (polyglotic-hq 394, 396)."""
+    Wiktionary's order."""
     assert set(treebanks.of("id")) <= set(packs.PACKS["ms"].sources)
 
     def gz(name: str, code: str, *objects: dict[str, object]) -> Path:
@@ -272,15 +267,14 @@ def test_malays_indonesian_cards_are_ordered_by_indonesians_treebanks(
         ),
     }
     ud = treebanks.of("id")[0]
-    (tmp_path / ud.filename).write_text("1\tpada\tpada\tADP\n" * 9, encoding="utf-8")
+    bank = text_input("1\tpada\tpada\tADP\n" * 9)
     plain = packs.read_malay(paths)
-    ordered = packs.read_malay({**paths, ud.name: tmp_path / ud.filename})
+    ordered = packs.read_malay({**paths, ud.name: bank})
     assert plain.forms["pada"] == ["pada|noun|1", "pada|prep|2"]
     assert ordered.forms["pada"] == ["pada|prep|2", "pada|noun|1"]
 
 
 def test_every_treebank_may_be_used_commercially_and_is_credited() -> None:
-    """359's rule: no non-commercial treebank (Ukrainian's IU is NC)."""
     allowed = {"CC BY-SA 4.0", *packs.OTHER_CC}
     for language in {row[0] for row in treebanks.FILES}:
         for source in treebanks.of(language):
@@ -381,9 +375,6 @@ def test_the_lemma_its_page_names_comes_first() -> None:
 
 
 def test_a_form_with_no_entry_of_its_own_still_counts_for_its_commonest_lemma() -> None:
-    """Spanish's "hayas" starts "plural of haya" (beech trees) but is
-    haber's "you have" (174's hard forms): a form with no entry of its own
-    keeps the commonest lemma, whatever its page starts with."""
     words = kaikki.read_language(
         [
             obj("hayas", "noun", form_of("plural of haya", "haya")),

@@ -1,9 +1,7 @@
 # Our Japanese words
 
-The app's own terms in Japanese, said one way in every string. Revised
-2026-11-24 (polyglotic-hq 851) against Windows 11, macOS, OBS, YouTube, and
-Anki Japanese UI conventions. Project 860 reviewed the full interface and refreshed it for 0.1.12 on
-2026-11-25 (project 971). See [the Japanese review](review/review-ja.md)
+The Japanese terms for 0.1.12 follow the interface conventions of Windows 11,
+macOS, OBS, YouTube and Anki. See [the Japanese review](review/review-ja.md)
 for the 20 choices to check with a native reader.
 
 How the Japanese is written:

@@ -1,6 +1,4 @@
-"""First-run language selection, immediate relaunch, resume at step 2,
-default translate-into, Settings Restart now / Later, and lock hand-off
-(polyglotic-hq 658)."""
+"""Check language selection, restart and resumption of the first-run flow."""
 
 from __future__ import annotations
 
@@ -11,7 +9,6 @@ import threading
 import time
 import uuid
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import NoReturn
 
 import pytest
@@ -29,13 +26,13 @@ from tests.ui.first_run_script import (
     scripted,
 )
 
-from polyglotic_desktop import main as main_module
+import polyglotic_desktop.main.first_window as first_window_module
 from polyglotic_desktop.adapters import relaunch
 from polyglotic_desktop.core.shared import papers
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main.first_window import (
     LanguagePicker as ProductionLanguagePicker,
 )
-from polyglotic_desktop.main import (
+from polyglotic_desktop.main.first_window import (
     NotAgreed,
     RestartForLanguage,
     apply_interface_language_choice,
@@ -349,7 +346,7 @@ def test_returning_learner_does_not_prepare_setup(
     def unexpected_setup(*_args: object) -> NoReturn:
         pytest.fail("a returning learner does not need a setup dialog")
 
-    monkeypatch.setattr(main_module.style, "stylesheet", unexpected_setup)
+    monkeypatch.setattr(first_window_module.style, "stylesheet", unexpected_setup)
     started = first_run(
         store,
         Built(),
@@ -699,7 +696,7 @@ def test_lock_handoff_lets_relaunched_instance_start(qapp: QApplication) -> None
 
 
 @pytest.mark.windows_only
-def test_lock_handoff_across_real_subprocesses(tmp_path: Path) -> None:
+def test_lock_handoff_across_real_subprocesses() -> None:
     """A child process started right as the parent releases its Windows
     NamedMutex acquires the lock and exits 0."""
     name = f"Polyglotic-test-658-proc-{uuid.uuid4().hex}"

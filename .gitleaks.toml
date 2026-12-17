@@ -1,5 +1,4 @@
-# gitleaks (pre-commit and CI): its default rules, plus Polyglotic's own
-# secrets (polyglotic-hq project 032, the checklist for D5, item 12).
+# Extend the default gitleaks rules with Polyglotic-specific checks.
 [extend]
 useDefault = true
 

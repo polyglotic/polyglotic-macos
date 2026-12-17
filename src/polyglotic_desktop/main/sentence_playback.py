@@ -1,4 +1,4 @@
-"""Wire the one recording-first sentence playback path into `LineSpeaker` (2967)."""
+"""Connect recording-first sentence playback to `LineSpeaker`."""
 
 from __future__ import annotations
 
@@ -38,10 +38,7 @@ def wire_sentence_playback(
     archive: SessionIndex | None,
     every_learner: Callable[[], tuple[Learner, ...]],
 ) -> Callable[[str], bool]:
-    """Attach unified recording resolution and 2941 playback to `line_speaker`.
-
-    Returns `has_sentence_clip(sentence_id)` routed through the same decision.
-    """
+    """Use the same recording selection for playback and clip availability."""
 
     def _find_sentence(key: str) -> SavedSentence | None:
         sid = SentenceId(key)

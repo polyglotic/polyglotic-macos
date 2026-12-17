@@ -4,5 +4,5 @@
   "dimension": "physical_lines",
   "new_ceiling": 146591,
   "prior_ceiling": 146514,
-  "reason": "2523 worker-owned Keep transaction and its production-path proofs"
+  "reason": "worker-owned Keep transaction and its production-path proofs"
 }

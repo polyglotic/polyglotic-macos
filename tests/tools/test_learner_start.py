@@ -94,7 +94,6 @@ def test_a_returning_learner_is_asked_nothing(tmp_path: Path) -> None:
 
 
 def test_a_pack_learner_learns_the_packs_language_too(tmp_path: Path) -> None:
-    """436's start: Chinese, with a pack language beside it (decision 0175)."""
     learning = tmp_path / "learning.sqlite"
     made_up_learner(ranked_dictionary(tmp_path / "cedict.sqlite", 5), 5, learning)
 
@@ -146,7 +145,7 @@ def test_a_start_is_timed_from_main_to_its_window(tmp_path: Path) -> None:
     assert start.busy is not None and 0.0 <= start.busy <= 1.0  # the rest of the PC
 
     # where the time went: every part from main()'s call to the paint, with
-    # nothing left between them (polyglotic-hq 314)
+    # nothing left between them
     assert {"learner", "page_home", "page_settings", "first_paint"} <= set(start.parts)
     assert list(start.parts)[-1] == "first_paint"
     assert abs(sum(start.parts.values()) - start.window_ms) < 5
@@ -159,9 +158,9 @@ BESIDE_THE_WINDOW = {
     "updates_0",  # the look for an update: a broken start can still update
     "apps-with-sound_0",  # the apps with sound, looked for off the interface
     "interface-watchdog",  # times the interface thread's long stretches
-    "fonts-ahead",  # Windows' fonts read, never holding the interpreter (322)
+    "fonts-ahead",  # Windows' fonts read, never holding the interpreter
     # Home's Sound card's devices, listed while the interface thread waits for
-    # them at most 30 ms - on it before (563: a Mac's took 1.9 s)
+    # them at most 30 ms
     "sound devices",
 }
 """The threads that may begin before the window's first paint."""
@@ -171,9 +170,8 @@ BESIDE_THE_WINDOW = {
 def test_only_what_the_window_needs_runs_beside_its_build(tmp_path: Path) -> None:
     """A thread running Python while the window is built takes the
     interpreter from it by turns: the dictionary's read-ahead, begun before
-    the window, made it about 50 ms later at 30,000 words met (361 ms
-    against 309, 12 starts each, interleaved, the PC about 35 % busy;
-    polyglotic-hq 314). It begins once the window has shown and the
+    the window, made it about 50 ms later at 30,000 words met. It begins once the
+    window has shown and the
     libraries are in. A new thread at start is added here only if the
     window, or the moment after it, needs it."""
     dictionaries = sample_dictionaries(tmp_path / "dictionaries")
@@ -188,7 +186,7 @@ def test_only_what_the_window_needs_runs_beside_its_build(tmp_path: Path) -> Non
 
 @pytest.mark.windows_only  # the app's own OS adapters
 def test_another_learned_language_opens_after_the_window(tmp_path: Path) -> None:
-    """Chinese and English both learned (polyglotic-hq 306): English's
+    """Chinese and English both learned: English's
     learning data, its store's thread and its read-ahead begin after the
     first paint (`open_added`), so the window is built beside exactly the
     threads a Chinese learner's is - one learning store, no read-ahead."""
@@ -212,8 +210,8 @@ def test_a_start_with_real_windows_goes_on_to_its_first_answered_click(
     tmp_path: Path,
 ) -> None:
     """On a private desktop - nothing reaches a screen - with Qt's `windows`
-    platform, past the paint to the event loop's first turn (polyglotic-hq
-    322). The offscreen start still ends at its paint."""
+    platform, past the paint to the event loop's first turn. The offscreen start still
+    ends at its paint."""
     dictionaries = sample_dictionaries(tmp_path / "dictionaries")
     learning = tmp_path / "learning.sqlite"
     made_up_learner(dictionaries / "cedict.sqlite", 5, learning)
@@ -231,7 +229,6 @@ def test_a_start_with_real_windows_goes_on_to_its_first_answered_click(
     assert offscreen.answers_ms is None
     # Windows' fonts are read beside the start's other work, on a thread of
     # their own - only with real windows: offscreen has none to read
-    # (polyglotic-hq 322, decision 0112)
     assert "fonts-ahead" in real.threads
     assert "fonts-ahead" not in offscreen.threads
     # and waited for once the learner's data is read, before any page
@@ -251,8 +248,8 @@ def test_a_start_with_real_windows_goes_on_to_its_first_answered_click(
 def test_a_start_that_reached_its_window_counts_though_its_ending_hung(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """One start in about 500 wrote its time and then never ended
-    (polyglotic-hq 312): it's stopped at the timeout, and its time counts."""
+    """One start in about 500 wrote its time and then never ended: it's stopped at the
+    timeout, and its time counts."""
     from tools import learner_start
 
     hung = tmp_path / "hung.bat"

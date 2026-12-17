@@ -1,7 +1,7 @@
-"""The Cantonese pack's build (polyglotic-hq 371 and 450, decision 0160):
+"""The Cantonese pack's build:
 its sources read, each word's everyday Jyutping first, CC-Canto's meanings
 before CC-CEDICT's, and ranks from speech and writing - writing only as far
-as speech bears it out (polyglotic-hq 467)."""
+as speech bears it out."""
 
 import zipfile
 from collections import Counter
@@ -9,6 +9,7 @@ from collections.abc import Collection
 from pathlib import Path
 
 import pytest
+from tests.tools.text_inputs import text_input
 from tools.dictionaries import cantonese
 from tools.dictionaries.cedict import CedictLine
 from tools.dictionaries.packs import CANTONESE_RANKS, Draft, cantonese_draft
@@ -46,27 +47,23 @@ def test_jyutpings_tones_are_raised() -> None:
     assert cantonese.is_jyutping("hai6") and not cantonese.is_jyutping("AA ji1")
 
 
-def rime(path: Path, rows: list[str]) -> Path:
-    path.write_text(
+def rime(rows: list[str]) -> Path:
+    return text_input(
         "# Rime dictionary\n---\nname: x\n...\n\n" + "\n".join(rows) + "\n",
-        encoding="utf-8",
     )
-    return path
 
 
-def test_the_everyday_reading_is_rimes(tmp_path: Path) -> None:
+def test_the_everyday_reading_is_rimes() -> None:
     """A word's reading from the word list (of two, the one its characters
     weigh more); a character's, its weightiest - none given is the full
     weight, so 嘅 is ge3, not koi3 (CC-Canto's own order)."""
     words = cantonese.read_rime_words(
         rime(
-            tmp_path / "w.yaml",
             ["銀行\tngan4 hong4", "吖嗱\taa1 laa4", "吖嗱\taa1 naa4"],
         )
     )
     chars = cantonese.read_rime_chars(
         rime(
-            tmp_path / "c.yaml",
             ["嘅\tge3", "嘅\tkoi3\t3%", "吖\taa1", "嗱\tlaa4\t3%", "嗱\tnaa4"],
         )
     )
@@ -190,7 +187,7 @@ def test_ranks_average_speech_and_writing() -> None:
 
 
 def test_a_word_written_far_more_than_it_is_said_ranks_by_speech() -> None:
-    """的 is Mandarin's commonest word, not Cantonese's (polyglotic-hq 467):
+    """的 is Mandarin's commonest word, not Cantonese's:
     written 0.06 of the time and never said in 10,000 words, it counts in
     writing only as if said once - far below 銀行, which speech bears out."""
     counted = draft().counted[CANTONESE_RANKS]
@@ -243,7 +240,7 @@ def test_hkcancor_is_read_as_utterances_with_each_words_jyutping(
 
 def test_a_word_is_read_as_hkcancors_speakers_mostly_say_it() -> None:
     """會 is wui5 ("will") 9 times in 10, though rime-cantonese weighs the
-    literary wui6 first (polyglotic-hq 467)."""
+    literary wui6 first."""
     chars = {
         "會": {"wui6": 100.0, "wui5": 100.0, "wui2": 5.0},
         "上": {"soeng6": 100.0},
@@ -269,7 +266,7 @@ def test_a_word_is_read_as_hkcancors_speakers_mostly_say_it() -> None:
 def test_cc_cedicts_meaning_comes_first_where_cc_canto_only_adds_slang() -> None:
     """四: CC-Canto has only "(slang) labourer", CC-CEDICT "four" with the
     same reading - both are kept, "four" first; CC-CEDICT's surname entry
-    only points elsewhere, so it is left out (polyglotic-hq 461 and 467)."""
+    only points elsewhere, so it is left out."""
     d = draft()
     by_key = {e.key: e for e in d.entries}
     assert [by_key[k].meanings[0] for k in d.forms["四"]] == [
@@ -279,7 +276,7 @@ def test_cc_cedicts_meaning_comes_first_where_cc_canto_only_adds_slang() -> None
 
 
 def test_the_commonest_words_open_on_the_meanings_a_learner_hears() -> None:
-    """The by-hand table and the pack's own meanings (polyglotic-hq 467):
+    """The by-hand table and the pack's own meanings:
     行 opens on its row entry's "line" (read the everyday way too), with an
     own meaning before it; a meaning no entry has stops the build."""
     lines = [
@@ -315,7 +312,7 @@ def test_an_entry_merged_from_several_lines_is_placed_by_all_its_meanings() -> N
     """CC-Canto's 曾 has a line of only "Chinese surname" before its line of
     "once": the merged entry isn't a surname's, so it stays before
     CC-CEDICT's "great-"; and the line CC-Canto starts with a part of speech
-    comes after the plain one (polyglotic-hq 467)."""
+    comes after the plain one."""
     canto = list(
         cantonese.parse(
             [
@@ -345,8 +342,8 @@ def test_an_entry_merged_from_several_lines_is_placed_by_all_its_meanings() -> N
 
 def test_cc_cantos_tagged_line_comes_after_its_plain_line() -> None:
     """法: CC-Canto's own line "(noun) 1. The short form of France" was the
-    card's first meaning; the line adapted from CC-CEDICT ("law") now is
-    (polyglotic-hq 467). Lines all plain or all tagged keep their order."""
+    card's first meaning; the line adapted from CC-CEDICT ("law") now is. Lines all
+    plain or all tagged keep their order."""
     tagged = ("(noun) 1. The short form of France",)
     plain = ("law", "method")
     assert cantonese.one_entry([tagged, plain]) == (*plain, *tagged)
@@ -356,7 +353,7 @@ def test_cc_cantos_tagged_line_comes_after_its_plain_line() -> None:
 def test_a_variant_opens_on_its_word_and_isnt_ranked_by_writing() -> None:
     """瞭解 only says "variant of 了解": its card opens on 了解's meanings,
     then its own; and 尒 ("variant of 爾") isn't ranked by Simplified 尔's
-    written share (polyglotic-hq 467)."""
+    written share."""
     lines = [
         cedict_line("瞭解", "了解", "liao3 jie3", "variant of 了解[liao3 jie3]"),
         cedict_line("了解", "了解", "liao3 jie3", "to understand"),
@@ -391,7 +388,7 @@ def test_a_variant_opens_on_its_word_and_isnt_ranked_by_writing() -> None:
 
 def test_the_packs_own_meaning_goes_on_the_words_own_entry() -> None:
     """晒 ("all", after a verb) only says "variant of 曬" in CC-CEDICT: the
-    pack's own meaning goes on 晒's entry, not on 曬's (polyglotic-hq 467)."""
+    pack's own meaning goes on 晒's entry, not on 曬's."""
     lines = [
         cedict_line("晒", "晒", "shai4", "variant of 曬|晒[shai4]"),
         cedict_line("曬", "晒", "shai4", "to dry in the sun"),

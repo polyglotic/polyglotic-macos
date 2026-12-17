@@ -1,12 +1,12 @@
 """Colour contrast - WCAG 2.2's ratios, CIEDE2000 colour differences
 and the panel opacity that keeps caption text readable over any video -
-plain Python, no Qt (polyglotic-hq 248's section 6, 270, 284, 584).
+plain Python, no Qt.
 
 Every caption colour is checked against these rules: its text at least
 4.5:1 on its panel, also at the panel's own opacity over a light or a dark
 video, an older caption's stepped-back ink included. The colour presets
 the rules were first written for went with the Look editors (decision
-0306) and the presets (polyglotic-hq DECISIONS #325); their palettes stay
+0306) and the presets; their palettes stay
 in the tests (`tests/ui_next/colour_palettes.py`) as cases for the rules.
 
 Holds no caption text.
@@ -25,9 +25,7 @@ def _channel(value: int) -> float:
     return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
 
 
-# Pure and called on every repaint with the same few colours (a look drag:
-# 9.5 ms a frame against 4.4 before 799 and 805 added link colours and
-# contrast shares, polyglotic-hq 821), so their answers are kept.
+# Pure and called on every repaint with the same few colours, so their answers are kept.
 COLOUR_CACHE = 4096
 """Colour answers kept per function: a few windows' inks, panels and shares."""
 
@@ -79,15 +77,14 @@ def _lab(colour: str) -> tuple[float, float, float]:
 
 def ciede2000(a: str, b: str) -> float:
     """How far apart two "#rrggbb" colours look as CIEDE2000 has it (its
-    weights all 1). Used to keep word-link colours distinguishable
-    (polyglotic-hq 446, 554)."""
+    weights all 1). Used to keep word-link colours distinguishable."""
     return ciede2000_lab(_lab(a), _lab(b))
 
 
 def ciede2000_lab(
     lab1: tuple[float, float, float], lab2: tuple[float, float, float]
 ) -> float:
-    """CIEDE2000 between two CIELAB colours (Sharma, Wu and Dalal, 2005)."""
+    """CIEDE2000 between two CIELAB colours (Sharma, Wu and Dalal)."""
     (l1, a1, b1), (l2, a2, b2) = lab1, lab2
     c_bar = (math.hypot(a1, b1) + math.hypot(a2, b2)) / 2
     g = 0.5 * (1 - math.sqrt(c_bar**7 / (c_bar**7 + 25**7)))
@@ -135,8 +132,7 @@ def ciede2000_lab(
 def readable_at(colour: str, under: str, alpha: float, ratio: float = AA_TEXT) -> str:
     """`colour` drawn `alpha` opaque over `under` (a faint reading, an
     older caption's words) reaching `ratio` against it - or the nearest to
-    it that does, as `readable_on` moves it (polyglotic-hq 395: words and
-    pinyin in their link's colour)."""
+    it that does, as `readable_on` moves it."""
     end = (
         "#000000"
         if contrast("#000000", under) > contrast("#ffffff", under)
@@ -160,7 +156,7 @@ LARGE_TEXT = 3.0
 
 VIDEOS = ("#f3f5f7", "#000000")
 """A light video and a black one: what a panel that isn't solid is seen
-over, at its worst (284)."""
+over, at its worst."""
 
 
 @lru_cache(maxsize=256)
@@ -183,13 +179,11 @@ def minimum_panel_opacity(
 def readable_through(
     colour: str, panel: str, opacity: float, alpha: float, ratio: float
 ) -> str:
-    """`colour` drawn `alpha` opaque, readable as a caption's text is
-    (polyglotic-hq 431): `ratio` on `panel` drawn solid (`readable_at`),
+    """`colour` drawn `alpha` opaque, readable as a caption's text is: `ratio` on
+    `panel` drawn solid (`readable_at`),
     and 3:1 - large text's floor - on it seen at its `opacity` over a
     light or a black video (`VIDEOS`). Moved towards white on a dark
-    panel, black on a light one, only as far as it needs. 395 checked the
-    solid panel only: on Classic's 72 % over a light video, #e040fb was at
-    2.4:1."""
+    panel or black on a light one, only as far as it needs."""
     found = readable_at(colour, panel, alpha, ratio)
     if opacity >= 1.0:
         return found

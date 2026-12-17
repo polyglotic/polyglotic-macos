@@ -2,5 +2,5 @@
   "date": "2026-12-15",
   "file": "src/polyglotic_desktop/ui_next/views/caption_window.py",
   "new_ceiling": 1019,
-  "reason": "3042 preserve the chosen panel independently from the resolved caption colours"
+  "reason": "preserve the chosen panel independently from the resolved caption colours"
 }

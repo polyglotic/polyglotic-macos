@@ -1,4 +1,4 @@
-"""Certificates made for a test, with any dates, and a TLS server that shows them (polyglotic-hq 313).
+"""Certificates made for a test, with any dates, and a TLS server that shows them.
 
 The app's secure connections are tested against a real TLS handshake on
 127.0.0.1 with certificates whose dates the test chooses: an intermediate

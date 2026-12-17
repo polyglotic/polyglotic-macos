@@ -1,4 +1,4 @@
-"""2967: Every sentence plays its own recording when kept, else current voice."""
+"""Every sentence plays its own recording when kept, else current voice."""
 
 from __future__ import annotations
 
@@ -13,24 +13,29 @@ import sys
 from collections.abc import Iterator
 from contextlib import ExitStack, closing, contextmanager
 from datetime import UTC, datetime
+from io import BytesIO
 from itertools import pairwise
 from pathlib import Path
 from threading import Event, Thread
 from time import perf_counter
 from types import SimpleNamespace
+from unittest.mock import Mock
 
 import numpy as np
 import pytest
+import soundfile as sf
 from PySide6.QtCore import QEvent, QPoint, Qt
 from PySide6.QtGui import QCursor
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
 from shiboken6 import isValid
 from tests.ui.fakes import MemorySettingsStore, chinese_tools
+from tests.ui_next.capture import assert_png_capture
+from tests.ui_next.history_seed import DEMO_SOURCE as SOURCE
+from tests.ui_next.history_seed import demo_line, demo_session, history_archive
+from tests.ui_next.recorded_audio import recorded_audio
 
-from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
-from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.learning.sentences import SentencePart
 from polyglotic_desktop.core.listening.captions import (
     CaptionKind,
@@ -38,6 +43,7 @@ from polyglotic_desktop.core.listening.captions import (
     Clause,
     Language,
 )
+from polyglotic_desktop.core.listening.clip_limits import OPUS_BITRATE_KBPS
 from polyglotic_desktop.core.listening.sources import (
     MIC,
     WHOLE_SYSTEM,
@@ -73,7 +79,6 @@ from polyglotic_desktop.ui_next.views.sentence_playback import (
 )
 from polyglotic_desktop.ui_next.word_speech import WordSpeech
 
-SOURCE = SourceId("app:demo")
 OTHER_SOURCE = SourceId("app:other")
 KEY = "demo"
 OTHER_KEY = "other"
@@ -171,10 +176,6 @@ class _FakeSpeaker:
         self.stops += 1
 
 
-def _history(now: datetime) -> SqliteHistory:
-    return SqliteHistory(Path(":memory:"), rules=Retention(KeepFor.FOREVER), now=now)
-
-
 def _tone(seconds: float, rate: int = VAD_SAMPLE_RATE) -> np.ndarray:
     n = round(seconds * rate)
     t = np.arange(n, dtype=np.float32) / rate
@@ -192,6 +193,28 @@ def _tone_session(
 
     stretch = Stretch("demo", start_ms, rate, frames, read)
     return RecordedSession((stretch,), rate, has_history_timing=True)
+
+
+def _playback_store(sessions: dict[str, RecordedSession] | None = None) -> Mock:
+    """Supply whole recordings through the recorder's existing read-only fallback."""
+    store = Mock(spec_set=ClipStore)
+    store.session_audio.side_effect = (sessions or {}).get
+    store.has.return_value = False  # No separately saved sentence clips.
+    return store
+
+
+def _recorded_tone(session_id: str) -> ClipRecorder:
+    encoded = BytesIO()
+    sf.write(
+        encoded,
+        _tone(2.0),
+        VAD_SAMPLE_RATE,
+        format="OGG",
+        subtype="OPUS",
+        compression_level=1 - OPUS_BITRATE_KBPS.value / 256,
+    )
+    audio = recorded_audio(SOURCE, encoded.getvalue())
+    return ClipRecorder(_playback_store({session_id: audio}))
 
 
 def _caption_update(
@@ -328,23 +351,11 @@ def test_local_speaker_skips_empty_recording_and_falls_back_to_voice() -> None:
 
 
 def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = _history(now)
-    session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
-    header = SessionHeader(
-        "sess-1",
-        now.isoformat(),
-        now.isoformat(),
-        str(SOURCE),
-        "Demo",
-        "en",
-        "Demo",
-        "",
-        True,
-    )
+    archive = history_archive()
+    header = demo_session("sess-1")
+    clips = _recorded_tone(header.id)
     words_json = json.dumps(
         [
             {"original": [0, 5], "start_ms": 200, "end_ms": 600},
@@ -354,34 +365,10 @@ def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
     archive.add_lines(
         header,
         [
-            SessionLine(
-                "sess-1",
-                1,
-                now.isoformat(),
-                "Hello world",
-                "",
-                spoken_language="en",
-                start_ms=200,
-                end_ms=1000,
-                words_json=words_json,
-                source_id=str(SOURCE),
-            ),
-            SessionLine(
-                "sess-1",
-                2,
-                now.isoformat(),
-                "Outside range",
-                "",
-                spoken_language="en",
-                start_ms=5000,
-                end_ms=5800,
-                source_id=str(SOURCE),
-            ),
+            demo_line(header, 1, "Hello world", 200, 1000, words_json=words_json),
+            demo_line(header, 2, "Outside range", 5000, 5800),
         ],
     )
-    writer = session_audio.open("sess-1", str(SOURCE), "Demo", 0)
-    writer.write(_tone(2.0))
-    writer.close()
 
     speaker = _FakeSpeaker()
     word_speech = WordSpeech(speaker)
@@ -392,7 +379,7 @@ def test_caption_window_line_play_picks_recording_when_kept_and_voice_when_none(
         word_speech=word_speech,
         hush=lambda *_: None,
         clips=clips,
-        session_audio=session_audio,
+        session_audio=None,
         archive=archive,
         every_learner=lambda: (),
     )
@@ -527,23 +514,11 @@ def test_joined_window_l_key_plays_column_recording(
 
 
 def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
-    qapp: QApplication, tmp_path: Path
+    qapp: QApplication,
 ) -> None:
-    now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = _history(now)
-    session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
-    header = SessionHeader(
-        "sess-panel",
-        now.isoformat(),
-        now.isoformat(),
-        str(SOURCE),
-        "Demo",
-        "en",
-        "Demo",
-        "",
-        True,
-    )
+    archive = history_archive()
+    header = demo_session("sess-panel")
+    clips = _recorded_tone(header.id)
     words_json = json.dumps(
         [
             {"original": [0, 5], "start_ms": 300, "end_ms": 700},
@@ -553,34 +528,10 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
     archive.add_lines(
         header,
         [
-            SessionLine(
-                "sess-panel",
-                1,
-                now.isoformat(),
-                "Hello world",
-                "",
-                spoken_language="en",
-                start_ms=300,
-                end_ms=1100,
-                words_json=words_json,
-                source_id=str(SOURCE),
-            ),
-            SessionLine(
-                "sess-panel",
-                2,
-                now.isoformat(),
-                "No audio here",
-                "",
-                spoken_language="en",
-                start_ms=None,
-                end_ms=None,
-                source_id=str(SOURCE),
-            ),
+            demo_line(header, 1, "Hello world", 300, 1100, words_json=words_json),
+            demo_line(header, 2, "No audio here", None, None),
         ],
     )
-    writer = session_audio.open("sess-panel", str(SOURCE), "Demo", 0)
-    writer.write(_tone(2.0))
-    writer.close()
 
     speaker = _FakeSpeaker()
     word_speech = WordSpeech(speaker)
@@ -592,7 +543,7 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
         word_speech=word_speech,
         hush=lambda *_: None,
         clips=clips,
-        session_audio=session_audio,
+        session_audio=None,
         archive=archive,
         every_learner=lambda: (learner,),
     )
@@ -644,7 +595,7 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
         assert tts_card.play_button is not None
         assert tts_card.play_button.toolTip() == "Read aloud (L)"
 
-        # Click Play on the recorded SavedCard -> plays sentence span + 2941 karaoke!
+        # Play the saved sentence and highlight its words in sync.
         speaker.clock.now = 10.0
         rec_card.play_button.click()
         qapp.processEvents()
@@ -711,37 +662,11 @@ def test_side_panel_saved_card_has_play_and_plays_sentence_span_with_karaoke(
 def test_live_unflushed_line_uses_voice_then_switches_to_recording_once_flushed(
     tmp_path: Path,
 ) -> None:
-    now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = _history(now)
+    archive = history_archive()
     session_audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(ClipStore(tmp_path / "clips"), session_audio=session_audio)
-    header = SessionHeader(
-        "sess-live",
-        now.isoformat(),
-        now.isoformat(),
-        str(SOURCE),
-        "Demo",
-        "en",
-        "Demo",
-        "",
-        True,
-    )
-    archive.add_lines(
-        header,
-        [
-            SessionLine(
-                "sess-live",
-                1,
-                now.isoformat(),
-                "Live flushed check",
-                "",
-                spoken_language="en",
-                start_ms=100,
-                end_ms=1200,
-                source_id=str(SOURCE),
-            )
-        ],
-    )
+    clips = ClipRecorder(_playback_store(), session_audio=session_audio)
+    header = demo_session("sess-live")
+    archive.add_lines(header, [demo_line(header, 1, "Live flushed check", 100, 1200)])
     speaker = _FakeSpeaker()
     word_speech = WordSpeech(speaker)
     line_speaker = LineSpeaker(speaker, lambda _lang: speaker.voice)
@@ -767,7 +692,6 @@ def test_live_unflushed_line_uses_voice_then_switches_to_recording_once_flushed(
         clips.start(
             str(SOURCE),
             "Demo",
-            ClipMode.SESSION,
             session_id="sess-live",
             session_origin=t0,
         )
@@ -806,44 +730,13 @@ def test_live_unflushed_line_uses_voice_then_switches_to_recording_once_flushed(
 def test_history_and_saved_sentences_tooltips_reflect_recording_vs_voice(
     qapp: QApplication,
 ) -> None:
-    now = datetime(2026, 12, 12, 10, 0, tzinfo=UTC)
-    archive = _history(now)
-    header = SessionHeader(
-        "s-hist",
-        now.isoformat(),
-        now.isoformat(),
-        str(SOURCE),
-        "Demo",
-        "en",
-        "Demo",
-        "",
-        True,
-    )
+    archive = history_archive()
+    header = demo_session("s-hist")
     archive.add_lines(
         header,
         [
-            SessionLine(
-                "s-hist",
-                1,
-                now.isoformat(),
-                "Recorded history line",
-                "",
-                spoken_language="en",
-                start_ms=0,
-                end_ms=600,
-                source_id=str(SOURCE),
-            ),
-            SessionLine(
-                "s-hist",
-                2,
-                now.isoformat(),
-                "Gap history line",
-                "",
-                spoken_language="en",
-                start_ms=2000,
-                end_ms=2600,
-                source_id=str(SOURCE),
-            ),
+            demo_line(header, 1, "Recorded history line", 0, 600),
+            demo_line(header, 2, "Gap history line", 2000, 2600),
         ],
     )
     speaker = _FakeSpeaker()
@@ -889,16 +782,32 @@ def test_history_and_saved_sentences_tooltips_reflect_recording_vs_voice(
         assert rows_by_id[s_tts.id].play.toolTip() == "Read aloud (L)"
 
 
+@pytest.fixture
+def line_store(request: pytest.FixtureRequest, mode: str) -> Iterator[ClipStore]:
+    if mode == "closed":
+        # Only this recording competes with a persisted clip after the window is gone.
+        yield ClipStore(request.getfixturevalue("tmp_path") / "clips")
+    else:
+        store = _playback_store()
+        yield store
+        # Unsaved audio must never be persisted, even on worker shutdown.
+        store.append.assert_not_called()
+        store.replace_recording.assert_not_called()
+
+
 @pytest.mark.parametrize("mode", ["closed", "open", "clipping", "none"])
 def test_unsaved_line_plays_own_span(
-    qapp: QApplication, tmp_path: Path, mode: str
+    qapp: QApplication, request: pytest.FixtureRequest, mode: str, line_store: ClipStore
 ) -> None:
     now = datetime(2026, 12, 13, tzinfo=UTC)
-    archive = _history(now)
-    audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
-    )
+    archive = history_archive()
+    audio = None
+    if mode in ("closed", "open"):
+        # Both modes filter simultaneous Opus stretches by source.
+        audio = SessionAudio(
+            request.getfixturevalue("tmp_path") / "audio", recover_on_open=False
+        )
+    clips = ClipRecorder(line_store, session_audio=audio, clock=lambda: 10.0)
     speaker = _FakeSpeaker()
     learner = chinese_tools()
     learner.of("en").vocabulary.sentence_clips = clips
@@ -923,34 +832,16 @@ def test_unsaved_line_plays_own_span(
     try:
         windows.set_captioned([(KEY, SOURCE)])
         shown = windows.windows[KEY]
-        if mode in ("closed", "open"):
-            stamp = now.isoformat()
-            archive.add_lines(
-                SessionHeader(
-                    "s", stamp, stamp, str(SOURCE), "Demo", "en", "Demo", "", True
-                ),
-                [
-                    SessionLine(
-                        "s",
-                        1,
-                        stamp,
-                        "One line",
-                        "",
-                        source_id=str(SOURCE),
-                        start_ms=600,
-                        end_ms=1200,
-                        spoken_language="en",
-                    )
-                ],
-            )
+        if audio is not None:
+            header = demo_session("s", stamp=now.isoformat())
+            archive.add_lines(header, [demo_line(header, 1, "One line", 600, 1200)])
             windows.line_for = lambda cid: LineRef("s", 1) if cid == "a" else None
         clips.set_clipping(mode == "clipping")
         for source, hz in ((SOURCE, 440), (OTHER_SOURCE, 880)):
-            if mode in ("closed", "open"):
+            if audio is not None:
                 clips.start(
                     source,
                     "Demo",
-                    ClipMode.SESSION,
                     session_id="s",
                     session_origin=10.0,
                 )
@@ -1001,7 +892,6 @@ def test_unsaved_line_plays_own_span(
 
         listen_both(None if mode == "none" else 440)
         if mode == "clipping":
-            assert not clips.store.recordings()
             clips.set_clipping(False)
             listen_both(None)
         if mode == "closed":
@@ -1038,9 +928,8 @@ class _Output(_FakeSpeaker):
 
 @pytest.fixture
 def recorded_panel(qapp: QApplication):
-    now = datetime(2026, 12, 13, tzinfo=UTC)
-    stamp = now.isoformat()
-    archive = _history(now)
+    stamp = datetime(2026, 12, 13, tzinfo=UTC).isoformat()
+    archive = history_archive()
     speaker = _Output()
     # Only these three lines have audio. Space them apart in the viewport.
     refs: dict[object, LineRef] = {}
@@ -1128,7 +1017,7 @@ def _visible_caption(panel, number: int) -> None:
     )
 
 
-def test_transcript_seeks_and_steps(recorded_panel, tmp_path: Path) -> None:
+def test_transcript_seeks_and_steps(recorded_panel) -> None:
     panel, player, speaker = recorded_panel
     slider = player.timeline
     assert slider.maximum() == 6000 and slider.gap_ranges == ((2400, 4000),)
@@ -1153,7 +1042,7 @@ def test_transcript_seeks_and_steps(recorded_panel, tmp_path: Path) -> None:
     QTest.mouseClick(slider, left, pos=point(0.10))
     assert 0 < slider.value() < 1000
     _visible_caption(panel, 1)
-    assert panel.window().grab().save(str(tmp_path / "3029-transcript.png"))
+    assert_png_capture(panel.window())
     QTest.mouseClick(slider, left, pos=point(0.60))
     assert 2400 < slider.value() < 4000
     assert panel.canvas.focused_line is None and not panel.canvas.said_now
@@ -1286,18 +1175,13 @@ def open_panel(w, tx):
     return panel
 
 
-@pytest.fixture
-def clipping(qapp, tmp_path):
-    with _clipping(qapp, tmp_path) as d:
-        yield d
-
-
 @contextmanager
-def _clipping(qapp, tmp_path, worker=None, *, late=False):
-    db = _history(_NOW)
-    audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
+def _clipping(qapp, worker=None, *, store=None, audio=None, late=False):
+    db = history_archive()
     clips = ClipRecorder(
-        ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
+        store if store is not None else _playback_store(),
+        session_audio=audio,
+        clock=lambda: 10.0,
     )
 
     class Queued(_FakeSpeaker):
@@ -1309,7 +1193,7 @@ def _clipping(qapp, tmp_path, worker=None, *, late=False):
             else:
                 super().play_clip(load, sounding, ended, fallback)
 
-    pending = []
+    pending: list[LocalPlayback] = []
     speaker = worker or Queued()
     learner = chinese_tools()
     learner.of("en").vocabulary.sentence_clips = clips
@@ -1329,7 +1213,7 @@ def _clipping(qapp, tmp_path, worker=None, *, late=False):
     w.set_labels(_LABELS, "You")
     tx = Transcripts(w, None, learner=learner)
     tx.line_speaker = lines
-    refs = {}
+    refs: dict[object, LineRef] = {}
     w.line_for = refs.get
     try:
         w.set_captioned(_BOTH)
@@ -1346,7 +1230,7 @@ def _clipping(qapp, tmp_path, worker=None, *, late=False):
                 tx.say_it = SelectionReading(worker)
             tx.use_live_recordings(
                 db,
-                lambda sid, src: audio.recorded_session(sid, live_source=src),
+                lambda sid, _src: clips.store.session_audio(sid),
                 worker,
                 lambda *_: None,
             )
@@ -1440,6 +1324,7 @@ def _deleted(d):
 
 @contextmanager
 def _erased(d):
+    """An independent connection must see physical erasure before and after replay."""
     with closing(sqlite3.connect(d.clips.store.path)) as con:
 
         def count():
@@ -1454,27 +1339,33 @@ def _erased(d):
         assert count() == 0 and not d.clips.store.recordings()
 
 
-def test_deletion(clipping):
-    with _deleted(clipping):
-        assert clipping.play("other") == "880"
-        assert clipping.replay() == ("voice", "voice")
+def test_deletion(qapp, clip_store):
+    with _clipping(qapp, store=clip_store) as d, _deleted(d):
+        assert d.play("other") == "880"
+        assert d.replay() == ("voice", "voice")
 
 
 @pytest.mark.parametrize("record", [False, True])
-def test_indexed_deletion(clipping, record):
-    d = clipping
-    add(d.db, d.refs, A, "s", [("a", 600, 1200, "Hello")])
+def test_indexed_deletion(qapp, request, clip_store, record):
+    audio = None
     if record:
-        d.clips.start(A, "Demo", ClipMode.SESSION, session_id="s", session_origin=10.0)
-        d.clips.frame(A, 10.0, tone(440, 3))
-        d.clips.stop(A)
-        d.clips.drain()
-    with _deleted(d):
-        assert d.win.line_for(CaptionId("a")) == LineRef("s", 1)
-        expected = ("440", "440") if record else ("voice", "voice")
-        assert d.replay() == expected
-        d.clips.set_clipping(False)
-        assert d.replay() == expected
+        # The remaining Opus recording must still play after clip erasure.
+        audio = SessionAudio(
+            request.getfixturevalue("tmp_path") / "audio", recover_on_open=False
+        )
+    with _clipping(qapp, store=clip_store, audio=audio) as d:
+        add(d.db, d.refs, A, "s", [("a", 600, 1200, "Hello")])
+        if record:
+            d.clips.start(A, "Demo", session_id="s", session_origin=10.0)
+            d.clips.frame(A, 10.0, tone(440, 3))
+            d.clips.stop(A)
+            d.clips.drain()
+        with _deleted(d):
+            assert d.win.line_for(CaptionId("a")) == LineRef("s", 1)
+            expected = ("440", "440") if record else ("voice", "voice")
+            assert d.replay() == expected
+            d.clips.set_clipping(False)
+            assert d.replay() == expected
 
 
 def _deliver(pending):
@@ -1503,54 +1394,55 @@ def _deliver(pending):
 
 
 @pytest.mark.parametrize("invalidate", ["off", "switch", "delete", "session"])
-def test_late_audio(clipping, invalidate):
-    d = clipping
-    d.speaker.holding = True
-    d.click("window")
-    frequency(_deliver(d.pending), {440})
-    d.click("window")
-    # The observer holds one independent reference to measure what the queue
-    # owns before delivery and after the completion barrier.
-    payload = d.clips._clipping[A].captions["a"].audio
-    assert payload and len(d.pending) == 1
-    if invalidate == "switch":
+def test_late_audio(qapp, request, invalidate):
+    store = request.getfixturevalue("clip_store") if invalidate == "delete" else None
+    with _clipping(qapp, store=store) as d:
+        d.speaker.holding = True
+        d.click("window")
+        frequency(_deliver(d.pending), {440})
+        d.click("window")
+        # The observer holds one independent reference to measure what the queue
+        # owns before delivery and after the completion barrier.
+        payload = d.clips._clipping[A].captions["a"].audio
+        assert payload and len(d.pending) == 1
+        if invalidate == "switch":
+            d.click("other", reset=False)
+        elif invalidate == "delete":
+            # No intervening Listen or Stop to cancel this request for us.
+            _toggle_save(d)
+            assert d.clips.store.recordings()
+            _toggle_save(d)
+            with _erased(d):
+                pass
+        elif invalidate == "session":
+            d.clips.end_session()
+        else:
+            d.clips.set_clipping(False)
+        d.clips.drain()
+        before = sys.getrefcount(payload)
+        output = _deliver(d.pending)
+        retained = before - sys.getrefcount(payload)
+        assert (retained, len(output)) == (0, 0), (
+            "expired FLAC references and output blocks"
+        )
+        if invalidate == "switch":
+            frequency(_deliver(d.pending), {880})
+
+
+def test_play_identity(qapp):
+    with _clipping(qapp) as d:
+        d.click("window")
         d.click("other", reset=False)
-    elif invalidate == "delete":
-        # No intervening Listen or Stop to cancel this request for us.
-        _toggle_save(d)
-        assert d.clips.store.recordings()
-        _toggle_save(d)
-        with _erased(d):
-            pass
-    elif invalidate == "session":
-        d.clips.end_session()
-    else:
-        d.clips.set_clipping(False)
-    d.clips.drain()
-    before = sys.getrefcount(payload)
-    output = _deliver(d.pending)
-    retained = before - sys.getrefcount(payload)
-    assert (retained, len(output)) == (0, 0), (
-        "expired FLAC references and output blocks"
-    )
-    if invalidate == "switch":
-        frequency(_deliver(d.pending), {880})
-
-
-def test_play_identity(clipping):
-    d = clipping
-    d.click("window")
-    d.click("other", reset=False)
-    assert len(d.speaker.clips) == 2 and not d.speaker.said
-    frequency(d.speaker.clips[0], {440})
-    frequency(d.speaker.clips[1], {880})
-    stops = d.speaker.stops
-    d.click("other", reset=False)
-    assert (
-        d.speaker.stops == stops + 1
-        and len(d.speaker.clips) == 2
-        and not d.speaker.said
-    )
+        assert len(d.speaker.clips) == 2 and not d.speaker.said
+        frequency(d.speaker.clips[0], {440})
+        frequency(d.speaker.clips[1], {880})
+        stops = d.speaker.stops
+        d.click("other", reset=False)
+        assert (
+            d.speaker.stops == stops + 1
+            and len(d.speaker.clips) == 2
+            and not d.speaker.said
+        )
 
 
 def _read_selection(panel):
@@ -1789,10 +1681,13 @@ def _history_playback(worker: SpeakerThread) -> Iterator[SessionPlayback]:
         "session_selection",
     ],
 )
-def test_queued_listen(qapp, tmp_path, action):
+def test_queued_listen(qapp, action):
     with _output_probe() as probe:
         worker, device, completions = probe.worker, probe.device, probe.ends
-        with _clipping(qapp, tmp_path, worker) as d, ExitStack() as widgets:
+        with (
+            _clipping(qapp, worker) as d,
+            ExitStack() as widgets,
+        ):
             panel = d.panel
             panel.source_chips[A].click()
 
@@ -1876,9 +1771,12 @@ def _reopen(d, qapp):
         ("line", None, "replace"),
     ],
 )
-def test_transfer(qapp, tmp_path, old, new, action):
+def test_transfer(qapp, old, new, action):
     """Let the superseded completion reach Qt while its successor is sounding."""
-    with _output_probe() as out, _clipping(qapp, tmp_path, out.worker) as d:
+    with (
+        _output_probe() as out,
+        _clipping(qapp, out.worker) as d,
+    ):
         worker, panel = out.worker, d.panel
         d.tx.use_live_recordings(
             d.db, lambda *_: _tone_session(0, 1200), worker, lambda *_: None
@@ -1965,8 +1863,11 @@ def test_transfer(qapp, tmp_path, old, new, action):
 
 
 @pytest.mark.parametrize("late", [False, True])
-def test_reader_rebind_keeps_current_speech(qapp, tmp_path, late):
-    with _output_probe() as out, _clipping(qapp, tmp_path, out.worker, late=late) as d:
+def test_reader_rebind_keeps_current_speech(qapp, late):
+    with (
+        _output_probe() as out,
+        _clipping(qapp, out.worker, late=late) as d,
+    ):
         panel = d.panel
         reader = d.tx.say_it
         if late:
@@ -2032,7 +1933,7 @@ def snapshot(src, offsets):
 
 @contextmanager
 def timeline(*, partial=False, equal=False, live=None, worker=None):
-    db = _history(_NOW)
+    db = history_archive()
     speaker = worker or _Output()
     refs, offsets = {}, []
     first, second = snapshot(A, offsets), snapshot(B, offsets)
@@ -2126,15 +2027,12 @@ def timeline(*, partial=False, equal=False, live=None, worker=None):
 @pytest.mark.parametrize("grow", [False, True])
 @pytest.mark.parametrize("restart", ["seek", "resume"])
 def test_follow_audio_actually_delivered(qapp, tmp_path, grow, restart):
+    """Seek and resume must refresh the mix as the open Opus files gain pages."""
     audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
-    )
+    clips = ClipRecorder(_playback_store(), session_audio=audio, clock=lambda: 10.0)
     with closing(clips):
         for src, sid, hz, seconds in ((A, "s", 440, 3.1), (B, "b", 880, 2.9)):
-            clips.start(
-                src, "Demo", ClipMode.SESSION, session_id=sid, session_origin=10.0
-            )
+            clips.start(src, "Demo", session_id=sid, session_origin=10.0)
             clips.frame(src, 10.0, tone(hz, seconds))
         clips.drain()
         with timeline(partial=True, live=audio) as d:
@@ -2185,15 +2083,13 @@ def test_follow_audio_actually_delivered(qapp, tmp_path, grow, restart):
 def test_available_at_end(qapp, tmp_path, view, action):
     """Follow an open Opus recording past its first readable page boundary."""
     audio = SessionAudio(tmp_path / "audio", recover_on_open=False)
-    clips = ClipRecorder(
-        ClipStore(tmp_path / "clips"), session_audio=audio, clock=lambda: 10.0
-    )
+    clips = ClipRecorder(_playback_store(), session_audio=audio, clock=lambda: 10.0)
     # Both source views play through in real time. For the other actions
     # acknowledge each device block on the shared speaker/playhead clock.
     now = 10.0
     clock = perf_counter if action == "through" else lambda: now
     with closing(clips), _output_probe(paced=True, clock=clock) as out:
-        clips.start(A, "Demo", ClipMode.SESSION, session_id="s", session_origin=10.0)
+        clips.start(A, "Demo", session_id="s", session_origin=10.0)
         clips.frame(A, 10.0, tone(440, 3.1))
         clips.drain()
         with timeline(partial=True, live=audio, worker=out.worker) as d:
@@ -2235,7 +2131,6 @@ def test_available_at_end(qapp, tmp_path, view, action):
                     clips.start(
                         B,
                         "Other",
-                        ClipMode.SESSION,
                         session_id="b",
                         session_origin=10.0,
                     )
@@ -2489,8 +2384,6 @@ def test_caption_play_reads_earlier_line_while_recording(tmp_path):
 
 
 def _play_before_stop(state, server, out):
-    import soundfile as sf
-
     source = str(WHOLE_SYSTEM)
     interface = state["interface"]
     history = interface.history
@@ -2657,8 +2550,6 @@ def test_saved_own_speech_keeps_only_its_clip(tmp_path):
 
 
 def _play_own_speech_while_recording(state, server, out):
-    import soundfile as sf
-
     pc_source = str(WHOLE_SYSTEM)
     mic_source = str(MIC)
     interface = state["interface"]
@@ -2970,7 +2861,7 @@ def _save_own_speech_reopen(state, server, out):
     assert out.ends == [True]
     frequency(out.device, {740})
 
-    # Deleting the saved sentence removes its owned clip under DECISIONS #365.
+    # Deleting a saved sentence removes its owned clip.
     sentence_id = str(row.sentence.id)
     vocab = next(
         each.vocabulary
@@ -3035,7 +2926,12 @@ def _recording_journey(work, mode="play_before_stop"):
         patch.setattr(recorder, "FakeServer", lambda: server)
         patch.setattr(recorder, "_FakeSpeaker", speaker)
         patch.setattr(recorder, "_install_main_wrappers", wrap)
-        receipt = recorder.run_scenario("normal_tray_quit", work)
+        # Both launches need the same Learning row to replay the saved mic clip.
+        receipt = recorder.run_scenario(
+            "normal_tray_quit",
+            work,
+            persistent_stores=reopen or mode == "own_speech_save_record",
+        )
         if failures:
             raise failures[0]
         assert output and receipt["exit_code"] == 0 and not receipt["running_note_left"]

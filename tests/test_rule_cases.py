@@ -1,14 +1,4 @@
-"""The desktop's rules against the shared test cases (docs/rule-cases/).
-
-polyglotic-hq project 051 (from project 050: mobile kept open): the
-timing rules, the level curve, the Chinese word split and the
-caption display rules, written as JSON cases a later port must pass.
-These tests read only the JSON - as a port would - and run this app's
-rules on it, so the files and the rules can't drift apart: a rule changed
-on purpose means `uv run python -m tools.rule_cases write`, and the diff
-shows every answer that changed. `tools/rule_cases.py` says where each
-input comes from; docs/rule-cases/README.md how to read the files.
-"""
+"""Run the desktop rules against the shared JSON examples in docs/rule-cases/."""
 
 import json
 from collections.abc import Iterable, Mapping

@@ -1,15 +1,14 @@
-"""W1j, the joined window's states (polyglotic-hq project 109's structure,
-section 2a and 10.6), held to their budgets: idle (three columns), hovered
+"""W1j, the joined window's states, held to their budgets: idle (three columns), hovered
 (every column's strip and the window's controls; the third column empty),
 two apps, a column's settings popover open, and the window's;
-paused and a notice - each once, over the whole window (109's 2a, part 3).
+paused and a notice - each once, over the whole window.
 
 The windows are made by `CaptionWindows` on a 1920 x 1040 work area, each
 over 1,000 made-up captions (it keeps its 150), then joined. Timed: a
 resize step with three columns (the right edge, then the top), join and
-separate, a new caption in one column (and its slide into place, 267),
+separate, a new caption in one column (and its slide into place),
 the hover band (every strip at once), a move step, and the column's
-popover opening. And a new PC's set-up asked in a column (554): the first
+popover opening. And a new PC's set-up asked in a column: the first
 window's, kept when a second app's window joins it; and a window that
 opens as the middle of three columns, asking in its narrow width.
 """
@@ -236,8 +235,8 @@ def window_popover(lab: Lab) -> QWidget:
 
 
 def _asking(lab: Lab, first_answers: bool) -> tuple[CaptionWindows, CaptionWindow]:
-    """A new PC's windows, joined as they start (554). The first window
-    asks its languages (465); with `first_answers`, Start captions, then
+    """A new PC's windows, joined as they start. The first window
+    asks its languages; with `first_answers`, Start captions, then
     two more apps open and the first of them asks, as the middle column -
     else one more app opens while the first still asks. The column asking
     has no captions: its first caption would close the question."""
@@ -269,7 +268,7 @@ def _asking(lab: Lab, first_answers: bool) -> tuple[CaptionWindows, CaptionWindo
 
 def set_up_kept(lab: Lab) -> QWidget:
     """The first window's question, kept when a second app's window joins
-    it (554): inside its column, the other column's captions beside it."""
+    it: inside its column, the other column's captions beside it."""
     windows, asking = _asking(lab, first_answers=False)
     assert asking.set_up is not None
     return _Together(window_of(windows), asking.set_up)
@@ -277,7 +276,7 @@ def set_up_kept(lab: Lab) -> QWidget:
 
 def set_up_in_a_column(lab: Lab) -> QWidget:
     """A window opening as the middle of three columns asks its question
-    there (478, 554), as narrow as the column."""
+    there, as narrow as the column."""
     windows, asking = _asking(lab, first_answers=True)
     assert asking.set_up is not None
     return _Together(window_of(windows), asking.set_up)
