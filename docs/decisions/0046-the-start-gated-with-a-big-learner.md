@@ -59,6 +59,6 @@ main suite, a developer's PC) the gate is skipped.
 
 ## How we'd reverse it
 
-Change `WORDS` in the test (10,000 is a one-line change) or remove the three
-steps from `ci.yml`'s UI lab job; `tools/learner_start.py` stays as the tool
-for measuring a start by hand.
+Change the learner size in the test or remove the measurement from
+[the Windows workflow](../../.github/workflows/windows.yml). Keep
+`tools/learner_start.py` for measuring a start by hand.

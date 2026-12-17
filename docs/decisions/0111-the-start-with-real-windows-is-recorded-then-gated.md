@@ -11,15 +11,16 @@ offscreen: 290-370 ms at every release, against a 400 ms budget. Offscreen
 skips most of what a learner's start is. Measured by 322 on the runners' PC
 (a Ryzen 7 9850X3D), 12 starts each in shuffled turns, the PC 30-46 % busy:
 
-| Commit | Offscreen | Real windows | Then until a click is answered |
-|---|---|---|---|
-| 2026-11-08 (b2584f4c) | 292 ms | 790 ms | 250 ms |
-| 0.1.0 (f07746df) | 352 ms | 827 ms | 228 ms |
-| 0.1.4 (9fb2c0ca) | 355 ms | 872 ms | 228 ms |
-| main (9f00d852) | 294 ms | 744 ms | 240 ms |
+| Commit                | Offscreen | Real windows | Then until a click is answered |
+| --------------------- | --------- | ------------ | ------------------------------ |
+| 2026-11-08 (b2584f4c) | 292 ms    | 790 ms       | 250 ms                         |
+| 0.1.0 (f07746df)      | 352 ms    | 827 ms       | 228 ms                         |
+| 0.1.4 (9fb2c0ca)      | 355 ms    | 872 ms       | 228 ms                         |
+| main (9f00d852)       | 294 ms    | 744 ms       | 240 ms                         |
 
 The 450 ms between the two columns was there from the first day the start
 was timed, and nothing measured it:
+
 - Windows' fonts, read by Qt the first time a font is used (about 100 ms)
   and again, family by family, the first time a font list needs a fallback
   (about 200 ms);
@@ -40,6 +41,7 @@ window didn't need have finished importing: about 230 ms more.
   2. main's last 20 runs on a calm PC (under 30 % busy, decision 0103) lie within 15 % of their median, for both numbers.
 
   Then the test holds the median of its five starts to each budget, judged as the gate is: a calm PC waited for, a try over on a busy PC taken again up to 4 tries, and "over on a busy PC" named (decision 0103).
+
 - **A pull request that grows a recorded part says so,** and why, in its description: the reviewer reads the table on the run's page.
 
 ## Why
@@ -60,6 +62,6 @@ window didn't need have finished importing: about 230 ms more.
 
 ## How we'd reverse it
 
-Drop the step from `ci.yml` and the test file (minutes). `timed_start`'s
+Drop the step from [the Windows workflow](../../.github/workflows/windows.yml) and the test file (minutes). `timed_start`'s
 `real_windows` and the record's kinds can stay for use by hand, or go with
 them (an hour).
