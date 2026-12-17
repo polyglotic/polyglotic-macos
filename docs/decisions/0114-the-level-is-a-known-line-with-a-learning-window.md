@@ -28,8 +28,8 @@ of the 300 most frequent words are not in the syllabus at all (湖北, 石首,
 
 - **A known line** (`core.learning.levels.KnownLine`): "I know about the
   X most common words". A word is estimated known up to the line.
-- **A learning window** (`LearningWindow`): the next N words past the line
-  (100, 500, 1,000 or 2,000; 1,000 until chosen). New words in it are the
+- **A learning window** (`LearningWindow`): the next 1,000 words past the line
+  on the words scale (`DEFAULT_WINDOW`). New words in it are the
   ones a caption points out. Past it a word is rarer: never pointed out,
   whatever "Word introductions" says; still looked up on hover or a click.
 - **A word's place** on the scale is the smaller of its frequency rank
@@ -51,7 +51,9 @@ of the 300 most frequent words are not in the syllabus at all (湖北, 石首,
   `level` row and the file beside it, as the scale `words` and the number.
   No new table or column, so a version before this still opens the file;
   it reads a scheme it doesn't know and marks no words until the level is
-  picked again there. The window's size is a setting, per language.
+  picked again there. Since 0.2.0 the [level rules](../../src/polyglotic_desktop/core/learning/levels.py)
+  preserve each language's old window size, including `"unlimited"`, for
+  rollback. The size no longer changes the window.
 - **Bulk "mark the top X known" is moving the line**, not thousands of
   stored statuses: it can be moved back, and nothing is sent to the
   server.

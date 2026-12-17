@@ -1,6 +1,7 @@
 # 0245 A caption's words are played out at the pace they were said, a constant delay behind
 
-- **Status:** accepted
+- **Status:** Historical playout for the [frozen rule cases](../rule-cases/README.md).
+  Since 0.2.0 Instant displays incoming updates without this playout.
 - **Date:** 2026-11-20
 - **Decided by:** the user, in parts, in polyglotic-hq DECISIONS #230 and
   #233 (2026-11-19: "B is going to be a noticeably superior mode", "I

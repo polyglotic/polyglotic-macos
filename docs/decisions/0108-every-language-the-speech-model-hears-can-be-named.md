@@ -29,11 +29,16 @@ its own list (Qwen3-ASR's `support_languages`, polyglotic-server
 
 ## Decision
 
-- **One list:** `core.listening.spoken.SPOKEN_LANGUAGES`, the speech
-  model's 30, is every spoken language a caption window, Settings >
-  Speech, a transcript's rail or dictation can be set to
-  (`dictation.DICTATION_LANGUAGES` is it). A stored choice of any of them
-  is kept; anything else is read as before (the base's).
+- **Detect by default.** [A steady run in one language](../../tests/ui_next/test_detect_by_default.py)
+  leaves the window on Detect without prompting. The learner can still
+  name a language. Asking after five captions could cover a line of text,
+  and a mixed conversation could change languages again.
+  [Stored windows](../../src/polyglotic_desktop/ui_next/views/caption_window.py)
+  preserve earlier `declined_spoken` answers for rollback.
+
+- **One list.** `core.listening.spoken.SPOKEN_LANGUAGES` enumerates the
+  languages the model can be told. The dictation rules share that list.
+  Its old language setting stays on disk for rollback.
 - **Only what the model can be told:** Mandarin (`zh`, its captions in
   Simplified characters) and Cantonese (`yue`, in Hong Kong characters)
   are the Chinese entries; no other dialect or script is offered, since
@@ -55,8 +60,6 @@ its own list (Qwen3-ASR's `support_languages`, polyglotic-server
   could minimise).
 - **Made when first opened:** the list isn't built with the page
   (Settings is built at start, which is measured: polyglotic-hq 314).
-- **Detect stays the default** for a new window (a new app may speak
-  anything) and keeps working as before.
 
 Enforced by `tests/ui_next/test_spoken_language_list.py`.
 
@@ -77,8 +80,6 @@ Enforced by `tests/ui_next/test_spoken_language_list.py`.
 - A speech model with a different list (the router polyglotic-hq 316
   researches): the list should then come from the server (a `welcome`
   field) rather than this constant.
-- Learners naming a language and getting worse captions than Detect for
-  mixed speech, often enough that Detect should be the suggestion again.
 
 ## How we'd reverse it
 

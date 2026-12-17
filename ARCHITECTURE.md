@@ -198,7 +198,6 @@ stylesheet.
 - [0020 The update feed is signed and recorded as the storage serves it, with its channel inside the signature](docs/decisions/0020-feed-signed-as-served.md)
 - [0022 The app's rules are written down as shared test cases, in JSON, for any later port to pass](docs/decisions/0022-rules-as-shared-test-cases.md)
 - [0023 Learning done after a deletion counts as after it, whatever the PC's clock](docs/decisions/0023-learning-after-a-deletion-whatever-the-clock.md)
-- [0030 "Looks wrong?": a line checked with the best model, over the listening session, nothing kept](docs/decisions/0030-looks-wrong-checked-with-the-best-model.md) - its interface taken out by 0131
 - [0031 The interface is rebuilt in Qt Widgets, beside today's, on plain-Python views](docs/decisions/0031-interface-rebuilt-in-qt-widgets-beside-today.md)
 - [0032 The switch-over: the new interface is the app; today's main window and overlays go](docs/decisions/0032-switch-over-new-interface-is-the-app.md)
 - [0034 The interface is translated through Qt's .ts files, read from our own wrappers, with English's counts in a file too](docs/decisions/0034-interface-translations-qt-ts-files.md)

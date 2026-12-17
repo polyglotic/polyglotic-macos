@@ -54,7 +54,7 @@ the 3,000 most common English words."""
 
 DEFAULT_WINDOW = 1000
 """The learning window's size: the next 1,000 words past the known line.
-Learners chose it per language before 0.2.0 (decision 0144); that choice
+Learners chose it per language before 0.2.0 (decision 0114); that choice
 went with Learning's window editor (1872, DECISIONS #301), and what an
 older settings file keeps for it stays there, unread (`LanguageChoices`)."""
 

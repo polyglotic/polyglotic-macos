@@ -1,6 +1,9 @@
 # 0260 Steady's captions are dealt onto cards that never change shape
 
-- **Status:** accepted; its drum line replaced by [0307](0307-steadys-older-cards-scroll-flat.md) (2026-11-29)
+- **Status:** 0.1.x successor to [0251](0251-steadys-layout-is-two-zones.md).
+  [0282](0282-short-captions-share-a-line-video-recedes-in-depth-and-a-resize-keeps-the-cards.md)
+  revised the reading and resize rules. [0307](0307-steadys-older-cards-scroll-flat.md)
+  removed the drum. Instant retains the glide and translation space.
 - **Date:** 2026-11-20
 - **Decided by:** the user, on preview 0.1.10-preview.1 (2026-11-20:
   "I just want a smooth mode in steady that feels responsive, there is no
@@ -29,103 +32,23 @@ came. On real recorded speech, a minute of preview 1 held (polyglotic-hq
 
 ## Decision
 
-In a paced mode, unless the learner's `steady_cards` is off, a caption
-window deals its captions onto **cards** (`ui_next.views.cards.Deck`):
+Steady put each word on a card and reserved room for the translation
+to keep it from pushing text already on screen. Opening space before
+the next card arrived left an empty band during pauses. Later versions
+waited for the next card, shared a card across short clauses and let
+the reader scroll by whole cards. A translation split at word boundaries
+and could take another line to avoid cutting a word.
 
-- **A card is one line** of what was said and the room under it for its
-  translation. A word placed on a card keeps its card and its place.
-  Words are added at the end of the front card; one that doesn't fit - or
-  whose translation wouldn't, as far as the server's unseen text says -
-  starts the next card.
-- **A shown word the server changes** is changed where it is if it fits
-  its room. Otherwise the change waits until its caption is finished, and
-  the card is then set again within itself, once. A word never changes
-  card.
-- **A translation goes into the room kept for it** (`CaptionWindow.
-  card_height`: a card's height is kept from when it is first drawn). It
-  is cut between cards where the fewest word links cross; what is wider
-  than its card runs on into the next card's room, and at the last is cut
-  short with an ellipsis. It never takes a second line.
-- **The next card is made a word ahead:** the server's text runs ahead of
-  what the playout shows, so the deck knows when the next word won't fit.
-  The stack moves while the last word of a line is read
-  (`CaptionWindow.card_room`), and the word arrives on a card in place.
-- **One motion** (`views.cards.Glide`): the stack is drawn below its
-  place by an amount that follows a critically damped spring to rest. A
-  push while it moves adds to how far it has to go and keeps its speed;
-  it never passes its place, so nothing comes back down.
-- **Older cards turn away on a drum** (`views.cards.drum`): flat in the
-  foot of the window, then closer together, flatter and fainter, gone
-  before the top edge. Left edges stay in line; no edge cuts a card.
-  *Replaced by [0307](0307-steadys-older-cards-scroll-flat.md)
-  (2026-11-29): older cards scroll flat, and the drum is gone.*
-- **The deck sits between the playout and the window's view, and gives
-  caption updates again**: each card is a small caption (`CaptionId`
-  "card:N") whose clauses fit one line, with its share of each
-  translation and the word links inside it. The view, the one layout
-  (0132), word links, marks, lookups, selection, Say it and copying see
-  captions, as they always did. Nothing downstream knows a deck exists.
-- **A card's room is what it holds** (`CaptionWindow.card_height`): its
-  label too, and until its translation is there, the room one takes -
-  what the last one took, else about a row. No card keeps more than it
-  uses, so the gaps between cards are even.
-- **The stack is never drawn more than a card and a half below its
-  place** (`GLIDE_MOST`): a burst is caught up with at once, not followed
-  from under the window.
-- **Scrolled back, the cards are a flat list**, each one whole and
-  readable to the oldest; live text waits. The wheel and a scroll bar
-  (`caption_window.scrollbar`, in cards, in the window's right padding)
-  turn it; Back to live stands under the cards, never over one
-  (`pill_room`), and a question at the top never covers one.
-- **Subtitles are parameters, not another display:** `set_card_limit(n)`
-  draws only the newest n cards, `set_cards_centred(True)` stands each
-  card in the middle of the width, and the text size is the window's own
-  (`set_text_size`). 556's Video preset sets them.
-- A window's width, text size or faces changing deals the cards again
-  from each caption's latest update (`_deal_again`), at rest.
-- Two zones (0251) and the one list stay, for `steady_cards` off.
+## What remains in Instant
 
-## Why
+- [Glide](../../src/polyglotic_desktop/ui_next/views/cards.py) uses a
+  critically damped spring. Each push adds distance while preserving
+  velocity. Restarting an animation per push stuttered during bursts.
+  [Arrival tests](../../tests/ui_next/test_arrivals.py) check the ordinary
+  glide's speed limit and continuity.
+- [The canvas](../../src/polyglotic_desktop/ui_next/caption/canvas.py)
+  reserves space for missing translations. A live line can keep its slot
+  until it finishes. A finished line gives the translation a bounded
+  wait so a gap cannot linger indefinitely.
 
-Every complaint was a layout composed again after it was shown. A card is
-laid out from text that only grows at its end, so the engine never has a
-reason to move a word; the translation's room is part of the card from
-the start; and the only motion left is the stack's, which one spring
-makes continuous. Being caption updates again keeps every per-caption
-feature working with no second copy of the window's state (the reason
-0251 gave for one view).
-
-Not taken: a widget of its own drawing cards from cached pictures (552's
-first prototype: every feature keyed by caption line would need routing,
-and its text was not the engine's); smoothing the two zones (the text is
-still laid out twice, and the handoff changes its shape); a fixed
-ease-in-out per push (restarting it on each push stutters in bursts).
-
-## What it costs
-
-- A lookup's context line and "copy line" are a card's text, not the
-  whole caption's; Copy all gives a line per card.
-- A change to a shown word that doesn't fit waits for the caption's
-  finish (a second or two with the earlier word on screen).
-- A translation much longer than its line ends in an ellipsis (the
-  transcript window has all of it).
-- The caption window's Transcript length and its 150 lines count cards.
-
-## What would make us reverse it
-
-The user preferring the zones or the list after the preview; learners
-missing whole-sentence lookups; the ellipsis being common on a language
-pair (then: a smaller translation, or two rows of room).
-
-## How we'd reverse it
-
-`steady_cards`' default to False (one line in `ui.settings`): the window
-then deals nothing and shows captions as before. Deleting the mode is
-`views/cards.py`, the `deck` branches in `caption_window.py` and this
-record.
-
-## Changed since
-
-[0261](0261-the-card-stack-waits-for-a-line-to-be-read-and-scrolls-by-the-card.md):
-the stack waits for a line to be read before it makes room, scrolls by the
-card, and a caption's translation is one text cut at words' edges.
+The old `steady_cards` switch survives only in the settings file for rollback.

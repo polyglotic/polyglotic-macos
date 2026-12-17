@@ -72,7 +72,7 @@ Tables:
   (decision 0041).
 - version 6: `load_words`: entry ID -> a word of the learning load - its
   standing, stage, meetings, whether added by hand, its place, and when it
-  entered, last counted and graduated (polyglotic-hq 324, decision 0117);
+  entered, last counted and graduated (polyglotic-hq 324, decision 0010);
   never sent. Unread since 0.2.0, when the load went (1872): the table
   stays, and is still emptied with the rest of the learning data.
 - version 7: `anki_csv_exports`: entry ID -> when it was last written to a
@@ -245,7 +245,7 @@ _MIGRATIONS: tuple[tuple[str, ...], ...] = (
             day TEXT PRIMARY KEY
         ) WITHOUT ROWID""",
     ),
-    (  # version 6: the learning load's words (polyglotic-hq 324, 0117)
+    (  # version 6: the learning load's words (polyglotic-hq 324, 0010)
         """CREATE TABLE load_words (
             entry_id TEXT PRIMARY KEY,
             standing TEXT NOT NULL,
