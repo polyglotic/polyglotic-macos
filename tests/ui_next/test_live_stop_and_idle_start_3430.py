@@ -197,6 +197,15 @@ def test_live_session_bar_stop_button_stops_captioning_from_any_page(
     assert stop.right() < pill.left() < pill.right() == bar.width() - style.px(12)
     assert bar.childAt(stop.center()) is bar.stop_button
     assert bar.childAt(pill.center().toPoint()) is None
+    from tools.ui_lab import checks
+
+    painted = "".join(p.text or "" for p in checks.record_text(bar) if p.widget is bar)
+    assert bar.return_cue_text in painted
+    cue_font = bar._bar_font(12)
+    for sample in (bar.return_cue_text, "Volver a los subtítulos", "返回字幕"):
+        assert bar._cue_text_width(cue_font, sample) >= (
+            QFontMetrics(cue_font).horizontalAdvance(sample) + 2
+        )
     QTest.mouseClick(bar, Qt.MouseButton.LeftButton, pos=pill.center().toPoint())
     qapp.processEvents()
     assert window.current == "study"

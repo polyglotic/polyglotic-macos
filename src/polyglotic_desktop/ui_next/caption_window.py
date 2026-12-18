@@ -1391,6 +1391,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def close_settings(self) -> None:
         self._popovers.close_settings()
 
+    def reset_popover(self) -> None:
+        self._popovers.reset_popover()
+
     def toggle_languages(self, *, keyboard: bool = False) -> None:
         self._popovers.toggle_languages(keyboard=keyboard)
 

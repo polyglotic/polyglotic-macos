@@ -94,6 +94,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
     ) -> None:
         self.archive_view = ArchiveTranscript(self._line_at)
         super().__init__(self.archive_view, learner=learner, look=look)
+        self._hover_pause_enabled = False
         self._row_at = row_at
         self._local_time = local_time
         self._grouped = grouped
@@ -155,6 +156,9 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
 
     def _show_you(self, line: Line) -> bool:
         return super()._show_you(line) and not self._grouped
+
+    def _align_top(self) -> bool:
+        return True
 
     def _placed(self) -> list[Placed[Line]]:
         placed = super()._placed()
@@ -291,7 +295,7 @@ class ArchiveList(CaptionLineCanvas[ArchiveTranscript]):
 
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         super().mouseMoveEvent(event)
-        if self.recorded_listen is None:
+        if self._hover_suppressed or self.recorded_listen is None:
             return
         pos = event.position()
         line = self.line_at(pos.y())

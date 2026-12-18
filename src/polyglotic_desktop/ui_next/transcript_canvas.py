@@ -7,6 +7,7 @@ Holds caption text. Never log it.
 """
 
 import bisect
+import contextlib
 import re
 from collections import OrderedDict
 from collections.abc import Callable, Sequence
@@ -15,10 +16,13 @@ from datetime import datetime, tzinfo
 from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import (
+    QBasicTimer,
     QEvent,
+    QObject,
     QPointF,
     QRectF,
     Qt,
+    QTimerEvent,
     Signal,
 )
 from PySide6.QtGui import (
@@ -44,6 +48,7 @@ from PySide6.QtWidgets import (
     QMenu,
     QWidget,
 )
+from shiboken6 import isValid
 
 from polyglotic_desktop.core.learning.sentences import SentenceId
 from polyglotic_desktop.core.learning.vocabulary import Changed, Vocabulary
@@ -77,6 +82,7 @@ from polyglotic_desktop.ui_next.caption_marks import (
 from polyglotic_desktop.ui_next.caption_paint import paint_said_now, paint_saved_mark
 from polyglotic_desktop.ui_next.caption_selection import (
     CaptionDetails,
+    CharacterHit,
     Marked,
     linked_with,
     marked_from_hit,
@@ -120,6 +126,7 @@ from polyglotic_desktop.ui_next.transcript_controls import (
 )
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
 from polyglotic_desktop.ui_next.views.contrast import _mix
 from polyglotic_desktop.ui_next.views.lookup import WordAt
 from polyglotic_desktop.ui_next.views.panels import link_text_colours
@@ -345,12 +352,19 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         )
         self.placed: list[tuple[Line, QRectF]] = []
         self.drawn: list[tuple[Line, LaidLine, QPointF]] = []
-        self.card: LookupCard | None = None
+        self._card: LookupCard | None = None
         self.said_now: dict[int, list[Words]] = {}
         self.source_color: str = ""
         self.hovered: Marked | None = None
         self._hovered_link: Marked | None = None
         self.hovered_line: int | None = None
+        self._hover_pause_enabled = True
+        self._hover_suppressed = False
+        self._holding = False
+        self._mouse_anchor: Anchor | None = None
+        self._mouse_sticky = False
+        self._mouse_hold_needs_reentry = False
+        self._hold_timer = QBasicTimer()
         self._pill: LineActionPill | None = None
         self.editing: TranscriptEditing | None = None
         self.on_save_strip: Callable[[Line], object] | None = None
@@ -421,12 +435,148 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         """Switch between the complete transcript and its saved occurrences."""
         if saved == self.saved_only:
             return
+        self.release_hover_hold(reentry=False)
         self.saved_only = saved
         self.anchor = self.head = None
         self.transcript.scroll.follow()
         self.focused_line = None
         self.update()
         self.scrolled.emit()
+
+    @property
+    def card(self) -> LookupCard | None:
+        return self._card
+
+    @card.setter
+    def card(self, value: LookupCard | None) -> None:
+        if (old := self._card) is value:
+            return
+        if old is not None and isValid(old):
+            for sig in (old.opened, old.closed):
+                with contextlib.suppress(RuntimeError, TypeError):
+                    sig.disconnect(self._on_card_changed)
+        self._card = value
+        if value is not None and isValid(value):
+            value.opened.connect(self._on_card_changed)
+            value.closed.connect(self._on_card_changed)
+
+    def _can_hover_hold(self) -> bool:
+        return self._hover_pause_enabled and not (
+            self.saved_only or self._hover_suppressed
+        )
+
+    def _card_keeps_hold(self) -> bool:
+        card = self._card
+        return card is not None and isValid(card) and card.holds_source(self)
+
+    def _hold_on_words(self, on_words: bool) -> None:
+        if not (self._gestures.selecting or on_words) or not self._can_hover_hold():
+            self._mouse_hold_needs_reentry = False
+            if self._holding:
+                self.let_go()
+            return
+        self._hold()
+
+    def _hold(self) -> None:
+        if not self._can_hover_hold() or self._mouse_hold_needs_reentry:
+            return
+        self._holding = True
+        self._hold_timer.stop()
+        if self.transcript.scroll.following and self._mouse_anchor is None:
+            self._hold_view()
+
+    def _hold_view(self) -> None:
+        scroll = self.transcript.scroll
+        if self.placed:
+            first = (self.placed[0][0].key, self.placed[0][1].top() - PAD)
+        elif placed := self._placed():
+            first = (placed[0].line.key, placed[0].top)
+        else:
+            return
+        self._mouse_sticky = scroll.sticky
+        self._mouse_anchor = scroll.anchor = Anchor(*first)
+        scroll.sticky = True
+
+    def let_go(self) -> None:
+        self._holding = self._mouse_hold_needs_reentry = False
+        if self._mouse_anchor is not None and not self._card_keeps_hold():
+            self._hold_timer.start(round(VIEW_GRACE_SEC.value * 1000), self)
+
+    @property
+    def hover_hold_pending(self) -> bool:
+        return self._hold_timer.isActive()
+
+    def flush_hover_hold(self) -> None:
+        if self._hold_timer.isActive():
+            self.timerEvent(QTimerEvent(self._hold_timer.timerId()))
+
+    def timerEvent(self, event: QTimerEvent) -> None:
+        if event.timerId() == self._hold_timer.timerId():
+            self.let_in()
+        else:
+            super().timerEvent(event)
+
+    def let_in(self) -> None:
+        self._holding = False
+        self._hold_timer.stop()
+        if self._card_keeps_hold():
+            return
+        anchor, self._mouse_anchor = self._mouse_anchor, None
+        if anchor is not None and not self._hover_suppressed:
+            self._mouse_hold_needs_reentry = True
+            scroll = self.transcript.scroll
+            if scroll.anchor == anchor:
+                scroll.sticky = self._mouse_sticky
+                scroll.follow()
+                self.update()
+                self.scrolled.emit()
+
+    def release_hover_hold(
+        self, *, restore_sticky: bool = True, reentry: bool = True
+    ) -> None:
+        self._holding = False
+        self._hold_timer.stop()
+        anchor, self._mouse_anchor = self._mouse_anchor, None
+        if restore_sticky and anchor is not None:
+            self.transcript.scroll.sticky = self._mouse_sticky
+        if reentry:
+            self._mouse_hold_needs_reentry = True
+
+    def take_hover_hold(self) -> tuple[bool, bool] | None:
+        self._hold_timer.stop()
+        self._holding = False
+        held, self._mouse_anchor = self._mouse_anchor, None
+        if held is not None and self.transcript.scroll.anchor == held:
+            return True, self._mouse_sticky
+        return None
+
+    def _on_card_changed(self) -> None:
+        if not isValid(self):
+            return
+        if self._card_keeps_hold():
+            self._hold_timer.stop()
+            if self._can_hover_hold() and self.transcript.scroll.following:
+                self._hold_view()
+        elif not (self._holding or self.hover_hold_pending) and self._mouse_anchor:
+            self.let_go()
+
+    def clear_hover(self) -> None:
+        changed = any((self.hovered, self._hovered_link, self.hovered_line is not None))
+        self.hovered = self._hovered_link = self.hovered_line = None
+        if self._pill is not None and self._pill.isVisible():
+            self._pill.hide()
+        if self._card is not None and isValid(self._card):
+            self._card.dismiss_for(self)
+        if changed:
+            self.setToolTip("")
+            self.update()
+
+    def set_hover_suppressed(self, suppressed: bool) -> None:
+        self._hover_suppressed = suppressed
+        if suppressed:
+            self.clear_hover()
+            if self.cursor().shape() == Qt.CursorShape.PointingHandCursor:
+                self.setCursor(Qt.CursorShape.ArrowCursor)
 
     # -- measuring --------------------------------------------------------------------
 
@@ -683,15 +833,24 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if self.transcript.revision != self._drawn_revision:
             self.update()
 
+    def _align_top(self) -> bool:
+        return self.saved_only
+
     def _placed(self) -> list[Placed[Line]]:
-        placed = self.transcript.scroll.placed(
+        scroll = self.transcript.scroll
+        mouse_held = (
+            self._mouse_anchor is not None and scroll.anchor == self._mouse_anchor
+        )
+        placed = scroll.placed(
             self.lines,
             self._height,
             self._view_height(),
             self._gap(),
-            align_top=self.saved_only,
+            align_top=self._align_top(),
         )
-        if not self.transcript.scroll.following or self.saved_only or not placed:
+        if mouse_held and scroll.anchor is not None:
+            self._mouse_anchor = scroll.anchor
+        if not scroll.following or self.saved_only or not placed:
             self._floor_scope = ()
             self._floor_tops.clear()
             return placed
@@ -957,6 +1116,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
 
     def reset_view(self) -> None:
         """Clear transient hover, selection, focus, and layout caches for a new session."""
+        self.release_hover_hold(reentry=False)
+        self._mouse_hold_needs_reentry = False
+        self._hover_suppressed = False
         self._gestures.end_selection()
         self._gestures.end_scroll()
         self.anchor = self.head = None
@@ -1036,30 +1198,35 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             return
         lines = self.lines
         scroll = self.transcript.scroll
+        self.release_hover_hold(reentry=False)
         if value >= self.bar.maximum() or not lines:
             scroll.follow()
         else:
             scroll.anchor = Anchor(lines[value].key, 0.0)
+        self._mouse_hold_needs_reentry |= scroll.following
         self.update()
         self.scrolled.emit()
 
     def scroll_by(self, dy: float) -> None:
         """Back to older lines if `dy` is positive, towards the newest if not."""
         with spans.span("transcript.scroll_step"):
+            self.release_hover_hold(reentry=False)
             self.transcript.scroll.scroll_by(
                 dy,
                 self.lines,
                 self._height,
                 self._view_height(),
                 self._gap(),
-                align_top=self.saved_only,
+                align_top=self._align_top(),
             )
+            self._mouse_hold_needs_reentry |= self.transcript.scroll.following
             self.update()
         self.scrolled.emit()
 
     def go_to_oldest(self) -> None:
         lines = self.lines
         if lines:
+            self.release_hover_hold(reentry=False)
             self.transcript.scroll.anchor = Anchor(lines[0].key, 0.0)
             self.update()
             self.scrolled.emit()
@@ -1092,6 +1259,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         return True
 
     def _focus_line(self, key: int) -> None:
+        self.release_hover_hold(reentry=False)
         self.transcript.scroll.anchor = Anchor(key, 0.0)
         self.focused_line = key
         self.update()
@@ -1158,6 +1326,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         elif key == Qt.Key.Key_Home:
             self.go_to_oldest()
         elif key == Qt.Key.Key_End:
+            self.release_hover_hold()
             self.transcript.go_live()
             self.update()
             self.scrolled.emit()
@@ -1215,7 +1384,12 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         hovered = next(
             (item for item in self.placed if item[0].key == self.hovered_line), None
         )
-        if hovered is None or hovered[0].live or self._gestures.selecting:
+        if (
+            hovered is None
+            or hovered[0].live
+            or self._gestures.selecting
+            or self._hover_suppressed
+        ):
             if self._pill is not None:
                 self._pill.hide()
             return
@@ -1227,6 +1401,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                 self._pill.hide()
                 self._pill.deleteLater()
             self._pill = LineActionPill(self, self._invoke_line_action, edit=can_edit)
+            self._pill.installEventFilter(self)
         pill = self._pill
         line, rect = hovered
         colors = self.colors
@@ -1332,6 +1507,15 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             return action[1]
         return None
 
+    def eventFilter(self, watched: QObject, event: QEvent) -> bool:
+        if watched is self._pill and event.type() == QEvent.Type.Enter:
+            if self._hover_suppressed:
+                self.clear_hover()
+            else:
+                self._hover(None, None)
+                self._hold()
+        return super().eventFilter(watched, event)
+
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         pos = event.position()
         if self._gestures.state is gestures.Motion.SCROLLING:
@@ -1341,6 +1525,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if self._gestures.selecting:
             if self._gestures.extend(pos, gestures.drag_distance()) is not None:
                 self._drag_to(pos)
+            return
+        if self._hover_suppressed:
+            self.clear_hover()
+            self.setCursor(Qt.CursorShape.ArrowCursor)
             return
         line = self.line_at(pos.y())
         hovered = line.key if line is not None else None
@@ -1353,7 +1541,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             tip = self.editing.tooltip(line)
             if tip != self.toolTip():
                 self.setToolTip(tip)
-        word, link = self._hover_targets(pos)
+        hit = painted_char_under(self.drawn, pos)
+        word, link = self._hover_targets(pos, hit)
+        self._hold_on_words(hit is not None)
         self.setCursor(
             Qt.CursorShape.PointingHandCursor
             if word is not None
@@ -1374,12 +1564,14 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self._place_line_actions()
         self.update()
         self._hover(None, None)
+        self.let_go()
 
     def hideEvent(self, event: QHideEvent) -> None:
         self._gestures.end_selection()
         self._gestures.end_scroll()
         if self.card is not None:
-            self.card.closed_with(self)
+            self.card.dismiss_for(self)
+        self.let_in()
         self._line_bookmarks.dismiss_undo()
 
     def mousePressEvent(self, event: QMouseEvent) -> None:
@@ -1415,6 +1607,8 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             self.update()
             return
         self._gestures.press(pos, None)
+        if not self._hover_suppressed and painted_char_under(self.drawn, pos):
+            self._hold()
         self._place_line_actions()
         self.anchor = self.head = spot
         self._playback.stop_reading()
@@ -1560,11 +1754,15 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             return None
         return marked_from_hit(learner, painted_char_under(self.drawn, pos))
 
-    def _hover_targets(self, pos: QPointF) -> tuple[Marked | None, Marked | None]:
+    def _hover_targets(
+        self, pos: QPointF, hit: CharacterHit | None = None
+    ) -> tuple[Marked | None, Marked | None]:
         """Return ``(learner_word_hit, paint_only_link_hit)`` under ``pos``."""
+        if hit is None:
+            hit = painted_char_under(self.drawn, pos)
         return gestures.hover_targets(
             self.learner if self.card is not None else None,
-            painted_char_under(self.drawn, pos),
+            hit,
             marks=self._saved_word_marks,
         )
 

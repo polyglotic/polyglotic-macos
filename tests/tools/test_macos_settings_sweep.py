@@ -261,6 +261,12 @@ def test_sweep_visits_current_settings_groups(tmp_path: Path) -> None:
     assert code == 0
 
 
+def test_hub_exposes_settings_page_for_sweep_subclassing() -> None:
+    import polyglotic_desktop.main.hub as hub_module
+
+    assert hub_module.SettingsPage is SettingsPage
+
+
 @pytest.mark.macos_only
 def test_incomplete_settings_phase_blocks_sweep(tmp_path: Path) -> None:
     if not evidence.hosted_mac():
@@ -271,14 +277,15 @@ def test_incomplete_settings_phase_blocks_sweep(tmp_path: Path) -> None:
     # real row unavailable in the disposable learner process.
     program = dedent("""
         import runpy
-        from polyglotic_desktop import main
+        import polyglotic_desktop.main.hub as hub_module
+        from polyglotic_desktop.ui_next import settings_page
 
-        class UnavailableKeys(main.SettingsPage):
+        class UnavailableKeys(settings_page.SettingsPage):
             def __init__(self, *args, **kwargs):
                 super().__init__(*args, **kwargs)
                 self.rows["keyboard_shortcuts"].setEnabled(False)
 
-        main.SettingsPage = UnavailableKeys
+        hub_module.SettingsPage = UnavailableKeys
         runpy.run_module("tools.macos_settings_sweep", run_name="__main__")
     """)
     out = tmp_path / "sweep"

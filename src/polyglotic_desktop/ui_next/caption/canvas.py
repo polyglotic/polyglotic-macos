@@ -1025,7 +1025,7 @@ class Canvas(QWidget):
         chosen = owner.held.selection
         self._held = held_words((ln for ln, _, _ in shown), chosen) if chosen else {}
         for line, laid, y in shown:
-            if asked > top_edge and y < asked - 0.01:
+            if asked > top_edge and y < asked - 0.01 and line.key != shown[-1][0].key:
                 by_clause = {row.row.clause: y + row.top for row in reversed(laid.rows)}
                 if not any(t >= asked - 0.01 for t in by_clause.values()):
                     continue  # keep captions clear below an active top notice banner

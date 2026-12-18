@@ -25,6 +25,7 @@ from tests.ui_next.test_lookup_card import (
 from tools.scene_replay import drive, plants, properties, streams
 from tools.scene_replay.rulebook import breaks, pins
 
+from polyglotic_desktop.ui_next.caption.interactions import visible_save_strip
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.resize_handle import CURSORS
@@ -199,7 +200,11 @@ def test_every_gesture_restores_pointer_hit_testing(
     # This is the release re-hit-test itself: no corrective mouse move first.
     # QTest delivers standalone Qt widget events here; native/host-owned moves
     # are deliberately not claimed by this offscreen test.
-    if released_word is not None:
+    if visible_save_strip(shown) is not None:
+        assert shown.canvas.hovered is None
+        assert shown.cursor().shape() == Qt.CursorShape.ArrowCursor
+        shown.close_save_strip()
+    elif released_word is not None:
         assert shown.canvas.hovered == released_word
         assert shown.cursor().shape() == Qt.CursorShape.PointingHandCursor
     elif shown.rect().contains(released.toPoint()):

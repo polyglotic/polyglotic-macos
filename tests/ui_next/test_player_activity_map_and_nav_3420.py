@@ -462,13 +462,23 @@ def test_timeline_renders_activity_gaps_and_saved_markers_across_themes(
         # Verify painted timeline differs across speech (x ~ 15%), silence, and saved marker.
         left, right = player.timeline._track()
         span = max(1, right - left)
-        cy = player.timeline.height() // 2
-        speech_px = img.pixelColor(round(left + span * 2_000 / 20_000), cy)
-        silence_px = img.pixelColor(round(left + span * 6_500 / 20_000), cy)
+        cy = player.timeline._handle_rect(player.timeline.sliderPosition()).center().y()
+
+        def bar_x(ms: int) -> int:
+            return left + 3 * round(span * ms / 20_000 / 3)
+
+        def logical_pixel(image: QImage, lx: int, ly: int) -> QColor:
+            dpr = image.devicePixelRatio()
+            px = min(image.width() - 1, max(0, int((lx + 0.5) * dpr)))
+            py = min(image.height() - 1, max(0, int((ly + 0.5) * dpr)))
+            return image.pixelColor(px, py)
+
+        speech_px = logical_pixel(img, bar_x(2_000), cy)
+        silence_px = logical_pixel(img, bar_x(6_500), cy)
         marker_x = round(left + span * 14_000 / 20_000)
-        marker_y = max(3, cy - 5)
-        marker_px = img.pixelColor(marker_x, marker_y)
-        bg_px = img.pixelColor(marker_x, 0)
+        marker_y = max(1, cy - 7) + 2
+        marker_px = logical_pixel(img, marker_x, marker_y)
+        bg_px = logical_pixel(img, marker_x, 0)
         assert isinstance(speech_px, QColor)
         assert speech_px.rgba() != silence_px.rgba()
         assert marker_px.rgba() != bg_px.rgba()
@@ -483,10 +493,6 @@ def test_timeline_renders_activity_gaps_and_saved_markers_across_themes(
         image.fill(Qt.GlobalColor.transparent)
         timeline.render(image, renderFlags=QWidget.RenderFlag.DrawChildren)
         y = timeline._handle_rect(500).center().y()
-
-        def bar_x(ms: int) -> int:
-            return left + 3 * round(span * ms / 20_000 / 3)
-
         sparse, dense = bar_x(3_000), bar_x(16_000)
         assert (
             0
@@ -513,6 +519,14 @@ def test_timeline_renders_activity_gaps_and_saved_markers_across_themes(
         played = image.pixelColor(dense, y + 2)
         assert played.alpha() == unplayed.alpha() and played != unplayed
         assert image.pixelColor(tick, y - 3) == gold
+
+        retina = QImage(timeline.size() * 2, QImage.Format.Format_ARGB32)
+        retina.setDevicePixelRatio(2.0)
+        retina.fill(Qt.GlobalColor.transparent)
+        timeline.render(retina, renderFlags=QWidget.RenderFlag.DrawChildren)
+        assert logical_pixel(retina, sparse, y + 2).alpha() > 0
+        assert logical_pixel(retina, bar_x(6_500), y + 2).alpha() == 0
+        assert logical_pixel(retina, tick, y - 3) == gold
     finally:
         player.close()
         style.use(previous_theme)

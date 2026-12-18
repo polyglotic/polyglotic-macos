@@ -9,7 +9,7 @@ from dataclasses import replace
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING, Any
 
-from PySide6.QtCore import QPoint, QRect
+from PySide6.QtCore import QPoint, QRect, Qt
 from PySide6.QtWidgets import QWidget
 from shiboken6 import isValid
 
@@ -121,10 +121,11 @@ def place_strip_in_caption_window(
     strip.raise_()
 
 
-def _pause_scroll(scroll: Scroll, anchor_key: int) -> tuple[bool, bool]:
+def _pause_scroll(
+    scroll: Scroll, anchor_key: int, taken: tuple[bool, bool] | None = None
+) -> tuple[bool, bool]:
     """Pause live following while the Save Strip is open."""
-    was_following = scroll.following
-    old_sticky = scroll.sticky
+    was_following, old_sticky = taken or (scroll.following, scroll.sticky)
     if was_following:
         scroll.sticky = True
         scroll.anchor = Anchor(anchor_key, 0.0)
@@ -195,6 +196,13 @@ def open_caption_window_strip(
         exact_translator=getattr(window, "exact_translator", None),
     )
     window.save_strip = strip
+    from polyglotic_desktop.ui_next.caption import interactions
+
+    interactions.unhover_word(window)
+    if window.card is not None:
+        window.card.dismiss_for(window)
+    if window.cursor().shape() == Qt.CursorShape.PointingHandCursor:
+        window.setCursor(Qt.CursorShape.ArrowCursor)
     # Take over a hover pause without moving a learner who scrolled back.
     window._hold_timer.stop()
     window._holding = False
@@ -396,7 +404,10 @@ def _open_transcript(
     bookmarks = canvas._bookmarks
     session = bookmarks.session
     scroll = model.scroll
-    following, sticky = _pause_scroll(scroll, state.start_word.line_key)
+    following, sticky = _pause_scroll(
+        scroll, state.start_word.line_key, canvas.take_hover_hold()
+    )
+    canvas.set_hover_suppressed(True)
     strip = window.save_strip = SaveStripWidget(
         state,
         window,
@@ -446,6 +457,8 @@ def _open_transcript(
     def close() -> None:
         if isValid(window) and window.save_strip is strip:
             window.save_strip = None
+        if isValid(canvas):
+            canvas.set_hover_suppressed(False)
         if same_session():
             scroll.sticky = sticky
             if following:
@@ -554,6 +567,7 @@ def open_session_page_strip(
             return None
         state = selection
 
+    canvas.set_hover_suppressed(True)
     strip = page.save_strip = SaveStripWidget(
         state, page._save_strip_host, line_speaker=canvas.line_speaker
     )
@@ -599,6 +613,8 @@ def open_session_page_strip(
         page._save_strip_host.show()
 
     def close() -> None:
+        if isValid(canvas):
+            canvas.set_hover_suppressed(False)
         if active():
             page.save_strip = None
             page._save_strip_host.hide()

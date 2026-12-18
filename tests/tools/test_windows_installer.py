@@ -183,15 +183,102 @@ def _publish(project: Path) -> Path:
     return out / ("Installer.exe" if WINDOWS else "Installer")
 
 
+def _dotnet_env(extra: dict[str, str] | None = None) -> dict[str, str]:
+    env = dict(os.environ)
+    if extra:
+        env.update(extra)
+    if not env.get("DOTNET_ROOT"):
+        dotnet = shutil.which("dotnet")
+        if dotnet:
+            env["DOTNET_ROOT"] = str(Path(dotnet).resolve().parent)
+    return env
+
+
+def _dotnet_10_available() -> bool:
+    if not shutil.which("dotnet"):
+        return False
+    sdks = subprocess.run(
+        ["dotnet", "--list-sdks"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    if not any(line.startswith("10.") for line in sdks.stdout.splitlines()):
+        return False
+    runtimes = subprocess.run(
+        ["dotnet", "--list-runtimes"],
+        capture_output=True,
+        text=True,
+        timeout=30,
+        check=True,
+    )
+    return any(
+        line.startswith("Microsoft.NETCore.App 10.")
+        for line in runtimes.stdout.splitlines()
+    )
+
+
+def _missing_dotnet_runtime(result: subprocess.CompletedProcess[str]) -> bool:
+    output = result.stdout + "\n" + result.stderr
+    return result.returncode != 37 and (
+        ".NET location: Not found" in output or "You must install .NET" in output
+    )
+
+
+def test_dotnet_env_sets_dotnet_root_from_path_and_preserves_existing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake_dotnet = Path("fake-dotnet-root") / "dotnet"
+    monkeypatch.delenv("DOTNET_ROOT", raising=False)
+    monkeypatch.setattr(
+        shutil, "which", lambda name: str(fake_dotnet) if name == "dotnet" else None
+    )
+    derived = _dotnet_env({"CHOICE": "default"})
+    assert derived["DOTNET_ROOT"] == str(fake_dotnet.resolve().parent)
+    assert derived["CHOICE"] == "default"
+
+    monkeypatch.setenv("DOTNET_ROOT", "/custom/dotnet")
+    assert _dotnet_env()["DOTNET_ROOT"] == "/custom/dotnet"
+
+    monkeypatch.delenv("DOTNET_ROOT", raising=False)
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert "DOTNET_ROOT" not in _dotnet_env()
+
+
+def test_dotnet_10_available_fails_loudly_when_list_sdks_errors(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(shutil, "which", lambda _name: "/fake/dotnet")
+
+    def fail_sdks(
+        cmd: list[str], *, check: bool = False, **_kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        if check:
+            raise subprocess.CalledProcessError(1, cmd)
+        return subprocess.CompletedProcess(cmd, 1, stdout="", stderr="broken")
+
+    monkeypatch.setattr(subprocess, "run", fail_sdks)
+    with pytest.raises(subprocess.CalledProcessError):
+        _dotnet_10_available()
+
+
+def test_missing_dotnet_runtime_probe_detects_unconfigured_apphost() -> None:
+    missing = subprocess.CompletedProcess(
+        ["Installer"],
+        150,
+        stdout="",
+        stderr="You must install .NET to run this application.\n.NET location: Not found\n",
+    )
+    assert _missing_dotnet_runtime(missing)
+    ok = subprocess.CompletedProcess(["Installer"], 37, stdout="", stderr="")
+    assert not _missing_dotnet_runtime(ok)
+
+
 @pytest.fixture(scope="module")
 def engine(tmp_path_factory: pytest.TempPathFactory) -> Path:
-    if not shutil.which("dotnet") or not any(
-        line.startswith("10.")
-        for line in subprocess.check_output(
-            ["dotnet", "--list-sdks"], text=True
-        ).splitlines()
-    ):
-        pytest.skip("requires .NET SDK 10")
+    if not _dotnet_10_available():
+        pytest.skip("requires .NET SDK and runtime 10")
     recorder = tmp_path_factory.mktemp("recorder")
     (recorder / "Installer.csproj").write_text(
         '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup>'
@@ -200,7 +287,21 @@ def engine(tmp_path_factory: pytest.TempPathFactory) -> Path:
         encoding="utf-8",
     )
     (recorder / "Program.cs").write_text(RECORDER, encoding="utf-8")
-    return _publish(recorder)
+    built = _publish(recorder)
+    if not WINDOWS:
+        probe = tmp_path_factory.mktemp("probe")
+        checked = subprocess.run(
+            [built],
+            env=_dotnet_env(),
+            cwd=probe,
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=False,
+        )
+        if _missing_dotnet_runtime(checked):
+            pytest.skip("requires .NET 10 runtime")
+    return built
 
 
 @pytest.fixture(scope="module")
@@ -232,7 +333,9 @@ def _run(
     data = os.path.join(work.parent, ".")
     result = subprocess.run(
         [installer[0], *args],
-        env=dict(os.environ, CHOICE=str(choice), XDG_DATA_HOME=data, LOCALAPPDATA=data),
+        env=_dotnet_env(
+            {"CHOICE": str(choice), "XDG_DATA_HOME": data, "LOCALAPPDATA": data}
+        ),
         cwd=work,
         timeout=30,
         check=False,

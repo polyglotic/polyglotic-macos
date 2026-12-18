@@ -388,10 +388,11 @@ class SidePanel(QWidget):
     def close_save_strip(self) -> None:
         from shiboken6 import isValid
 
-        strip = self.save_strip
-        if strip is not None and isValid(strip):
+        if (strip := self.save_strip) is not None and isValid(strip):
             strip.close_strip()
         self.save_strip = None
+        if isValid(self.canvas):
+            self.canvas.set_hover_suppressed(False)
 
     def _adjust_saved_line(self, line: Line) -> None:
         """Open the Save Strip in Adjust mode for a SidePanel SavedCard."""
@@ -1258,6 +1259,7 @@ class SidePanel(QWidget):
             self._player.stop()
         self._follow_audio = True
         self.search.clear()
+        self.canvas.release_hover_hold()
         self.model.go_live()
         self.canvas.focused_line = None
         self.canvas.inspecting_saved_line = False

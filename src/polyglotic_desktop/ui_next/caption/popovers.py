@@ -71,9 +71,7 @@ class Popovers:
         self.set_up: CaptionSetUp | None = None
 
     def changing_host(self) -> None:
-        if self.popover is not None:  # Joined columns have different rows.
-            self.popover.deleteLater()
-            self.popover = None
+        self.reset_popover()  # Joined columns have different rows.
         if self.set_up is not None:
             self.set_up.hide()
 
@@ -113,11 +111,7 @@ class Popovers:
         )
 
     def _strip_popovers(self) -> tuple[SettingsPopover | None, ...]:
-        return (
-            self.popover,
-            self.bar_controls,
-            self.languages,
-        )
+        return (self.popover, self.bar_controls, self.languages)
 
     @property
     def keyboard_bar_open(self) -> bool:
@@ -139,12 +133,11 @@ class Popovers:
                 rows = COLUMN_ROWS if self.window.host is not None else ROWS
                 self.popover = self._make_popover(rows)
             self.popover.open_beside(
-                self.window._band.settings_anchor(),
-                keyboard=keyboard,
+                self.window._band.settings_anchor(), keyboard=keyboard
             )
 
     def open_bar_controls(self) -> None:
-        """The bar's dropdowns and own-speech switch, reached through an explicit keyboard shortcut."""
+        """Open the bar controls popover from the explicit keyboard shortcut."""
         if self.window.locked or not self.window.isVisible():
             return
         self.close_settings()
@@ -152,8 +145,7 @@ class Popovers:
         if self.bar_controls is None:
             self.bar_controls = self._make_popover(KEYBOARD_BAR_ROWS)
         self.bar_controls.open_beside(
-            self.window._band.settings_anchor(),
-            keyboard=True,
+            self.window._band.settings_anchor(), keyboard=True
         )
         if not self.window.hovered:
             self.window._band._band_out.start()
@@ -172,6 +164,13 @@ class Popovers:
         for each in self._strip_popovers():
             if each is not None:
                 each.close()
+
+    def reset_popover(self) -> None:
+        """Close and drop the cached settings popover so it rebuilds on next open."""
+        self.close_settings()
+        if self.popover is not None:
+            self.popover.deleteLater()
+            self.popover = None
 
     def toggle_languages(self, *, keyboard: bool = False) -> None:
         """Open or close the language choices beside the chip."""

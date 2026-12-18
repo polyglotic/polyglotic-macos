@@ -713,6 +713,7 @@ class LookupCard(QWidget):
     looked up - hovered until the card showed, or pinned."""
 
     opened = Signal()
+    closed = Signal()
     word_looked_up = Signal(object)
 
     def __init__(
@@ -844,6 +845,24 @@ class LookupCard(QWidget):
         if self.origin is window and self.isVisible():
             self.close_card()
 
+    def dismiss_for(self, source: QObject) -> None:
+        """Close any hover, pending, or pinned card belonging to ``source``."""
+        if self._pending_source is source:
+            self._hover.stop()
+            self._follow.stop()
+            self._pending = None
+            self._pending_source = None
+        if self.origin is source or self._source is source:
+            self.close_card()
+
+    def holds_source(self, source: QObject) -> bool:
+        """Whether an open card for ``source`` should keep live captions paused."""
+        if not self.isVisible() or (
+            self.origin is not source and self._source is not source
+        ):
+            return False
+        return self.pinned or not self._hide.isActive()
+
     def hover_kept(self) -> None:
         """The mouse is still on the word shown: a hover card stays; a
         pinned one hasn't been "left"."""
@@ -933,6 +952,7 @@ class LookupCard(QWidget):
         return self._pending is not None and self._pending.key == key
 
     def close_card(self) -> None:
+        was_open = self.isVisible()
         self._hover.stop()
         self._follow.stop()
         self._hide.stop()
@@ -950,6 +970,8 @@ class LookupCard(QWidget):
         if self.speech is not None:
             self.speech.forget()  # a word being said stops with its card
         self.hide()
+        if was_open:
+            self.closed.emit()
 
     # -- showing -----------------------------------------------------------------------
 

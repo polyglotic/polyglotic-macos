@@ -84,14 +84,20 @@ fi
     }
     for change in (
         {"P12": ""},
+        {"TEAM": ""},
         {"TEAM": "OTHER"},
         {"IDENTITY": "Developer ID Application: Other (TEST)"},
+        {"P8": ""},
         {},
     ):
         job = tmp_path / "job"
         job.unlink(missing_ok=True)
         run = exercise(tmp_path, step("security import"), **(credentials | change))
         assert (run.returncode == 0) == (not change)
+        if "IDENTITY" in change:
+            assert (
+                "Mac credentials failed during Developer ID verification" in run.stderr
+            )
         exported = job.read_text() if job.exists() else ""
         assert PRIVATE not in exported
         assert (f"POLYGLOTIC_CODESIGN_IDENTITY={FINGERPRINT}" in exported) == (

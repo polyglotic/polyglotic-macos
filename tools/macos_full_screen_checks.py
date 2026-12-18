@@ -639,60 +639,60 @@ class Run:
         from polyglotic_desktop.platform.macos import objc, on_top, window_list
 
         self.full_screen(False)
-        self.window.set_locked(False)
-        self.window.setGeometry(100, 100, 600, 160)
-        self.window.show()
-        self.on_top.put_on_top([int(self.window.winId())])
-        self.wait(0.5)
-        self.window.toggle_settings()
-        popover = self.window.popover
-        self.until(lambda: popover is not None and popover.isVisible(), 2)
-        if popover is None or not popover.isVisible():
-            self.add("popover_in_front", UNKNOWN, "the popover didn't open")
-            return
+        try:
+            self.window.set_locked(False)
+            self.window.setGeometry(100, 100, 600, 160)
+            self.window.show()
+            self.on_top.put_on_top([int(self.window.winId())])
+            self.wait(0.5)
+            self.window.toggle_settings()
+            popover = self.window.popover
+            self.until(lambda: popover is not None and popover.isVisible(), 2)
+            if popover is None or not popover.isVisible():
+                self.add("popover_in_front", UNKNOWN, "the popover didn't open")
+                return
 
-        def number(widget: Any) -> int:
-            ns = on_top.window_of(int(widget.winId()))
-            return int(objc.send(ns, "windowNumber", restype=ctypes.c_long))
+            def number(widget: Any) -> int:
+                ns = on_top.window_of(int(widget.winId()))
+                return int(objc.send(ns, "windowNumber", restype=ctypes.c_long))
 
-        def order() -> dict[str, Any]:
-            listed = [w.number for w in window_list.on_screen()]
-            mine, theirs = number(self.window), number(popover)
-            return {
-                "window": listed.index(mine) if mine in listed else None,
-                "popover": listed.index(theirs) if theirs in listed else None,
-            }
+            def order() -> dict[str, Any]:
+                listed = [w.number for w in window_list.on_screen()]
+                mine, theirs = number(self.window), number(popover)
+                return {
+                    "window": listed.index(mine) if mine in listed else None,
+                    "popover": listed.index(theirs) if theirs in listed else None,
+                }
 
-        self.wait(0.5)
-        rows = {"opened": order()}
-        self.on_top.put_on_top([int(self.window.winId())])
-        self.wait(0.3)
-        rows["put on top"] = order()
-        self.wait(1.5)
-        rows["after"] = order()
-        front = all(
-            r["popover"] is not None and r["window"] is not None
-            and r["popover"] < r["window"]
-            for r in rows.values()
-        )  # fmt: skip
-        overlaps = popover.frameGeometry().intersects(self.window.frameGeometry())
-        self.add(
-            "popover_in_front",
-            PASS if front else FAIL,
-            "the popover stayed in front of its caption window"
-            if front
-            else "the popover went behind its caption window",
-            rows=rows,
-            overlaps=overlaps,
-            popover=self.window_facts_of(popover),
-        )
-        popover.close()
-        # as the checks after it expect: their own popover (with the key
-        # watch they hand the window), TextEdit full-screen again
-        self.window.popover = None
-        popover.deleteLater()
-        self.full_screen(True)
-        self.wait(0.3)
+            self.wait(0.5)
+            rows = {"opened": order()}
+            self.on_top.put_on_top([int(self.window.winId())])
+            self.wait(0.3)
+            rows["put on top"] = order()
+            self.wait(1.5)
+            rows["after"] = order()
+            front = all(
+                r["popover"] is not None and r["window"] is not None
+                and r["popover"] < r["window"]
+                for r in rows.values()
+            )  # fmt: skip
+            overlaps = popover.frameGeometry().intersects(self.window.frameGeometry())
+            self.add(
+                "popover_in_front",
+                PASS if front else FAIL,
+                "the popover stayed in front of its caption window"
+                if front
+                else "the popover went behind its caption window",
+                rows=rows,
+                overlaps=overlaps,
+                popover=self.window_facts_of(popover),
+            )
+        finally:
+            # Reset the cached popover so later checks build one with their own key
+            # watch, and return TextEdit to full-screen even on an early exit.
+            self.window.reset_popover()
+            self.full_screen(True)
+            self.wait(0.3)
 
     def window_facts_of(self, widget: Any) -> dict[str, Any]:
         from polyglotic_desktop.platform.macos import objc, on_top
@@ -966,91 +966,96 @@ class Run:
             return said
 
         self.window.keys = asked
+        self.window.reset_popover()
         self.window.show()
         self.wait(0.5)
         self.window.toggle_settings()
         popover = self.window.popover
         self.until(lambda: popover is not None and popover.isVisible(), 2)
         opened = popover is not None and popover.isVisible()
-        _ok, box = self.script(
-            'tell application "System Events" to tell process "TextEdit" '
-            "to get {position, size} of window 1"
-        )
         try:
-            x, y, w, h = (int(float(n)) for n in box.split(","))
-        except ValueError:
-            self.add(
-                "click_elsewhere", UNKNOWN, f"TextEdit's window not found: {box[:200]}"
+            _ok, box = self.script(
+                'tell application "System Events" to tell process "TextEdit" '
+                "to get {position, size} of window 1"
             )
-            return
-        # a point of TextEdit's window the popover doesn't cover: placed
-        # beside its button, it can cover the window's lower right
-        frame = popover.frameGeometry() if popover is not None else None
-        spots = [
-            (x + w * a // 4, y + h * b // 4)
-            for a, b in ((3, 3), (1, 3), (3, 1), (1, 1))
-        ]
-        target = next(
-            (s for s in spots if frame is None or not frame.contains(*s)), spots[0]
-        )
-        inside = frame is not None and frame.contains(*target)
-        before = QCursor.pos()
-        # a real click (cliclick, from Homebrew): System Events' `click at`
-        # moves no cursor and no mouse event reaches other apps' monitors
-        # (the global monitor heard nothing)
-        clicker = _cliclick()
-        if clicker is None:
-            self.add("click_elsewhere", UNKNOWN, "no cliclick on this machine")
-            return
-        heard.clear()
-        clicked, said = self.run_quietly([clicker, f"c:{target[0]},{target[1]}"])
-        self.until(lambda: popover is None or not popover.isVisible(), 2)
-        closed = popover is None or not popover.isVisible()
-        after = QCursor.pos()
-        frame = popover.frameGeometry() if popover is not None else None
-        facts = {
-            "opened": opened,
-            "target": target,
-            "target_in_popover": inside,
-            "popover": frame.getRect() if frame is not None else None,
-            "cursor_before": (before.x(), before.y()),
-            "cursor_after": (after.x(), after.y()),
-            "monitor_heard_types": heard[-20:],
-            "asked_and_true": answers[-20:],
-            "listening": mac_keys.listening,
-        }
-        if not clicked:
-            self.add(
-                "click_elsewhere",
-                UNKNOWN,
-                f"cliclick couldn't click: {said[:200]}",
-                **facts,
+            try:
+                x, y, w, h = (int(float(n)) for n in box.split(","))
+            except ValueError:
+                self.add(
+                    "click_elsewhere",
+                    UNKNOWN,
+                    f"TextEdit's window not found: {box[:200]}",
+                )
+                return
+            # a point of TextEdit's window the popover doesn't cover: placed
+            # beside its button, it can cover the window's lower right
+            frame = popover.frameGeometry() if popover is not None else None
+            spots = [
+                (x + w * a // 4, y + h * b // 4)
+                for a, b in ((3, 3), (1, 3), (3, 1), (1, 1))
+            ]
+            target = next(
+                (s for s in spots if frame is None or not frame.contains(*s)), spots[0]
             )
-        elif not opened or inside:
-            self.add(
-                "click_elsewhere",
-                UNKNOWN,
-                "the popover wasn't open, or was where the click went",
-                **facts,
-            )
-        elif keys.LEFT_DOWN not in heard:
-            self.add(
-                "click_elsewhere",
-                FAIL,
-                "the global monitor missed the left mouse-down",
-                **facts,
-            )
-        else:
-            self.add(
-                "click_elsewhere",
-                PASS if closed else FAIL,
-                "the click in TextEdit closed the popover"
-                if closed
-                else "the popover stayed open",
-                **facts,
-            )
-        if popover is not None and popover.isVisible():
-            popover.close()
+            inside = frame is not None and frame.contains(*target)
+            before = QCursor.pos()
+            # a real click (cliclick, from Homebrew): System Events' `click at`
+            # moves no cursor and no mouse event reaches other apps' monitors
+            # (the global monitor heard nothing)
+            clicker = _cliclick()
+            if clicker is None:
+                self.add("click_elsewhere", UNKNOWN, "no cliclick on this machine")
+                return
+            heard.clear()
+            clicked, said = self.run_quietly([clicker, f"c:{target[0]},{target[1]}"])
+            self.until(lambda: popover is None or not popover.isVisible(), 2)
+            closed = popover is None or not popover.isVisible()
+            after = QCursor.pos()
+            frame = popover.frameGeometry() if popover is not None else None
+            facts = {
+                "opened": opened,
+                "target": target,
+                "target_in_popover": inside,
+                "popover": frame.getRect() if frame is not None else None,
+                "cursor_before": (before.x(), before.y()),
+                "cursor_after": (after.x(), after.y()),
+                "monitor_heard_types": heard[-20:],
+                "asked_and_true": answers[-20:],
+                "listening": mac_keys.listening,
+            }
+            if not clicked:
+                self.add(
+                    "click_elsewhere",
+                    UNKNOWN,
+                    f"cliclick couldn't click: {said[:200]}",
+                    **facts,
+                )
+            elif not opened or inside:
+                self.add(
+                    "click_elsewhere",
+                    UNKNOWN,
+                    "the popover wasn't open, or was where the click went",
+                    **facts,
+                )
+            elif keys.LEFT_DOWN not in heard:
+                self.add(
+                    "click_elsewhere",
+                    FAIL,
+                    "the global monitor missed the left mouse-down",
+                    **facts,
+                )
+            else:
+                self.add(
+                    "click_elsewhere",
+                    PASS if closed else FAIL,
+                    "the click in TextEdit closed the popover"
+                    if closed
+                    else "the popover stayed open",
+                    **facts,
+                )
+        finally:
+            if popover is not None and popover.isVisible():
+                popover.close()
 
     def resize_by_mouse(self) -> None:
         """The bottom-right corner dragged with the real mouse from 2 px

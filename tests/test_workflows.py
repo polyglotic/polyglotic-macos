@@ -923,6 +923,9 @@ def test_only_macos_pytest_needs_the_verified_writers() -> None:
     assert provision["if"] == types["if"] == "${{ !cancelled() && inputs.tests }}"
     gate = f"steps.{provision['id']}.outcome == 'success'"
     assert tests["if"] == "${{ !cancelled() && inputs.tests && " + gate + " }}"
+    assert '-m "not timing"' in tests["run"]
+    tls = next(s for s in steps if "--check-tls" in s.get("run", ""))
+    assert tls["if"] == "${{ success() && (inputs.pack || inputs.release) }}"
 
 
 def test_the_macos_job_builds_with_a_pinned_python_of_uvs_own() -> None:

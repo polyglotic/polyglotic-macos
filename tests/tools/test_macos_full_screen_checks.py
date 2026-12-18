@@ -2,6 +2,7 @@
 against a full-screen app, judged from the window list's order; the plan;
 and the macOS job running them and keeping what they found."""
 
+from collections.abc import Iterator
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -9,6 +10,8 @@ import pytest
 import yaml
 from PySide6.QtCore import QPoint, QRect
 from PySide6.QtGui import QCursor
+from PySide6.QtWidgets import QApplication
+from tests.ui_next.test_caption_window import window_of
 from tools.macos_full_screen_checks import (
     FAIL,
     PASS,
@@ -21,7 +24,7 @@ from tools.macos_full_screen_checks import (
     plan,
 )
 
-from polyglotic_desktop.platform.macos import keys
+from polyglotic_desktop.platform.macos import keys, objc, on_top, window_list
 from polyglotic_desktop.platform.macos.window_list import Listed
 from tools import macos_full_screen_checks
 
@@ -150,3 +153,98 @@ def test_the_macos_job_runs_them_by_default_and_keeps_what_they_found() -> None:
         if s.get("with", {}).get("name") == "macos-${{ github.run_id }}"
     )
     assert "parity/" in upload["with"]["path"]
+
+
+@pytest.fixture(scope="module")
+def qapp() -> Iterator[QApplication]:
+    app = QApplication.instance() or QApplication(["test"])
+    assert isinstance(app, QApplication)
+    yield app
+
+
+def test_popover_in_front_teardown_resets_caption_window_popover_and_restores_full_screen(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """CaptionWindow.popover is read-only; teardown must reset it and restore full-screen."""
+    window = window_of(qapp, captions=0)
+    try:
+        run = Run(tmp_path / "full-screen.json")
+        full_screen_calls: list[bool] = []
+        win_id = int(window.winId())
+        monkeypatch.setattr(run, "window", window, raising=False)
+        monkeypatch.setattr(run, "on_top", Mock(), raising=False)
+        monkeypatch.setattr(run, "full_screen", lambda on: full_screen_calls.append(on))
+        monkeypatch.setattr(run, "wait", lambda _seconds: qapp.processEvents())
+        monkeypatch.setattr(
+            run, "until", lambda done, _seconds: (qapp.processEvents(), done())[1]
+        )
+        monkeypatch.setattr(on_top, "window_of", lambda wid: wid)
+        monkeypatch.setattr(
+            objc,
+            "send",
+            lambda ns, sel, **_kw: (
+                (10 if ns == win_id else 20)
+                if sel == "windowNumber"
+                else (1000 if sel == "level" else 0)
+            ),
+        )
+        monkeypatch.setattr(
+            window_list,
+            "on_screen",
+            lambda: [
+                Listed(20, 1001, OURS, BOX),
+                Listed(10, 1000, OURS, BOX),
+            ],
+        )
+
+        run.popover_in_front()
+
+        assert [(r.check, r.outcome) for r in run.results] == [
+            ("popover_in_front", PASS)
+        ]
+        assert window.popover is None
+        assert full_screen_calls == [False, True]
+
+        # A later check replacing window.keys must get a freshly constructed popover.
+        asked: list[str] = []
+
+        def record_key(name: str) -> bool:
+            asked.append(name)
+            return False
+
+        window.keys = record_key
+        window.toggle_settings()
+        qapp.processEvents()
+        assert window.popover is not None and window.popover.isVisible()
+        assert "mouse" in asked
+        window.reset_popover()
+        qapp.processEvents()
+        assert window.popover is None
+    finally:
+        window.reset_popover()
+        window.close()
+        window.deleteLater()
+        qapp.processEvents()
+
+
+def test_popover_in_front_restores_full_screen_when_popover_does_not_open(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    run = Run(tmp_path / "full-screen.json")
+    window = Mock()
+    window.winId.return_value = 1
+    window.popover = None
+    full_screen_calls: list[bool] = []
+    monkeypatch.setattr(run, "window", window, raising=False)
+    monkeypatch.setattr(run, "on_top", Mock(), raising=False)
+    monkeypatch.setattr(run, "full_screen", lambda on: full_screen_calls.append(on))
+    monkeypatch.setattr(run, "wait", Mock())
+    monkeypatch.setattr(run, "until", lambda done, _seconds: done())
+
+    run.popover_in_front()
+
+    assert [(r.check, r.outcome) for r in run.results] == [
+        ("popover_in_front", UNKNOWN)
+    ]
+    window.reset_popover.assert_called_once_with()
+    assert full_screen_calls == [False, True]

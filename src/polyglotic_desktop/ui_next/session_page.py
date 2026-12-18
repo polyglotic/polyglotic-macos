@@ -1741,6 +1741,8 @@ class SessionPage(TranscriptShell):
         self.save_strip = None
         if shiboken6.isValid(self._save_strip_host):
             self._save_strip_host.hide()
+        if shiboken6.isValid(self.transcript):
+            self.transcript.set_hover_suppressed(False)
 
     def _sentence_for_row(self, row: SessionLine) -> SavedSentence | None:
         ref = self._ref_for_number(row.number)

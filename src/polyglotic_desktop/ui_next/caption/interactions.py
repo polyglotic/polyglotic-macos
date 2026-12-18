@@ -320,7 +320,13 @@ def line_save_glyph(window: _Window) -> Glyph:
 
 def hoverable_line_at(window: _Window, hit: _PointerHit) -> Line | None:
     """The padded caption block eligible for the tint and side buttons."""
-    if window.locked or hit.over_band or hit.divider is not None or hit.edges:
+    if (
+        window.locked
+        or visible_save_strip(window) is not None
+        or hit.over_band
+        or hit.divider is not None
+        or hit.edges
+    ):
         return None
     y = hit.canvas_pos.y()
     if y < window.canvas.clear_top:
@@ -448,7 +454,11 @@ def paint_hover_time(
     placed: Sequence[tuple[Line, LaidLine, QRectF]],
     ink: Ink,
 ) -> tuple[QRectF | None, str]:
-    if window._hovered_line is None or window.locked:
+    if (
+        window._hovered_line is None
+        or window.locked
+        or visible_save_strip(window) is not None
+    ):
         return None, ""
     found = next(
         ((ln, r) for ln, _, r in placed if ln.key == window._hovered_line), None
@@ -498,15 +508,18 @@ def hover(window: _Window, pos: QPointF, hit: _PointerHit | None = None) -> None
         window.setCursor(CURSORS.get(hit.edges, Qt.CursorShape.SizeAllCursor))
         unhover(window)
         return
+    idle = Qt.CursorShape.SizeAllCursor if hit.over_band else Qt.CursorShape.ArrowCursor
+    if visible_save_strip(window) is not None:
+        window.setCursor(idle)
+        unhover_word(window)
+        if window.card is not None:
+            window.card.dismiss_for(window)
+        return
     block = hoverable_line_at(window, hit)
     window._set_hovered_line(block.key if block is not None else None)
     word, _ = gestures.hover_targets(window.learner, hit.character, composed=True)
     if word is None:
-        window.setCursor(
-            Qt.CursorShape.SizeAllCursor
-            if hit.over_band
-            else Qt.CursorShape.ArrowCursor
-        )
+        window.setCursor(idle)
         unhover_word(window)
         return
     window.setCursor(Qt.CursorShape.PointingHandCursor)

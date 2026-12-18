@@ -14,6 +14,7 @@ from PySide6.QtGui import (
     QFocusEvent,
     QFont,
     QFontMetrics,
+    QFontMetricsF,
     QGuiApplication,
     QHideEvent,
     QPainter,
@@ -117,15 +118,12 @@ class _LiveDotPulse(QObject):
         self.sync(self._target.isVisible())
 
     def sync(self, visible: bool) -> None:
-        should_run = visible and not self._reduced_motion_active()
-        if should_run:
+        if visible and not self._reduced_motion_active():
             if not self._timer.isActive():
                 self._started = time.monotonic()
                 self._timer.start()
         else:
-            if self._timer.isActive():
-                self._timer.stop()
-            self.phase = 0.5
+            self.stop()
 
     def stop(self) -> None:
         if self._timer.isActive():
@@ -138,9 +136,8 @@ class _LiveDotPulse(QObject):
             return
         if self._reduced_motion_active():
             self.stop()
-            self._target.update()
-            return
-        self.phase = live_pulse_phase(time.monotonic() - self._started)
+        else:
+            self.phase = live_pulse_phase(time.monotonic() - self._started)
         self._target.update()
 
 
@@ -153,23 +150,14 @@ def _paint_live_dot(
     pulse: float,
 ) -> None:
     """Draw a glowing green live dot with a subtle breathing halo."""
-    base_hex = theme["SUCCESS"]
-    halo_diameter = dot * (1.25 + (LIVE_DOT_HALO_SCALE.value - 1.25) * pulse)
-    halo_color = QColor(base_hex)
-    halo_color.setAlphaF(0.14 + 0.30 * pulse)
+    color = QColor(theme["SUCCESS"])
+    halo = dot * (1.25 + (LIVE_DOT_HALO_SCALE.value - 1.25) * pulse)
+    color.setAlphaF(0.14 + 0.30 * pulse)
     painter.setPen(Qt.PenStyle.NoPen)
-    painter.setBrush(halo_color)
-    painter.drawEllipse(
-        QRectF(
-            cx - halo_diameter / 2.0,
-            cy - halo_diameter / 2.0,
-            halo_diameter,
-            halo_diameter,
-        )
-    )
-    core_color = QColor(base_hex)
-    core_color.setAlphaF(0.86 + 0.14 * pulse)
-    painter.setBrush(core_color)
+    painter.setBrush(color)
+    painter.drawEllipse(QRectF(cx - halo / 2.0, cy - halo / 2.0, halo, halo))
+    color.setAlphaF(0.86 + 0.14 * pulse)
+    painter.setBrush(color)
     painter.drawEllipse(QRectF(cx - dot / 2.0, cy - dot / 2.0, dot, dot))
 
 
@@ -202,26 +190,18 @@ class _StripStopButton(QToolButton):
         )
         size = float(style.px(13))
         rect = QRectF(
-            (self.width() - size) / 2.0,
-            (self.height() - size) / 2.0,
-            size,
-            size,
+            (self.width() - size) / 2.0, (self.height() - size) / 2.0, size, size
         )
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        paint_glyph(painter, Glyph.STOP, rect, QColor(ink_hex))
-        painter.end()
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            paint_glyph(painter, Glyph.STOP, rect, QColor(ink_hex))
 
 
 class LiveStopButton(QPushButton):
     """Compact Stop captioning button used in the live bar and Study header."""
 
     def __init__(
-        self,
-        object_name: str,
-        label: str,
-        tip: str,
-        parent: QWidget | None = None,
+        self, object_name: str, label: str, tip: str, parent: QWidget | None = None
     ) -> None:
         super().__init__(label, parent)
         self.setObjectName(object_name)
@@ -240,12 +220,14 @@ class LiveStopButton(QPushButton):
     def sizeHint(self) -> QSize:
         metrics = QFontMetrics(self._label_font())
         text = self.text().replace("&&", "&")
-        glyph_px = style.px(12)
-        pad_x = style.px(10)
-        gap = style.px(5)
-        width = pad_x * 2 + glyph_px + gap + metrics.horizontalAdvance(text) + 2
-        height = max(style.px(26), metrics.height() + style.px(8))
-        return QSize(width, height)
+        width = (
+            style.px(10) * 2
+            + style.px(12)
+            + style.px(5)
+            + metrics.horizontalAdvance(text)
+            + 2
+        )
+        return QSize(width, max(style.px(26), metrics.height() + style.px(8)))
 
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
@@ -261,31 +243,31 @@ class LiveStopButton(QPushButton):
         theme = style.current()
         surface = theme["SURFACE_2"] if theme.dark else theme["SURFACE"]
         font = self._label_font()
-        metrics = QFontMetrics(font)
         text = self.text().replace("&&", "&")
-        glyph_px = float(style.px(12))
-        gap = float(style.px(5))
-        text_w = metrics.horizontalAdvance(text)
-        total_w = glyph_px + gap + text_w
-        start_x = max(float(style.px(8)), (self.width() - total_w) / 2.0)
+        glyph_px, gap = float(style.px(12)), float(style.px(5))
+        text_w = QFontMetrics(font).horizontalAdvance(text)
+        start_x = max(
+            float(style.px(8)), (self.width() - (glyph_px + gap + text_w)) / 2.0
+        )
 
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        paint_glyph(
-            painter,
-            Glyph.STOP,
-            QRectF(start_x, (self.height() - glyph_px) / 2.0, glyph_px, glyph_px),
-            QColor(readable_on(theme["DANGER"], surface)),
-        )
-        painter.setFont(font)
-        painter.setPen(QColor(readable_on(theme["TEXT"], surface)))
-        painter.drawText(
-            QRectF(start_x + glyph_px + gap, 0.0, text_w + 2.0, float(self.height())),
-            Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
-            text,
-        )
-        painter.end()
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
+            paint_glyph(
+                painter,
+                Glyph.STOP,
+                QRectF(start_x, (self.height() - glyph_px) / 2.0, glyph_px, glyph_px),
+                QColor(readable_on(theme["DANGER"], surface)),
+            )
+            painter.setFont(font)
+            painter.setPen(QColor(readable_on(theme["TEXT"], surface)))
+            painter.drawText(
+                QRectF(
+                    start_x + glyph_px + gap, 0.0, text_w + 2.0, float(self.height())
+                ),
+                Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter,
+                text,
+            )
 
 
 class SidebarStartCaptionsButton(WrapButton):
@@ -325,22 +307,26 @@ class SidebarStartCaptionsButton(WrapButton):
         theme = style.current()
         body_h = self.height() - 8
         size = float(style.px(11))
-        x = float(style.px(11))
-        y = (body_h - size) / 2.0
         surface = theme["SURFACE_2"] if theme.dark else theme["SIDEBAR"]
         ink = QColor(readable_on(theme["SUCCESS"], surface))
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        paint_glyph(painter, Glyph.PLAY, QRectF(x, y, size, size), ink)
-        if self._tab_focused and self.hasFocus():
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.setPen(QPen(QColor(theme["FOCUS"]), 1.0))
-            painter.drawRoundedRect(
-                QRectF(0.5, 0.5, max(0.0, self.width() - 1.0), max(0.0, body_h - 1.0)),
-                8.0,
-                8.0,
+        with QPainter(self) as painter:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            paint_glyph(
+                painter,
+                Glyph.PLAY,
+                QRectF(size, (body_h - size) / 2.0, size, size),
+                ink,
             )
-        painter.end()
+            if self._tab_focused and self.hasFocus():
+                painter.setBrush(Qt.BrushStyle.NoBrush)
+                painter.setPen(QPen(QColor(theme["FOCUS"]), 1.0))
+                painter.drawRoundedRect(
+                    QRectF(
+                        0.5, 0.5, max(0.0, self.width() - 1.0), max(0.0, body_h - 1.0)
+                    ),
+                    8.0,
+                    8.0,
+                )
 
 
 class SidebarLiveStrip(WrapButton):
@@ -480,14 +466,23 @@ class LiveSessionBar(QPushButton):
     def _text_left(self) -> int:
         return style.px(16) + style.px(SIDEBAR_LIVE_DOT_PX) + style.px(12)
 
+    @staticmethod
+    def _cue_text_width(font: QFont, text: str) -> int:
+        m = QFontMetricsF(font)
+        return (
+            math.ceil(max(m.horizontalAdvance(text), m.boundingRect(text).width())) + 2
+        )
+
     @property
     def return_pill_rect(self) -> QRectF:
-        metrics = QFontMetrics(self._bar_font(12))
-        pill_w = metrics.horizontalAdvance(self.return_cue_text) + self._cue_padding()
-        pill_h = min(max(style.px(24), metrics.height() + 8), max(1, self.height() - 8))
+        font = self._bar_font(12)
+        pill_w = self._cue_text_width(font, self.return_cue_text) + self._cue_padding()
+        pill_h = min(
+            max(style.px(24), QFontMetrics(font).height() + 8),
+            max(1, self.height() - 8),
+        )
         right = self.width() - style.px(12)
-        available = right - self._pill_left_limit()
-        pill_w = min(pill_w, max(0, available))
+        pill_w = min(pill_w, max(0, right - self._pill_left_limit()))
         return QRectF(right - pill_w, (self.height() - pill_h) / 2.0, pill_w, pill_h)
 
     def _cue_padding(self) -> int:
@@ -586,24 +581,19 @@ class LiveSessionBar(QPushButton):
             self.underMouse() and not self.stop_button.underMouse()
         ) or self.isDown()
         body_h = self.height()
-        dot_x = style.px(16)
         dot = style.px(SIDEBAR_LIVE_DOT_PX)
         text_left = self._text_left()
         pill_rect = self.return_pill_rect
         cue_font = self._bar_font(12)
-        cue_metrics = QFontMetrics(cue_font)
-        pill_pad_x = style.px(10)
-        chev_size = style.px(12)
-        cue = self.return_cue_text
-        pill_h = pill_rect.height()
+        pill_pad_x, chev_size = style.px(10), style.px(12)
+        cue, pill_h = self.return_cue_text, pill_rect.height()
 
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-
         _paint_live_dot(
             painter,
-            dot_x + dot / 2.0,
+            style.px(16) + dot / 2.0,
             body_h / 2.0,
             float(dot),
             theme,
@@ -614,8 +604,7 @@ class LiveSessionBar(QPushButton):
         text_avail = self.stop_button.x() - style.px(8) - text_left
         if label_text and text_avail > 0:
             label_font = self._bar_font(13)
-            label_metrics = QFontMetrics(label_font)
-            elided = label_metrics.elidedText(
+            elided = QFontMetrics(label_font).elidedText(
                 label_text, Qt.TextElideMode.ElideRight, text_avail
             )
             bar_surface = theme["SURFACE"] if theme.dark else theme["BG"]
@@ -629,10 +618,12 @@ class LiveSessionBar(QPushButton):
 
         cue_width = int(pill_rect.width()) - self._cue_padding()
         if cue_width >= 0:
-            cue = cue_metrics.elidedText(cue, Qt.TextElideMode.ElideRight, cue_width)
-            pill_fill = QColor(theme["SUCCESS"])
+            if cue_width < self._cue_text_width(cue_font, cue):
+                cue = QFontMetrics(cue_font).elidedText(
+                    cue, Qt.TextElideMode.ElideRight, cue_width
+                )
+            pill_fill, pill_border = QColor(theme["SUCCESS"]), QColor(theme["SUCCESS"])
             pill_fill.setAlphaF(0.30 if hovered else 0.18)
-            pill_border = QColor(theme["SUCCESS"])
             pill_border.setAlphaF(0.80 if hovered else 0.48)
             painter.setBrush(pill_fill)
             painter.setPen(QPen(pill_border, 1.0))
@@ -645,8 +636,8 @@ class LiveSessionBar(QPushButton):
             text_rect = QRectF(
                 pill_rect.left() + pill_pad_x,
                 pill_rect.top(),
-                cue_metrics.horizontalAdvance(cue) + 2,
-                pill_rect.height(),
+                float(max(cue_width, self._cue_text_width(cue_font, cue))),
+                pill_h,
             )
             painter.drawText(
                 text_rect,
@@ -659,7 +650,7 @@ class LiveSessionBar(QPushButton):
                 Glyph.CHEVRON_RIGHT,
                 QRectF(
                     chev_x,
-                    pill_rect.top() + (pill_rect.height() - chev_size) / 2.0,
+                    pill_rect.top() + (pill_h - chev_size) / 2.0,
                     chev_size,
                     chev_size,
                 ),

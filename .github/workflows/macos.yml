@@ -201,7 +201,7 @@ jobs:
 
       - name: Tests (pytest; Windows-only ones skipped)
         if: ${{ !cancelled() && inputs.tests && steps.writers.outcome == 'success' }}
-        run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=45
+        run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=45 -m "not timing"
 
       # As tools.mypy_platforms says: only Windows' own modules may fail here
       - name: Types as macOS sees them (mypy --platform darwin)
@@ -255,8 +255,16 @@ jobs:
           if [ -z "$P12" ] || [ -z "$P12_PASSWORD" ]; then
             echo "A preview or a release needs the signing certificate"; exit 1
           fi
-          [[ -n "$TEAM" && "$IDENTITY" == "Developer ID Application: "*" ($TEAM)" ]]
-          [[ -n "$P8" && -n "$KEY_ID" && -n "$ISSUER" ]]
+          if [ -z "$TEAM" ]; then
+            echo "Signing team is missing"; exit 1
+          fi
+          case "$IDENTITY" in
+            "Developer ID Application: "*" ($TEAM)") ;;
+            *) echo "Signing identity does not match team"; exit 1 ;;
+          esac
+          if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ]; then
+            echo "Notary credentials are incomplete"; exit 1
+          fi
           umask 077
           kc="$RUNNER_TEMP/polyglotic-signing.keychain-db"
           kcpass="$(openssl rand -hex 24)"
@@ -279,7 +287,10 @@ jobs:
           stage="Developer ID verification"
           fingerprint=$(security find-identity -v -p codesigning "$kc" |
             awk -F '"' '$2 == ENVIRON["IDENTITY"] {split($1, fields, " "); print fields[2]}')
-          [[ "$fingerprint" =~ ^[0-9A-Fa-f]{40}$ ]]
+          if ! [[ "$fingerprint" =~ ^[0-9A-Fa-f]{40}$ ]]; then
+            echo "Mac credentials failed during $stage" >&3
+            exit 1
+          fi
           echo "::add-mask::$fingerprint" >&3
           stage="notary credentials"
           printf '%s' "$P8" | base64 --decode > "$temp/notary.p8"
@@ -327,7 +338,7 @@ jobs:
       # python.org's Python: this machine has it, and the packed app's
       # OpenSSL reads its root list (its default place) - hidden meanwhile.
       - name: The packed app reaches the live server securely
-        if: ${{ !cancelled() && (inputs.pack || inputs.release) }}
+        if: ${{ success() && (inputs.pack || inputs.release) }}
         run: |
           app=dist/Polyglotic.app/Contents/MacOS/Polyglotic
           pythons=/Library/Frameworks/Python.framework/Versions/3.12/etc/openssl

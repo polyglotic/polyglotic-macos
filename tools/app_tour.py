@@ -778,11 +778,18 @@ def unlocking() -> Step:
 
 def a_word(window: Any) -> QPointF | None:
     """A word drawn on the caption window, found as a mouse would."""
-    for y in range(6, window.height() - 4, 4):
-        for x in range(6, window.width() - 4, 6):
+    canvas = window.canvas
+    area = canvas.geometry()
+    top = area.top() + max(6, int(canvas.clear_top))
+    for y in range(top, area.bottom() - 3, 4):
+        for x in range(area.left() + 6, area.right() - 3, 6):
             at = QPointF(x, y)
             marked = window._marked_at(at)
-            if marked is not None and window.canvas.shown_row(marked.key, marked.row):
+            if (
+                marked is not None
+                and canvas.shown_row(marked.key, marked.row, (marked.start, marked.end))
+                and window.word_at(marked) is not None
+            ):
                 return at
     return None
 

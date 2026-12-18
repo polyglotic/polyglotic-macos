@@ -1040,6 +1040,8 @@ class TranscriptWindow(TranscriptShell):
         if strip is not None and isValid(strip):
             strip.close_strip()
         self.save_strip = None
+        if isValid(self.list):
+            self.list.set_hover_suppressed(False)
 
     def closeEvent(self, event: QCloseEvent) -> None:
         self.close_save_strip()
@@ -1451,6 +1453,7 @@ class TranscriptWindow(TranscriptShell):
         if self._reviewing_recording:
             self._reviewing_recording = False
             self.list.focused_line = None
+        self.list.release_hover_hold()
         self.transcript.go_live()
         self.refresh()
 
