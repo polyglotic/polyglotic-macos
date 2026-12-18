@@ -6118,26 +6118,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} s</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Mai</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} h</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} min</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Parlato</translation>
     </message>
@@ -6303,13 +6283,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Stile</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">I collegamenti tra parole uniscono le parole corrispondenti nell’originale e nella traduzione. Si mostrano al passaggio del puntatore, con sottolineature o con frecce.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">I collegamenti tra parole uniscono le parole corrispondenti nell’originale e nella traduzione. Si mostrano al passaggio del puntatore, con sottolineature o con frecce.</translation>
+        <source>Style</source>
+        <translation>Stile</translation>
     </message>
     <message>
         <location/>
@@ -6326,6 +6306,19 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Colora le letture</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Collegamenti tra parole e colori</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n personalizzato</numerusform>
+            <numerusform>%n personalizzati</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7506,6 +7499,16 @@
         <translation>Scorciatoie</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Limiti collegamenti per lingua</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Il tuo livello</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7867,18 +7870,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Audio e voce</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Mostra il mandarino in</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Apri Audio su Home</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Altoparlanti, microfono e la tua voce si trovano su Home, nella scheda Audio.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">I caratteri con cui sono scritti i sottotitoli in mandarino, anche con Rileva.</translation>
     </message>
     <message>
         <location/>
@@ -7892,16 +7890,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Mostra il mandarino in</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">I caratteri con cui sono scritti i sottotitoli in mandarino, anche con Rileva.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Tradizionale</translation>
     </message>
@@ -7909,6 +7897,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Semplificato</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Audio e voce</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Apri Audio su Home</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Altoparlanti, microfono e la tua voce si trovano su Home, nella scheda Audio.</translation>
     </message>
     <message>
         <location/>
@@ -7967,11 +7970,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Limiti collegamenti per lingua</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Quando colleghi parole oltre il tuo livello, imposta da dove iniziare per ogni lingua: il tuo livello (predefinito) o da {low} a {high} parole più comuni.</translation>
     </message>
@@ -7999,11 +7997,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">Limite collegamenti: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Il tuo livello</translation>
     </message>
     <message>
         <location/>
@@ -8061,12 +8054,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">Applicazione</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Lingue</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">Aspetto</translation>
     </message>
     <message>
@@ -8076,28 +8069,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Ascolto</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Sessioni e registrazione</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Tasti e dettatura</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Sessioni</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Altre impostazioni</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Torna alle Impostazioni</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Scorciatoie e dettatura</translation>
     </message>
     <message>
         <location/>
@@ -8113,6 +8091,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Contrasto standard</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Lingua come questo PC</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Lingua come questo Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Cinese: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Letture attive</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Letture disattivate</translation>
     </message>
     <message>
         <location/>
@@ -8146,16 +8149,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Lingua come questo PC</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Lingua come questo Mac</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Collegamenti parole · Disattivo</translation>
     </message>
@@ -8178,16 +8171,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Dettatura disattivata</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Letture attive</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Letture disattivate</translation>
     </message>
     <message>
         <location/>

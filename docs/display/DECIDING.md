@@ -6,17 +6,17 @@ Every function in the display's files that makes a choice about a caption's look
 
 | File | Lines | Functions | That choose | Set aside | Deciding | In the paint | Choices in them |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `ui_next/caption_window.py` | 2319 | 239 | 68 | 14 | 54 | 0 | 254 |
-| `ui_next/caption/canvas.py` | 1585 | 76 | 55 | 0 | 55 | 30 | 293 |
-| `ui_next/caption_layout.py` | 2874 | 98 | 86 | 0 | 86 | 0 | 499 |
-| `ui_next/transcript_canvas.py` | 1762 | 109 | 71 | 0 | 71 | 18 | 283 |
-| `ui_next/transcript_window.py` | 1891 | 108 | 69 | 25 | 44 | 0 | 156 |
+| `ui_next/caption_window.py` | 2322 | 240 | 68 | 14 | 54 | 0 | 254 |
+| `ui_next/caption/canvas.py` | 1320 | 76 | 46 | 0 | 46 | 19 | 191 |
+| `ui_next/caption_layout.py` | 2883 | 99 | 87 | 0 | 87 | 0 | 502 |
+| `ui_next/transcript_canvas.py` | 1953 | 128 | 91 | 0 | 91 | 20 | 357 |
+| `ui_next/transcript_window.py` | 1845 | 108 | 69 | 25 | 44 | 0 | 158 |
 | `ui_next/reading_lines.py` | 774 | 38 | 27 | 0 | 27 | 0 | 120 |
 | `ui_next/caption_marks.py` | 447 | 18 | 13 | 0 | 13 | 0 | 59 |
 | `core/listening/display.py` | 669 | 19 | 16 | 0 | 16 | 0 | 82 |
 | `ui_next/views/arrivals.py` | 104 | 5 | 4 | 0 | 4 | 0 | 8 |
 | `ui_next/views/caption_window.py` | 922 | 36 | 32 | 0 | 32 | 0 | 142 |
-| `ui_next/views/captions.py` | 646 | 33 | 19 | 0 | 19 | 0 | 122 |
+| `ui_next/views/captions.py` | 649 | 34 | 19 | 0 | 19 | 0 | 122 |
 | `ui_next/views/card_window_defaults.py` | 175 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui_next/views/cards.py` | 162 | 7 | 3 | 0 | 3 | 0 | 32 |
 | `ui_next/views/dwell.py` | 106 | 0 | 0 | 0 | 0 | 0 | 0 |
@@ -30,7 +30,8 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/caption_surface.py` | 9 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui_next/caption_selection.py` | 524 | 34 | 21 | 0 | 21 | 0 | 76 |
 | `ui_next/joined_window.py` | 820 | 60 | 40 | 11 | 29 | 0 | 78 |
-| `ui_next/views/scene_orchestrator.py` | 496 | 17 | 12 | 0 | 12 | 0 | 159 |
+| `ui_next/views/scene_orchestrator.py` | 620 | 21 | 15 | 0 | 15 | 0 | 186 |
+| `ui_next/views/caption_viewport.py` | 413 | 25 | 12 | 0 | 12 | 0 | 80 |
 | `ui_next/line_action_pill.py` | 180 | 6 | 5 | 0 | 5 | 0 | 12 |
 | `ui_next/line_bookmarks.py` | 293 | 15 | 11 | 0 | 11 | 0 | 43 |
 | `ui_next/surface_playback.py` | 88 | 8 | 7 | 0 | 7 | 0 | 17 |
@@ -39,21 +40,21 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/caption_paint.py` | 61 | 3 | 1 | 0 | 1 | 0 | 4 |
 | `ui_next/caption_notices.py` | 90 | 2 | 1 | 1 | 0 | 0 | 0 |
 | `ui_next/live_pill.py` | 162 | 13 | 7 | 1 | 6 | 0 | 22 |
-| `ui_next/caption/appearance.py` | 212 | 12 | 5 | 1 | 4 | 0 | 7 |
+| `ui_next/caption/appearance.py` | 223 | 13 | 7 | 1 | 6 | 0 | 9 |
 | `ui_next/caption/band.py` | 656 | 61 | 12 | 12 | 0 | 0 | 0 |
 | `ui_next/caption/frames.py` | 286 | 19 | 16 | 3 | 13 | 0 | 62 |
 | `ui_next/caption/gestures.py` | 254 | 27 | 18 | 0 | 18 | 0 | 41 |
-| `ui_next/caption/interactions.py` | 786 | 92 | 38 | 7 | 31 | 0 | 112 |
+| `ui_next/caption/interactions.py` | 799 | 92 | 38 | 7 | 31 | 0 | 116 |
 | `ui_next/caption/notices.py` | 377 | 32 | 17 | 10 | 7 | 0 | 16 |
 | `ui_next/caption/panel_paint.py` | 633 | 24 | 19 | 1 | 18 | 0 | 56 |
 | `ui_next/caption/pointer_state.py` | 38 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `ui_next/caption/popovers.py` | 268 | 30 | 19 | 9 | 10 | 0 | 19 |
+| `ui_next/caption/popovers.py` | 267 | 31 | 20 | 9 | 11 | 0 | 20 |
 | `ui_next/caption/presentation.py` | 493 | 49 | 28 | 3 | 25 | 0 | 59 |
 | `ui_next/caption/scrolling.py` | 399 | 44 | 19 | 11 | 8 | 0 | 26 |
 | `ui_next/caption/selection.py` | 152 | 9 | 7 | 0 | 7 | 0 | 25 |
 | `ui_next/caption/widgets.py` | 432 | 28 | 14 | 13 | 1 | 0 | 7 |
 | `ui_next/caption/wording.py` | 156 | 14 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **25719** | **1558** | **910** | **129** | **781** | **48** | **3468** |
+| **All** | **26174** | **1611** | **940** | **129** | **811** | **39** | **3559** |
 
 | Set aside because | Functions |
 |---|---:|
@@ -124,26 +125,23 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionWindow.eventFilter`: 18 choice(s); what, where, ink, when
 - `CaptionWindow.wheelEvent`: 6 choice(s); where, when
 
-### `ui_next/caption/canvas.py` (55)
+### `ui_next/caption/canvas.py` (46)
 
 - `shown_links`: 1 choice(s); what, ink; in the paint
+- `_baseline`: 1 choice(s); where
 - `Canvas._width`: 1 choice(s); where; in the paint
 - `Canvas._line_left`: 2 choice(s); where; in the paint
 - `Canvas._view_height`: 1 choice(s); where; in the paint
-- `Canvas.place_lines`: 1 choice(s); what, where; in the paint
+- `Canvas.place_lines`: 1 choice(s); what, where
 - `Canvas.scroll_bar_metrics`: 1 choice(s); what, where
 - `Canvas._scroll_view_by`: 4 choice(s); what, where, when
 - `Canvas.start_live_return`: 6 choice(s); what, where, when
 - `Canvas._height`: 1 choice(s); where; in the paint
 - `Canvas._laid`: 4 choice(s); what, where; in the paint
-- `Canvas._reserve_translation`: 36 choice(s); what, where, when; in the paint
-- `Canvas._translation_space_left`: 3 choice(s); what, where, when; in the paint
-- `Canvas._close_translation_gaps`: 1 choice(s); what, when
-- `Canvas._schedule_translation_expiry`: 11 choice(s); what, where, when; in the paint
+- `Canvas._reserve_translation`: 18 choice(s); what, where, when; in the paint
+- `Canvas._schedule_translation_expiry`: 5 choice(s); what, when; in the paint
 - `Canvas._untranslated`: 1 choice(s); unsorted; in the paint
-- `Canvas._translation_room`: 1 choice(s); what, where; in the paint
-- `Canvas._translation_size`: 1 choice(s); what, where; in the paint
-- `Canvas._probe_room`: 4 choice(s); what, where; in the paint
+- `Canvas._probe_room`: 4 choice(s); what, where
 - `Canvas.rows_that_fit`: 2 choice(s); what, where
 - `Canvas.resizeEvent`: 3 choice(s); ink, when
 - `Canvas.paintEvent`: 3 choice(s); what, where, when; in the paint
@@ -151,27 +149,21 @@ Every function in the display's files that makes a choice about a caption's look
 - `Canvas._log_paint_failure`: 2 choice(s); when; in the paint
 - `Canvas._recover_paint`: 5 choice(s); what, where, ink; in the paint
 - `Canvas._panel`: 2 choice(s); what, where; in the paint
-- `Canvas._measure_positions`: 11 choice(s); what, where, when; in the paint
-- `Canvas._measure_positions.height`: 1 choice(s); where; in the paint
-- `Canvas._arm_reading`: 4 choice(s); what, when; in the paint
-- `Canvas._hold_reading`: 12 choice(s); what, where, when; in the paint
-- `Canvas._check_reading_release`: 4 choice(s); what, where, when
-- `Canvas._list_positions`: 15 choice(s); what, where, ink, when; in the paint
-- `Canvas._paint_panel`: 51 choice(s); what, where, ink, when; in the paint
+- `Canvas._measure_positions`: 11 choice(s); what, where
+- `Canvas._measure_positions.height`: 1 choice(s); where
+- `Canvas._list_positions`: 1 choice(s); what, where; in the paint
+- `Canvas._paint_panel`: 53 choice(s); what, where, ink, when; in the paint
 - `Canvas._rows_of`: 1 choice(s); what, where
-- `Canvas._step_reading`: 5 choice(s); what, where, ink, when
-- `Canvas._reveal_wraps`: 8 choice(s); what, where, ink, when; in the paint
+- `Canvas._reveal_wraps`: 2 choice(s); when; in the paint
 - `Canvas._wrap_fades`: 2 choice(s); what, when
 - `Canvas.scroll_by`: 1 choice(s); where
-- `Canvas.note_replacements`: 2 choice(s); what, when
 - `Canvas.note_arrivals`: 6 choice(s); what, ink, when
-- `Canvas._prepare_page`: 28 choice(s); what, where, ink, when
 - `Canvas.arriving`: 1 choice(s); when
 - `Canvas.finish_glide`: 1 choice(s); what, when
 - `Canvas.update_arrival_frame`: 5 choice(s); what, where, when
 - `Canvas.rest_rows`: 1 choice(s); what, where
-- `Canvas._layout_page`: 2 choice(s); what, where; in the paint
-- `Canvas._page_of`: 1 choice(s); what, where; in the paint
+- `Canvas._layout_page`: 2 choice(s); what, where
+- `Canvas._page_of`: 1 choice(s); what, where
 - `Canvas._paint_marked`: 11 choice(s); what, where, ink, when; in the paint
 - `Canvas.line_area`: 1 choice(s); what, where
 - `Canvas.link_area`: 7 choice(s); what, where, ink, when
@@ -182,7 +174,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `Canvas._locked_parts`: 3 choice(s); unsorted; in the paint
 - `Canvas.lock_spot`: 1 choice(s); where
 
-### `ui_next/caption_layout.py` (86)
+### `ui_next/caption_layout.py` (87)
 
 - `language_text_size`: 5 choice(s); what
 - `CaptionStyle.follows_known`: 1 choice(s); what, ink
@@ -212,6 +204,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionLayout._made`: 4 choice(s); what
 - `split_marks`: 2 choice(s); what, ink, when
 - `drawn_whole`: 2 choice(s); ink
+- `_link_panel_opacity`: 3 choice(s); ink
 - `link_ink`: 5 choice(s); ink
 - `drawn_ink`: 7 choice(s); what, ink
 - `draw_text_edge`: 7 choice(s); what, where, ink
@@ -271,13 +264,28 @@ Every function in the display's files that makes a choice about a caption's look
 - `_single_line_rows`: 23 choice(s); what, where, ink
 - `_units`: 1 choice(s); what, when
 
-### `ui_next/transcript_canvas.py` (71)
+### `ui_next/transcript_canvas.py` (91)
 
 - `_style_for`: 1 choice(s); what, ink
 - `TranscriptColors.readable`: 1 choice(s); ink
 - `CaptionLineCanvas.__init__`: 5 choice(s); what, where, ink, when
 - `CaptionLineCanvas.lines`: 3 choice(s); what
 - `CaptionLineCanvas.show_saved`: 1 choice(s); what, where, when
+- `CaptionLineCanvas.card`: 5 choice(s); what
+- `CaptionLineCanvas._can_hover_hold`: 2 choice(s); when
+- `CaptionLineCanvas._card_keeps_hold`: 2 choice(s); what, when
+- `CaptionLineCanvas._hold_on_words`: 4 choice(s); when
+- `CaptionLineCanvas._hold`: 4 choice(s); where, when
+- `CaptionLineCanvas._hold_view`: 2 choice(s); what, where, when
+- `CaptionLineCanvas.let_go`: 2 choice(s); what, where, when
+- `CaptionLineCanvas.flush_hover_hold`: 1 choice(s); when
+- `CaptionLineCanvas.timerEvent`: 1 choice(s); when
+- `CaptionLineCanvas.let_in`: 4 choice(s); what, where, when
+- `CaptionLineCanvas.release_hover_hold`: 3 choice(s); where, when
+- `CaptionLineCanvas.take_hover_hold`: 2 choice(s); where, when
+- `CaptionLineCanvas._on_card_changed`: 7 choice(s); what, where, when
+- `CaptionLineCanvas.clear_hover`: 5 choice(s); what, ink, when
+- `CaptionLineCanvas.set_hover_suppressed`: 2 choice(s); unsorted
 - `CaptionLineCanvas._width`: 1 choice(s); where; in the paint
 - `CaptionLineCanvas._laid`: 1 choice(s); where; in the paint
 - `CaptionLineCanvas._view_height`: 1 choice(s); where; in the paint
@@ -293,6 +301,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionLineCanvas.dictionary_ready`: 1 choice(s); what
 - `CaptionLineCanvas._lay_out_again`: 1 choice(s); what, when
 - `CaptionLineCanvas.changed`: 1 choice(s); when
+- `CaptionLineCanvas._placed`: 11 choice(s); what, where, when; in the paint
 - `CaptionLineCanvas._own_right`: 1 choice(s); where; in the paint
 - `CaptionLineCanvas._heading_x`: 1 choice(s); where; in the paint
 - `CaptionLineCanvas._paint`: 21 choice(s); what, where, ink, when; in the paint
@@ -309,20 +318,22 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionLineCanvas.show_caption`: 2 choice(s); what
 - `CaptionLineCanvas.show_line`: 3 choice(s); what, where
 - `CaptionLineCanvas.wheelEvent`: 2 choice(s); what, where
-- `CaptionLineCanvas.keyPressEvent`: 24 choice(s); what, where, when
+- `CaptionLineCanvas.keyPressEvent`: 25 choice(s); what, where, when
 - `CaptionLineCanvas.line_at`: 1 choice(s); what, where
 - `CaptionLineCanvas.save_glyph`: 1 choice(s); unsorted
 - `CaptionLineCanvas._save_rect`: 3 choice(s); what, where
+- `CaptionLineCanvas.is_bookmarked`: 1 choice(s); what; in the paint
 - `CaptionLineCanvas._line_by_key`: 1 choice(s); what
-- `CaptionLineCanvas.sentence_save_state`: 4 choice(s); what
+- `CaptionLineCanvas.sentence_save_state`: 5 choice(s); what
 - `CaptionLineCanvas.toggle_sentence_save`: 1 choice(s); unsorted
-- `CaptionLineCanvas._place_line_actions`: 20 choice(s); what, where, ink; in the paint
+- `CaptionLineCanvas._place_line_actions`: 22 choice(s); what, where, ink; in the paint
 - `CaptionLineCanvas._set_karaoke_words`: 1 choice(s); when
-- `CaptionLineCanvas._invoke_line_action`: 10 choice(s); what
+- `CaptionLineCanvas._invoke_line_action`: 11 choice(s); what
 - `CaptionLineCanvas._heading_marker_action`: 10 choice(s); what, where
-- `CaptionLineCanvas.mouseMoveEvent`: 14 choice(s); where, ink, when
+- `CaptionLineCanvas.eventFilter`: 3 choice(s); when
+- `CaptionLineCanvas.mouseMoveEvent`: 15 choice(s); where, ink, when
 - `CaptionLineCanvas.hideEvent`: 1 choice(s); what, where
-- `CaptionLineCanvas.mousePressEvent`: 9 choice(s); what, where, when
+- `CaptionLineCanvas.mousePressEvent`: 11 choice(s); what, where, when
 - `CaptionLineCanvas.mouseReleaseEvent`: 8 choice(s); what, where, ink
 - `CaptionLineCanvas.mouseDoubleClickEvent`: 2 choice(s); where, ink, when
 - `CaptionLineCanvas._drag_to`: 4 choice(s); where, when
@@ -334,16 +345,18 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionLineCanvas._speaker`: 2 choice(s); what
 - `CaptionLineCanvas.select_all`: 3 choice(s); what, where, when
 - `CaptionLineCanvas._marked_at`: 2 choice(s); what, ink
-- `CaptionLineCanvas._hover_targets`: 1 choice(s); what, ink
+- `CaptionLineCanvas._hover_targets`: 2 choice(s); what, ink
 - `CaptionLineCanvas._hover`: 2 choice(s); what, ink, when
 - `CaptionLineCanvas.word_at`: 3 choice(s); what, where, ink
 - `CaptionLineCanvas._lookup_area`: 1 choice(s); where
 - `CaptionLineCanvas.contextMenuEvent`: 1 choice(s); where
-- `CaptionLineCanvas.menu_at`: 2 choice(s); where
-- `CaptionLineCanvas.line_menu`: 10 choice(s); unsorted
+- `CaptionLineCanvas.menu_at`: 3 choice(s); what, where
+- `CaptionLineCanvas.line_menu`: 11 choice(s); what
 - `CaptionLineCanvas.line_menu._add_copy_entries`: 1 choice(s); what
 - `CaptionLineCanvas._listening`: 4 choice(s); unsorted; in the paint
 - `CaptionLineCanvas._raw_line`: 3 choice(s); unsorted
+- `CaptionLineCanvas.save_line`: 1 choice(s); what
+- `CaptionLineCanvas._keep_line`: 1 choice(s); what
 
 ### `ui_next/transcript_window.py` (44)
 
@@ -356,7 +369,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `TranscriptWindow._saved_line_clicked`: 2 choice(s); what, where
 - `TranscriptWindow._ensure_line_navigation`: 1 choice(s); unsorted
 - `TranscriptWindow.show_saved_line`: 2 choice(s); what, where, ink
-- `TranscriptWindow._step_saved`: 18 choice(s); what, where
+- `TranscriptWindow._step_saved`: 19 choice(s); what, where
 - `TranscriptWindow._sync_saved_marks`: 4 choice(s); what, where, ink
 - `TranscriptWindow._sync_saved_position`: 2 choice(s); where
 - `TranscriptWindow._back_to_words`: 2 choice(s); what, where
@@ -365,7 +378,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `TranscriptWindow.show_caption`: 1 choice(s); what
 - `TranscriptWindow._ensure_language_menu`: 1 choice(s); where
 - `TranscriptWindow._build_secondary_controls`: 2 choice(s); what
-- `TranscriptWindow.close_save_strip`: 2 choice(s); unsorted
+- `TranscriptWindow.close_save_strip`: 3 choice(s); unsorted
 - `TranscriptWindow.closeEvent`: 4 choice(s); what, when
 - `TranscriptWindow.poll_recording`: 6 choice(s); what, when
 - `TranscriptWindow._show_recording`: 6 choice(s); what, where, when
@@ -695,20 +708,38 @@ Every function in the display's files that makes a choice about a caption's look
 - `JoinedWindow.mousePressEvent`: 2 choice(s); where
 - `JoinedWindow.mouseMoveEvent`: 11 choice(s); where
 
-### `ui_next/views/scene_orchestrator.py` (12)
+### `ui_next/views/scene_orchestrator.py` (15)
 
 - `Reveal.opacity`: 2 choice(s); ink, when
 - `Reveal.row_opacity`: 3 choice(s); ink, when
 - `run_on_stack`: 2 choice(s); where
 - `_union`: 2 choice(s); when
+- `_alike`: 2 choice(s); unsorted
+- `_Carried.__init__`: 5 choice(s); what, where, ink
+- `_Carried.shown`: 16 choice(s); what, where
 - `SceneOrchestrator.motion`: 10 choice(s); what, when
 - `SceneOrchestrator.advance`: 4 choice(s); what, when
-- `SceneOrchestrator._merge`: 16 choice(s); where, when
+- `SceneOrchestrator._merge`: 18 choice(s); where, when
 - `SceneOrchestrator._positions`: 13 choice(s); what, where, ink, when
-- `SceneOrchestrator.apply`: 21 choice(s); what, where, when
-- `SceneOrchestrator._prepare_slots`: 23 choice(s); what, where, ink, when
+- `SceneOrchestrator.apply`: 22 choice(s); what, where, when
+- `SceneOrchestrator._prepare_slots`: 24 choice(s); what, where, ink, when
 - `SceneOrchestrator._schedule`: 41 choice(s); what, where, when
 - `SceneOrchestrator.snapshot`: 22 choice(s); what, where, ink, when
+
+### `ui_next/views/caption_viewport.py` (12)
+
+- `translation_space_left`: 3 choice(s); what, where, when
+- `TranslationSlots.style`: 1 choice(s); unsorted
+- `TranslationSlots.room`: 1 choice(s); unsorted
+- `TranslationSlots.reserve`: 18 choice(s); what, where, when
+- `TranslationSlots.next_expiry`: 7 choice(s); when
+- `CaptionViewport.note_replacements`: 2 choice(s); what, when
+- `CaptionViewport.prepare`: 20 choice(s); what, where, ink, when
+- `CaptionViewport._run_on`: 8 choice(s); where, when
+- `CaptionViewport._block`: 1 choice(s); what, where, when
+- `CaptionViewport.positions`: 11 choice(s); what, where, when
+- `CaptionViewport.reveal`: 6 choice(s); what, where, ink
+- `_with_row_tops`: 2 choice(s); what, where, ink
 
 ### `ui_next/line_action_pill.py` (5)
 
@@ -793,11 +824,13 @@ Every function in the display's files that makes a choice about a caption's look
 - `LivePill._refit`: 15 choice(s); what, where
 - `LivePill._refit.needs`: 1 choice(s); where
 
-### `ui_next/caption/appearance.py` (4)
+### `ui_next/caption/appearance.py` (6)
 
 - `one_layout`: 1 choice(s); what
 - `caption_style`: 2 choice(s); what, where, ink
-- `toned`: 3 choice(s); what, ink
+- `_effective_edge`: 2 choice(s); what, ink
+- `marks_panel`: 2 choice(s); what, ink
+- `toned`: 1 choice(s); what, ink
 - `toned.vivid`: 1 choice(s); ink
 
 ### `ui_next/caption/frames.py` (13)
@@ -846,15 +879,15 @@ Every function in the display's files that makes a choice about a caption's look
 - `set_karaoke_words`: 1 choice(s); when
 - `line_listen_action`: 4 choice(s); unsorted
 - `line_save_glyph`: 2 choice(s); unsorted
-- `hoverable_line_at`: 6 choice(s); what, where
+- `hoverable_line_at`: 7 choice(s); what, where
 - `set_hovered_line`: 2 choice(s); when
 - `place_line_actions`: 14 choice(s); what, where
 - `line_actions_rect`: 11 choice(s); what, where, ink
 - `paint_saved_marks`: 8 choice(s); what, where, ink
-- `paint_hover_time`: 8 choice(s); what, where, ink, when
+- `paint_hover_time`: 9 choice(s); what, where, ink, when
 - `sync_line_actions`: 1 choice(s); unsorted
 - `watch_line_keys`: 2 choice(s); unsorted
-- `hover`: 7 choice(s); what, when
+- `hover`: 9 choice(s); what, when
 - `line_at`: 2 choice(s); what, where
 - `show_hovered_line_in_transcript`: 2 choice(s); what
 - `edit_hovered_line`: 1 choice(s); unsorted
@@ -902,7 +935,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `paint_locked`: 2 choice(s); what, where, ink
 - `paint_line_tint`: 5 choice(s); what, where, ink
 
-### `ui_next/caption/popovers.py` (10)
+### `ui_next/caption/popovers.py` (11)
 
 - `Popovers.refresh`: 2 choice(s); unsorted
 - `Popovers.set_reporting`: 2 choice(s); unsorted
@@ -910,6 +943,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `Popovers.keyboard_bar_open`: 2 choice(s); unsorted
 - `Popovers.pick_app`: 5 choice(s); unsorted
 - `Popovers.close_settings`: 1 choice(s); unsorted
+- `Popovers.reset_popover`: 1 choice(s); unsorted
 - `Popovers.set_line_choices`: 2 choice(s); what
 - `Popovers.set_up_heard`: 2 choice(s); unsorted
 - `Popovers.finish_set_up`: 1 choice(s); unsorted

@@ -4,12 +4,12 @@
 
 Every rule the caption display applies, one entry each: what you see, when, where, a picture, what it conflicts with, what was said about it before, and a recommendation. Each rule is held by a named test that fails when the rule is broken on purpose. Mark each one keep, change or drop; a change is recorded in your words.
 
-**So far:** 35 rules, 10 of them marked by you. The 7 families follow, one at a time:
+**So far:** 38 rules, 10 of them marked by you. The 7 families follow, one at a time:
 
 | Family | Rules written |
 |---|---:|
 | Wrapping and line breaks | 2 |
-| Movement: what moves, falls, slides, glides or fades, and what waits | 5 |
+| Movement: what moves, falls, slides, glides or fades, and what waits | 8 |
 | Ink: colours, word links, known words, highlights | 6 |
 | Readings and underlines | 8 |
 | What triggers a repaint, and pacing | 1 |
@@ -146,7 +146,7 @@ glide, and the made-up burst replay proves that the exception is reached.
 <details><summary>For engineers</summary>
 
 - Rule id: `movement.a-burst-settles-at-once`
-- Decided in `ui_next/caption/canvas.py::Canvas._prepare_page` (outside the paint) - retains departing captions during a long glide
+- Decided in `ui_next/views/caption_viewport.py::CaptionViewport._run_on` (outside the paint) - retains departing captions during a long glide
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - stops the glide and puts every row at rest
 - Shaped by: Decision 0068: catch up at once when a burst is too much to follow; the motion replay's made-up burst
 - Test: `tests/ui_next/rules/test_movement.py::test_a_burst_too_tall_to_follow_settles_at_once`
@@ -187,7 +187,7 @@ changes to line breaks in narrow windows.
 
 - Rule id: `movement.the-approved-glide`
 - Decided in `ui_next/views/cards.py::Glide.push` (outside the paint) - the spring, and its top speed
-- Decided in `ui_next/caption/canvas.py::Canvas._prepare_page` (outside the paint) - turns a change in the rows into a glide
+- Decided in `ui_next/views/caption_viewport.py::CaptionViewport.prepare` (outside the paint) - turns a change in the rows into a glide
 - Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - reads how far the glide has got on every paint
 - Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply` (outside the paint) - more than the window's height at once: put in place with no glide
 - Shaped by: the glide and its top speed; the glide for every growth, and the motion replay
@@ -376,7 +376,40 @@ captions staying at that level. The transcript has no newest caption.
 
 </details>
 
-## 10. Newness repaints only the row whose ink changed
+## 10. Nothing rests past the foot
+
+**What you see.** When the captions come to rest, every row is inside the window: none is cut
+off at the bottom edge or hidden below it. The only exception is a single
+caption that is taller than the window by itself.
+
+**When.** Captions settle after an arrival, a join, a burst or a late translation.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window. Not in the transcript window: the transcript is a page the learner scrolls: its foot cuts the page on purpose.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- The newest caption is always shown whole at the bottom of the window.
+
+**Recommendation.** Keep. The newest words are the ones the learner is reading. They must not end up
+cut off below the window.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `movement.no-bottom-clip-at-rest`
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions` (outside the paint) - reserves each slot from the foot up
+- Decided in `ui_next/views/caption_viewport.py::CaptionViewport.prepare` (outside the paint) - measures the page and its foot
+- Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - draws the page at its resting place
+- Shaped by: the newest caption cut off at the bottom of the window
+- Test: `tests/ui_next/rules/test_movement.py::test_nothing_rests_past_the_foot`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_rows_resting_past_the_foot_are_seen`
+
+</details>
+
+## 11. Newness repaints only the row whose ink changed
 
 **What you see.** When a caption's newness ink changes, only that caption's painted rectangle is
 invalidated. Newness must never repaint the whole canvas on every animation tick.
@@ -405,7 +438,7 @@ invalidated. Newness must never repaint the whole canvas on every animation tick
 
 </details>
 
-## 11. A drag selects across rows
+## 12. A drag selects across rows
 
 **What you see.** A drag that starts on caption text selects exactly the characters passed over,
 in visual reading order, across wrapped rows and captions and on both sides.
@@ -436,7 +469,7 @@ text.
 
 </details>
 
-## 12. A pointer move cannot continue a lost drag
+## 13. A pointer move cannot continue a lost drag
 
 **What you see.** If the window sees a pointer move with no primary button held while it still
 remembers a move, resize or selection press, that gesture ends at once. The
@@ -466,7 +499,7 @@ pointer's own background moves can never move or resize the caption window.
 
 </details>
 
-## 13. Blank space moves; the edge resizes
+## 14. Blank space moves; the edge resizes
 
 **What you see.** With the caption window unlocked, a primary-button drag on blank panel moves
 the window. A drag beginning in any edge or corner resizes it instead. Text,
@@ -497,7 +530,7 @@ the window move.
 
 </details>
 
-## 14. A finished gesture restores the pointer
+## 15. A finished gesture restores the pointer
 
 **What you see.** Immediately after any click, selection, move or resize ends, hover follows the
 character under the pointer and the resize cursor appears only at an edge.
@@ -527,7 +560,7 @@ The next blank-space move or edge resize starts normally.
 
 </details>
 
-## 15. Hover does not replace an underline
+## 16. Hover does not replace an underline
 
 **What you see.** Hover tints the pointed word and its counterpart behind the text. Any solid
 link bar, unfamiliar dots or deck dashes already belonging to the word remain
@@ -559,7 +592,7 @@ unchanged; hover adds no fourth underline.
 
 </details>
 
-## 16. Linked words have a solid underline
+## 17. Linked words have a solid underline
 
 **What you see.** Each linked word on both sides has one solid rounded underline in that link's
 colour, below its descenders. Every-word and past-what-I-know links use the same
@@ -590,7 +623,7 @@ mark; On hover keeps the hovered word and counterpart's own link mark.
 
 </details>
 
-## 17. New and deck words have different underlines
+## 18. New and deck words have different underlines
 
 **What you see.** On a finished caption in a learned language, an unfamiliar word has amber dots
 and a word already in the deck has green dashes. Live and provisional captions
@@ -621,7 +654,7 @@ do not show either. Learning load replaces both with knownness text colours.
 
 </details>
 
-## 18. Joined sources are columns in one window
+## 19. Joined sources are columns in one window
 
 **What you see.** Each captioned source keeps its own caption window as one full-height column.
 Columns fill the joined width in source order and no column becomes narrower
@@ -654,7 +687,7 @@ predictable and testable; keep it.
 
 </details>
 
-## 19. A joined window has one hover band
+## 20. A joined window has one hover band
 
 **What you see.** Hovering anywhere in a joined window reveals every column's strip and the
 joined controls together; leaving hides them together. A locked joined window
@@ -683,7 +716,7 @@ selection remain owned by the individual source window; only chrome is shared.
 
 </details>
 
-## 20. Divider widths belong to that source count
+## 21. Divider widths belong to that source count
 
 **What you see.** Dragged column-width shares are reused only while the joined window has the
 same number of sources. If the number changes, its columns return to equal
@@ -712,7 +745,7 @@ departed source's width to a neighbour.
 
 </details>
 
-## 21. The transcript is a reading page
+## 22. The transcript is a reading page
 
 **What you see.** Transcript lines use regular 16 px type, with a heading and a small gap.
 The shared composer continues a long clause in new single-line rows.
@@ -742,7 +775,7 @@ The shared composer continues a long clause in new single-line rows.
 
 </details>
 
-## 22. Text still being spoken is fainter
+## 23. Text still being spoken is fainter
 
 **What you see.** A caption still being spoken is drawn fainter than a finished one. The
 moment it is finished it is drawn in full ink.
@@ -774,7 +807,7 @@ finished.
 
 </details>
 
-## 23. A link's colour never looks like the text's
+## 24. A link's colour never looks like the text's
 
 **What you see.** No word link is drawn in a colour that looks like its rows' own text. A link
 colour too near the text colour or the translation colour is skipped, and
@@ -815,7 +848,7 @@ try the other looks.
 
 </details>
 
-## 24. No word links on words still being spoken
+## 25. No word links on words still being spoken
 
 **What you see.** The clause still being spoken has no word links. Its links come when it is
 finished, or when the next clause begins; clauses of the same caption that
@@ -847,7 +880,7 @@ spoken keep theirs, so a long caption is not bare while it lasts.
 
 </details>
 
-## 25. New rows enter in reading order
+## 26. New rows enter in reading order
 
 **What you see.** Every new row enters in reading order. At the foot, rows fade in one at a
 time as they glide up. An insertion between visible rows waits for clear
@@ -890,7 +923,79 @@ can enter a compact window without a blank space or a sudden jump.
 
 </details>
 
-## 26. No sideways slide
+## 27. Text shown in full never fades again
+
+**What you see.** Once a row of text is shown in full on screen, it stays in full: it does not
+fade, blink or disappear for a moment and come back. This holds when the
+caption is revised, finishes, gains a late translation, or is joined with
+another. A word that a revision carries onto a new line or part is a new row,
+which waits for clear space and then fades in.
+
+**When.** A caption on screen is revised, finishes, gains a translation, or is joined
+with the caption next to it.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- A revision keeps visible rows on screen.
+
+**Recommendation.** Keep. A learner reading a line loses their place if it flickers or fades in again.
+Only new text should fade in.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `movement.existing-text-never-refades`
+- Decided in `ui_next/views/scene_orchestrator.py::_Carried.shown` (outside the paint) - keeps a row already shown in its place, and carries a join's shown words
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._schedule` (outside the paint) - schedules fades only for rows that wait
+- Decided in `ui_next/caption/canvas.py::Canvas._reveal_wraps` (inside the paint) - draws only waiting rows at their reveal's opacity
+- Shaped by: text shown behind the transcript, then shown again; joins and finishing that re-rendered captions already read
+- Test: `tests/ui_next/rules/test_movement.py::test_text_shown_in_full_never_fades_again`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_rows_shown_again_from_nothing_are_seen`
+
+</details>
+
+## 28. A caption on screen never blinks out
+
+**What you see.** A caption wholly on screen never disappears for a moment and comes back,
+whether captions are being joined or older text is being trimmed. A caption
+that is joined into another goes for good, and its words stay in the joined
+caption.
+
+**When.** Two captions are joined; a caption finishes as more or fewer parts; older
+captions leave over the top.
+
+**Where.** In caption windows (Everyday, Conversation, Learning), the joined window, the transcript window.
+
+**Conflicts with.** None found among the rules written so far.
+
+**What was said before.**
+
+- A revision keeps visible rows on screen.
+
+**Recommendation.** Keep. A caption that vanishes and returns looks like a fault and makes the learner
+lose their place.
+
+**Your mark.** [ ] keep [ ] change [ ] drop
+
+<details><summary>For engineers</summary>
+
+- Rule id: `movement.no-block-vanishes-on-join`
+- Decided in `ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge` (outside the paint) - keeps a joined caption in the earliest replaced slot
+- Decided in `ui_next/views/caption_viewport.py::CaptionViewport._run_on` (outside the paint) - trims the page to the captions the scene holds
+- Decided in `ui_next/caption/canvas.py::Canvas._list_positions` (inside the paint) - draws every caption the scene places
+- Shaped by: a caption cut from the page for a frame during a join
+- Test: `tests/ui_next/rules/test_movement.py::test_a_caption_on_screen_never_goes_and_comes_back`
+- Test: `tests/ui_next/rules/test_movement.py::test_a_caption_joined_into_another_goes_for_good`
+- Planted break: `tests/ui_next/rules/test_movement.py::test_a_caption_left_out_for_a_few_frames_is_seen`
+
+</details>
+
+## 29. No sideways slide
 
 **What you see.** Text never slides in from the side. A new row appears in its own place, and
 rows already on screen do not travel left or right.
@@ -923,7 +1028,7 @@ rows already on screen do not travel left or right.
 
 </details>
 
-## 27. Words never fall
+## 30. Words never fall
 
 **What you see.** Text that is on screen never moves down. When unsure text is revised to
 something shorter, or taken away, the space it held stays as a gap. New text
@@ -968,7 +1073,7 @@ word a new row, which waits for room before it appears.
 
 </details>
 
-## 28. Click looks up; drag selects
+## 31. Click looks up; drag selects
 
 **What you see.** Pressing and releasing on the same word pins one lookup for that word. Moving
 far enough before release changes the gesture into phrase selection and does
@@ -999,7 +1104,7 @@ not perform the click's lookup. A double-click is still one lookup, not two.
 
 </details>
 
-## 29. Known words may lose their readings
+## 32. Known words may lose their readings
 
 **What you see.** With Show over every word, known and new words both keep readings. With Show
 past what I know, a word loses its reading when marked Known and regains it if
@@ -1030,7 +1135,7 @@ marked New; other words keep theirs.
 
 </details>
 
-## 30. Only chosen languages carry readings
+## 33. Only chosen languages carry readings
 
 **What you see.** A reading row is absent until the learner switches it on for that language.
 Mandarin in Simplified or Traditional Chinese has pinyin or zhuyin; Japanese
@@ -1062,7 +1167,7 @@ today, so switching Chinese or Japanese readings on does not mark them.
 
 </details>
 
-## 31. A reading has its chosen colour
+## 34. A reading has its chosen colour
 
 **What you see.** A reading uses muted grey by default, or the learner may choose its row's
 colour, its linked word's colour, or a custom colour. It keeps the same
@@ -1092,7 +1197,7 @@ faintness as the row; an unlinked reading in Link mode keeps the row colour.
 
 </details>
 
-## 32. A reading travels and wraps with its word
+## 35. A reading travels and wraps with its word
 
 **What you see.** Each reading is centred on its own characters and keeps those characters when
 the caption wraps. It is never cut off at an edge and neighbouring readings do
@@ -1123,7 +1228,7 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 
 </details>
 
-## 33. Readings have two smaller sizes
+## 36. Readings have two smaller sizes
 
 **What you see.** Readings are Small or Medium. Both are smaller than their word, and Medium is larger than Small.
 
@@ -1151,7 +1256,7 @@ not touch. Lined-up and run-on layouts may move the word, not detach its reading
 
 </details>
 
-## 34. Every row is a single line
+## 37. Every row is a single line
 
 **What you see.** Each row of a caption is one line of text. A caption too long for the window
 carries on in a new row of its own, under the first. A row is never wrapped
@@ -1191,7 +1296,7 @@ where a long source or translation continues, preserving source offsets.
 
 </details>
 
-## 35. Closed rows stay together during live revisions
+## 38. Closed rows stay together during live revisions
 
 **What you see.** A live caption keeps the breaks of its completed pairs while the last pair
 grows. Corrections follow the surviving words. Changes to the available

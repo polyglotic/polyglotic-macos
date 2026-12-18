@@ -18,7 +18,9 @@ from polyglotic_desktop.ui_next.views.scene_orchestrator import (
     Block,
     Layout,
     Row,
+    RowId,
     SceneOrchestrator,
+    row_tokens,
 )
 
 FRAME = 0.016
@@ -433,3 +435,384 @@ def test_a_late_translation_and_new_caption_share_the_queue_without_a_hole(
     assert list(first) == [(1, (1, 0)), *((3, (0, i)) for i in range(5))]
     assert min(b - a for a, b in pairwise(first.values())) >= 80
     assert shot.next_frame_at is None
+
+
+def words(row_id: RowId, top: float, text: str, start: int = 0) -> Row:
+    return Row(row_id, top, length=len(text), start=start, tokens=row_tokens(text))
+
+
+def test_row_tokens_hash_words_and_characters_but_not_punctuation() -> None:
+    assert row_tokens("Hello, World") == row_tokens("hello world…")
+    assert row_tokens("hello world") != row_tokens("world hello")
+    assert len(row_tokens("我们周末，好不好？")) == 7
+    assert row_tokens("我们") == row_tokens("我 们")
+    assert row_tokens("好、不好。「行」") == row_tokens("好不好行")
+    assert len(row_tokens("ありがとう 한국어 ok")) == 9
+    assert row_tokens("... — !?") == ()
+    assert all(0 <= t < 2**32 for t in row_tokens("we could go out"))
+
+
+@pytest.mark.parametrize("key", [1, 3], ids=["first-key", "new-key"])
+@pytest.mark.parametrize("edited", [False, True], ids=["same", "edited"])
+def test_a_join_keeps_both_captions_shown_and_reveals_only_new_words(
+    key: int, edited: bool
+) -> None:
+    scene = SceneOrchestrator()
+    first = Block(
+        1,
+        64,
+        (words((0, 0), 0, "we could go out"), words((1, 0), 32, "on pourrait sortir")),
+    )
+    second = Block(
+        2, 64, (words((0, 0), 0, "this weekend"), words((1, 0), 32, "ce week-end"))
+    )
+    page = Layout((first, second), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    joined = Block(
+        key,
+        192,
+        (
+            words((0, 0), 0, "we could go out" + "," * edited),
+            words((0, 1), 32, "this weekend" + ", together" * edited, start=16),
+            words((0, 2), 64, "and eat dinner", start=40),
+            words((1, 0), 96, "on pourrait sortir"),
+            words((1, 1), 128, "ce week-end" + " ensemble" * edited, start=19),
+            words((1, 2), 160, "et dîner", start=40),
+        ),
+        replaces=(1, 2),
+    )
+    before = {
+        (b.key, r.id): b.top + r.anchor
+        for b in scene.snapshot(1).blocks
+        for r in b.rows
+    }
+    scene.apply(replace(page, blocks=(joined,)), 1)
+    # Where each shown row's words were: its words never fall to reach it.
+    was = {
+        (0, 0): before[1, (0, 0)],
+        (0, 1): before[2, (0, 0)],
+        (1, 0): before[1, (1, 0)],
+        (1, 1): before[2, (1, 0)],
+    }
+    fresh: dict[RowId, list[float]] = {(0, 2): [], (1, 2): []}
+    for i in range(150):
+        shot = scene.snapshot(1 + i * FRAME)
+        (block,) = shot.blocks
+        assert block.key == key and block.opacity == 1
+        for row in block.rows:
+            if row.id in was:
+                assert row.opacity == 1, (i, row.id)
+                y = block.top + row.anchor
+                assert y <= was[row.id] + 1e-6, (i, row.id, was[row.id], y)
+                was[row.id] = y
+            else:
+                fresh[row.id].append(row.opacity)
+    for seen in fresh.values():
+        assert seen[0] == 0 and seen[-1] == 1
+        assert any(0 < o < 1 for o in seen)
+    assert shot.next_frame_at is None
+
+
+@pytest.mark.parametrize("edited", [False, True], ids=["same", "edited"])
+@pytest.mark.parametrize("measured", ["tokens", "lengths"])
+def test_a_join_in_two_parts_keeps_both_captions_shown(
+    edited: bool, measured: str
+) -> None:
+    def row(row_id: RowId, top: float, text: str) -> Row:
+        made = words(row_id, top, text)
+        return made if measured == "tokens" else replace(made, tokens=())
+
+    scene = SceneOrchestrator()
+    first = Block(
+        1, 64, (row((0, 0), 0, "we could go out"), row((1, 0), 32, "on pourrait"))
+    )
+    second = Block(
+        2, 64, (row((0, 0), 0, "this weekend"), row((1, 0), 32, "ce week-end"))
+    )
+    page = Layout((first, second), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    joined = Block(
+        1,
+        128,
+        (
+            row((0, 0), 0, "we could go out"),
+            row((1, 0), 32, "on pourrait"),
+            row((2, 0), 64, "this weekend" + "!" * edited),
+            row((3, 0), 96, "ce week-end" + "!" * edited),
+        ),
+        replaces=(1, 2),
+    )
+    scene.apply(replace(page, blocks=(joined,)), 1)
+    for i in range(100):
+        shot = scene.snapshot(1 + i * FRAME)
+        (block,) = shot.blocks
+        assert block.opacity == 1
+        assert [r.opacity for r in block.rows] == [1, 1, 1, 1], i
+    assert shot.next_frame_at is None
+
+
+@pytest.mark.parametrize(
+    "change", ["new-clause", "new-wrap", "first-translation", "own-split"]
+)
+def test_new_clauses_wraps_and_first_translations_still_reveal(change: str) -> None:
+    scene = SceneOrchestrator()
+    rows: tuple[Row, ...] = (words((0, 0), 0, "we could go out"),)
+    grown: tuple[Row, ...]
+    if change != "first-translation":
+        rows += (words((1, 0), 32, "on pourrait sortir"),)
+    page = Layout((Block(1, 32 * len(rows), rows),), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    if change == "new-clause":
+        grown = (*rows, words((2, 0), 64, "this weekend"), words((3, 0), 96, "ce"))
+        fresh = {(2, 0), (3, 0)}
+    elif change == "new-wrap":
+        wrap = words((0, 1), 32, "this weekend", start=16)
+        grown = (rows[0], wrap, replace(rows[1], top=64))
+        fresh = {(0, 1)}
+    elif change == "first-translation":
+        grown = (
+            words((0, 0), 0, "we could go"),
+            words((1, 0), 32, "on pourrait"),
+            words((2, 0), 64, "out"),
+            words((3, 0), 96, "sortir"),
+        )
+        fresh = {(1, 0), (2, 0), (3, 0)}
+    else:
+        # A caption finishing as two parts isn't a join: its second part waits.
+        grown = (
+            words((0, 0), 0, "we could"),
+            words((1, 0), 32, "on pourrait"),
+            words((2, 0), 64, "go out"),
+            words((3, 0), 96, "sortir"),
+        )
+        fresh = {(2, 0), (3, 0)}
+    scene.apply(replace(page, blocks=(Block(1, 32 * len(grown), grown),)), 1)
+    first = scene.snapshot(1).blocks[0]
+    assert {r.id for r in first.rows if r.opacity < 1} == fresh
+    last = scene.snapshot(4).blocks[0]
+    assert all(r.opacity == 1 for r in last.rows)
+
+
+def test_finishing_a_shown_caption_below_an_insertion_never_blinks() -> None:
+    scene = SceneOrchestrator()
+    live = replace(line(2), provisional=True)
+    scene.apply(Layout((live,), 400, 400, gap=8, initial=True), 0)
+    assert scene.snapshot(0).blocks[0].opacity == 1
+    finished = Layout((line(1), line(2)), 400, 400, gap=8)
+    scene.apply(finished, 1)
+    scene.apply(finished, 1 + FRAME / 3)
+    for i in range(100):
+        shot = scene.snapshot(1 + i * FRAME / 2)
+        below = shot.blocks[1]
+        assert below.key == 2 and below.opacity * below.rows[0].opacity == 1, i
+    assert scene.snapshot(4).blocks[0].opacity == 1
+
+
+@pytest.mark.parametrize("measured", ["tokens", "lengths"])
+def test_a_join_never_drops_a_shown_word_to_a_lower_row(measured: str) -> None:
+    def row(row_id: RowId, top: float, text: str) -> Row:
+        made = words(row_id, top, text)
+        return made if measured == "tokens" else replace(made, tokens=())
+
+    scene = SceneOrchestrator()
+    first = Block(1, 64, (row((0, 0), 0, "first quartz"), row((1, 0), 32, "here")))
+    second = Block(2, 64, (row((0, 0), 0, "last"), row((1, 0), 32, "last")))
+    page = Layout((first, second), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    before = {
+        (b.key, r.id): b.top + r.anchor
+        for b in scene.snapshot(1).blocks
+        for r in b.rows
+    }
+    # The join moves "quartz" from the first row down to a clause of its own.
+    joined = Block(
+        1,
+        144,
+        (
+            row((0, 0), 0, "first"),
+            row((1, 0), 32, "here"),
+            row((2, 0), 72, "quartz"),
+            row((3, 0), 104, "last"),
+        ),
+        replaces=(1, 2),
+    )
+    scene.apply(replace(page, blocks=(joined,)), 1)
+    was = {
+        (0, 0): before[1, (0, 0)],
+        (1, 0): before[1, (1, 0)],
+        (3, 0): before[2, (1, 0)],
+    }
+    moved: list[float] = []
+    for i in range(150):
+        (block,) = scene.snapshot(1 + i * FRAME).blocks
+        for r in block.rows:
+            if r.id in was:
+                y = block.top + r.anchor
+                assert r.opacity == 1 and y <= was[r.id] + 1e-6, (i, r.id, y)
+                was[r.id] = y
+            elif r.id == (2, 0):
+                moved.append(r.opacity)
+    assert moved[0] == 0 and moved[-1] == 1
+    assert any(0 < o < 1 for o in moved)
+
+
+@pytest.mark.parametrize("measured", ["tokens", "lengths"])
+@pytest.mark.parametrize("replaces", [(1, 2), (1, 1, 2)], ids=["join", "repeated"])
+def test_a_join_reveals_a_new_row_repeating_an_earlier_caption(
+    measured: str, replaces: tuple[int, ...]
+) -> None:
+    def row(row_id: RowId, top: float, text: str) -> Row:
+        made = words(row_id, top, text)
+        return made if measured == "tokens" else replace(made, tokens=())
+
+    scene = SceneOrchestrator()
+    first = Block(
+        1, 64, (row((0, 0), 0, "we could go out"), row((1, 0), 32, "on pourrait"))
+    )
+    second = Block(
+        2, 64, (row((0, 0), 0, "this weekend"), row((1, 0), 32, "ce week-end"))
+    )
+    page = Layout((first, second), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    joined = Block(
+        1,
+        192,
+        (
+            row((0, 0), 0, "we could go out"),
+            row((1, 0), 32, "on pourrait"),
+            row((2, 0), 64, "this weekend"),
+            row((3, 0), 96, "ce week-end"),
+            row((4, 0), 128, "we could go"),
+            row((5, 0), 160, "on pourrait"),
+        ),
+        replaces=replaces,
+    )
+    scene.apply(replace(page, blocks=(joined,)), 1)
+    fresh: dict[RowId, list[float]] = {(4, 0): [], (5, 0): []}
+    for i in range(150):
+        (block,) = scene.snapshot(1 + i * FRAME).blocks
+        for r in block.rows:
+            if r.id in fresh:
+                fresh[r.id].append(r.opacity)
+            else:
+                assert r.opacity == 1, (i, r.id)
+    for seen in fresh.values():
+        assert seen[0] < 1 and seen[-1] == 1
+        assert any(0 < o < 1 for o in seen)
+
+
+def test_a_join_lets_shown_words_wait_rather_than_fall() -> None:
+    scene = SceneOrchestrator()
+    first = Block(
+        1, 64, (words((0, 0), 0, "we could go out"), words((1, 0), 32, "on pourrait"))
+    )
+    second = Block(
+        2, 64, (words((0, 0), 0, "this weekend"), words((1, 0), 32, "ce week-end"))
+    )
+    page = Layout((first, second), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    (_, old) = scene.snapshot(1).blocks
+    # New words above put "this weekend" lower than it was shown.
+    joined = Block(
+        1,
+        160,
+        (
+            words((0, 0), 0, "we could go out"),
+            words((1, 0), 32, "on pourrait"),
+            words((2, 0), 64, "and so"),
+            words((3, 0), 96, "alors"),
+            words((4, 0), 128, "this weekend"),
+        ),
+        replaces=(1, 2),
+    )
+    scene.apply(replace(page, blocks=(joined,)), 1)
+    (block,) = scene.snapshot(1).blocks
+    lower = block.top + block.rows[4].anchor
+    assert lower > old.top + old.rows[0].anchor
+    assert [r.opacity == 1 for r in block.rows] == [True, True, False, False, False]
+    assert all(r.opacity == 1 for r in scene.snapshot(4).blocks[0].rows)
+
+
+def test_a_cross_speaker_join_waits_for_space_above_an_intervening_caption() -> None:
+    """Joining two captions across another speaker keeps the upper caption's
+    rows visible while the lower caption's rows wait to clear the intervening
+    speaker rather than colliding with it."""
+    scene = SceneOrchestrator()
+    first = Block(
+        1, 64, (words((0, 0), 0, "afternoon home"), words((1, 0), 32, "go home"))
+    )
+    middle = Block(2, 32, (words((0, 0), 0, "sounds lovely"),))
+    third = Block(
+        3, 64, (words((0, 0), 0, "evening film"), words((1, 0), 32, "watch a film"))
+    )
+    page = Layout((first, middle, third), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0)
+    joined = Block(
+        1,
+        128,
+        (
+            words((0, 0), 0, "afternoon home"),
+            words((1, 0), 32, "go home"),
+            words((2, 0), 64, "evening film"),
+            words((3, 0), 96, "watch a film"),
+        ),
+        replaces=(1, 3),
+    )
+    scene.apply(replace(page, blocks=(joined, middle)), 1.0)
+    for i in range(180):
+        blocks = scene.snapshot(1.0 + i * FRAME).blocks
+        upper, lower = blocks[0], blocks[1]
+        assert upper.rows[0].opacity == 1 and upper.rows[1].opacity == 1
+        lower_top = lower.top + lower.rows[0].top
+        for row in upper.rows:
+            if row.opacity > 0:
+                assert upper.top + row.top + 32 <= lower_top + 1e-6, (i, row.id)
+    assert all(r.opacity == 1 for r in scene.snapshot(5.0).blocks[0].rows)
+
+
+def test_a_glide_without_waiting_rows_does_not_snap_to_an_expired_deadline() -> None:
+    """When a join shifts blocks up with no waiting rows while a glide is
+    still active at an expired deadline, the glide moves smoothly rather than
+    snapping the entire distance in one frame."""
+    scene = SceneOrchestrator()
+    first = Block(1, 64, (words((0, 0), 0, "first line"), words((1, 0), 32, "one")))
+    second = Block(2, 64, (words((0, 0), 0, "second line"), words((1, 0), 32, "two")))
+    third = Block(3, 240, (words((0, 0), 0, "third line"), words((1, 0), 32, "three")))
+    page = Layout((first,), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0.0)
+    scene.apply(replace(page, blocks=(first, second)), 0.1)
+    scene.apply(replace(page, blocks=(first, second, third)), 0.5)
+    deadline = scene._deadline
+    assert deadline < float("inf")
+    assert scene.motion(deadline).px > 0
+    # Grow block 1 at the expired deadline with all rows retained (no waiting rows).
+    taller = Block(1, 144, (words((0, 0), 0, "first line"), words((1, 0), 32, "one")))
+    scene.apply(replace(page, blocks=(taller, second)), deadline)
+    at_start = scene.snapshot(deadline).blocks[0].top
+    next_frame = scene.snapshot(deadline + FRAME).blocks[0].top
+    assert abs(at_start - next_frame) < 20.0
+    assert scene.snapshot(deadline + 3.0).next_frame_at is None
+
+
+def test_an_overloaded_glide_without_waiting_rows_clears_armed_hurry() -> None:
+    """When an update with no waiting rows pushes the glide past the overload
+    threshold while a prior hurry deadline is armed, it clears hurry rather
+    than snapping the entire distance in one frame."""
+    scene = SceneOrchestrator()
+    first = Block(1, 64, (words((0, 0), 0, "first line"), words((1, 0), 32, "one")))
+    second = Block(2, 64, (words((0, 0), 0, "second line"), words((1, 0), 32, "two")))
+    third = Block(3, 500, (words((0, 0), 0, "third line"), words((1, 0), 32, "three")))
+    page = Layout((first,), 400, 400, gap=8, entry_gap=18)
+    scene.apply(replace(page, initial=True), 0.0)
+    scene.apply(replace(page, blocks=(first, second)), 0.1)
+    scene.apply(replace(page, blocks=(first, second, third)), 0.5)
+    now = scene._deadline - FRAME
+    assert scene.motion(now).catching_up
+    # Grow block 1 beyond the overload threshold (> 450 px) with all rows retained.
+    taller = Block(1, 600, (words((0, 0), 0, "first line"), words((1, 0), 32, "one")))
+    scene.apply(replace(page, blocks=(taller, second)), now)
+    assert not scene._camera.catching_up
+    at_start = scene.snapshot(now).blocks[0].top
+    next_frame = scene.snapshot(now + FRAME).blocks[0].top
+    assert abs(at_start - next_frame) < 20.0
+    assert scene.snapshot(now + 10.0).next_frame_at is None

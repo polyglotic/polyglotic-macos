@@ -195,7 +195,7 @@ A new caption arrives, or a caption on screen gains a row.
 applies = ["panel", "joined"]
 decided = [
     { function = "ui_next/views/cards.py::Glide.push", in_paint = false, note = "the spring, and its top speed" },
-    { function = "ui_next/caption/canvas.py::Canvas._prepare_page", in_paint = false, note = "turns a change in the rows into a glide" },
+    { function = "ui_next/views/caption_viewport.py::CaptionViewport.prepare", in_paint = false, note = "turns a change in the rows into a glide" },
     { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "reads how far the glide has got on every paint" },
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "more than the window's height at once: put in place with no glide" },
 ]
@@ -247,7 +247,7 @@ height of the caption window.
 """
 applies = ["panel", "joined"]
 decided = [
-    { function = "ui_next/caption/canvas.py::Canvas._prepare_page", in_paint = false, note = "retains departing captions during a long glide" },
+    { function = "ui_next/views/caption_viewport.py::CaptionViewport._run_on", in_paint = false, note = "retains departing captions during a long glide" },
     { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator.apply", in_paint = false, note = "stops the glide and puts every row at rest" },
 ]
 shaped_by = [
@@ -311,6 +311,102 @@ stream = "rules/grows-a-second-line"
 setup = "panel+narrow"
 frames = [60, 100, 121, 140]
 caption = "The new line between the original and its translation fades in once the two have moved apart."
+
+[[rule]]
+id = "movement.existing-text-never-refades"
+title = "Text shown in full never fades again"
+statement = """
+Once a row of text is shown in full on screen, it stays in full: it does not
+fade, blink or disappear for a moment and come back. This holds when the
+caption is revised, finishes, gains a late translation, or is joined with
+another. A word that a revision carries onto a new line or part is a new row,
+which waits for clear space and then fades in.
+"""
+trigger = """
+A caption on screen is revised, finishes, gains a translation, or is joined
+with the caption next to it.
+"""
+applies = ["panel", "joined", "transcript"]
+decided = [
+    { function = "ui_next/views/scene_orchestrator.py::_Carried.shown", in_paint = false, note = "keeps a row already shown in its place, and carries a join's shown words" },
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._schedule", in_paint = false, note = "schedules fades only for rows that wait" },
+    { function = "ui_next/caption/canvas.py::Canvas._reveal_wraps", in_paint = true, note = "draws only waiting rows at their reveal's opacity" },
+]
+shaped_by = [
+    "text shown behind the transcript, then shown again",
+    "joins and finishing that re-rendered captions already read",
+]
+said_before = [
+    "A revision keeps visible rows on screen.",
+]
+recommendation = "keep"
+why = """
+A learner reading a line loses their place if it flickers or fades in again.
+Only new text should fade in.
+"""
+
+[[rule]]
+id = "movement.no-bottom-clip-at-rest"
+title = "Nothing rests past the foot"
+statement = """
+When the captions come to rest, every row is inside the window: none is cut
+off at the bottom edge or hidden below it. The only exception is a single
+caption that is taller than the window by itself.
+"""
+trigger = """
+Captions settle after an arrival, a join, a burst or a late translation.
+"""
+applies = ["panel", "joined"]
+decided = [
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._positions", in_paint = false, note = "reserves each slot from the foot up" },
+    { function = "ui_next/views/caption_viewport.py::CaptionViewport.prepare", in_paint = false, note = "measures the page and its foot" },
+    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "draws the page at its resting place" },
+]
+shaped_by = [
+    "the newest caption cut off at the bottom of the window",
+]
+said_before = [
+    "The newest caption is always shown whole at the bottom of the window.",
+]
+recommendation = "keep"
+why = """
+The newest words are the ones the learner is reading. They must not end up
+cut off below the window.
+"""
+
+[rule.not_here]
+transcript = "the transcript is a page the learner scrolls: its foot cuts the page on purpose."
+
+[[rule]]
+id = "movement.no-block-vanishes-on-join"
+title = "A caption on screen never blinks out"
+statement = """
+A caption wholly on screen never disappears for a moment and comes back,
+whether captions are being joined or older text is being trimmed. A caption
+that is joined into another goes for good, and its words stay in the joined
+caption.
+"""
+trigger = """
+Two captions are joined; a caption finishes as more or fewer parts; older
+captions leave over the top.
+"""
+applies = ["panel", "joined", "transcript"]
+decided = [
+    { function = "ui_next/views/scene_orchestrator.py::SceneOrchestrator._merge", in_paint = false, note = "keeps a joined caption in the earliest replaced slot" },
+    { function = "ui_next/views/caption_viewport.py::CaptionViewport._run_on", in_paint = false, note = "trims the page to the captions the scene holds" },
+    { function = "ui_next/caption/canvas.py::Canvas._list_positions", in_paint = true, note = "draws every caption the scene places" },
+]
+shaped_by = [
+    "a caption cut from the page for a frame during a join",
+]
+said_before = [
+    "A revision keeps visible rows on screen.",
+]
+recommendation = "keep"
+why = """
+A caption that vanishes and returns looks like a fault and makes the learner
+lose their place.
+"""
 
 [[rule]]
 id = "ink.own-colours"

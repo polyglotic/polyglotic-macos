@@ -154,10 +154,11 @@ def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
         assert rect.isValid()
         QTest.mouseClick(chinese.menu, Qt.MouseButton.LeftButton, pos=rect.center())
         qapp.processEvents()
-        assert built.window.current == "settings" and built.settings.details.isVisible()
-        assert built.settings.reading is not None
+        assert built.window.current == "settings"
+        assert built.settings.is_section_expanded("languages")
+        assert built.settings.readings_sub.is_expanded()
+        assert built.settings.reading is not None and built.settings.reading.isVisible()
         assert not built.settings.word_links.isVisible()
-        assert built.settings.details.findChild(QWidget, "look.word_links") is None
         zhuyin = built.settings.reading.reading_system.button_for(ReadingSystem.ZHUYIN)
         assert zhuyin is not None
         built.settings.ensureWidgetVisible(zhuyin)
@@ -180,7 +181,7 @@ def test_languages_readings_opens_caption_settings_and_keeps_the_choice(
         links = built.settings.word_links
         built.settings.ensureWidgetVisible(links)
         qapp.processEvents()
-        assert links.isVisible() and not built.settings.details.isVisible()
+        assert links.isVisible() and not built.settings.is_section_expanded("languages")
         choice = links.coverage.button_for(LinkChoice.PAST_KNOWN)
         assert choice is not None
         built.settings.ensureWidgetVisible(choice)

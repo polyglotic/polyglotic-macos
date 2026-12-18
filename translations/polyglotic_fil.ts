@@ -6118,26 +6118,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} seg</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Hindi kailanman</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} oras</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} min</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Pagsasalita</translation>
     </message>
@@ -6303,13 +6283,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Istilo</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Ipinapakita ng ugnay ng salita kung aling mga salita ang magkatugma sa orihinal at salin. Nakikita ang ugnay kapag itinuro ang salita, sa pamamagitan ng salungguhit o sa pamamagitan ng arrow.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">Ipinapakita ng ugnay ng salita kung aling mga salita ang magkatugma sa orihinal at salin. Nakikita ang ugnay kapag itinuro ang salita, sa pamamagitan ng salungguhit o sa pamamagitan ng arrow.</translation>
+        <source>Style</source>
+        <translation>Istilo</translation>
     </message>
     <message>
         <location/>
@@ -6326,6 +6306,19 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Kulayan ang gabay sa pagbigkas</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Ugnay ng salita at kulay</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n pasadya</numerusform>
+            <numerusform>%n pasadya</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7506,6 +7499,16 @@
         <translation>Mga hotkey</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Mga hangganan ng link bawat wika</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Antas mo</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7867,18 +7870,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Tunog at pagsasalita</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Ipakita ang Mandarin sa</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Buksan ang Tunog sa Home</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Nasa Home, sa card ng Tunog nito, ang mga speaker, mikropono, at sarili mong pagsasalita.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">Ang mga karakter na ginagamit sa mga caption na Mandarin, pati sa pag-detect.</translation>
     </message>
     <message>
         <location/>
@@ -7892,16 +7890,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Ipakita ang Mandarin sa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">Ang mga karakter na ginagamit sa mga caption na Mandarin, pati sa pag-detect.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Tradisyonal</translation>
     </message>
@@ -7909,6 +7897,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Pinasimple</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Tunog at pagsasalita</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Buksan ang Tunog sa Home</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Nasa Home, sa card ng Tunog nito, ang mga speaker, mikropono, at sarili mong pagsasalita.</translation>
     </message>
     <message>
         <location/>
@@ -7967,11 +7970,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Mga hangganan ng link bawat wika</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Kapag nag-uugnay ng mga salitang lagpas sa antas mo, itakda kung saan magsisimula bawat wika: antas mo (default) o {low} hanggang {high} pinakakaraniwang salita.</translation>
     </message>
@@ -7999,11 +7997,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">Hangganan ng link para sa {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Antas mo</translation>
     </message>
     <message>
         <location/>
@@ -8061,13 +8054,13 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">App ng Polyglotic</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Mga wika</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
-        <translation type="unfinished">Hitsura</translation>
+        <source>Appearance</source>
+        <translation type="unfinished">Itsura</translation>
     </message>
     <message>
         <location/>
@@ -8076,28 +8069,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Pakikinig</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Mga session at Pag-record</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Mga key at pagdidikta</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Mga session</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Iba pang setting</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Bumalik sa Mga Setting</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Mga shortcut at Dikta</translation>
     </message>
     <message>
         <location/>
@@ -8113,6 +8091,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Karaniwang kontrast</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Wika gaya ng PC na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Wika gaya ng Mac na ito</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Tsino: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Naka-on ang mga pagbasa</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Naka-off ang mga pagbasa</translation>
     </message>
     <message>
         <location/>
@@ -8146,16 +8149,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Wika gaya ng PC na ito</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Wika gaya ng Mac na ito</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Mga link ng salita · Naka-off</translation>
     </message>
@@ -8178,16 +8171,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Naka-off ang pagdidikta</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Naka-on ang mga pagbasa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Naka-off ang mga pagbasa</translation>
     </message>
     <message>
         <location/>

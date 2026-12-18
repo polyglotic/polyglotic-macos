@@ -35,7 +35,9 @@ from polyglotic_desktop.ui_next.os_words import pc_or_mac
 from polyglotic_desktop.ui_next.settings_page import GROUPS, ROW_ORDER, SettingsPage
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import (
+    LanguagesView,
     LookView,
+    SessionLanguages,
 )
 
 FIRST_SHOW = Budget("settings_first_show", 37.5, "Settings' first show: its rows")
@@ -48,9 +50,9 @@ ROWS = (
     ("settings.row.caption_contrast", "Caption contrast"),
     ("settings.row.language_label", "Its language"),
     ("settings.row.word_links", "Word links"),
-    ("settings.row.keyboard_shortcuts", "Keyboard shortcuts"),
     ("settings.row.keep_sessions", "Keep sessions"),
     ("settings.row.recording_mode", "Audio clips"),
+    ("settings.row.keyboard_shortcuts", "Keyboard shortcuts"),
 )
 """The ordinary settings, in order with recording available."""
 
@@ -91,17 +93,18 @@ def visible_rows(page: SettingsPage) -> list[QWidget]:
 def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
     qapp: QApplication,
 ) -> None:
-    """Settings shows its seven groups in order and each group's controls."""
+    """Settings shows its five accordion sections in order and each section's controls."""
     page = page_with()
     page.audio_clips.recording_available = True
     page.audio_clips.refresh_visibility()
     page = shown(qapp, page)
-    assert [row.objectName() for row in visible_rows(page)] == [n for n, _ in ROWS[:4]]
-    assert not page.back_to_rows.isVisible()
+    assert visible_rows(page) == []
+    assert page.findChild(QWidget, "settings.back_to_rows") is None
+    assert page.findChild(QWidget, "settings.details") is None
     group_buttons = [
         page.findChild(QAbstractButton, f"settings.group.{group}") for group in GROUPS
     ]
-    assert len(GROUPS) == 7
+    assert GROUPS == ("languages", "look", "words", "sessions", "keys")
     assert all(btn is not None and btn.isVisible() for btn in group_buttons)
     button_ys = [
         btn.mapTo(page, QPoint(0, 0)).y() for btn in group_buttons if btn is not None
@@ -114,22 +117,24 @@ def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
         page.caption_contrast,
         page.language_label,
         page.word_links.word_links,
-        page.hotkeys_card,
         page.keep_for,
         page.audio_clips.manage,
+        page.hotkeys_card,
     )
     for group, span in (
-        ("app", slice(0, 3)),
-        ("look", slice(3, 5)),
+        ("languages", slice(0, 1)),
+        ("look", slice(1, 5)),
         ("words", slice(5, 6)),
-        ("keys", slice(6, 7)),
-        ("sessions", slice(7, 9)),
+        ("sessions", slice(6, 8)),
+        ("keys", slice(8, 9)),
     ):
         button = page.findChild(QAbstractButton, f"settings.group.{group}")
         assert button is not None and button.isVisible()
         page.ensureWidgetVisible(button)
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         qapp.processEvents()
+        assert page.is_section_expanded(group)
+        assert [g for g in GROUPS if page.is_section_expanded(g)] == [group]
         rows = visible_rows(page)
         assert [(row.objectName(), row.accessibleName()) for row in rows] == list(
             ROWS[span]
@@ -140,26 +145,16 @@ def test_settings_shows_the_seven_rows_in_order_and_nothing_else(
         for row, control in zip(rows, controls[span], strict=True):
             assert row.isAncestorOf(control) and control.isVisible()
         for card in page.findChildren(Card):
-            if card.isVisible() and card.objectName() != "settings.app_details":
+            if card.isVisible() and card.objectName() not in (
+                "settings.app_details",
+                "settings.listening_card",
+                "settings.mandarin_card",
+            ):
                 assert any(row is card or row.isAncestorOf(card) for row in rows)
-        assert page.back_to_rows.isVisible()
-        QTest.keyClick(page.back_to_rows, Qt.Key.Key_Space)
-        qapp.processEvents()
-        assert not page.back_to_rows.isVisible()
-    for group in ("listening", "readings"):
-        button = page.findChild(QAbstractButton, f"settings.group.{group}")
-        assert button is not None and button.isVisible()
-        page.ensureWidgetVisible(button)
         QTest.mouseClick(button, Qt.MouseButton.LeftButton)
         qapp.processEvents()
-        assert page.back_to_rows.isVisible()
-        if group == "listening":
-            assert page.listening_card.isVisible()
-        else:
-            assert page.reading is not None and page.reading.isVisible()
-        QTest.keyClick(page.back_to_rows, Qt.Key.Key_Space)
-        qapp.processEvents()
-        assert not page.back_to_rows.isVisible()
+        assert not page.is_section_expanded(group)
+        assert visible_rows(page) == []
 
 
 @pytest.mark.row(42)
@@ -172,7 +167,7 @@ def test_row_42_release_checks_match_live_settings_page_structure(
     assert parity_evidence.ROW_42_STATE == "w4_settings"
     assert parity_evidence.TIMING_POLICY[42] == {"37.5": (37.5, "reference")}
     expected_checks = {
-        "seven_groups_in_order",
+        "five_accordion_sections_in_order",
         "working_search_field",
         "no_preset_band",
         "no_more_list",
@@ -182,8 +177,8 @@ def test_row_42_release_checks_match_live_settings_page_structure(
     assert "no_search_field" not in parity_evidence.ROW_42_CHECKS
 
     page = shown(qapp, page_with())
-    # seven_groups_in_order
-    assert len(GROUPS) == 7
+    # five_accordion_sections_in_order
+    assert len(GROUPS) == 5
     buttons = [
         page.findChild(QAbstractButton, f"settings.group.{group}") for group in GROUPS
     ]
@@ -198,10 +193,24 @@ def test_row_42_release_checks_match_live_settings_page_structure(
     assert found is not None and found.isVisible()
     field.clear()
     # no_preset_band & no_more_list (retired groups and separate More page stay absent)
-    for retired_group in ("presets", "timing", "video", "lab"):
+    for retired_group in (
+        "app",
+        "listening",
+        "readings",
+        "presets",
+        "timing",
+        "video",
+        "lab",
+    ):
         assert retired_group not in GROUPS
         assert page.findChild(QWidget, f"settings.group.{retired_group}") is None
-    for retired_widget in ("settings.presets", "settings.unsaved", "settings.more"):
+    for retired_widget in (
+        "settings.presets",
+        "settings.unsaved",
+        "settings.more",
+        "settings.details",
+        "settings.back_to_rows",
+    ):
         assert page.findChild(QWidget, retired_widget) is None
 
 
@@ -222,33 +231,25 @@ def test_more_settings_rows_align_and_show_current_values(qapp: QApplication) ->
     page.audio_clips.refresh_visibility()
     page.audio_clips.clipping.switch.set_quietly(True)
     shown(qapp, page)
-    app = page.findChild(QAbstractButton, "settings.group.app")
+    look = page.findChild(QAbstractButton, "settings.group.look")
     sessions = page.findChild(QAbstractButton, "settings.group.sessions")
-    assert app is not None and sessions is not None
-    app_summary = app.findChild(QLabel, "settings.group.summary")
+    assert look is not None and sessions is not None
+    look_summary = look.findChild(QLabel, "settings.group.summary")
     sessions_summary = sessions.findChild(QLabel, "settings.group.summary")
-    assert app_summary is not None and sessions_summary is not None
-    assert app_summary.x() == sessions_summary.x() and app_summary.x() > 0
-    assert (
-        len(
-            [
-                label
-                for label in page.findChildren(QLabel)
-                if label.isVisible() and label.text() == "App"
-            ]
-        )
-        == 1
-    )
+    assert look_summary is not None and sessions_summary is not None
+    assert look_summary.x() == sessions_summary.x() and look_summary.x() > 0
     icons = [
         label
-        for label in app.findChildren(QLabel)
+        for label in look.findChildren(QLabel)
         if (pixmap := label.pixmap()) is not None and not pixmap.isNull()
     ]
-    assert len(icons) == 2 and icons[-1].x() > app_summary.x()
+    assert len(icons) == 2 and icons[-1].x() > look_summary.x()
+    QTest.mouseClick(look, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
     dark = page.window_theme.button_for("dark")
     assert dark is not None
     QTest.mouseClick(dark, Qt.MouseButton.LeftButton)
-    assert app_summary.text().startswith("Dark · ")
+    assert look_summary.text().startswith("Dark · ")
     assert "Clipping on" in sessions.accessibleDescription()
     page.ensureWidgetVisible(sessions)
     QTest.mouseClick(
@@ -256,9 +257,9 @@ def test_more_settings_rows_align_and_show_current_values(qapp: QApplication) ->
         Qt.MouseButton.LeftButton,
         pos=QPoint(sessions.width() - 2, sessions.height() // 2),
     )
+    assert page.is_section_expanded("sessions") and not page.is_section_expanded("look")
     assert page.audio_clips.clipping.isVisible() and page.keep_for.isVisible()
     QTest.mouseClick(page.audio_clips.clipping.switch, Qt.MouseButton.LeftButton)
-    page.back_to_rows.click()
     assert "Clipping off" in sessions.accessibleDescription()
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None
@@ -271,14 +272,14 @@ def test_more_settings_rows_align_and_show_current_values(qapp: QApplication) ->
 @pytest.mark.row(42)
 @pytest.mark.row(60)
 def test_search_navigates_settings_from_overview_and_group(qapp: QApplication) -> None:
-    """The overview and group share search, including keyboard navigation."""
+    """The accordion overview and expanded sections share search, including keyboard navigation."""
     page = shown(qapp, page_with())
     field = page.findChild(QLineEdit, "settings.search")
     assert field is not None and field.isVisible()
-    page.language_picker.setFocus()
-    QTest.keyClick(
-        page.language_picker, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier
-    )
+    languages_btn = page.findChild(QAbstractButton, "settings.group.languages")
+    assert languages_btn is not None and languages_btn.isVisible()
+    languages_btn.setFocus()
+    QTest.keyClick(languages_btn, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
     assert field.hasFocus()
     QTest.keyClicks(field, "KEEP sessions")
     result = page.findChild(QAbstractButton, "settings.result.keep_sessions")
@@ -286,14 +287,17 @@ def test_search_navigates_settings_from_overview_and_group(qapp: QApplication) -
     title = result.findChild(QLabel, "settings.result.title")
     assert title is not None and "<span style=" in title.text()
     assert "Keep sessions" in result.text()
-    assert "Settings › Sessions" in result.text()
+    assert "Settings › Sessions & Recording" in result.text()
     assert "Until you delete them" in result.text()
     assert not page.keep_for.isVisible()
     QTest.keyClick(field, Qt.Key.Key_Return)
-    assert page.keep_for.isVisible() and page.back_to_rows.isVisible()
+    assert page.keep_for.isVisible() and page.is_section_expanded("sessions")
     assert field.isVisible() and not field.text()
 
-    field.setFocus()
+    # Ctrl+F also focuses search from a child control inside an expanded section.
+    page.keep_for.setFocus()
+    QTest.keyClick(page.keep_for, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier)
+    assert field.hasFocus()
     QTest.keyClicks(field, "absent setting")
     results = page.findChild(QWidget, "settings.results")
     assert results is not None and results.isVisible()
@@ -304,6 +308,7 @@ def test_search_navigates_settings_from_overview_and_group(qapp: QApplication) -
     readings = page.findChild(QAbstractButton, "settings.result.readings")
     assert readings is not None and readings.isVisible()
     QTest.mouseClick(readings, Qt.MouseButton.LeftButton)
+    assert page.is_section_expanded("languages") and page.readings_sub.is_expanded()
     assert page.reading is not None and page.reading.isVisible()
 
 
@@ -333,7 +338,7 @@ def test_search_finds_settings_by_aliases(qapp: QApplication) -> None:
     assert word_links is not None and word_links.isVisible()
     QTest.keyClick(field, Qt.Key.Key_Return)
     assert page.word_links.isVisible() and not field.text()
-    page.back_to_rows.click()
+    page.show_rows()
 
     field.setFocus()
     QTest.keyClicks(field, "romaji")
@@ -341,7 +346,7 @@ def test_search_finds_settings_by_aliases(qapp: QApplication) -> None:
     assert readings is not None and readings.isVisible()
     QTest.keyClick(field, Qt.Key.Key_Return)
     assert page.reading is not None and page.reading.isVisible() and not field.text()
-    page.back_to_rows.click()
+    page.show_rows()
 
     field.setFocus()
     QTest.keyClicks(field, "delete")
@@ -428,52 +433,74 @@ def group_summary(page: SettingsPage, group: str) -> str:
 
 
 def test_captions_summary_says_the_contrast_in_words(qapp: QApplication) -> None:
-    """The slider's middle (0, today's look) read "Contrast 0"."""
+    """The slider's middle (0, today's look) reads "Standard contrast"."""
     page = shown(qapp, page_with())
     assert page.caption_contrast.value() == 0
     assert (
-        group_summary(page, "look") == "Standard contrast · Language label on a change"
+        group_summary(page, "look")
+        == "Normal text · Standard contrast · Language label on a change"
     )
     for value, words in ((40, "Crisper contrast"), (-40, "Softer contrast")):
         page.caption_contrast.setValue(value)
         qapp.processEvents()
-        assert group_summary(page, "look") == f"{words} · Language label on a change"
+        assert (
+            group_summary(page, "look")
+            == f"Normal text · {words} · Language label on a change"
+        )
 
 
 def test_app_summary_names_the_theme_text_size_and_language(
     qapp: QApplication,
 ) -> None:
-    """ "Like this PC · Normal · Like this PC" left the learner to guess which part was
-    the theme and which the language."""
-    page = shown(qapp, page_with())
+    """Appearance names theme and text size; Languages names app language and script."""
+    session_languages = LanguagesView(SessionLanguages())
+    page = SettingsPage(
+        [("de", "Deutsch")],
+        look=LookView(CaptionLook()),
+        session_languages=session_languages,
+    )
+    page.resize(900, 700)
+    kept_widgets.append(page)
+    shown(qapp, page)
     page.show_window_theme("system")
     page.show_text_size("normal")
     page.show_interface_language("")
-    assert group_summary(page, "app") == pc_or_mac(
-        "Theme like this PC · Normal text · Language like this PC",
-        "Theme like this Mac · Normal text · Language like this Mac",
+    assert group_summary(page, "look") == pc_or_mac(
+        "Theme like this PC · Normal text · Standard contrast · Language label on a change",
+        "Theme like this Mac · Normal text · Standard contrast · Language label on a change",
     )
+    assert group_summary(page, "languages") == pc_or_mac(
+        "Language like this PC · Chinese: Simplified · Readings on",
+        "Language like this Mac · Chinese: Simplified · Readings on",
+    )
+    session_languages.set_traditional(True)
     page.show_window_theme("light")
     page.show_text_size("largest")
     page.show_interface_language("de")
-    assert group_summary(page, "app") == "Light · Largest text · Deutsch"
+    assert (
+        group_summary(page, "look")
+        == "Light · Largest text · Standard contrast · Language label on a change"
+    )
+    assert (
+        group_summary(page, "languages")
+        == "Deutsch · Chinese: Traditional · Readings on"
+    )
 
 
 def test_start_at_sign_in_and_notices_sit_in_app_language(
     qapp: QApplication,
 ) -> None:
+    """Start at sign-in, third-party notices, and About sit under Appearance."""
     page = page_with()
     page.offer_start_at_sign_in(False)  # the OS can, for this copy
     page.set_notices("Some notices.")
     page.set_version("1.2.3", "test")
     shown(qapp, page)
-    row = page.findChild(QWidget, "settings.row.app_language")
-    assert row is not None and row.isVisible()
     start = page.findChild(QAbstractButton, "settings.start_at_sign_in")
     notices = page.findChild(QAbstractButton, "settings.notices")
     assert start is not None and notices is not None
     assert not start.isVisible() and not notices.isVisible()
-    page.show_section("app_language")
+    page.show_section("look")
     qapp.processEvents()
     about = page.findChild(QWidget, "settings.about")
     assert about is not None and about.isVisible()
@@ -490,9 +517,9 @@ def test_start_at_sign_in_and_notices_sit_in_app_language(
     assert len(notes) == 1 and notes[0].isVisible()
     assert about.isAncestorOf(notes[0])
     assert notes[0].mapTo(page, QPoint()).y() > version.mapTo(page, QPoint()).y()
-    language_title = page.rows["app_language"].title
-    assert language_title is not None
-    assert language_title.mapTo(page, QPoint()).x() == version.mapTo(page, QPoint()).x()
+    light_title = page.rows["light_dark"].title
+    assert light_title is not None
+    assert light_title.mapTo(page, QPoint()).x() == version.mapTo(page, QPoint()).x()
     chosen: list[bool] = []
     page.start_at_sign_in_chosen.connect(chosen.append)
     QTest.mouseClick(start, Qt.MouseButton.LeftButton)
@@ -672,3 +699,151 @@ def test_a_way_in_to_hotkeys_lands_there_when_the_window_was_hidden(
     top = page.rows["keyboard_shortcuts"].mapTo(page.viewport(), QPoint(0, 0)).y()
     assert 0 <= top < page.viewport().height(), top
     assert page.rows["keyboard_shortcuts"].hasFocus()
+
+
+def test_single_open_top_level_accordion_invariant(qapp: QApplication) -> None:
+    """Opening section B collapses section A; clicking open A collapses A."""
+    page = shown(qapp, page_with())
+    headers: dict[str, QAbstractButton] = {}
+    for group in GROUPS:
+        btn = page.findChild(QAbstractButton, f"settings.group.{group}")
+        assert btn is not None
+        headers[group] = btn
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == []
+
+    # Click Languages -> only Languages expands.
+    QTest.mouseClick(headers["languages"], Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["languages"]
+    assert page.rows["app_language"].isVisible()
+    assert not page.rows["light_dark"].isVisible()
+
+    # Click Appearance -> Appearance expands and Languages collapses automatically.
+    QTest.mouseClick(headers["look"], Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["look"]
+    assert page.rows["light_dark"].isVisible()
+    assert not page.rows["app_language"].isVisible()
+
+    # Click already-open Appearance -> Appearance collapses leaving none expanded.
+    QTest.mouseClick(headers["look"], Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == []
+    assert not page.rows["light_dark"].isVisible()
+
+
+def test_nested_collapsibles_in_words_and_languages_keep_single_open_top_level(
+    qapp: QApplication,
+) -> None:
+    """Nested collapsibles inside Words in captions and Languages expand/collapse
+    cleanly without ever opening multiple top-level sections."""
+    page = shown(qapp, page_with())
+    page.show_language_link_limits([("zh", 2000)])
+    words_btn = page.findChild(QAbstractButton, "settings.group.words")
+    assert words_btn is not None
+    QTest.mouseClick(words_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["words"]
+
+    wl = page.word_links
+    assert wl.style_sub is not None and wl.limits_sub is not None
+    assert wl.style_sub.is_expanded() and not wl.limits_sub.is_expanded()
+    assert wl.word_links.isVisible() and not wl.link_limits_row.isVisible()
+
+    # Expand Per-language link limits -> collapses Word links & colours.
+    QTest.mouseClick(wl.limits_sub.header, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert wl.limits_sub.is_expanded() and not wl.style_sub.is_expanded()
+    assert wl.link_limits_row.isVisible() and not wl.word_links.isVisible()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["words"]
+
+    # Clicking already-open Per-language link limits collapses it cleanly.
+    QTest.mouseClick(wl.limits_sub.header, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert not wl.limits_sub.is_expanded() and not wl.style_sub.is_expanded()
+
+    # Clicking nested Readings under Languages expands Readings lazily while keeping only Languages open.
+    lang_btn = page.findChild(QAbstractButton, "settings.group.languages")
+    assert lang_btn is not None
+    QTest.mouseClick(lang_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["languages"]
+    assert not page.readings_sub.is_expanded()
+    QTest.mouseClick(page.readings_sub.header, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert page.readings_sub.is_expanded()
+    assert page.reading is not None and page.reading.isVisible()
+    assert [g for g in GROUPS if page.is_section_expanded(g)] == ["languages"]
+
+
+def test_collapsing_shortcuts_section_stops_hotkey_and_dictation_listening(
+    qapp: QApplication,
+) -> None:
+    """Collapsing Shortcuts & Dictation by header click, section switch, or show_rows
+    immediately stops active dictation and hotkey capture."""
+    page = shown(qapp, page_with())
+    keys_btn = page.findChild(QAbstractButton, "settings.group.keys")
+    look_btn = page.findChild(QAbstractButton, "settings.group.look")
+    assert keys_btn is not None and look_btn is not None
+
+    dictation_events: list[bool] = []
+    hotkey_events: list[bool] = []
+    page.dictation_key_listening.connect(dictation_events.append)
+    page.hotkey_listening.connect(hotkey_events.append)
+
+    # 1. Collapsing Shortcuts via its own header stops dictation key capture.
+    QTest.mouseClick(keys_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    page.dictation_key.click()
+    assert page.dictation_key.listening and dictation_events == [True]
+    QTest.mouseClick(keys_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert not page.is_section_expanded("keys")
+    assert not page.dictation_key.listening and dictation_events == [True, False]
+
+    # 2. Switching to another section stops global hotkey capture.
+    QTest.mouseClick(keys_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    pause_box = page.hotkeys_card.lines["pause"].box
+    pause_box.click()
+    assert pause_box.listening and hotkey_events == [True]
+    QTest.mouseClick(look_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert page.is_section_expanded("look") and not page.is_section_expanded("keys")
+    assert not pause_box.listening and hotkey_events == [True, False]
+
+    # 3. Calling show_rows() also stops hotkey capture immediately.
+    page.show_section("keys")
+    qapp.processEvents()
+    pause_box.click()
+    assert pause_box.listening and hotkey_events == [True, False, True]
+    page.show_rows()
+    qapp.processEvents()
+    assert not pause_box.listening and hotkey_events == [True, False, True, False]
+
+
+def test_expanding_lower_section_after_collapsing_taller_section_keeps_header_visible(
+    qapp: QApplication,
+) -> None:
+    """Collapsing a tall upper section while expanding a lower section must leave
+    the newly opened header visible in the viewport instead of scrolled off-screen."""
+    page = shown(qapp, page_with())
+    page.window().resize(900, 500)
+    qapp.processEvents()
+    look_btn = page.findChild(QAbstractButton, "settings.group.look")
+    keys_btn = page.findChild(QAbstractButton, "settings.group.keys")
+    assert look_btn is not None and keys_btn is not None
+
+    # Expand Appearance (tall) and scroll down to reach Shortcuts & Dictation at the foot.
+    QTest.mouseClick(look_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    page.ensureWidgetVisible(keys_btn)
+    qapp.processEvents()
+    assert page.verticalScrollBar().value() > 0
+
+    # Click Shortcuts & Dictation: Appearance collapses above it; Shortcuts header must stay visible.
+    QTest.mouseClick(keys_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert page.is_section_expanded("keys") and not page.is_section_expanded("look")
+    top = keys_btn.mapTo(page.viewport(), QPoint(0, 0)).y()
+    assert 0 <= top < page.viewport().height(), top

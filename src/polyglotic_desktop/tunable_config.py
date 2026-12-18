@@ -24,6 +24,7 @@ from polyglotic_desktop.ui_next.views import (
     list_selection,  # noqa: F401 - register Words keyboard/undo tunables before resolving overrides
     respeaking,  # noqa: F401 - register its display dimensions before resolving overrides
     save_strip,  # noqa: F401 - register Save Strip pause-gap tunable before opening a strip
+    scene_tripwire,  # noqa: F401 - register SceneTripwire tunables before resolving overrides
     sentence_playback,  # noqa: F401 - register the voice notice and seek steps before playback
 )
 from polyglotic_desktop.ui_next.views.reading_rules import reading_rule

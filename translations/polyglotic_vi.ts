@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} giây</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Không bao giờ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} giờ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} phút</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Giọng nói</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Kiểu</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Liên kết từ nối các từ tương ứng trong lời gốc và bản dịch. Liên kết xuất hiện khi trỏ vào từ, bằng gạch chân hoặc bằng mũi tên.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">Liên kết từ nối các từ tương ứng trong lời gốc và bản dịch. Liên kết xuất hiện khi trỏ vào từ, bằng gạch chân hoặc bằng mũi tên.</translation>
+        <source>Style</source>
+        <translation>Kiểu</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Tô màu phiên âm</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Liên kết từ và màu sắc</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n tùy chỉnh</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>Phím tắt</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Giới hạn nối từ theo ngôn ngữ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Trình độ của bạn</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Âm thanh và lời nói</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Hiển thị tiếng Quan Thoại bằng</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Mở Âm thanh trên Trang chủ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Loa, micrô và lời nói của bạn nằm trên Trang chủ, trong thẻ Âm thanh.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">Chữ viết dùng cho phụ đề tiếng Quan Thoại, kể cả khi tự phát hiện.</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Hiển thị tiếng Quan Thoại bằng</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">Chữ viết dùng cho phụ đề tiếng Quan Thoại, kể cả khi tự phát hiện.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Phồn thể</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Giản thể</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Âm thanh và lời nói</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Mở Âm thanh trên Trang chủ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Loa, micrô và lời nói của bạn nằm trên Trang chủ, trong thẻ Âm thanh.</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Giới hạn nối từ theo ngôn ngữ</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Khi nối từ ngoài trình độ, chọn mốc bắt đầu cho từng ngôn ngữ: trình độ của bạn (mặc định) hoặc {low} đến {high} từ phổ biến nhất.</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">Giới hạn nối từ cho {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Trình độ của bạn</translation>
     </message>
     <message>
         <location/>
@@ -8012,12 +8004,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">Ứng dụng</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Ngôn ngữ</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">Giao diện</translation>
     </message>
     <message>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Nghe</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Phiên và ghi âm</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Phím và nhập bằng giọng nói</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Phiên</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Cài đặt khác</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Quay lại Cài đặt</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Phím tắt và nhập bằng giọng nói</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Độ tương phản chuẩn</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Ngôn ngữ như máy này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Ngôn ngữ như máy Mac này</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Tiếng Trung: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Bật cách đọc</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Tắt cách đọc</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Ngôn ngữ như máy này</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Ngôn ngữ như máy Mac này</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Liên kết từ · Tắt</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Tắt đọc chính tả</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Bật cách đọc</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Tắt cách đọc</translation>
     </message>
     <message>
         <location/>

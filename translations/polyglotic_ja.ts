@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds}秒</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>しない</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours}時間</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes}分</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>音声</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>スタイル</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">単語リンクは、原文と翻訳で対応する単語を結びます。単語にポインターを合わせたときや、下線または矢印で表示されます。</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">単語リンクは、原文と翻訳で対応する単語を結びます。単語にポインターを合わせたときや、下線または矢印で表示されます。</translation>
+        <source>Style</source>
+        <translation>スタイル</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">読みを色分け</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">単語リンクと色</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>カスタム %n 件</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>ショートカットキー</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">言語ごとのリンク上限</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">自分のレベル</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">音声と発話</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">中国語（北京語）の表示文字</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">ホームのサウンドを開く</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">スピーカー、マイク、自分の発話はホームのサウンドカードにあります。</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">中国語（北京語）字幕に使う文字。自動検出時にも適用されます。</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">中国語（北京語）の表示文字</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">中国語（北京語）字幕に使う文字。自動検出時にも適用されます。</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">繁体字</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">簡体字</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">音声と発話</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">ホームのサウンドを開く</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">スピーカー、マイク、自分の発話はホームのサウンドカードにあります。</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">言語ごとのリンク上限</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">レベル外の単語をリンクする際、開始位置を言語ごとに設定します：自分のレベル（既定）または頻出{low}〜{high}語。</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">{language}のリンク上限</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">自分のレベル</translation>
     </message>
     <message>
         <location/>
@@ -8012,13 +8004,13 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">アプリ</translation>
+        <source>Languages</source>
+        <translation type="unfinished">言語</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
-        <translation type="unfinished">見た目</translation>
+        <source>Appearance</source>
+        <translation type="unfinished">外観</translation>
     </message>
     <message>
         <location/>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">聞き取り</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">セッションと録音</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">キーと音声入力</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">セッション</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">その他の設定</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">設定に戻る</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">ショートカットと音声入力</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">標準のコントラスト</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">言語はPCに合わせる</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">言語はMacに合わせる</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">中国語：{script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">読みがなオン</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">読みがなオフ</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">言語はPCに合わせる</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">言語はMacに合わせる</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">単語リンク · オフ</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">音声入力オフ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">読みがなオン</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">読みがなオフ</translation>
     </message>
     <message>
         <location/>

@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds}초</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>안 함</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours}시간</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes}분</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>음성</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>스타일</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">단어 연결은 원문과 번역에서 서로 대응하는 단어를 이어 줍니다. 단어를 가리킬 때 표시하거나 밑줄 또는 화살표로 표시할 수 있습니다.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">단어 연결은 원문과 번역에서 서로 대응하는 단어를 이어 줍니다. 단어를 가리킬 때 표시하거나 밑줄 또는 화살표로 표시할 수 있습니다.</translation>
+        <source>Style</source>
+        <translation>스타일</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">읽는 법에 색상 적용</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">단어 연결 및 색상</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>사용자 지정 %n개</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>단축키</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">언어별 연결 한도</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">내 수준</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">소리 및 음성</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">중국어(만다린) 표기</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">홈에서 소리 열기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">스피커, 마이크, 내 발화는 홈의 소리 카드에 있습니다.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">자동 감지 포함, 중국어(만다린) 자막에 쓰이는 문자입니다.</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">중국어(만다린) 표기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">자동 감지 포함, 중국어(만다린) 자막에 쓰이는 문자입니다.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">번체</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">간체</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">소리 및 음성</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">홈에서 소리 열기</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">스피커, 마이크, 내 발화는 홈의 소리 카드에 있습니다.</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">언어별 연결 한도</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">내 수준 밖의 단어를 연결할 때 언어별 시작 기준을 정합니다: 내 수준(기본값) 또는 자주 쓰는 {low}~{high}단어.</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">{language} 연결 한도</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">내 수준</translation>
     </message>
     <message>
         <location/>
@@ -8012,13 +8004,13 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">앱</translation>
+        <source>Languages</source>
+        <translation type="unfinished">언어</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
-        <translation type="unfinished">모양</translation>
+        <source>Appearance</source>
+        <translation type="unfinished">화면 표시</translation>
     </message>
     <message>
         <location/>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">듣기</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">세션 및 녹음</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">키 및 받아쓰기</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">세션</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">기타 설정</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">설정으로 돌아가기</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">단축키 및 음성 입력</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">기본 대비</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">언어: 이 PC와 같게</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">언어: 이 Mac과 같게</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">중국어: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">읽는 법 켜짐</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">읽는 법 꺼짐</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">언어: 이 PC와 같게</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">언어: 이 Mac과 같게</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">단어 연결 · 끄기</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">받아쓰기 꺼짐</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">읽는 법 켜짐</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">읽는 법 꺼짐</translation>
     </message>
     <message>
         <location/>

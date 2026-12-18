@@ -190,21 +190,29 @@ def test_stored_show_language_false_migrates_without_losing_old_key() -> None:
 def test_listening_page_routes_to_home_sound_card_and_sets_mandarin_script(
     qapp: QApplication,
 ) -> None:
-    """Listening links to Home's Sound card and holds Show Mandarin in."""
+    """Mandarin script lives under Languages and Sound on Home link lives under Sessions."""
     languages = LanguagesView(SessionLanguages())
     window, page, sound = _window(qapp, session_languages=languages)
-    listening = page.findChild(QAbstractButton, "settings.group.listening")
-    assert listening is not None and listening.isVisible()
-    QTest.mouseClick(listening, Qt.MouseButton.LeftButton)
+    assert page.findChild(QAbstractButton, "settings.group.listening") is None
+    languages_btn = page.findChild(QAbstractButton, "settings.group.languages")
+    assert languages_btn is not None and languages_btn.isVisible()
+    QTest.mouseClick(languages_btn, Qt.MouseButton.LeftButton)
     qapp.processEvents()
 
-    assert page.listening_card.isVisible()
-    assert page.listening_card.mandarin_script is not None
-    trad = page.listening_card.mandarin_script.button_for(True)
+    assert page.mandarin_card is not None and page.mandarin_card.isVisible()
+    assert page.mandarin_script is not None
+    assert page.listening_card.mandarin_script is page.mandarin_script
+    trad = page.mandarin_script.button_for(True)
     assert trad is not None
     QTest.mouseClick(trad, Qt.MouseButton.LeftButton)
     assert languages.value.traditional is True
 
+    sessions_btn = page.findChild(QAbstractButton, "settings.group.sessions")
+    assert sessions_btn is not None
+    QTest.mouseClick(sessions_btn, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert page.listening_card.isVisible()
+    assert not page.mandarin_card.isVisible()
     QTest.mouseClick(page.listening_card.open_sound, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     assert window.current == "home"
@@ -255,7 +263,7 @@ def test_app_holds_no_transcript_rows_and_lab_stays_retired(
 
     page.show_section("lab")
     qapp.processEvents()
-    assert not page.back_to_rows.isVisible()
+    assert page.expanded_section() == ""
     assert page.findChild(QAbstractButton, "settings.group.lab") is None
 
 
@@ -276,7 +284,7 @@ def test_search_highlights_matches_and_shows_location_and_value(
     value = result.findChild(QLabel, "settings.result.value")
     assert title is not None and where is not None and value is not None
     assert "background-color:" in title.text() and ">Keep</span>" in title.text()
-    assert where.text() == "Settings › Sessions"
+    assert where.text() == "Settings › Sessions & Recording"
     assert value.text() == "Until you delete them"
 
     # Outside non-clickable setting also marks matches and shows location

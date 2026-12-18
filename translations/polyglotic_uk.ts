@@ -6154,26 +6154,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} с</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Ніколи</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} год</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} хв</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Мовлення</translation>
     </message>
@@ -6339,13 +6319,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Стиль</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Зв’язки слів показують, які слова відповідають одне одному в оригіналі й перекладі. Їх видно під час наведення, у вигляді підкреслень або стрілок.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">Зв’язки слів показують, які слова відповідають одне одному в оригіналі й перекладі. Їх видно під час наведення, у вигляді підкреслень або стрілок.</translation>
+        <source>Style</source>
+        <translation>Стиль</translation>
     </message>
     <message>
         <location/>
@@ -6362,6 +6342,20 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Виділяти читання кольором</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Зв’язки слів і кольори</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n власний</numerusform>
+            <numerusform>%n власні</numerusform>
+            <numerusform>%n власних</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7551,6 +7545,16 @@
         <translation>Гарячі клавіші</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Межі зв’язків за мовами</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Ваш рівень</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7913,18 +7917,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Звук і мовлення</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Показувати мандаринську в</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Відкрити «Звук» на Головній</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Динаміки, мікрофон і ваше мовлення розміщені на Головній у картці «Звук».</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">Ієрогліфи, якими пишуться субтитри мандаринською, зокрема під час визначення.</translation>
     </message>
     <message>
         <location/>
@@ -7938,16 +7937,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Показувати мандаринську в</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">Ієрогліфи, якими пишуться субтитри мандаринською, зокрема під час визначення.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Традиційні</translation>
     </message>
@@ -7955,6 +7944,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Спрощені</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Звук і мовлення</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Відкрити «Звук» на Головній</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Динаміки, мікрофон і ваше мовлення розміщені на Головній у картці «Звук».</translation>
     </message>
     <message>
         <location/>
@@ -8013,11 +8017,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Межі зв’язків за мовами</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Пов’язуючи слова вище вашого рівня, задайте межу для кожної мови: ваш рівень (типово) або від {low} до {high} найчастіших слів.</translation>
     </message>
@@ -8045,11 +8044,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">Межа зв’язків: {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Ваш рівень</translation>
     </message>
     <message>
         <location/>
@@ -8110,13 +8104,13 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">Застосунок</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Мови</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
-        <translation type="unfinished">Вигляд</translation>
+        <source>Appearance</source>
+        <translation type="unfinished">Оформлення</translation>
     </message>
     <message>
         <location/>
@@ -8125,28 +8119,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Слухання</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Сеанси та запис</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Клавіші й диктування</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Сеанси</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Інші налаштування</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Назад до налаштувань</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Сполучення клавіш і диктування</translation>
     </message>
     <message>
         <location/>
@@ -8162,6 +8141,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Звичайний контраст</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Мова як на ПК</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Мова як на Mac</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Китайська: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Вимову ввімкнено</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Вимову вимкнено</translation>
     </message>
     <message>
         <location/>
@@ -8195,16 +8199,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Мова як на ПК</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Мова як на Mac</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Зв’язки слів · Вимкнено</translation>
     </message>
@@ -8227,16 +8221,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Диктування вимкнено</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Вимову ввімкнено</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Вимову вимкнено</translation>
     </message>
     <message>
         <location/>

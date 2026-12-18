@@ -286,10 +286,10 @@ def test_settings_say_light_or_dark_and_ask_for_a_change(qapp: QApplication) -> 
 def test_settings_show_the_notices_in_app_language(
     qapp: QApplication,
 ) -> None:
-    """App's About row holds the notices and this copy's version."""
+    """Appearance's About row holds the notices and this copy's version."""
     page = settings_page()
     page.show()
-    page.show_section("app_language")
+    page.show_section("look")
     settle()
     assert not page.notices.isVisible() and not page.version.isVisible()
     page.set_notices("notices")

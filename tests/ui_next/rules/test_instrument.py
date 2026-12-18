@@ -182,13 +182,17 @@ def test_every_stream_plays_and_the_two_formats_meet() -> None:
     names = streams.names()
     assert len([n for n in names if n.startswith("lines/")]) == 15
     assert {n.removeprefix("rebuild/") for n in names if n.startswith("rebuild/")} == {
+        "clause_resegmentation",
         "english_to_mandarin",
         "finished_replaces_live",
         "japanese_readings",
+        "join_two_visible_captions",
         "language_switch",
         "late_translation",
         "live_supersedes_words",
         "mandarin_to_english",
+        "provisional_to_finished_burst",
+        "two_speaker_interleave_late_translation",
         "two_speakers",
         "word_link_classes",
         "word_link_class_unavailable",

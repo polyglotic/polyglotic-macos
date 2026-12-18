@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} sn</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Asla</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} sa</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} dk</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Konuşma</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Stil</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Kelime bağları, özgün metindeki kelimeleri çevirideki karşılıklarına bağlar. Bağlar kelimenin üzerine gelince, alt çizgilerle veya oklarla gösterilir.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">Kelime bağları, özgün metindeki kelimeleri çevirideki karşılıklarına bağlar. Bağlar kelimenin üzerine gelince, alt çizgilerle veya oklarla gösterilir.</translation>
+        <source>Style</source>
+        <translation>Stil</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Okunuşları renklendir</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Kelime bağları ve renkler</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n özel</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>Kısayol tuşları</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Dil başına bağlantı sınırları</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Seviyeniz</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Ses ve konuşma</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Mandarin gösterimi</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Ana Sayfada Sesi aç</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Hoparlörler, mikrofon ve kendi konuşmanız Ana Sayfada, Ses kartında yer alır.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">Algıla seçiliyken de Mandarin altyazılarının yazıldığı karakterler.</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Mandarin gösterimi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">Algıla seçiliyken de Mandarin altyazılarının yazıldığı karakterler.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Geleneksel</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Basitleştirilmiş</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Ses ve konuşma</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Ana Sayfada Sesi aç</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Hoparlörler, mikrofon ve kendi konuşmanız Ana Sayfada, Ses kartında yer alır.</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Dil başına bağlantı sınırları</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Seviyenizin ötesindeki kelimeleri bağlarken her dil için başlangıç noktasını seçin: seviyeniz (varsayılan) veya en sık {low} ila {high} kelime.</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">{language} için bağlantı sınırı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Seviyeniz</translation>
     </message>
     <message>
         <location/>
@@ -8012,12 +8004,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">Uygulama</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Diller</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">Görünüm</translation>
     </message>
     <message>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Dinleme</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Oturumlar ve Kayıt</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Tuşlar ve dikte</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Oturumlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Diğer ayarlar</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Ayarlar’a dön</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Kısayollar ve Dikte</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Standart kontrast</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Dil bu bilgisayar gibi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Dil bu Mac gibi</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Çince: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Okunuşlar açık</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Okunuşlar kapalı</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Dil bu bilgisayar gibi</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Dil bu Mac gibi</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Kelime bağlantıları · Kapalı</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Dikte kapalı</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Okunuşlar açık</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Okunuşlar kapalı</translation>
     </message>
     <message>
         <location/>

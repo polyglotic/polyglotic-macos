@@ -238,6 +238,35 @@ def test_scrolled_back_caption_window_stays_held_when_an_original_shrinks(
         window.close()
 
 
+def test_non_sticky_hold_keeps_caption_place_when_shrink_returns_to_live(
+    qapp: QApplication, clock: Clock
+) -> None:
+    """Dropping a non-sticky hold during layout avoids an initial jump."""
+    window = opened(qapp, clock, captions=0, show_pace=True)
+    try:
+        window.resize(760, 300)
+        window.set_language("")
+        first, second = [
+            replace(update, clauses=(Clause("A short caption."),))
+            for update in finished_updates(2)
+        ]
+        long_second = replace(second, clauses=(Clause("Some more words. " * 80),))
+        assert window.receive(first)
+        assert window.receive(long_second)
+        clock.now += GLIDE_SETTLE_SEC
+        tops(window)
+        window.canvas.scroll_by(1000)
+        window.view.scroll.sticky = False
+        assert not window.view.scroll.following
+        first_key = window.view.lines[0].key
+        before_top = tops(window)[first_key]
+        assert window.receive(second)
+        assert window.view.scroll.following
+        assert tops(window)[first_key] == pytest.approx(before_top, abs=1.0)
+    finally:
+        window.close()
+
+
 def test_the_frame_timer_runs_while_it_slides_and_stops_at_rest(
     window: CaptionWindow, clock: Clock
 ) -> None:

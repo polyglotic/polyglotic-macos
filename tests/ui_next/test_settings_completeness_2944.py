@@ -75,6 +75,8 @@ def test_row_42_everyday_landing_has_contrast_info_and_defaults(
     """Contrast row carries its ⓘ with default and range; Japanese readings default to
     Both and use clear choice names."""
     _win, page, _sound = _window(qapp)
+    page.show_section("look")
+    qapp.processEvents()
     info = page.findChild(InfoButton, "settings.contrast_info")
     assert info is not None and info.isVisible()
     assert "-100" in info.accessibleDescription()
@@ -95,11 +97,13 @@ def test_row_42_everyday_landing_has_contrast_info_and_defaults(
 def test_row_44_everyday_app_language_menu_uses_described_combo(
     qapp: QApplication,
 ) -> None:
-    """Everyday's App language picker is a DescribedCombo explaining each highlighted
+    """Languages' App language picker is a DescribedCombo explaining each highlighted
     choice beside the open menu."""
     from polyglotic_desktop.ui_next.settings_groups import interface_language_note
 
     _win, page, _sound = _window(qapp)
+    page.show_section("languages")
+    qapp.processEvents()
     combo = page.language_picker
     assert isinstance(combo, DescribedCombo)
     assert combo.isVisible()
@@ -124,17 +128,23 @@ def test_row_44_everyday_app_language_menu_uses_described_combo(
 def test_row_46_more_list_reconciles_groups_and_live_summaries(
     qapp: QApplication,
 ) -> None:
-    """Readings and Words summaries track the current reading and link settings."""
+    """Accordion section summaries track live reading and word-link settings."""
     assert GROUPS == (
-        "app",
+        "languages",
         "look",
         "words",
-        "listening",
-        "keys",
         "sessions",
-        "readings",
+        "keys",
     )
-    for retired in ("presets", "timing", "video", "lab"):
+    for retired in (
+        "app",
+        "listening",
+        "readings",
+        "presets",
+        "timing",
+        "video",
+        "lab",
+    ):
         assert retired not in GROUPS
 
     look = LookView(
@@ -147,10 +157,10 @@ def test_row_46_more_list_reconciles_groups_and_live_summaries(
     )
     _win, page, _sound = _window(qapp, look=look)
 
-    # Readings must report on when Japanese readings are active even if reading_lines is empty.
-    assert _group_summary(page, "readings") == "Readings on"
+    # Languages summary must report Readings on when Japanese readings are active.
+    assert "Readings on" in _group_summary(page, "languages")
     look.set_japanese_reading(JapaneseReading.OFF)
-    assert _group_summary(page, "readings") == "Readings off"
+    assert "Readings off" in _group_summary(page, "languages")
 
     # Words summary must follow coverage as well as style.
     assert _group_summary(page, "words") == "Word links · Arrows"
@@ -220,12 +230,21 @@ def test_row_47_sessions_has_side_panel_tab_and_truthful_own_speech_without_call
     assert "call" not in combined
     assert "keep sessions" in combined
 
-    # Clicking Open Sound on Home lands directly on Home's Show my speech control.
+    # Verify only one "Open Sound on Home" button appears in Sessions & Recording
+    # (on SoundLinkCard, not duplicated on Your own speech) and clicking it opens Home.
+    sessions_section = page.findChild(QWidget, "settings.section.sessions")
+    assert sessions_section is not None
+    sound_buttons = [
+        btn
+        for btn in sessions_section.findChildren(QAbstractButton)
+        if btn.text() == "Open Sound on Home"
+    ]
+    assert sound_buttons == [page.listening_card.open_sound]
     window.activateWindow()
-    QTest.mouseClick(page.sessions_extras.open_sound, Qt.MouseButton.LeftButton)
+    QTest.mouseClick(page.listening_card.open_sound, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     assert window.current == "home"
-    assert sound.my_speech.switch.hasFocus()
+    assert sound.speakers.hasFocus()
 
 
 @pytest.mark.row(55)
@@ -247,12 +266,19 @@ def test_row_55_words_groups_link_limits_readings_and_new_words_together(
 
     wl = page.word_links
     assert wl.coverage_info.isVisible()
-    assert wl.link_limits_row.isVisible() and wl.link_limits_info.isVisible()
-    assert wl.readings_row.isVisible() and wl.readings_info.isVisible()
     assert wl.coverage.isVisible() and wl.word_links.isVisible()
+    assert wl.readings_row.isVisible() and wl.readings_info.isVisible()
     assert wl.findChild(QWidget, "look.new_words") is None
     assert wl.findChild(QWidget, "look.new_words_info") is None
     assert "2" in wl.readings_summary.text()
+
+    # Expanding nested Per-language link limits collapses Word links & colours cleanly.
+    assert wl.style_sub is not None and wl.limits_sub is not None
+    assert wl.style_sub.is_expanded() and not wl.limits_sub.is_expanded()
+    QTest.mouseClick(wl.limits_sub.header, Qt.MouseButton.LeftButton)
+    qapp.processEvents()
+    assert wl.limits_sub.is_expanded() and not wl.style_sub.is_expanded()
+    assert wl.link_limits_row.isVisible() and wl.link_limits_info.isVisible()
 
     # Per-language DescribedCombo offers Your level + LINKS_FROM choices and emits changes.
     zh_combo = wl.link_limit_combos["zh"]
@@ -271,9 +297,10 @@ def test_row_55_words_groups_link_limits_readings_and_new_words_together(
     zh_combo.activated.emit(idx_5000)
     assert emitted == [("zh", 5000)]
 
-    # Reading options button inside Words opens Readings directly.
+    # Reading options button inside Words jumps to Languages -> Readings directly.
     QTest.mouseClick(wl.open_readings, Qt.MouseButton.LeftButton)
     qapp.processEvents()
+    assert page.is_section_expanded("languages") and page.readings_sub.is_expanded()
     assert page.reading is not None and page.reading.isVisible()
 
 
@@ -344,10 +371,10 @@ def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     """An empty result shows the query and offers Search Help and Browse all
     settings."""
     _win, page, _sound = _window(qapp)
-    # Start inside a group so returning to More is actually tested.
+    # Start with a section expanded so returning to the collapsed accordion is tested.
     page.show_section("sessions")
     qapp.processEvents()
-    assert page.back_to_rows.isVisible()
+    assert page.is_section_expanded("sessions")
 
     field = search(page, "completely-unknown-xyz")
     empty = page.findChild(QLabel, "settings.search_empty")
@@ -361,7 +388,7 @@ def test_row_63_search_nothing_found_offers_help_and_return_to_more_settings(
     QTest.mouseClick(more_btn, Qt.MouseButton.LeftButton)
     qapp.processEvents()
     assert not field.text()
-    assert not page.back_to_rows.isVisible()
+    assert page.expanded_section() == ""
     sessions_group = page.findChild(QAbstractButton, "settings.group.sessions")
     assert sessions_group is not None and sessions_group.isVisible()
 

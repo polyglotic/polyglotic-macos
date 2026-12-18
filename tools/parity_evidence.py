@@ -108,7 +108,7 @@ RELEASE_CHECKS = {
 RETENTION_STATE = "w4_settings_sessions"
 ROW_42_STATE = "w4_settings"
 ROW_42_CHECKS = {
-    "seven_groups_in_order",
+    "five_accordion_sections_in_order",
     "working_search_field",
     "no_preset_band",
     "no_more_list",

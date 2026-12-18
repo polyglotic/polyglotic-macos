@@ -1,0 +1,1235 @@
+{
+  "schema_version": 1,
+  "name": "clause_resegmentation",
+  "covers": [
+    "B-L1",
+    "B-F1"
+  ],
+  "view": {
+    "mode": "steady",
+    "target": "en",
+    "max_lines": 3
+  },
+  "events": [
+    {
+      "at_seconds": 0.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "今天天气很好",
+            "translations": {
+              "en": "The weather is nice today,"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.4,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "今天天气很好，",
+            "translations": {
+              "en": "The weather is nice today,"
+            }
+          },
+          {
+            "original": "我们出去走走",
+            "translations": {
+              "en": "let's go for a walk"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r1",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "今天天气很好，我们出去走走吧。",
+            "translations": {
+              "en": "The weather is nice today, let's go out for a walk."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.5,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r2",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "你想去哪里",
+            "translations": {
+              "en": "Where do you want to go?"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.9,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r2",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "你想去哪里？",
+            "translations": {
+              "en": "Where do you want to go?"
+            }
+          },
+          {
+            "original": "我想去",
+            "translations": {
+              "en": "I want to"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 2.4,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "r2",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "你想去哪里？",
+            "translations": {
+              "en": "Where do you want to go?"
+            }
+          },
+          {
+            "original": "我想去河边。",
+            "translations": {
+              "en": "I want to go to the river."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at_seconds": 0.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "今天天气很好",
+                "translation": "The weather is nice today,",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "好",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.4,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "今天天气很好，",
+                "translation": "The weather is nice today,",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "好，",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "我们出去走走",
+                "translation": "let's go for a walk",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "出",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "走",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "今天天气很好，我们出去走走吧。",
+                "translation": "The weather is nice today, let's go out for a walk.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "好，",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      9,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "出",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      10,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      11,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      13
+                    ],
+                    "after": 13,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      13,
+                      15
+                    ],
+                    "after": 15,
+                    "text": "吧。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.5,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "今天天气很好，我们出去走走吧。",
+                "translation": "The weather is nice today, let's go out for a walk.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "好，",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      9,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "出",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      10,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      11,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      13
+                    ],
+                    "after": 13,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      13,
+                      15
+                    ],
+                    "after": 15,
+                    "text": "吧。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "r2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "你想去哪里",
+                "translation": "Where do you want to go?",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "你",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "想",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "哪",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "里",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.9,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "今天天气很好，我们出去走走吧。",
+                "translation": "The weather is nice today, let's go out for a walk.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "好，",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      9,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "出",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      10,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      11,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      13
+                    ],
+                    "after": 13,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      13,
+                      15
+                    ],
+                    "after": 15,
+                    "text": "吧。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "r2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "你想去哪里？",
+                "translation": "Where do you want to go?",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "你",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "想",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "哪",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "里？",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "我想去",
+                "translation": "I want to",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "想",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "去",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 2.4,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "r1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "今天天气很好，我们出去走走吧。",
+                "translation": "The weather is nice today, let's go out for a walk.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "今",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "气",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "好，",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      9,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "出",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      10,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      11,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      13
+                    ],
+                    "after": 13,
+                    "text": "走",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      13,
+                      15
+                    ],
+                    "after": 15,
+                    "text": "吧。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "r2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "你想去哪里？",
+                "translation": "Where do you want to go?",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "你",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "想",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "哪",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "里？",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "我想去河边。",
+                "translation": "I want to go to the river.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "想",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "河",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "边。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

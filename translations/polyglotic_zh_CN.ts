@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} 秒</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>从不</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} 小时</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} 分钟</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>语音</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>样式</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">词语对应把原文与译文中相互对应的词连起来。可以在鼠标悬停时显示，也可以用下划线或箭头显示。</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">词语对应把原文与译文中相互对应的词连起来。可以在鼠标悬停时显示，也可以用下划线或箭头显示。</translation>
+        <source>Style</source>
+        <translation>样式</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">为读音着色</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">词语对应与颜色</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n 项自定义</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>快捷键</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">各语言词链上限</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">你的水平</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">声音与语音</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">中文普通话字形</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">在主页打开“声音”</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">扬声器、麦克风和你自己的语音都在主页的“声音”卡片里。</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">普通话字幕使用的字形，自动检测时同样生效。</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">中文普通话字形</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">普通话字幕使用的字形，自动检测时同样生效。</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">繁体</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">简体</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">声音与语音</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">在主页打开“声音”</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">扬声器、麦克风和你自己的语音都在主页的“声音”卡片里。</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">各语言词链上限</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">连接超出水平的词时，可按语言设置起始位置：你的水平（默认）或最常用的{low}至{high}词。</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">{language}的词链上限</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">你的水平</translation>
     </message>
     <message>
         <location/>
@@ -8012,12 +8004,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">应用</translation>
+        <source>Languages</source>
+        <translation type="unfinished">语言</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">外观</translation>
     </message>
     <message>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">收听</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">会话与录制</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">按键与听写</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">会话</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">更多设置</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">返回设置</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">快捷键与语音输入</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">标准对比度</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">语言跟随系统</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">语言跟随系统</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">中文：{script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">读音已开启</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">读音已关闭</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">语言跟随系统</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">语言跟随系统</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">词链 · 关闭</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">听写已关闭</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">读音已开启</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">读音已关闭</translation>
     </message>
     <message>
         <location/>

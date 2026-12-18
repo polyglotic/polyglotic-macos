@@ -1,5 +1,5 @@
 # Regenerate with python -m tools.import_set --update --reason "..."
-# Reason: Remove the retired quiet-view filter and its spoken ranks
+# Reason: Register SceneTripwire tunables at startup
 PySide6
 __feature__
 polyglotic_desktop
@@ -240,6 +240,7 @@ polyglotic_desktop.ui_next.saved_sentence_row
 polyglotic_desktop.ui_next.saved_sentence_view
 polyglotic_desktop.ui_next.saved_sentences
 polyglotic_desktop.ui_next.selection_reading
+polyglotic_desktop.ui_next.settings_accordion
 polyglotic_desktop.ui_next.settings_finder
 polyglotic_desktop.ui_next.settings_groups
 polyglotic_desktop.ui_next.settings_page
@@ -275,6 +276,7 @@ polyglotic_desktop.ui_next.views.reading_rules
 polyglotic_desktop.ui_next.views.respeaking
 polyglotic_desktop.ui_next.views.save_strip
 polyglotic_desktop.ui_next.views.save_strip_lines
+polyglotic_desktop.ui_next.views.scene_tripwire
 polyglotic_desktop.ui_next.views.scroll
 polyglotic_desktop.ui_next.views.sentence_playback
 polyglotic_desktop.ui_next.views.sentences

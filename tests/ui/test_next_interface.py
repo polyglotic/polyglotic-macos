@@ -410,7 +410,7 @@ def test_a_reading_line_choice_left_changed_survives_restart(
 def test_all_caption_settings_opens_the_main_window_on_readings_and_links(
     qapp: QApplication,
 ) -> None:
-    """The Caption shortcut opens Word links in ordinary Settings."""
+    """The Caption shortcut opens the top-level Settings root."""
     built = Built()
     try:
         hub = built.hub
@@ -427,12 +427,11 @@ def test_all_caption_settings_opens_the_main_window_on_readings_and_links(
         assert isinstance(row, QPushButton)
         row.click()
         assert hub.window.isVisible() and hub.window.current == "settings"
-        assert (
-            hub.settings.rows_box.isVisible() and not hub.settings.details.isVisible()
-        )
-        assert hub.settings.word_links.isVisible()
-        assert hub.settings.word_links.coverage.isVisible()
-        assert hub.settings.word_links.word_links.isVisible()
+        assert hub.settings._current == ""
+        assert hub.settings.rows_box.isVisible()
+        for group in ("languages", "look", "words", "sessions", "keys"):
+            assert not hub.settings.is_section_expanded(group), group
+        assert not hub.settings.word_links.isVisible()
     finally:
         built.close()
 

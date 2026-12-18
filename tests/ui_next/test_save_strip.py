@@ -1326,7 +1326,8 @@ def test_compact_caption_strip_keeps_handles_and_controls_in_the_window(
             assert viewport.rect().contains(
                 bar._start_handle.toAlignedRect().translated(bar.pos())
             )
-        assert strip.state.start_word.line_index == 3
+        assert strip.state.caption_count == 9
+        assert strip.state.start_word.line_key == win._finished_lines()[3].key
         _assert_strip_controls(win, strip)
         QTest.mouseClick(strip.cancel_button, Qt.MouseButton.LeftButton)
         assert win.save_strip is None and win.view.scroll.following

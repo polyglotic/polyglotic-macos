@@ -24,7 +24,7 @@ from polyglotic_desktop.ui_next.caption import canvas as caption_canvas
 from polyglotic_desktop.ui_next.caption.canvas import Canvas, _row_key
 from polyglotic_desktop.ui_next.caption_layout import LINK_MARK, CaptionLayout, Ink
 from polyglotic_desktop.ui_next.caption_marks import CaptionMarks
-from polyglotic_desktop.ui_next.views import captions
+from polyglotic_desktop.ui_next.views import captions, scene_orchestrator
 from polyglotic_desktop.ui_next.views.captions import Line
 
 NUDGE_PX = 1.0
@@ -239,6 +239,57 @@ def _links_while_spoken() -> Any:
     return patch.object(captions, "caption_rows", planted)
 
 
+SINK_PX = 40.0
+"""The sink: every row this far lower from a canvas's third paint, in px -
+more than the panel's padding under the newest row."""
+DROP_FRAMES = 6
+"""The drop: a caption wholly on screen is left out of this many paints."""
+
+
+def _rewait() -> Any:
+    """A caption's own revision treats its rows already shown as new: each
+    waits and fades in again."""
+    real = scene_orchestrator._Carried.shown
+
+    def planted(
+        self: scene_orchestrator._Carried, row: Any, retained: bool, rest: float
+    ) -> float | None:
+        return None if retained else real(self, row, retained, rest)
+
+    return patch.object(scene_orchestrator._Carried, "shown", planted)
+
+
+def _sink() -> Any:
+    def change(_canvas: Canvas, page: list[Any], paint: int) -> list[Any]:
+        return _lowered(page, SINK_PX) if paint >= AFTER_PAINTS else page
+
+    return _positions(change)
+
+
+def _drop() -> Any:
+    """From the first paint with two captions wholly on screen, the first
+    of them is left out for `DROP_FRAMES` paints, then put back."""
+    began: dict[int, int] = {}
+
+    def change(canvas: Canvas, page: list[Any], paint: int) -> list[Any]:
+        inside = [
+            line.key
+            for line, laid, y in page
+            if y >= canvas.clear_top and y + laid.height <= canvas.height()
+        ]
+        start = began.get(id(canvas))
+        if start is None:
+            if len(inside) < 2:
+                return page
+            start = began[id(canvas)] = paint
+        if paint - start >= DROP_FRAMES or not inside:
+            return page
+        canvas.update()  # the next paints put it back
+        return [(line, laid, y) for line, laid, y in page if line.key != inside[0]]
+
+    return _positions(change)
+
+
 PLANTS: dict[str, tuple[Callable[[], Any], str]] = {
     "nudge": (_nudge, f"every row {NUDGE_PX:g} px lower from a canvas's third paint"),
     "fall": (_fall, f"every row {FALL_PX:g} px lower for one frame"),
@@ -252,6 +303,9 @@ PLANTS: dict[str, tuple[Callable[[], Any], str]] = {
     "shifted-links": (_shifted_links, "the translation's links one colour on"),
     "links-near-the-text": (_links_near_the_text, "link colours like the text kept"),
     "links-while-spoken": (_links_while_spoken, "a live caption's words linked"),
+    "rewait": (_rewait, "rows already shown wait and fade in again on a revision"),
+    "sink": (_sink, f"every row {SINK_PX:g} px lower from a canvas's third paint"),
+    "drop": (_drop, f"a caption on screen left out of {DROP_FRAMES} paints"),
 }
 
 

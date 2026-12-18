@@ -1,0 +1,1171 @@
+{
+  "schema_version": 1,
+  "name": "provisional_to_finished_burst",
+  "covers": [
+    "B-L1",
+    "B-F1"
+  ],
+  "view": {
+    "mode": "steady",
+    "target": "en",
+    "max_lines": 3
+  },
+  "events": [
+    {
+      "at_seconds": 0.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "一",
+            "translations": {
+              "en": "One"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.2,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "一二三",
+            "translations": {
+              "en": "One two three"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.30000000000000004,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p2",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "四",
+            "translations": {
+              "en": "Four"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.4,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p1",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "一二三。",
+            "translations": {
+              "en": "One two three."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.5,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p2",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "四五",
+            "translations": {
+              "en": "Four five"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.6,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p3",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "六",
+            "translations": {
+              "en": "Six"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.65,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p2",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "四五。",
+            "translations": {
+              "en": "Four five."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.75,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p3",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "六七八。",
+            "translations": {
+              "en": "Six seven eight."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.85,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p4",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "九",
+            "translations": {
+              "en": "Nine"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.95,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "p4",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "九十。",
+            "translations": {
+              "en": "Nine ten."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at_seconds": 0.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "一",
+                "translation": "One",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.2,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "一二三",
+                "translation": "One two three",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "三",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.30000000000000004,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "一二三",
+                "translation": "One two three",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "三",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "四",
+                "translation": "Four",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.4,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "一二三。",
+                "translation": "One two three.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "三。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "四",
+                "translation": "Four",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.5,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "一二三。",
+                "translation": "One two three.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "三。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "四五",
+                "translation": "Four five",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "五",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.6,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "一二三。",
+                "translation": "One two three.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "三。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "四五",
+                "translation": "Four five",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "五",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "p3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "六",
+                "translation": "Six",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "六",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.65,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "一二三。",
+                "translation": "One two three.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "三。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "四五。",
+                "translation": "Four five.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "五。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "p3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "六",
+                "translation": "Six",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "六",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.75,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "p1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "一二三。",
+                "translation": "One two three.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "一",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "二",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "三。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "四五。",
+                "translation": "Four five.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "五。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "p3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "六七八。",
+                "translation": "Six seven eight.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "六",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "七",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "八。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.85,
+      "state": {
+        "lines": [
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "四五。",
+                "translation": "Four five.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "五。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "p3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "六七八。",
+                "translation": "Six seven eight.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "六",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "七",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "八。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 4,
+            "caption_id": "p4",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "九",
+                "translation": "Nine",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "九",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.95,
+      "state": {
+        "lines": [
+          {
+            "key": 2,
+            "caption_id": "p2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "四五。",
+                "translation": "Four five.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "四",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "五。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "p3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "六七八。",
+                "translation": "Six seven eight.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "六",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "七",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "八。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 4,
+            "caption_id": "p4",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "九十。",
+                "translation": "Nine ten.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "九",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "十。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

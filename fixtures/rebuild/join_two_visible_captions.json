@@ -1,0 +1,1710 @@
+{
+  "schema_version": 1,
+  "name": "join_two_visible_captions",
+  "covers": [
+    "B-F1",
+    "B-S1"
+  ],
+  "view": {
+    "mode": "steady",
+    "target": "en",
+    "max_lines": 3
+  },
+  "events": [
+    {
+      "at_seconds": 0.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我们明天",
+            "translations": {
+              "en": "We tomorrow"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.5,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j1",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我们明天去公园。",
+            "translations": {
+              "en": "We are going to the park tomorrow."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j2",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "公园里有很多花。",
+            "translations": {
+              "en": "There are many flowers in the park."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.9,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j12",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我们明天去公园。",
+            "translations": {
+              "en": "We are going to the park tomorrow."
+            }
+          },
+          {
+            "original": "公园里有很多花。",
+            "translations": {
+              "en": "There are many flowers in the park."
+            }
+          }
+        ],
+        "replaces": [
+          "j1",
+          "j2"
+        ]
+      }
+    },
+    {
+      "at_seconds": 2.7,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j3",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "下午我们回家，",
+            "translations": {
+              "en": "In the afternoon we go home,"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 3.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "y1",
+        "source_id": "speaker-b",
+        "kind": "finished",
+        "language": "en",
+        "languages_heard": [
+          "en"
+        ],
+        "clauses": [
+          {
+            "original": "That sounds lovely.",
+            "translations": {
+              "zh": "听起来很好。"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 3.3,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j4",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "晚上看电影。",
+            "translations": {
+              "en": "In the evening we watch a film."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 4.3,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "j34",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "下午我们回家，晚上看电影。",
+            "translations": {
+              "en": "In the afternoon we go home and watch a film."
+            }
+          }
+        ],
+        "replaces": [
+          "j3",
+          "j4"
+        ]
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at_seconds": 0.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我们明天",
+                "translation": "We tomorrow",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.5,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "j2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "公园里有很多花。",
+                "translation": "There are many flowers in the park.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "园",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "里",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "有",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "多",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "花。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.9,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j12",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "公园里有很多花。",
+                "translation": "There are many flowers in the park.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "园",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "里",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "有",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "多",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "花。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 2.7,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j12",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "公园里有很多花。",
+                "translation": "There are many flowers in the park.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "园",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "里",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "有",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "多",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "花。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "j3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "下午我们回家，",
+                "translation": "In the afternoon we go home,",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "下",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "午",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "回",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "家，",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 3.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j12",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "公园里有很多花。",
+                "translation": "There are many flowers in the park.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "园",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "里",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "有",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "多",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "花。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "j3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "下午我们回家，",
+                "translation": "In the afternoon we go home,",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "下",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "午",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "回",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "家，",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 4,
+            "caption_id": "y1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "That sounds lovely.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      4
+                    ],
+                    "after": 5,
+                    "text": "That",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      11
+                    ],
+                    "after": 12,
+                    "text": "sounds",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      19
+                    ],
+                    "after": 19,
+                    "text": "lovely.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 3.3,
+      "state": {
+        "lines": [
+          {
+            "key": 3,
+            "caption_id": "j3",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "下午我们回家，",
+                "translation": "In the afternoon we go home,",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "下",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "午",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "回",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "家，",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 4,
+            "caption_id": "y1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "That sounds lovely.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      4
+                    ],
+                    "after": 5,
+                    "text": "That",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      11
+                    ],
+                    "after": 12,
+                    "text": "sounds",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      19
+                    ],
+                    "after": 19,
+                    "text": "lovely.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 5,
+            "caption_id": "j4",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "晚上看电影。",
+                "translation": "In the evening we watch a film.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "晚",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "上",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "看",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "电",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "影。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 4.3,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "j12",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我们明天去公园。",
+                "translation": "We are going to the park tomorrow.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "明",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "天",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "去",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "园。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "公园里有很多花。",
+                "translation": "There are many flowers in the park.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "公",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "园",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "里",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "有",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "多",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "花。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "j34",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "下午我们回家，",
+                "translation": "In the afternoon we go home,",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "下",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "午",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "回",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "家，",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              },
+              {
+                "original": "晚上看电影。",
+                "translation": "In the evening we watch a film.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "晚",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "上",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "看",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "电",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "影。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 4,
+            "caption_id": "y1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "That sounds lovely.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      4
+                    ],
+                    "after": 5,
+                    "text": "That",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      11
+                    ],
+                    "after": 12,
+                    "text": "sounds",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      12,
+                      19
+                    ],
+                    "after": 19,
+                    "text": "lovely.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

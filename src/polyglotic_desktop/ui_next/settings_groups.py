@@ -1,30 +1,25 @@
-"""The overview's compact links to Settings groups."""
+"""The overview's compact links to Settings groups and section helper cards."""
 
 from collections.abc import Callable, Sequence
 
 from PySide6.QtCore import QEvent, Qt, QTimer, Signal
-from PySide6.QtGui import QResizeEvent, QShowEvent
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
-    QHBoxLayout,
     QLabel,
-    QLayout,
     QPushButton,
     QScrollArea,
-    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
 
 from polyglotic_desktop.core.learning.levels import LINKS_FROM
 from polyglotic_desktop.core.listening.display import JapaneseReading, LanguageLabel
-from polyglotic_desktop.ui_next import controls, glyphs, style
+from polyglotic_desktop.ui_next import controls
 from polyglotic_desktop.ui_next.controls import (
     INSET,
     Card,
     Flow,
-    Row,
     Segmented,
     SwitchRow,
     label,
@@ -32,103 +27,17 @@ from polyglotic_desktop.ui_next.controls import (
 from polyglotic_desktop.ui_next.explain import DescribedCombo, InfoButton
 from polyglotic_desktop.ui_next.languages import in_sentence, language_name
 from polyglotic_desktop.ui_next.os_words import pc_or_mac
+from polyglotic_desktop.ui_next.settings_accordion import (  # noqa: F401 - re-exported for callers
+    GROUP_ICON_SIZE,
+    GROUP_NAME_WIDTH,
+    GROUP_ROW_GAP,
+    GROUP_ROW_INSET,
+    AccordionSection,
+    NestedCollapsible,
+    SettingsGroupButton,
+)
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.panels import LanguagesView, LookView
-
-GROUP_ICON_SIZE = 18
-"""Logical pixels (16–20), keeping the icons smaller than the labels."""
-GROUP_NAME_WIDTH = 168
-"""Logical pixels at base text size (150–220), leaving space for summaries."""
-GROUP_ROW_GAP = 12
-"""Logical pixels (8–16), between the four columns."""
-GROUP_ROW_INSET = 8
-"""Logical pixels (6–10), an inset within the hover area."""
-
-
-class _Summary(QLabel):
-    """A group's summary on one line, cut with "…" where it's too long; the
-    whole of it goes to `cut` then, for the button's tooltip - and "" when
-    it all shows, as no tooltip repeats what's shown."""
-
-    def __init__(self, cut: Callable[[str], None]) -> None:
-        super().__init__()
-        self.setObjectName("settings.group.summary")
-        self.setProperty("role", "Faint")
-        self.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
-        self.setTextFormat(Qt.TextFormat.PlainText)
-        self.full = ""
-        self._cut = cut
-
-    def refresh(self) -> None:
-        shown = self.fontMetrics().elidedText(
-            self.full, Qt.TextElideMode.ElideRight, self.width()
-        )
-        self.setText(shown)
-        self._cut(self.full if shown != self.full else "")
-
-    def resizeEvent(self, event: QResizeEvent) -> None:
-        super().resizeEvent(event)
-        self.refresh()
-
-
-class SettingsGroupButton(QPushButton):
-    """A single mouse and keyboard target with a shared four-column layout."""
-
-    def __init__(self, key: str, title: str, glyph: glyphs.Glyph) -> None:
-        super().__init__()
-        self.setObjectName(f"settings.group.{key}")
-        self.setAccessibleName(title)
-        self.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.setProperty("kind", "ghost")
-        self.setProperty("settingsGroup", True)
-        self._glyph = glyph
-        self._icon = QLabel()
-        self._name = label(title, "RowTitle", wrap=True, copyable=False)
-        self._name.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
-        self._summary = _Summary(self.setToolTip)
-        self._chevron = QLabel()
-        row = QHBoxLayout(self)
-        row.setSizeConstraint(QLayout.SizeConstraint.SetMinimumSize)
-        row.setContentsMargins(
-            GROUP_ROW_INSET, GROUP_ROW_INSET, GROUP_ROW_INSET, GROUP_ROW_INSET
-        )
-        row.setSpacing(GROUP_ROW_GAP)
-        for part in (self._icon, self._name, self._summary, self._chevron):
-            part.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
-            row.addWidget(part)
-        row.setStretch(2, 1)
-        self._styled = False
-        self._name.setFixedWidth(style.px(GROUP_NAME_WIDTH))
-
-    def set_summary(self, text: str) -> None:
-        if self.accessibleDescription() == text:
-            return
-        self.setAccessibleDescription(text)
-        self._summary.full = text
-        self._summary.refresh()
-
-    def _apply_style(self) -> None:
-        self._styled = True
-        self._name.setFixedWidth(style.px(GROUP_NAME_WIDTH))
-        ink = style.current()["TEXT_DIM"]
-        for view, glyph in (
-            (self._icon, self._glyph),
-            (self._chevron, glyphs.Glyph.CHEVRON_RIGHT),
-        ):
-            view.setPixmap(
-                glyphs.icon(glyph, ink, GROUP_ICON_SIZE).pixmap(GROUP_ICON_SIZE)
-            )
-        self._summary.refresh()
-
-    def showEvent(self, event: QShowEvent) -> None:
-        if not self._styled:
-            self._apply_style()
-        super().showEvent(event)
-
-    def changeEvent(self, event: QEvent) -> None:
-        super().changeEvent(event)
-        if event.type() in (QEvent.Type.StyleChange, QEvent.Type.PaletteChange):
-            self._apply_style()
 
 
 def _tr(text: str) -> str:
@@ -139,14 +48,33 @@ def _trn(text: str, n: int) -> str:
     return QApplication.translate("Settings", text, None, n)
 
 
+def _set_combo_data(combo: DescribedCombo, data: object) -> None:
+    index = max(0, combo.findData(data))
+    blocked = combo.blockSignals(True)
+    combo.setCurrentIndex(index)
+    combo.blockSignals(blocked)
+
+
+def _action_button(text: str, name: str, clicked: Callable[[], None]) -> QPushButton:
+    button = QPushButton(text)
+    button.setObjectName(name)
+    button.setCursor(Qt.CursorShape.PointingHandCursor)
+    button.clicked.connect(clicked)
+    return button
+
+
+def _mark_row(widget: QWidget, name: str, title: str) -> None:
+    widget.setObjectName(name)
+    widget.setProperty("settingsRow", True)
+    widget.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
+    widget.setAccessibleName(title)
+
+
 def _subrow(
     name: str, title: str, info_text: str, info_name: str
 ) -> tuple[QFrame, QVBoxLayout, InfoButton]:
     frame = QFrame()
-    frame.setObjectName(name)
-    frame.setProperty("settingsRow", True)
-    frame.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-    frame.setAccessibleName(title)
+    _mark_row(frame, name, title)
     col = QVBoxLayout(frame)
     col.setContentsMargins(INSET, 8, INSET, 8)
     col.setSpacing(6)
@@ -279,10 +207,7 @@ class LanguageLabelCard(Card):
         self.destroyed.connect(lambda *_: stop())
 
     def _sync(self) -> None:
-        index = max(0, self.combo.findData(self._look.value.language_label))
-        blocked = self.combo.blockSignals(True)
-        self.combo.setCurrentIndex(index)
-        self.combo.blockSignals(blocked)
+        _set_combo_data(self.combo, self._look.value.language_label)
 
 
 def focus_home_control(home_page: QWidget, key: str) -> None:
@@ -318,24 +243,68 @@ def focus_home_control(home_page: QWidget, key: str) -> None:
     QTimer.singleShot(0, target, land)
 
 
-class ListeningCard(Card):
-    """Settings › Listening: route to Home's Sound card and Mandarin script
-    choice."""
+class MandarinScriptCard(Card):
+    """Mandarin Simplified/Traditional script choice inside Settings › Languages."""
+
+    def __init__(self, session_languages: LanguagesView) -> None:
+        title = _tr("Show Mandarin in")
+        super().__init__(
+            title,
+            _tr("The characters Mandarin captions are written in, with Detect too."),
+        )
+        _mark_row(self, "settings.mandarin_card", title)
+        self._languages = session_languages
+        self.mandarin_script = Segmented(
+            [
+                (False, _tr("Simplified ({sample})").format(sample="汉字")),
+                (True, _tr("Traditional ({sample})").format(sample="漢字")),
+            ],
+            session_languages.value.traditional,
+        )
+        self.mandarin_script.setObjectName("settings.languages.mandarin_script")
+        self.mandarin_script.setAccessibleName(title)
+        self.mandarin_script.changed.connect(
+            lambda on: session_languages.set_traditional(bool(on))
+        )
+        assert self.title is not None
+        self.column.removeWidget(self.title)
+        line = Flow()
+        line.setContentsMargins(INSET, 0, INSET, 0)
+        line.addWidget(self.title)
+        line.add_stretch()
+        line.add_widget(self.mandarin_script)
+        self.column.insertLayout(0, line)
+        if self.subtitle is not None:
+            self.subtitle.setContentsMargins(INSET, 0, INSET, 0)
+        stop = session_languages.subscribe(self.refresh)
+        self.destroyed.connect(lambda *_: stop())
+
+    def refresh(self) -> None:
+        self.mandarin_script.set_value(self._languages.value.traditional)
+
+    def mandarin_words(self) -> str:
+        return (
+            _tr("Traditional")
+            if self._languages.value.traditional
+            else _tr("Simplified")
+        )
+
+
+class SoundLinkCard(Card):
+    """Quick route to Home's Sound card inside Settings › Sessions & Recording."""
 
     def __init__(
         self,
         open_sound: Callable[[], None],
-        session_languages: LanguagesView | None = None,
-        parent: QWidget | None = None,
+        mandarin_card: MandarinScriptCard | None = None,
     ) -> None:
-        super().__init__(_tr("Sound and speech"), parent=parent)
-        self.setObjectName("settings.listening_card")
-        self.setProperty("settingsRow", True)
-        self._languages = session_languages
-        self.open_sound = QPushButton(_tr("Open Sound on Home"))
-        self.open_sound.setObjectName("settings.listening.open_sound")
-        self.open_sound.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.open_sound.clicked.connect(open_sound)
+        title = _tr("Sound and speech")
+        super().__init__(title)
+        _mark_row(self, "settings.listening_card", title)
+        self._mandarin = mandarin_card
+        self.open_sound = _action_button(
+            _tr("Open Sound on Home"), "settings.listening.open_sound", open_sound
+        )
         sound_row = Flow()
         sound_row.setContentsMargins(INSET, 0, INSET, 0)
         sound_copy = label(
@@ -351,45 +320,16 @@ class ListeningCard(Card):
         sound_row.addWidget(self.open_sound)
         self.add(sound_row)
 
-        self.mandarin_script: Segmented | None = None
-        if session_languages is not None:
-            self.mandarin_script = Segmented(
-                [
-                    (False, _tr("Simplified ({sample})").format(sample="汉字")),
-                    (True, _tr("Traditional ({sample})").format(sample="漢字")),
-                ],
-                session_languages.value.traditional,
-            )
-            self.mandarin_script.setObjectName("settings.listening.mandarin_script")
-            self.mandarin_script.setAccessibleName(_tr("Show Mandarin in"))
-            self.mandarin_script.changed.connect(
-                lambda on: session_languages.set_traditional(bool(on))
-            )
-            self.add(
-                Row(
-                    _tr("Show Mandarin in"),
-                    _tr(
-                        "The characters Mandarin captions are written in, with "
-                        "Detect too."
-                    ),
-                    self.mandarin_script,
-                )
-            )
-            stop = session_languages.subscribe(self.refresh)
-            self.destroyed.connect(lambda *_: stop())
+    @property
+    def mandarin_script(self) -> Segmented | None:
+        return self._mandarin.mandarin_script if self._mandarin is not None else None
 
     def refresh(self) -> None:
-        if self._languages is not None and self.mandarin_script is not None:
-            self.mandarin_script.set_value(self._languages.value.traditional)
+        if self._mandarin is not None:
+            self._mandarin.refresh()
 
     def mandarin_words(self) -> str:
-        if self._languages is None:
-            return ""
-        return (
-            _tr("Traditional")
-            if self._languages.value.traditional
-            else _tr("Simplified")
-        )
+        return self._mandarin.mandarin_words() if self._mandarin is not None else ""
 
     def summary(self) -> str:
         sound = _tr("Sound on Home")
@@ -406,7 +346,6 @@ class SessionsExtras(QWidget):
 
     def __init__(
         self,
-        open_own_speech: Callable[[], None],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -416,10 +355,9 @@ class SessionsExtras(QWidget):
         column.setSpacing(12)
 
         self.side_panel_row = QFrame()
-        self.side_panel_row.setObjectName("settings.sessions.side_panel")
-        self.side_panel_row.setProperty("settingsRow", True)
-        self.side_panel_row.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
-        self.side_panel_row.setAccessibleName(_tr("Side panel"))
+        _mark_row(
+            self.side_panel_row, "settings.sessions.side_panel", _tr("Side panel")
+        )
         panel_col = QVBoxLayout(self.side_panel_row)
         panel_col.setContentsMargins(INSET, 8, INSET, 8)
         panel_col.setSpacing(6)
@@ -461,11 +399,12 @@ class SessionsExtras(QWidget):
         column.addWidget(self.side_panel_row)
 
         self.open_on_close_row = QFrame()
-        self.open_on_close_row.setObjectName("settings.sessions.open_on_close")
-        self.open_on_close_row.setProperty("settingsRow", True)
-        self.open_on_close_row.setFocusPolicy(Qt.FocusPolicy.ClickFocus)
         open_on_close_label = _tr("Open the transcript when a caption window closes")
-        self.open_on_close_row.setAccessibleName(open_on_close_label)
+        _mark_row(
+            self.open_on_close_row,
+            "settings.sessions.open_on_close",
+            open_on_close_label,
+        )
         close_col = QVBoxLayout(self.open_on_close_row)
         close_col.setContentsMargins(0, 4, 0, 4)
         close_col.setSpacing(0)
@@ -501,7 +440,6 @@ class SessionsExtras(QWidget):
             ),
             "settings.sessions.own_speech_info",
         )
-        own_row = Flow()
         own_note = label(
             _tr(
                 "Lines you speak are kept in History only while Show my speech "
@@ -511,21 +449,11 @@ class SessionsExtras(QWidget):
             wrap=True,
         )
         own_note.setObjectName("settings.sessions.own_speech_note")
-        own_row.addWidget(own_note)
-        own_row.add_stretch()
-        self.open_sound = QPushButton(_tr("Open Sound on Home"))
-        self.open_sound.setObjectName("settings.sessions.open_sound")
-        self.open_sound.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.open_sound.clicked.connect(open_own_speech)
-        own_row.addWidget(self.open_sound)
-        own_col.addLayout(own_row)
+        own_col.addWidget(own_note)
         column.addWidget(self.own_speech_row)
 
     def show_side_panel_tab(self, tab: str) -> None:
-        index = max(0, self.side_panel_tab.findData(tab))
-        blocked = self.side_panel_tab.blockSignals(True)
-        self.side_panel_tab.setCurrentIndex(index)
-        self.side_panel_tab.blockSignals(blocked)
+        _set_combo_data(self.side_panel_tab, tab)
 
     def show_open_transcript_on_close(self, on: bool) -> None:
         self.open_transcript_on_close.switch.set_quietly(on)
@@ -573,10 +501,9 @@ class WordsExtras(QWidget):
         self.readings_summary.setObjectName("look.words_readings_summary")
         readings_line.addWidget(self.readings_summary)
         readings_line.add_stretch()
-        self.open_readings = QPushButton(_tr("Reading options…"))
-        self.open_readings.setObjectName("look.open_readings")
-        self.open_readings.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.open_readings.clicked.connect(self.readings_wanted)
+        self.open_readings = _action_button(
+            _tr("Reading options…"), "look.open_readings", self.readings_wanted.emit
+        )
         readings_line.addWidget(self.open_readings)
         readings_col.addLayout(readings_line)
         column.addWidget(self.readings_row)
@@ -603,11 +530,7 @@ class WordsExtras(QWidget):
         codes = [code for code, _ in limits]
         if codes and codes == list(self.link_limit_combos):
             for code, limit in limits:
-                combo = self.link_limit_combos[code]
-                index = max(0, combo.findData(limit))
-                blocked = combo.blockSignals(True)
-                combo.setCurrentIndex(index)
-                combo.blockSignals(blocked)
+                _set_combo_data(self.link_limit_combos[code], limit)
             return
         while self._link_limits_box.count():
             old = self._link_limits_box.takeAt(0)

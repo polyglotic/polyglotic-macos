@@ -25,7 +25,7 @@ SHA = "abc123"
 # Row 42 follows the seven Settings groups, working search, and shared Word links.
 ROW_42_TEST_STATE = "w4_settings"
 ROW_42_TEST_CHECKS = {
-    "seven_groups_in_order",
+    "five_accordion_sections_in_order",
     "working_search_field",
     "no_preset_band",
     "no_more_list",
@@ -734,8 +734,8 @@ def add_settings_evidence(index: Evidence, state: str, checks: Collection[str]) 
         ("capture_light_largest", "missing capture light largest"),
         ("state", "settings require state w4_settings"),
         (
-            "seven_groups_in_order",
-            "missing release check seven_groups_in_order",
+            "five_accordion_sections_in_order",
+            "missing release check five_accordion_sections_in_order",
         ),
         ("working_search_field", "missing release check working_search_field"),
         ("no_preset_band", "missing release check no_preset_band"),

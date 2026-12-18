@@ -1574,10 +1574,10 @@ STATES = [
         ("settings_app", settings("app")),
         (
             "settings_language_restart",
-            settings("app", pick_language="de"),
+            settings("app_language", pick_language="de"),
         ),
         ("settings_minimum", settings("", roomy_size())),
-        ("settings_everyday_menu", settings("", open_language_menu=True)),
+        ("settings_everyday_menu", settings("app_language", open_language_menu=True)),
         ("settings_sessions", settings("sessions", recording_available=True)),
         (
             "settings_words",

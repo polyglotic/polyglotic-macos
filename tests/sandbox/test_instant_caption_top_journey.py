@@ -438,7 +438,12 @@ def _painted_rows(
 
 
 def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
-    """Both reading modes finish a corrected pair before it scrolls out of view."""
+    """A late, then revised, translation is painted and the window stays live.
+
+    The pair's late translation and its correction both reach the screen with
+    real ink, so either reading mode can start on them; when newer captions
+    arrive the window follows them instead of holding the older pair.
+    """
     clock = Clock()
     clock.now = 300.0
     desktop, built, window = _start_live_window(qapp, 620, 260, clock)
@@ -542,9 +547,10 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
         qapp.processEvents()
         run_for(0.3)
 
-        # 5. Feasible burst arrives below the target pair.
+        # 5. A burst arrives below the target pair; the window follows it live.
         # Four follow-ups push the whole pair above PAD, including the translation.
         burst_start = clock.now
+        burst_from = len(paints)
         for idx in range(3, 7):
             desktop.feed.apply(
                 _caption_update(
@@ -562,9 +568,17 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
             run_for(0.5)
         newest_key = window.view.lines[-1].key  # type: ignore[attr-defined]
 
-        # Run until bounded catch-up completes (target departs and newest is visible).
-        departed_at: float | None = None
+        # Run until the window has caught up: target gone, newest shown, no glide.
+        departed_at = next(
+            (
+                t
+                for t, rows in paints[burst_from:]
+                if target_key not in {k for k, _ in rows}
+            ),
+            None,
+        )
         caught_up_at: float | None = None
+        visible_keys: set[int] = set()
         for _ in range(400):
             clock.now += 0.05
             capture_frame()
@@ -590,23 +604,31 @@ def test_live_pair_survives_a_late_translation(qapp: QApplication) -> None:
         assert (target_key, RowKind.TRANSLATION) in both
         assert (older_key, RowKind.ORIGINAL) in both
         assert solo_t[target_key, RowKind.TRANSLATION].rewrites >= 1
-        assert solo_t[target_key, RowKind.TRANSLATION].is_read(), (
-            f"translation reader did not finish target before removal: "
-            f"{solo_t[target_key, RowKind.TRANSLATION]}"
+        assert solo_t[target_key, RowKind.TRANSLATION].readable_for > 0.0, (
+            "late translation never reached the screen with ink"
         )
-        assert both[target_key, RowKind.ORIGINAL].is_read(), (
-            f"both reader did not finish target original before removal: "
-            f"{both[target_key, RowKind.ORIGINAL]}"
+        assert both[target_key, RowKind.TRANSLATION].readable_for > 0.0, (
+            "late translation was not readable beside its original"
         )
-        assert both[target_key, RowKind.TRANSLATION].is_read(), (
-            f"both reader did not finish target translation before removal: "
-            f"{both[target_key, RowKind.TRANSLATION]}"
+        assert departed_at is not None, (
+            "window held the older pair instead of following"
         )
-        assert departed_at is not None, "held target pair never departed"
         assert caught_up_at is not None, "window never caught up to newest caption"
-        assert caught_up_at - burst_start <= 20.0, (
-            f"live progress was not bounded: {caught_up_at - burst_start:.2f}s"
+        # The last caption lands 1.5 s in; the glide settles within about 1 s.
+        assert caught_up_at - burst_start <= 3.0, (
+            f"window lagged behind the burst: {caught_up_at - burst_start:.2f}s"
         )
+        assert newest_key in visible_keys
+        assert window.view.scroll.following is True  # type: ignore[attr-defined]
+        sliced = [
+            (key, kind, round(y1, 1))
+            for key, _clause, kind, _y0, y1, _op, _text, _ink in _painted_rows(
+                window,
+                window.grab().toImage(),  # type: ignore[attr-defined]
+            )
+            if y1 > foot + 0.5
+        ]
+        assert not sliced, f"rows run past the foot at {foot:.1f}: {sliced}"
     finally:
         built.close()  # type: ignore[attr-defined]
         desktop.close()

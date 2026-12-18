@@ -435,6 +435,54 @@ def _build_line_words(
     return words, heard_words
 
 
+def build_strip_line_from_session(
+    row: SessionLine,
+    *,
+    line_index: int = 0,
+    base_index: int = 0,
+    translation_language: str = "",
+) -> StripLine | None:
+    """Convert one archived `SessionLine` row into a `StripLine`, or None if blank."""
+    original = row.edited_original or row.edited or row.original
+    if not original.strip():
+        return None
+    line_id = str(row.number)
+    words, heard_words = _build_line_words(
+        line_index=line_index,
+        line_id=line_id,
+        line_key=row.number,
+        original=original,
+        heard_original=row.original,
+        words_json=row.words_json,
+        start_ms=row.start_ms,
+        end_ms=row.end_ms,
+        base_index=base_index,
+    )
+    if not words:
+        return None
+    return StripLine(
+        line_index=line_index,
+        line_id=line_id,
+        line_key=row.number,
+        caption_id=str(row.number),
+        source_id=row.source_id,
+        speaker="You" if row.by_you else row.source_id,
+        language=row.spoken_language,
+        translation=row.corrected_translation,
+        translation_language=translation_language,
+        heard_original=row.original,
+        original=original,
+        heard_translation=row.translation,
+        edited=row.has_edit,
+        start_ms=row.start_ms,
+        end_ms=row.end_ms,
+        words=words,
+        heard_words=heard_words,
+        session_id=row.session_id,
+        line_number=row.number,
+    )
+
+
 def build_strip_lines_from_session(
     rows: Sequence[SessionLine],
     *,
@@ -444,47 +492,16 @@ def build_strip_lines_from_session(
     lines: list[StripLine] = []
     word_cursor = 0
     for row in rows:
-        original = row.edited_original or row.edited or row.original
-        if not original.strip():
-            continue
-        line_id = str(row.number)
-        words, heard_words = _build_line_words(
+        item = build_strip_line_from_session(
+            row,
             line_index=len(lines),
-            line_id=line_id,
-            line_key=row.number,
-            original=original,
-            heard_original=row.original,
-            words_json=row.words_json,
-            start_ms=row.start_ms,
-            end_ms=row.end_ms,
             base_index=word_cursor,
+            translation_language=translation_language,
         )
-        if not words:
+        if item is None:
             continue
-        word_cursor += len(words)
-        lines.append(
-            StripLine(
-                line_index=len(lines),
-                line_id=line_id,
-                line_key=row.number,
-                caption_id=str(row.number),
-                source_id=row.source_id,
-                speaker="You" if row.by_you else row.source_id,
-                language=row.spoken_language,
-                translation=row.corrected_translation,
-                translation_language=translation_language,
-                heard_original=row.original,
-                original=original,
-                heard_translation=row.translation,
-                edited=row.has_edit,
-                start_ms=row.start_ms,
-                end_ms=row.end_ms,
-                words=words,
-                heard_words=heard_words,
-                session_id=row.session_id,
-                line_number=row.number,
-            )
-        )
+        word_cursor += len(item.words)
+        lines.append(item)
     return lines
 
 
@@ -510,6 +527,117 @@ def original_bounds(
     return (*first, *last) if first and last else None
 
 
+def build_strip_line_from_caption_line(
+    raw: Line,
+    *,
+    speaker: Callable[[Line], str],
+    edit_for: Callable[[Line], TranscriptEdit | None] | None = None,
+    line_for: Callable[[str], LineRef | None] | None = None,
+    archive_row_for: Callable[[LineRef], SessionLine | None] | None = None,
+    caption_of: Callable[[int], Caption | None] | None = None,
+    line_index: int = 0,
+    base_index: int = 0,
+) -> StripLine | None:
+    """Convert one live caption/transcript `Line` into a `StripLine`, or None if blank."""
+    if raw.live:
+        return None
+    orig_rows = [r for r in raw.rows if r.kind is RowKind.ORIGINAL]
+    trans_rows = [r for r in raw.rows if r.kind is RowKind.TRANSLATION]
+    caption = caption_of(raw.key) if caption_of is not None else None
+    heard_orig = join_text(
+        r.text.removesuffix(LIVE_TRAIL) for r in orig_rows if r.text.strip()
+    )
+    if not heard_orig.strip() and caption is not None:
+        heard_orig = caption.original.strip()
+    heard_trans = join_text(
+        r.text.removesuffix(LIVE_TRAIL) for r in trans_rows if r.text.strip()
+    )
+    caption_trans_lang = (
+        next(
+            (lang for clause in caption.clauses for lang in clause.translations),
+            None,
+        )
+        if caption is not None
+        else None
+    )
+    if (
+        not heard_trans.strip()
+        and caption is not None
+        and caption_trans_lang is not None
+    ):
+        heard_trans = caption.translation(caption_trans_lang).strip()
+    edit = edit_for(raw) if edit_for is not None else None
+    original = edit.original if edit is not None and edit.applied else heard_orig
+    translation = edit.translation if edit is not None and edit.applied else heard_trans
+    if not original.strip():
+        return None
+    ref = line_for(raw.caption_id) if line_for is not None and raw.caption_id else None
+    archived = (
+        archive_row_for(ref)
+        if ref is not None and archive_row_for is not None
+        else None
+    )
+    if archived is not None and edit is None and archived.has_edit:
+        original = archived.edited_original or archived.edited or original
+        translation = archived.corrected_translation
+    line_id = (
+        str(ref.line_number) if ref is not None else str(raw.caption_id or raw.key)
+    )
+    start_ms = archived.start_ms if archived is not None else None
+    end_ms = archived.end_ms if archived is not None else None
+    words_json = archived.words_json if archived is not None else ""
+    started_at_ms = round(raw.started_at.timestamp() * 1000)
+    words, heard_words = _build_line_words(
+        line_index=line_index,
+        line_id=line_id,
+        line_key=raw.key,
+        original=original,
+        heard_original=heard_orig,
+        words_json=words_json,
+        start_ms=start_ms,
+        end_ms=end_ms,
+        base_index=base_index,
+    )
+    if not words:
+        return None
+    language = (
+        str(orig_rows[0].language)
+        if orig_rows and orig_rows[0].language
+        else (
+            str(caption.language)
+            if caption is not None and caption.language
+            else (str(raw.heard[0]) if raw.heard else "")
+        )
+    )
+    trans_lang = (
+        str(trans_rows[0].language)
+        if trans_rows and trans_rows[0].language
+        else (str(caption_trans_lang) if caption_trans_lang is not None else "")
+    )
+    return StripLine(
+        line_index=line_index,
+        line_id=line_id,
+        line_key=raw.key,
+        caption_id=str(raw.caption_id),
+        source_id=str(raw.source),
+        speaker=speaker(raw),
+        language=language,
+        translation=translation,
+        translation_language=trans_lang,
+        heard_original=heard_orig,
+        original=original,
+        heard_translation=heard_trans,
+        edited=(original != heard_orig or translation != heard_trans),
+        start_ms=start_ms,
+        end_ms=end_ms,
+        started_at_ms=started_at_ms,
+        words=words,
+        heard_words=heard_words,
+        session_id=ref.session_id if ref is not None else None,
+        line_number=ref.line_number if ref is not None else None,
+    )
+
+
 def build_strip_lines_from_caption_lines(
     raw_lines: Sequence[Line],
     *,
@@ -523,112 +651,20 @@ def build_strip_lines_from_caption_lines(
     lines: list[StripLine] = []
     word_cursor = 0
     for raw in raw_lines:
-        if raw.live:
-            continue
-        orig_rows = [r for r in raw.rows if r.kind is RowKind.ORIGINAL]
-        trans_rows = [r for r in raw.rows if r.kind is RowKind.TRANSLATION]
-        caption = caption_of(raw.key) if caption_of is not None else None
-        heard_orig = join_text(
-            r.text.removesuffix(LIVE_TRAIL) for r in orig_rows if r.text.strip()
-        )
-        if not heard_orig.strip() and caption is not None:
-            heard_orig = caption.original.strip()
-        heard_trans = join_text(
-            r.text.removesuffix(LIVE_TRAIL) for r in trans_rows if r.text.strip()
-        )
-        caption_trans_lang = (
-            next(
-                (lang for clause in caption.clauses for lang in clause.translations),
-                None,
-            )
-            if caption is not None
-            else None
-        )
-        if (
-            not heard_trans.strip()
-            and caption is not None
-            and caption_trans_lang is not None
-        ):
-            heard_trans = caption.translation(caption_trans_lang).strip()
-        edit = edit_for(raw) if edit_for is not None else None
-        original = edit.original if edit is not None and edit.applied else heard_orig
-        translation = (
-            edit.translation if edit is not None and edit.applied else heard_trans
-        )
-        if not original.strip():
-            continue
-        ref = (
-            line_for(raw.caption_id)
-            if line_for is not None and raw.caption_id
-            else None
-        )
-        archived = (
-            archive_row_for(ref)
-            if ref is not None and archive_row_for is not None
-            else None
-        )
-        if archived is not None and edit is None and archived.has_edit:
-            original = archived.edited_original or archived.edited or original
-            translation = archived.corrected_translation
-        line_id = (
-            str(ref.line_number) if ref is not None else str(raw.caption_id or raw.key)
-        )
-        start_ms = archived.start_ms if archived is not None else None
-        end_ms = archived.end_ms if archived is not None else None
-        words_json = archived.words_json if archived is not None else ""
-        started_at_ms = round(raw.started_at.timestamp() * 1000)
-        words, heard_words = _build_line_words(
+        item = build_strip_line_from_caption_line(
+            raw,
+            speaker=speaker,
+            edit_for=edit_for,
+            line_for=line_for,
+            archive_row_for=archive_row_for,
+            caption_of=caption_of,
             line_index=len(lines),
-            line_id=line_id,
-            line_key=raw.key,
-            original=original,
-            heard_original=heard_orig,
-            words_json=words_json,
-            start_ms=start_ms,
-            end_ms=end_ms,
             base_index=word_cursor,
         )
-        if not words:
+        if item is None:
             continue
-        word_cursor += len(words)
-        language = (
-            str(orig_rows[0].language)
-            if orig_rows and orig_rows[0].language
-            else (
-                str(caption.language)
-                if caption is not None and caption.language
-                else (str(raw.heard[0]) if raw.heard else "")
-            )
-        )
-        trans_lang = (
-            str(trans_rows[0].language)
-            if trans_rows and trans_rows[0].language
-            else (str(caption_trans_lang) if caption_trans_lang is not None else "")
-        )
-        lines.append(
-            StripLine(
-                line_index=len(lines),
-                line_id=line_id,
-                line_key=raw.key,
-                caption_id=str(raw.caption_id),
-                source_id=str(raw.source),
-                speaker=speaker(raw),
-                language=language,
-                translation=translation,
-                translation_language=trans_lang,
-                heard_original=heard_orig,
-                original=original,
-                heard_translation=heard_trans,
-                edited=(original != heard_orig or translation != heard_trans),
-                start_ms=start_ms,
-                end_ms=end_ms,
-                started_at_ms=started_at_ms,
-                words=words,
-                heard_words=heard_words,
-                session_id=ref.session_id if ref is not None else None,
-                line_number=ref.line_number if ref is not None else None,
-            )
-        )
+        word_cursor += len(item.words)
+        lines.append(item)
     return lines
 
 

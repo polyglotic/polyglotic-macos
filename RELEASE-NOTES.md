@@ -60,6 +60,8 @@ change is being confirmed.
 
 ### Better
 
+- Settings now open on one page with five expandable sections instead of separate subpages.
+
 ### Fixed
 
 - The tip in Saved sentences now explains how to bookmark a caption.

@@ -183,7 +183,9 @@ def test_old_new_words_queries_open_word_links(qapp: QApplication) -> None:
             assert _in_view(beyond) and beyond.isEnabled()
             QTest.mouseClick(beyond, Qt.MouseButton.LeftButton)
             assert beyond.isChecked()
-            QTest.mouseClick(page.back_to_rows, Qt.MouseButton.LeftButton)
+            words_header = page.findChild(QAbstractButton, "settings.group.words")
+            assert words_header is not None
+            QTest.mouseClick(words_header, Qt.MouseButton.LeftButton)
             qapp.processEvents()
             assert _in_view(field) and not links.isVisible()
     finally:

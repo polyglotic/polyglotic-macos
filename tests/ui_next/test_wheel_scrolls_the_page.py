@@ -243,10 +243,11 @@ def test_the_wheel_over_a_list_scrolls_settings(
     built.hub.window.resize(built.hub.window.minimumSize())
     built.hub.window.go_to("settings")
     page = built.hub.settings
-    page.show_rows()
+    page.show_section("languages")
+    page.readings_sub.set_expanded(True)
     page.verticalScrollBar().setValue(0)
     qapp.processEvents()
-    box = page.language_picker  # App language's list, at the top
+    box = page.language_picker  # App language's list, at the top of Languages
     bar = page.verticalScrollBar()
     page.ensureWidgetVisible(box, 0, 40)  # the other rows below it: room to scroll
     qapp.processEvents()
@@ -264,7 +265,7 @@ def test_a_slider_takes_the_wheel_once_clicked_until_the_pointer_leaves(
     built.hub.window.resize(built.hub.window.minimumSize())
     built.hub.window.go_to("settings")
     page = built.hub.settings
-    page.show_rows()
+    page.show_section("look")
     qapp.processEvents()
     slider = page.caption_contrast  # the Caption contrast row's
     bar = page.verticalScrollBar()

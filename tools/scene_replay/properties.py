@@ -16,7 +16,7 @@ from dataclasses import dataclass
 from typing import Any
 
 from tools.scene_replay import inks
-from tools.scene_replay.frames import FRAME, UNIT, Frame, Row, px
+from tools.scene_replay.frames import FRAME, UNIT, Frame, Row, Surface, px
 
 SLACK = 1
 """A move this small, in 1/64 px, is rounding, not a move."""
@@ -204,6 +204,169 @@ def waits_then_fades(frames: Sequence[Frame]) -> list[Broken]:
                         )
                     )
         before_rows = {row.id: row for row in frame.rows}
+    return broken
+
+
+def _inside(row: Row, surface: Surface) -> bool:
+    """The row's ink is all shown: none of it over the top or the foot."""
+    return bool(row.chars) and surface.top <= row.ink[1] and row.ink[3] <= surface.foot
+
+
+def _glyphs(row: Row) -> set[tuple[int, int | str]]:
+    return {(char.index, char.glyph) for char in row.chars}
+
+
+def _comparable(before: Frame, after: Frame) -> bool:
+    return (
+        before.rows is not after.rows
+        and before.bursts == after.bursts
+        and _same_room(before, after)
+    )
+
+
+def existing_text_never_refades(frames: Sequence[Frame]) -> list[Broken]:
+    """A row shown in full ink, all of it inside its surface, never fades
+    again: in the next frame it is at full opacity if it is there with any
+    of the same characters, and it never goes for a frame or more and comes
+    back as it was while its caption stays on the surface. A row that a
+    caption's own revision moves to another line or part is a new row, and
+    waits (`movement.a-new-row-waits-then-fades-in`); one whose text changed
+    while it was gone (a late translation) is new text."""
+    broken = []
+    reported: set[object] = set()
+    gone: dict[object, tuple[Row, int]] = {}
+    """Full rows missing since a frame, with the frame they went in."""
+    for before, after in itertools.pairwise(frames):
+        if before.rows is after.rows:
+            continue
+        if not _comparable(before, after):
+            gone.clear()
+            continue
+        surfaces = {s.name: s for s in before.surfaces}
+        now = {row.id: row for row in after.rows if row.opacity > 0}
+        keys = {(row.surface, row.key) for row in now.values()}
+        for rid, (row, went) in list(gone.items()):
+            if (row.surface, row.key) not in keys:
+                del gone[rid]
+            elif rid in now:
+                del gone[rid]
+                if _glyphs(now[rid]) == _glyphs(row) and ("gone", rid) not in reported:
+                    reported.add(("gone", rid))
+                    broken.append(
+                        Broken(
+                            after.n,
+                            f"a row in full ink went for {after.n - went} frame(s)"
+                            f" and came back (line {row.key}, {row.kind}, on"
+                            f" {row.surface})",
+                        )
+                    )
+        for row in before.rows:
+            surface = surfaces.get(row.surface)
+            if row.opacity < UNIT or surface is None or not _inside(row, surface):
+                continue
+            later = now.get(row.id)
+            if later is None:
+                if (row.surface, row.key) in keys:
+                    gone[row.id] = (row, after.n)
+            elif (
+                later.opacity < UNIT
+                and _glyphs(later) & _glyphs(row)
+                and ("faded", row.id) not in reported
+            ):
+                reported.add(("faded", row.id))
+                broken.append(
+                    Broken(
+                        after.n,
+                        f"a row in full ink faded to {later.opacity / UNIT:.2f}"
+                        f" (line {row.key}, {row.kind}, on {row.surface})",
+                    )
+                )
+    return broken
+
+
+TRANSCRIPT_SURFACE = "list"
+"""The transcript's surface: a list scrolled by the learner, clipped at its
+foot on purpose."""
+
+
+def no_bottom_clip_at_rest(frames: Sequence[Frame]) -> list[Broken]:
+    """Once the picture settles, no row shown in a caption window reaches
+    past its surface's foot - unless its caption alone is taller than the
+    surface."""
+    broken = []
+    reported: set[object] = set()
+    for frame in _still(frames):
+        surfaces = {s.name: s for s in frame.surfaces}
+        extent: dict[tuple[str, int], tuple[int, int]] = {}
+        for row in frame.rows:
+            top, foot = extent.get((row.surface, row.key), (row.top, row.top))
+            extent[row.surface, row.key] = (
+                min(top, row.top),
+                max(foot, row.top + row.height),
+            )
+        for row in frame.rows:
+            surface = surfaces.get(row.surface)
+            if (
+                surface is None
+                or surface.name == TRANSCRIPT_SURFACE
+                or row.opacity <= 0
+                # surface.foot is canvas.height() (PAD below Canvas's paint clip in drive.py).
+                or row.top + row.height <= surface.foot + SLACK
+                or (row.surface, row.key) in reported
+            ):
+                continue
+            top, foot = extent[row.surface, row.key]
+            if foot - top > surface.foot - surface.top:
+                continue  # the caption alone is taller than the surface
+            reported.add((row.surface, row.key))
+            broken.append(
+                Broken(
+                    frame.n,
+                    f"a row reaches {px(row.top + row.height - surface.foot):.1f} px"
+                    f" past the foot at rest (line {row.key}, {row.kind}, on"
+                    f" {row.surface})",
+                )
+            )
+    return broken
+
+
+def no_block_vanishes_on_join(frames: Sequence[Frame]) -> list[Broken]:
+    """A caption wholly inside its surface never goes for a frame or more
+    and comes back: not as captions join, nor as a run-on is trimmed. (A
+    caption joined into another goes for good.)"""
+    broken = []
+    reported: set[object] = set()
+    gone: dict[tuple[str, int], int] = {}
+    for before, after in itertools.pairwise(frames):
+        if before.rows is after.rows:
+            continue
+        if not _comparable(before, after):
+            gone.clear()
+            continue
+        surfaces = {s.name: s for s in before.surfaces}
+        now = {(row.surface, row.key) for row in after.rows if row.opacity > 0}
+        for key, went in list(gone.items()):
+            if key in now:
+                del gone[key]
+                if key not in reported:
+                    reported.add(key)
+                    broken.append(
+                        Broken(
+                            after.n,
+                            f"a caption went for {after.n - went} frame(s) and came"
+                            f" back (line {key[1]}, on {key[0]})",
+                        )
+                    )
+        shown: dict[tuple[str, int], bool] = {}
+        for row in before.rows:
+            surface = surfaces.get(row.surface)
+            if row.opacity <= 0 or surface is None:
+                continue
+            key = (row.surface, row.key)
+            shown[key] = shown.get(key, True) and _inside(row, surface)
+        for key, inside in shown.items():
+            if inside and key not in now:
+                gone.setdefault(key, after.n)
     return broken
 
 
@@ -543,5 +706,8 @@ PROPERTIES: dict[str, Callable[[Sequence[Frame]], list[Broken]]] = {
     "movement.no-sideways-slide": no_sideways_slide,
     "movement.the-approved-glide": approved_glide,
     "movement.a-new-row-waits-then-fades-in": waits_then_fades,
+    "movement.existing-text-never-refades": existing_text_never_refades,
+    "movement.no-bottom-clip-at-rest": no_bottom_clip_at_rest,
+    "movement.no-block-vanishes-on-join": no_block_vanishes_on_join,
 }
 """Each rule's property, by its id in `tests/ui_next/rules/rules.toml`."""

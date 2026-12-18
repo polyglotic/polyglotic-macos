@@ -70,6 +70,7 @@ _HANDLE_WIDTH = 4.0
 _HANDLE_GRAB_PAD = 14.0
 _BREAK_WIDTH = 1.0
 _BREAK_PAD = 6.0
+_LABEL_STYLES: dict[tuple[str, str, str], tuple[str, str, str]] = {}
 
 
 def _tr(text: str) -> str:
@@ -108,6 +109,25 @@ def commit_strip_save(
     )
 
 
+def _bounds_key(state: SaveStripState) -> tuple[int, int, int, int]:
+    s, e = state.start_word, state.end_word
+    return (s.line_key, s.word_index, e.line_key, e.word_index)
+
+
+def _set_text(widget: QLabel | QPushButton, text: str) -> bool:
+    if widget.text() == text:
+        return False
+    widget.setText(text)
+    return True
+
+
+def _set_shown(widget: QWidget, shown: bool) -> bool:
+    if widget.isHidden() != shown:
+        return False
+    widget.setVisible(shown)
+    return True
+
+
 def _viewport(parent: QWidget) -> QScrollArea:
     scroll = QScrollArea(parent)
     scroll.setFrameShape(QFrame.Shape.NoFrame)
@@ -122,6 +142,7 @@ class _WordStripBar(QWidget):
     """Painted word strip with 1-caption context, caption breaks, and drag handles."""
 
     range_changed = Signal()
+    drag_finished = Signal()
 
     def __init__(self, state: SaveStripState, scroll: QScrollArea) -> None:
         super().__init__(scroll)
@@ -137,63 +158,101 @@ class _WordStripBar(QWidget):
         self._end_handle = QRectF()
         self._dragging: Literal["start", "end"] | None = None
         self._drag_context_range: tuple[int, int] | None = None
-        self._bounds = (state.start, state.end)
+        self._bounds = _bounds_key(state)
         self._focus_start = False
-        self._relayout()
+        self._font_cache: (
+            tuple[tuple[str, int, int], QFont, QFontMetricsF, float] | None
+        ) = None
+        self._word_widths: dict[str, float] = {}
+        self._layout_key: tuple[int, int, int, tuple[str, int, int], int] | None = None
+
+    def _font_metrics(
+        self,
+    ) -> tuple[tuple[str, int, int], QFont, QFontMetricsF, float]:
+        font, px = self.font(), style.px(16)
+        key = (font.family(), px, int(QFont.Weight.Medium))
+        if self._font_cache is not None and self._font_cache[0] == key:
+            return self._font_cache
+        word_font = QFont(font)
+        word_font.setPixelSize(px)
+        word_font.setWeight(QFont.Weight.Medium)
+        fm = QFontMetricsF(word_font)
+        self._font_cache = (
+            key,
+            word_font,
+            fm,
+            max(float(style.px(28)), fm.height() + 8.0),
+        )
+        self._word_widths.clear()
+        return self._font_cache
 
     def _word_font(self) -> QFont:
-        font = QFont(self.font())
-        font.setPixelSize(style.px(16))
-        font.setWeight(QFont.Weight.Medium)
-        return font
+        return self._font_metrics()[1]
 
-    def _relayout(self) -> None:
-        self._word_rects.clear()
-        self._break_rects.clear()
+    def _update_handles(self, ctx_start: int) -> None:
+        self._start_handle = self._end_handle = QRectF()
+        rects = self._word_rects
+        for attr, idx, offset in (
+            ("_start_handle", self.state.start, -_WORD_GAP_X),
+            ("_end_handle", self.state.end, 3.0),
+        ):
+            pos = idx - ctx_start
+            if 0 <= pos < len(rects) and rects[pos][0].index == idx:
+                r = rects[pos][1]
+                hx = r.left() + offset if offset < 0 else r.right() + offset
+                setattr(
+                    self,
+                    attr,
+                    QRectF(hx, r.top() - 2.0, _HANDLE_WIDTH, r.height() + 4.0),
+                )
+
+    def _relayout(self) -> bool:
         ctx_start, ctx_end = self._drag_context_range or self.state.context_range()
-        words = self.state.words[ctx_start : ctx_end + 1]
-        fm = QFontMetricsF(self._word_font())
-        line_h = max(float(style.px(28)), fm.height() + 8.0)
-        self._scroll.setMinimumHeight(round(26 + line_h))
-        self._scroll.setMaximumHeight(
-            round(26 + line_h + (_VISIBLE_ROWS - 1) * (line_h + _ROW_GAP_Y))
-        )
-        x = 12.0
-        y = 12.0
-        max_x = self.width() - 12.0
-        self._start_handle = QRectF()
-        self._end_handle = QRectF()
-
-        for pos, word in enumerate(words):
-            if pos > 0 and word.line_index != words[pos - 1].line_index:
-                if x + _BREAK_PAD * 2 + _BREAK_WIDTH > max_x:
-                    x = 12.0
-                    y += line_h + _ROW_GAP_Y
-                self._break_rects.append(
-                    QRectF(x + _BREAK_PAD, y + 4.0, _BREAK_WIDTH, line_h - 8.0)
-                )
-                x += _BREAK_PAD * 2 + _BREAK_WIDTH
-            w_width = max(14.0, fm.horizontalAdvance(word.text) + 8.0)
-            if x + w_width > max_x and x > 12.0:
-                x = 12.0
-                y += line_h + _ROW_GAP_Y
-            # Handles occupy the gaps so moving either one never rewraps a word.
-            if word.index == self.state.start:
-                self._start_handle = QRectF(
-                    x - _WORD_GAP_X, y - 2.0, _HANDLE_WIDTH, line_h + 4.0
-                )
-            rect = QRectF(x, y, w_width, line_h)
-            self._word_rects.append((word, rect))
-            x += w_width + _WORD_GAP_X
-            if word.index == self.state.end:
-                self._end_handle = QRectF(
-                    rect.right() + 3.0, y - 2.0, _HANDLE_WIDTH, line_h + 4.0
-                )
-        bounds = (self.state.start, self.state.end)
+        font_key, _, fm, line_h = self._font_metrics()
+        layout_key = (ctx_start, ctx_end, self.width(), font_key, self.state.version)
+        height_changed = False
+        if layout_key != self._layout_key or not self._word_rects:
+            self._word_rects.clear()
+            self._break_rects.clear()
+            words = self.state.words[ctx_start : ctx_end + 1]
+            min_h = round(26 + line_h)
+            max_h = round(26 + line_h + (_VISIBLE_ROWS - 1) * (line_h + _ROW_GAP_Y))
+            if self._scroll.minimumHeight() != min_h:
+                self._scroll.setMinimumHeight(min_h)
+                height_changed = True
+            if self._scroll.maximumHeight() != max_h:
+                self._scroll.setMaximumHeight(max_h)
+                height_changed = True
+            widths = self._word_widths
+            x, y, max_x = 12.0, 12.0, self.width() - 12.0
+            for pos, word in enumerate(words):
+                if pos > 0 and word.line_index != words[pos - 1].line_index:
+                    if x + _BREAK_PAD * 2 + _BREAK_WIDTH > max_x:
+                        x, y = 12.0, y + line_h + _ROW_GAP_Y
+                    self._break_rects.append(
+                        QRectF(x + _BREAK_PAD, y + 4.0, _BREAK_WIDTH, line_h - 8.0)
+                    )
+                    x += _BREAK_PAD * 2 + _BREAK_WIDTH
+                w_width = widths.get(word.text)
+                if w_width is None:
+                    w_width = widths[word.text] = max(
+                        14.0, fm.horizontalAdvance(word.text) + 8.0
+                    )
+                if x + w_width > max_x and x > 12.0:
+                    x, y = 12.0, y + line_h + _ROW_GAP_Y
+                # Handles occupy the gaps so moving either one never rewraps a word.
+                self._word_rects.append((word, QRectF(x, y, w_width, line_h)))
+                x += w_width + _WORD_GAP_X
+            new_min_h = round(y + line_h + 14.0)
+            if self.minimumHeight() != new_min_h:
+                self.setMinimumHeight(new_min_h)
+                height_changed = True
+            self._layout_key = layout_key
+        self._update_handles(ctx_start)
+        bounds = _bounds_key(self.state)
         if bounds != self._bounds:
-            self._focus_start = bounds[0] != self._bounds[0]
+            self._focus_start = bounds[:2] != self._bounds[:2]
             self._bounds = bounds
-        self.setMinimumHeight(round(y + line_h + 14.0))
         if self._dragging is None:
             focus = self._start_handle.united(self._end_handle)
             if focus.height() + _ROW_GAP_Y > self._scroll.viewport().height():
@@ -205,6 +264,7 @@ class _WordStripBar(QWidget):
                 round((focus.height() + _ROW_GAP_Y) / 2),
             )
         self.update()
+        return height_changed
 
     def sizeHint(self) -> QSize:
         return QSize(320, self._scroll.maximumHeight())
@@ -255,7 +315,8 @@ class _WordStripBar(QWidget):
 
     def _end_drag(self) -> None:
         self._dragging = self._drag_context_range = None
-        self._relayout()
+        self.state.ensure_context()
+        self.drag_finished.emit()
 
     def _apply_drag(self, pos: QPointF) -> None:
         word = self._nearest_word(pos)
@@ -286,6 +347,7 @@ class _WordStripBar(QWidget):
                 or word.index > self.state.end
                 and self.state.set_end(word.index)
             ):
+                self.state.ensure_context()
                 self.range_changed.emit()
             event.accept()
             return
@@ -416,6 +478,7 @@ class SaveStripWidget(QFrame):
         scroll = _viewport(self)
         self.word_bar = _WordStripBar(self.state, scroll)
         self.word_bar.range_changed.connect(self._on_range_changed)
+        self.word_bar.drag_finished.connect(self._on_drag_finished)
         scroll.setWidget(self.word_bar)
         self.word_bar.setAutoFillBackground(False)
         root.addWidget(scroll)
@@ -553,32 +616,33 @@ class SaveStripWidget(QFrame):
 
     def _apply_theme(self) -> None:
         theme = style.current()
-        dark = QColor(theme["SURFACE"]).lightness() < 128
-        accent = _HANDLE_COLOR_DARK if dark else _HANDLE_COLOR_LIGHT
-        self.setStyleSheet(
-            f"""
-QFrame#save_strip {{
-    background: {theme["SURFACE"]};
-    border: 1px solid {theme["BORDER"]};
-    border-radius: 10px;
-}}
-QLabel#save_strip\\.note {{
-    color: {accent};
-    font-size: 12px;
-    font-weight: 600;
-}}
-QLabel#save_strip\\.translation {{
-    color: {theme["TEXT"]};
-    font-size: 14px;
-    font-weight: 600;
-}}
-QLabel#save_strip\\.translation_note,
-QLabel#save_strip\\.hint {{
-    color: {theme["TEXT_DIM"]};
-    font-size: 11px;
-}}
-"""
+        key = (theme["SURFACE"], theme["TEXT"], theme["TEXT_DIM"])
+        styles = _LABEL_STYLES.get(key)
+        if styles is None:
+            dark = QColor(key[0]).lightness() < 128
+            accent = _HANDLE_COLOR_DARK if dark else _HANDLE_COLOR_LIGHT
+            styles = (
+                f"color: {accent}; font-size: 12px; font-weight: 600;",
+                f"color: {key[1]}; font-size: 14px; font-weight: 600;",
+                f"color: {key[2]}; font-size: 11px;",
+            )
+            _LABEL_STYLES[key] = styles
+        self.note_label.setStyleSheet(styles[0])
+        self.translation_label.setStyleSheet(styles[1])
+        self.translation_note_label.setStyleSheet(styles[2])
+        self.hint_label.setStyleSheet(styles[2])
+        self._card_surface = QColor(theme["SURFACE"])
+        self._card_border = QColor(theme["BORDER"])
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setBrush(self._card_surface)
+        painter.setPen(QPen(self._card_border, 1.0))
+        painter.drawRoundedRect(
+            QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5), 10.0, 10.0
         )
+        painter.end()
 
     def _format_note(self) -> str:
         count = self.state.caption_count
@@ -607,18 +671,32 @@ QLabel#save_strip\\.hint {{
         return _tr("▶ Play")
 
     def _sync_ui(self, *, request_translation: bool = False) -> None:
-        self.note_label.setText(self._format_note())
-        self.word_bar._relayout()
+        note_changed = _set_text(self.note_label, self._format_note())
+        height_changed = self.word_bar._relayout()
         trans_text, show_full_note = self.state.translation_display()
-        self.translation_label.setText(trans_text)
-        if trans_text:
-            self.translation_view.show()
-        self.translation_note_label.setVisible(show_full_note)
-        self.play_button.setText(self._format_play_label())
-        self.prev_line_button.setEnabled(self.state.can_add_prev_line)
-        self.next_line_button.setEnabled(self.state.can_add_next_line)
-        self.edit_undo_button.setVisible(self.state.can_undo_edit)
-        self.resized_content.emit()
+        _set_text(self.translation_label, trans_text)
+        trans_vis = bool(trans_text) and _set_shown(self.translation_view, True)
+        _set_shown(self.translation_note_label, show_full_note)
+        old_play = self.play_button.text()
+        play_text = self._format_play_label()
+        play_len_changed = len(play_text) != len(old_play)
+        _set_text(self.play_button, play_text)
+        for btn, enabled in (
+            (self.prev_line_button, self.state.can_add_prev_line),
+            (self.next_line_button, self.state.can_add_next_line),
+        ):
+            if btn.isEnabled() != enabled:
+                btn.setEnabled(enabled)
+        undo_vis = _set_shown(self.edit_undo_button, self.state.can_undo_edit)
+        if (
+            self.word_bar._dragging is None
+            or height_changed
+            or note_changed
+            or trans_vis
+            or undo_vis
+            or play_len_changed
+        ):
+            self.resized_content.emit()
         if request_translation:
             self._maybe_request_exact_translation()
 
@@ -645,6 +723,9 @@ QLabel#save_strip\\.hint {{
 
     def _on_range_changed(self) -> None:
         self._sync_ui(request_translation=True)
+
+    def _on_drag_finished(self) -> None:
+        self._sync_ui(request_translation=False)
 
     def _add_prev_line(self) -> None:
         if self.state.add_prev_line():

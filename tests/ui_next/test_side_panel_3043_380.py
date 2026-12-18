@@ -237,7 +237,7 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
     from polyglotic_desktop.ui_next.views.side_panel import docked_glass_palette
 
     assert PANEL_GAP_PX.value == 0
-    assert 0.55 <= DOCKED_PANEL_MIN_OPACITY.value <= 0.65
+    assert DOCKED_PANEL_MIN_OPACITY.value == pytest.approx(0.88, abs=0.005)
 
     for panel_choice, app_dark, expected_bg in (
         ("dark", False, "#0a0c10"),
@@ -246,10 +246,13 @@ def test_option_a_glass_panel_follows_look_opacity_floor_and_contrast_floors(
         ("app", True, "#0a0c10"),
     ):
         low_look = CaptionLook(opacity=0.25).with_panel(panel_choice, app_dark=app_dark)
+        expected_floor = max(low_look.text_opacity, DOCKED_PANEL_MIN_OPACITY.value)
         floor = docked_panel_opacity(low_look)
-        assert floor == pytest.approx(DOCKED_PANEL_MIN_OPACITY.value, abs=0.005)
+        assert floor == pytest.approx(expected_floor, abs=0.005)
         mid_look = CaptionLook(opacity=0.65).with_panel(panel_choice, app_dark=app_dark)
-        assert docked_panel_opacity(mid_look) == pytest.approx(0.65, abs=0.005)
+        assert docked_panel_opacity(mid_look) == pytest.approx(
+            expected_floor, abs=0.005
+        )
         high_look = CaptionLook(opacity=0.97).with_panel(
             panel_choice, app_dark=app_dark
         )
@@ -1103,20 +1106,26 @@ def test_preview28_strict_caption_look_theme_isolation(
 def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
     qapp: QApplication, history_file: Path
 ) -> None:
-    """docked_panel_opacity follows look.opacity across translucent (0.65) and opaque
-    (1.0) in both Dark and Light, and tracks per-window opacity changes."""
+    """docked_panel_opacity holds the frosted floor (0.88 in Dark, 0.95 in Light)
+    and scales smoothly up to 1.0 above it, tracking per-window opacity changes."""
+    from polyglotic_desktop.ui_next.views.caption_window import LIGHT_BACKING
     from polyglotic_desktop.ui_next.views.panel_placement import (
         DOCKED_PANEL_MIN_OPACITY,
         docked_panel_opacity,
     )
 
-    assert DOCKED_PANEL_MIN_OPACITY.value <= 0.65
-    for panel_choice, app_dark in (("dark", True), ("light", True), ("light", False)):
-        for target in (0.65, 0.78, 0.88, 1.0):
+    assert DOCKED_PANEL_MIN_OPACITY.value == pytest.approx(0.88, abs=0.005)
+    for panel_choice, app_dark, expected_floor in (
+        ("dark", True, 0.88),
+        ("light", True, LIGHT_BACKING),
+        ("light", False, LIGHT_BACKING),
+    ):
+        for target in (0.0, 0.55, 0.88, 0.97, 1.0):
             look = CaptionLook(opacity=target).with_panel(
                 panel_choice, app_dark=app_dark
             )
-            assert docked_panel_opacity(look) == pytest.approx(target, abs=0.005), (
+            expected = max(target, expected_floor)
+            assert docked_panel_opacity(look) == pytest.approx(expected, abs=0.005), (
                 panel_choice,
                 target,
             )
@@ -1136,20 +1145,95 @@ def test_preview28_docked_panel_opacity_tracks_caption_look_and_window_slider(
         panel = caption.findChild(SidePanel)
         assert panel is not None and panel.isVisible()
 
-        # Per-window opacity slider propagates to docked SidePanel cleanly.
-        built.windows._set_opacity(caption, 0.65)
+        # Per-window opacity slider never makes Light SidePanel more transparent than CaptionWindow.
+        built.windows._set_opacity(caption, 0.55)
         qapp.processEvents()
-        assert panel.glass_opacity == pytest.approx(0.65, abs=0.01)
+        assert panel.glass_opacity == pytest.approx(LIGHT_BACKING, abs=0.01)
         img_low = _render_argb(panel)
-        alpha_low = img_low.pixelColor(panel.width() - 6, panel.height() - 6).alphaF()
-        assert abs(alpha_low - 0.65) <= 0.03
+        alpha_low = img_low.pixelColor(panel.width() - 16, panel.height() - 16).alphaF()
+        assert abs(alpha_low - LIGHT_BACKING) <= 0.03
 
         built.windows._set_opacity(caption, 1.0)
         qapp.processEvents()
         assert panel.glass_opacity == pytest.approx(1.0, abs=0.01)
         img_full = _render_argb(panel)
-        alpha_full = img_full.pixelColor(panel.width() - 6, panel.height() - 6).alphaF()
+        alpha_full = img_full.pixelColor(
+            panel.width() - 16, panel.height() - 16
+        ).alphaF()
         assert alpha_full >= 0.98
+
+
+def test_docked_side_panel_unified_opacity_and_rounded_outer_corners(
+    qapp: QApplication, history_file: Path
+) -> None:
+    """Docked SidePanel keeps a 0.88/0.95 opacity floor in Dark/Light at low, mid,
+    and solid slider settings, and rounds only the 12 px outer corners opposite the seam."""
+    from polyglotic_desktop.ui_next.views.caption_window import LIGHT_BACKING
+
+    with _live_app(history_file, window_theme="light", caption_panel="dark") as (
+        built,
+        listener,
+    ):
+        listener.caption_updated(
+            finished(
+                "rc-1",
+                clause("今天天气不错", "Nice weather today"),
+                source=WHOLE_SYSTEM,
+            )
+        )
+        qapp.processEvents()
+        caption = built.windows.windows["system"]
+        caption._areas = lambda: [AREA]
+        caption.setGeometry(120, 300, 560, 320)
+        caption.controls["transcript"].trigger()
+        qapp.processEvents()
+        panel = caption.findChild(SidePanel)
+        assert panel is not None and panel.isVisible()
+
+        # Check Light & Dark opacity across 0.0, 0.55, and 1.0.
+        for panel_mode, expected_by_slider in (
+            ("dark", ((0.0, 0.88), (0.55, 0.88), (1.0, 1.0))),
+            ("light", ((0.0, LIGHT_BACKING), (0.55, LIGHT_BACKING), (1.0, 1.0))),
+        ):
+            built.windows.set_look(
+                built.windows.look.with_panel(panel_mode, app_dark=False)
+            )
+            for slider_value, expected in expected_by_slider:
+                built.windows._set_opacity(caption, slider_value)
+                qapp.processEvents()
+                assert panel.glass_opacity == pytest.approx(expected, abs=0.01), (
+                    panel_mode,
+                    slider_value,
+                )
+                assert panel.glass_opacity >= caption.look.text_opacity - 1e-6
+                img = _render_argb(panel)
+                interior = img.pixelColor(panel.width() - 16, panel.height() - 16)
+                assert abs(interior.alphaF() - expected) <= 0.03, (
+                    panel_mode,
+                    slider_value,
+                    interior.alphaF(),
+                )
+
+        # Docked right: outer right corners are rounded (alpha == 0), seam left corners stay square.
+        built.windows._set_opacity(caption, 0.0)
+        qapp.processEvents()
+        assert panel.geometry().left() >= caption.caption_rect().right()
+        img_right = _render_argb(panel)
+        assert img_right.pixelColor(panel.width() - 1, 0).alpha() == 0
+        assert img_right.pixelColor(panel.width() - 1, panel.height() - 1).alpha() == 0
+        assert img_right.pixelColor(0, 0).alpha() >= 210
+        assert img_right.pixelColor(0, panel.height() - 1).alpha() >= 210
+
+        # Move near the right edge so the panel docks left: outer left corners round, seam right corners stay square.
+        area = caption._area()
+        caption._set_place(Rect(area.right - 560, 300, 560, 320))
+        qapp.processEvents()
+        assert panel.geometry().right() <= caption.caption_rect().left()
+        img_left = _render_argb(panel)
+        assert img_left.pixelColor(0, 0).alpha() == 0
+        assert img_left.pixelColor(0, panel.height() - 1).alpha() == 0
+        assert img_left.pixelColor(panel.width() - 1, 0).alpha() >= 210
+        assert img_left.pixelColor(panel.width() - 1, panel.height() - 1).alpha() >= 210
 
 
 def test_preview28_tabs_and_header_never_clip_at_320_and_360_px(

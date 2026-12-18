@@ -10,6 +10,13 @@
       "held_out": false
     },
     {
+      "path": "fixtures/rebuild/clause_resegmentation.json",
+      "kind": "caption_rebuild",
+      "sha256": "39d7d25854cc8b3c70dc77011a133a7b6c26109891504ac2f8a1aa60ba52d54f",
+      "commit": "ae95e0f1ef5d3a2f80e882adb2b4802b76c480bb",
+      "held_out": true
+    },
+    {
       "path": "fixtures/rebuild/english_to_mandarin.json",
       "kind": "caption_rebuild",
       "sha256": "9da9defe9966ae43cf091fb5e4a767ea77deb735cbfab3b5b986fd712e4c2667",
@@ -28,6 +35,13 @@
       "kind": "caption_rebuild",
       "sha256": "e9460ca6ded8986069c75a81f433c259a664d89112578f1b9bfe8a00a6ede16c",
       "commit": "3bfed72b4d4c2796e60b2cb625abe1763e27c215",
+      "held_out": false
+    },
+    {
+      "path": "fixtures/rebuild/join_two_visible_captions.json",
+      "kind": "caption_rebuild",
+      "sha256": "1994d7a2c15a37cc0ea0eb19911b98c5c4182b1779c46355bd01afb472982c20",
+      "commit": "ae95e0f1ef5d3a2f80e882adb2b4802b76c480bb",
       "held_out": false
     },
     {
@@ -441,6 +455,20 @@
       "kind": "caption_rebuild",
       "sha256": "cb34c1c87c79cfe5e677f6b9ab382a76ed6374d0325e1c115ee8dd3e66ca976b",
       "commit": "3bfed72b4d4c2796e60b2cb625abe1763e27c215",
+      "held_out": false
+    },
+    {
+      "path": "fixtures/rebuild/provisional_to_finished_burst.json",
+      "kind": "caption_rebuild",
+      "sha256": "0370a772b0308738a267f4341752cb4bc7924c8cda5035d0c46fe8a9aaddb337",
+      "commit": "ae95e0f1ef5d3a2f80e882adb2b4802b76c480bb",
+      "held_out": false
+    },
+    {
+      "path": "fixtures/rebuild/two_speaker_interleave_late_translation.json",
+      "kind": "caption_rebuild",
+      "sha256": "57a8d2d5374cbf6e553a5126fcb11ec52da114b64bd000170e4de0e14f93e7dc",
+      "commit": "ae95e0f1ef5d3a2f80e882adb2b4802b76c480bb",
       "held_out": false
     },
     {

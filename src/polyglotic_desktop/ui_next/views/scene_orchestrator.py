@@ -1,5 +1,8 @@
 """A measured page of captions on one vertical tape. Times are monotonic seconds."""
 
+import re
+import zlib
+from collections import Counter
 from copy import copy
 from dataclasses import dataclass, replace
 from math import inf, nextafter
@@ -19,6 +22,15 @@ type RowKey = tuple[int, RowId]
 COVER_FADE_SEC = 0.3
 """Seconds (0.1-1) to reveal a row once clear, short enough to keep up with speech."""
 _FRAME = FRAME_MS / 1000
+_CHARACTERS = (
+    "\u1100-\u11ff\u2e80-\u9fff\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\uff66-\uff9f"
+)
+_TOKEN = re.compile(rf"(?=[^\W_])[{_CHARACTERS}]|[^\W_{_CHARACTERS}]+")
+
+
+def row_tokens(text: str) -> tuple[int, ...]:
+    """Fingerprints of a row's words, each Han, Kana and Hangul character one word."""
+    return tuple(zlib.crc32(t.encode()) for t in _TOKEN.findall(text.casefold()))
 
 
 @dataclass(frozen=True, slots=True)
@@ -36,6 +48,7 @@ class Row:
     length: int = 0
     start: int = 0
     opacity: float = 1.0
+    tokens: tuple[int, ...] = ()
 
     @property
     def anchor(self) -> float:
@@ -129,6 +142,90 @@ def _union(spans: tuple[AudioSpan, ...]) -> tuple[AudioSpan, ...]:
     return tuple(tracks.values())
 
 
+def _alike(tokens: tuple[int, ...], words: Counter[int]) -> Counter[int] | None:
+    """The shown words making up at least half of `tokens`, if any."""
+    matched = Counter(tokens) & words
+    return matched if matched and 2 * matched.total() >= len(tokens) else None
+
+
+@dataclass(eq=False, slots=True)
+class _ShownRow:
+    y: float
+    at: int
+    length: int
+    words: Counter[int]
+
+
+class _Carried:
+    """What a join's captions showed, so their words stay shown in the joined one.
+
+    A caption's own revision isn't a join: words carried onto a new line or
+    part wait for clear space (`movement.a-new-row-waits-then-fades-in`), as
+    do words that would have to fall to reach their row.
+    """
+
+    def __init__(self, key: int, parents: tuple[PlacedBlock, ...]) -> None:
+        self._join = len(parents) > 1 or any(p.key != key for p in parents)
+        self._slot = parents[0].key if parents else key
+        self._own: dict[RowId, _ShownRow] = {}
+        self._sources: tuple[list[_ShownRow], list[_ShownRow]] = ([], [])
+        self._hashed = [False, False]
+        self._at = [0, 0]
+        shown = [0, 0]
+        for p in parents if self._join else ():
+            for r in p.rows:
+                if r.opacity * p.opacity:
+                    kind = r.id[0] % 2
+                    source = _ShownRow(
+                        p.top + r.anchor, shown[kind], r.length, Counter(r.tokens)
+                    )
+                    self._sources[kind].append(source)
+                    if p.key == self._slot:
+                        self._own[r.id] = source
+                    self._hashed[kind] |= bool(r.tokens)
+                    shown[kind] += r.length
+
+    def shown(self, row: Row, retained: bool, rest: float) -> float | None:
+        """How far below `rest` the row stays where it was shown, None if it waits.
+
+        A retained row keeps its place, taking its row's words with it unless
+        the join put another caption's words there. Any other row needs shown
+        words no higher than where it comes to rest.
+        """
+        kind = row.id[0] % 2
+        sources = self._sources[kind]
+        at = self._at[kind]
+        self._at[kind] += row.length
+        if retained:
+            words = Counter(row.tokens)
+            own = self._own.get(row.id)
+            if own and (not own.words or _alike(row.tokens, own.words)):
+                sources.remove(own)
+                words -= own.words
+            for source in sources:
+                taken = words & source.words
+                source.words -= taken
+                words -= taken
+            return 0.0
+        if not self._join:
+            return None
+        if not (row.tokens and self._hashed[kind]):
+            here = next((s for s in sources if s.at <= at < s.at + s.length), None)
+            return max(0.0, here.y - rest) if here and here.y > rest - 1e-6 else None
+        above = [s for s in sources if s.y > rest - 1e-6]
+        matched = _alike(row.tokens, sum((s.words for s in above), Counter()))
+        if not matched:
+            return None
+        y = inf
+        for source in above:
+            taken = matched & source.words
+            if taken:
+                source.words -= taken
+                matched -= taken
+                y = min(y, source.y)
+        return max(0.0, y - rest)
+
+
 class SceneOrchestrator:
     """Only events change the tape. Even a skipped frame consumes no animation time."""
 
@@ -203,7 +300,7 @@ class SceneOrchestrator:
 
     def _merge(
         self, incoming: tuple[Block, ...], now: float, initial: bool
-    ) -> dict[int, PlacedBlock]:
+    ) -> tuple[dict[int, PlacedBlock], dict[int, tuple[PlacedBlock, ...]]]:
         """Read every predecessor from the same frame, including overlapping joins."""
         old = {b.key: i for i, b in enumerate(self.blocks)}
         frame = () if initial else self.snapshot(now).blocks
@@ -211,15 +308,17 @@ class SceneOrchestrator:
         result = []
         slots = {}
         previous = {}
+        parent_indices: dict[int, list[int]] = {}
         for b in incoming:
             if b.key in replaced and not b.replaces:
                 continue
             keys = b.replaces if b.key in replaced else (*b.replaces, b.key)
-            parents = [old[k] for k in keys if k in old]
+            parents = sorted({old[k] for k in keys if k in old})
             if parents:
-                slot = slots[b.key] = min(parents)
+                slot = slots[b.key] = parents[0]
                 if frame:
                     previous[b.key] = frame[slot]
+                    parent_indices[b.key] = parents
             # A layout-only update carries no new timing.
             sources = b.replaces if b.replaces or b.audio_spans else keys
             spans = tuple(
@@ -232,9 +331,18 @@ class SceneOrchestrator:
         retained = sorted(
             (b for b in result if b.key in slots), key=lambda b: slots[b.key]
         )
+        retained_slots = [slots[b.key] for b in retained]
+        parent_frames = {
+            key: tuple(
+                frame[i]
+                for i in indices
+                if i < next((s for s in retained_slots if s > slots[key]), len(frame))
+            )
+            for key, indices in parent_indices.items()
+        }
         ordered = iter(retained)
         self.blocks = tuple(next(ordered) if b.key in slots else b for b in result)
-        return previous
+        return previous, parent_frames
 
     def _positions(self, layout: Layout, previous: dict[int, PlacedBlock]) -> None:
         """A shrink leaves the old slot available. Later growth uses it first."""
@@ -278,21 +386,29 @@ class SceneOrchestrator:
             if self.blocks:
                 self._batch_room -= self.blocks[-1].height + event.gap
         prior = {b.key: b for b in self.blocks}
-        previous = self._merge(event.blocks, now, event.initial)
+        previous, parent_frames = self._merge(event.blocks, now, event.initial)
         camera = self.motion(now)
         self._positions(event, previous)
-        new = {b.key for b in self.blocks if b.key not in prior}
+        new = {
+            b.key for b in self.blocks if b.key not in prior and b.key not in previous
+        }
         schedule = {}
         start = now
         for b in self.blocks:
-            if b.key in new or (prior[b.key].provisional and not b.provisional):
+            if b.key in new:
                 self._sequence += 1
-                end = start + COVER_FADE_SEC if b.key in new else start
-                schedule[b.key] = Reveal(self._sequence, now, start, end)
-                if b.key in new:
-                    start += _FRAME
+                schedule[b.key] = Reveal(
+                    self._sequence, now, start, start + COVER_FADE_SEC
+                )
+                start += _FRAME
+            elif b.key in prior and prior[b.key].provisional and not b.provisional:
+                # Already shown, so finishing it never waits behind an arrival.
+                self._sequence += 1
+                schedule[b.key] = Reveal(self._sequence, now, now, now)
             else:
-                schedule[b.key] = self.arrivals[b.key]
+                schedule[b.key] = (
+                    self.arrivals.get(b.key) or self.arrivals[previous[b.key].key]
+                )
                 start = max(start, schedule[b.key].start + _FRAME)
         self.arrivals = schedule
         if event.initial or not event.sliding or not self.blocks:
@@ -313,7 +429,7 @@ class SceneOrchestrator:
         self._camera.px -= sum(px for at, px in self._pushes if at > now)
         self._pushes.clear()
         self._hurry_at = max(now, self._hurry_at)
-        waiting = self._prepare_slots(event, previous, new)
+        waiting = self._prepare_slots(event, previous, new, parent_frames)
         self._schedule(waiting, now, event.bottom)
 
     def _prepare_slots(
@@ -321,6 +437,7 @@ class SceneOrchestrator:
         event: Layout,
         previous: dict[int, PlacedBlock],
         new: set[int],
+        parent_frames: dict[int, tuple[PlacedBlock, ...]],
     ) -> dict[RowKey, float]:
         """Pin retained rows below insertions. Only trailing rows enter from the foot."""
         retained = {
@@ -340,11 +457,18 @@ class SceneOrchestrator:
         for b in self.blocks:
             if b.key in previous and (not b.rows or not retained):
                 rise = max(rise, previous[b.key].top - self.tops[b.key])
+            carried = _Carried(b.key, parent_frames.get(b.key, ()))
             for i, row in enumerate(b.rows):
                 key = b.key, row.id
-                if key in retained:
-                    delta = max(0.0, retained[key] - self.tops[b.key] - row.anchor)
-                    rise = max(rise, delta)
+                rest = self.tops[b.key] + row.anchor
+                delta = carried.shown(row, key in retained, rest)
+                if delta is not None:
+                    if key in retained:
+                        delta = max(0.0, retained[key] - rest)
+                        rise = max(rise, delta)
+                    else:
+                        # Held where its words were shown, it only ever rises.
+                        self._clear.pop(key, None)
                     inserts[key] = delta
                     if tail:
                         foot = next(reversed(tail.values()))
@@ -378,10 +502,10 @@ class SceneOrchestrator:
             if k not in waiting and r.start <= now < r.end and k[0] in self.tops
         }
         camera = self._camera
-        if not self._distance:
+        if not self._distance or not waiting:
             self._deadline = self._hurry_at = inf
         overloaded = self._distance > GLIDE_FASTEST.value * LIVE_ROW_CLEAR_SEC.value
-        if not overloaded and (waiting or now < self._hurry_at):
+        if not waiting or not overloaded:
             camera.hurry(now, on=False)
         oldest = min((prior[k].arrived for k in waiting if k in prior), default=now)
         gap = min(

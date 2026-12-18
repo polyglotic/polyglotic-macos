@@ -66,6 +66,7 @@ class Glyph(StrEnum):
     EXPORT = "export"
     """Export / save transcript: an arrow up out of a tray."""
     CHEVRON_RIGHT = "chevron_right"
+    CHEVRON_DOWN = "chevron_down"
     LOCK = "lock"
     SETTINGS = "settings"
     CLOSE = "close"
@@ -257,6 +258,10 @@ def _outline(glyph: Glyph) -> tuple[QPainterPath, QPainterPath]:
         lines.moveTo(6, 3.5)
         lines.lineTo(10.5, 8)
         lines.lineTo(6, 12.5)
+    elif glyph is Glyph.CHEVRON_DOWN:
+        lines.moveTo(3.5, 6)
+        lines.lineTo(8, 10.5)
+        lines.lineTo(12.5, 6)
     elif glyph is Glyph.LANGUAGES:
         lines.addEllipse(QRectF(1.5, 1.5, 13, 13))
         lines.addEllipse(QRectF(5, 1.5, 6, 13))

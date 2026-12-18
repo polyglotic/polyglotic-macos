@@ -1,0 +1,1934 @@
+{
+  "schema_version": 1,
+  "name": "two_speaker_interleave_late_translation",
+  "covers": [
+    "B-S1",
+    "B-T1"
+  ],
+  "view": {
+    "mode": "steady",
+    "target": "en",
+    "max_lines": 3
+  },
+  "events": [
+    {
+      "at_seconds": 0.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉得"
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.15,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "b1",
+        "source_id": "speaker-b",
+        "kind": "live",
+        "language": "en",
+        "languages_heard": [
+          "en"
+        ],
+        "clauses": [
+          {
+            "original": "Yes I"
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.3,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉得这个",
+            "translations": {
+              "en": "I think this"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.44999999999999996,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "b1",
+        "source_id": "speaker-b",
+        "kind": "live",
+        "language": "en",
+        "languages_heard": [
+          "en"
+        ],
+        "clauses": [
+          {
+            "original": "Yes I agree"
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.6,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉",
+            "translations": {
+              "en": "I think"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.75,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉得这个办法很好",
+            "translations": {
+              "en": "I think this method is good"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "b1",
+        "source_id": "speaker-b",
+        "kind": "finished",
+        "language": "en",
+        "languages_heard": [
+          "en"
+        ],
+        "clauses": [
+          {
+            "original": "Yes I agree."
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.1,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉得这个办法很好。"
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.4000000000000001,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "b1",
+        "source_id": "speaker-b",
+        "kind": "finished",
+        "language": "en",
+        "languages_heard": [
+          "en"
+        ],
+        "clauses": [
+          {
+            "original": "Yes I agree.",
+            "translations": {
+              "zh": "是的，我同意。"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 1.6,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a2",
+        "source_id": "speaker-a",
+        "kind": "live",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "那我们",
+            "translations": {
+              "en": "Then we"
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 2.0,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a1",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "我觉得这个办法很好。",
+            "translations": {
+              "en": "I think this method is very good."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    },
+    {
+      "at_seconds": 2.2,
+      "message": {
+        "type": "caption_update",
+        "caption_id": "a2",
+        "source_id": "speaker-a",
+        "kind": "finished",
+        "language": "zh",
+        "languages_heard": [
+          "zh"
+        ],
+        "clauses": [
+          {
+            "original": "那我们开始吧。",
+            "translations": {
+              "en": "Then let's begin."
+            }
+          }
+        ],
+        "replaces": []
+      }
+    }
+  ],
+  "checkpoints": [
+    {
+      "at_seconds": 0.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.15,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": false,
+            "clauses": [
+              {
+                "original": "Yes I",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "I",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.3,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得这个",
+                "translation": "I think this",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": false,
+            "clauses": [
+              {
+                "original": "Yes I",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "I",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.44999999999999996,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得这个",
+                "translation": "I think this",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": false,
+            "clauses": [
+              {
+                "original": "Yes I agree",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "agree",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.6,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉",
+                "translation": "I think",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": false,
+            "clauses": [
+              {
+                "original": "Yes I agree",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "agree",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.75,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好",
+                "translation": "I think this method is good",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "好",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": false,
+            "clauses": [
+              {
+                "original": "Yes I agree",
+                "translation": null,
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      11
+                    ],
+                    "after": 11,
+                    "text": "agree",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 0.9,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好",
+                "translation": "I think this method is good",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      9
+                    ],
+                    "after": 9,
+                    "text": "好",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.1,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好。",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "好。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.4000000000000001,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好。",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "好。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 1.6,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好。",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "好。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "a2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "那我们",
+                "translation": "Then we",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "那",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "们",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 2.0,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好。",
+                "translation": "I think this method is very good.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "好。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "a2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": false,
+            "clauses": [
+              {
+                "original": "那我们",
+                "translation": "Then we",
+                "translation_language": "en",
+                "settled": false,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "那",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "们",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "at_seconds": 2.2,
+      "state": {
+        "lines": [
+          {
+            "key": 1,
+            "caption_id": "a1",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "我觉得这个办法很好。",
+                "translation": "I think this method is very good.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "觉",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "得",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "这",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "个",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      6
+                    ],
+                    "after": 6,
+                    "text": "办",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "法",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      7,
+                      8
+                    ],
+                    "after": 8,
+                    "text": "很",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      8,
+                      10
+                    ],
+                    "after": 10,
+                    "text": "好。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 2,
+            "caption_id": "b1",
+            "source_id": "speaker-b",
+            "language": "en",
+            "final": true,
+            "clauses": [
+              {
+                "original": "Yes I agree.",
+                "translation": null,
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      3
+                    ],
+                    "after": 4,
+                    "text": "Yes",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 6,
+                    "text": "I",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      6,
+                      12
+                    ],
+                    "after": 12,
+                    "text": "agree.",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          },
+          {
+            "key": 3,
+            "caption_id": "a2",
+            "source_id": "speaker-a",
+            "language": "zh",
+            "final": true,
+            "clauses": [
+              {
+                "original": "那我们开始吧。",
+                "translation": "Then let's begin.",
+                "translation_language": "en",
+                "settled": true,
+                "tokens": [
+                  {
+                    "span": [
+                      0,
+                      1
+                    ],
+                    "after": 1,
+                    "text": "那",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      1,
+                      2
+                    ],
+                    "after": 2,
+                    "text": "我",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      2,
+                      3
+                    ],
+                    "after": 3,
+                    "text": "们",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      3,
+                      4
+                    ],
+                    "after": 4,
+                    "text": "开",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      4,
+                      5
+                    ],
+                    "after": 5,
+                    "text": "始",
+                    "reading": null
+                  },
+                  {
+                    "span": [
+                      5,
+                      7
+                    ],
+                    "after": 7,
+                    "text": "吧。",
+                    "reading": null
+                  }
+                ],
+                "links": []
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

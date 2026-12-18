@@ -85,6 +85,7 @@ def message(
     clauses: list[dict[str, Any]],
     *,
     source: str = "speaker-a",
+    replaces: tuple[str, ...] = (),
 ) -> dict[str, Any]:
     return {
         "type": "caption_update",
@@ -94,7 +95,7 @@ def message(
         "language": language,
         "languages_heard": [language],
         "clauses": clauses,
-        "replaces": [],
+        "replaces": list(replaces),
     }
 
 
@@ -274,6 +275,236 @@ def specs() -> tuple[Spec, ...]:
                         "finished",
                         "en",
                         [clause("See you.", "回头见。", target="zh")],
+                    ),
+                ),
+            ),
+        ),
+        *_stress_specs(),
+    )
+
+
+def _stress_specs() -> tuple[Spec, ...]:
+    """Streams that press the display: joins of captions already shown,
+    clauses that split and merge, finishing beside new arrivals, and two
+    speakers interleaved with late translations."""
+    you = "speaker-b"
+    park = clause("我们明天去公园。", "We are going to the park tomorrow.")
+    flowers = clause("公园里有很多花。", "There are many flowers in the park.")
+    home = "下午我们回家，"
+    film = "晚上看电影。"
+    walk = ("今天天气很好，", "The weather is nice today,")
+    where = ("你想去哪里？", "Where do you want to go?")
+    plan = "我觉得这个办法很好。"
+    return (
+        Spec(
+            "join_two_visible_captions",
+            ("B-F1", "B-S1"),
+            "en",
+            "steady",
+            3,
+            (
+                (0, message("j1", "live", "zh", [clause("我们明天", "We tomorrow")])),
+                (0.5, message("j1", "finished", "zh", [park])),
+                (0.4, message("j2", "finished", "zh", [flowers])),
+                (
+                    1.0,
+                    message(
+                        "j12", "finished", "zh", [park, flowers], replaces=("j1", "j2")
+                    ),
+                ),
+                (
+                    0.8,
+                    message(
+                        "j3",
+                        "finished",
+                        "zh",
+                        [clause(home, "In the afternoon we go home,")],
+                    ),
+                ),
+                (
+                    0.3,
+                    message(
+                        "y1",
+                        "finished",
+                        "en",
+                        [clause("That sounds lovely.", "听起来很好。", target="zh")],
+                        source=you,
+                    ),
+                ),
+                (
+                    0.3,
+                    message(
+                        "j4",
+                        "finished",
+                        "zh",
+                        [clause(film, "In the evening we watch a film.")],
+                    ),
+                ),
+                (
+                    1.0,
+                    message(
+                        "j34",
+                        "finished",
+                        "zh",
+                        [
+                            clause(
+                                home + film,
+                                "In the afternoon we go home and watch a film.",
+                            )
+                        ],
+                        replaces=("j3", "j4"),
+                    ),
+                ),
+            ),
+        ),
+        Spec(
+            "clause_resegmentation",
+            ("B-L1", "B-F1"),
+            "en",
+            "steady",
+            3,
+            (
+                (0, message("r1", "live", "zh", [clause("今天天气很好", walk[1])])),
+                (
+                    0.4,
+                    message(
+                        "r1",
+                        "live",
+                        "zh",
+                        [clause(*walk), clause("我们出去走走", "let's go for a walk")],
+                    ),
+                ),
+                (
+                    0.5,
+                    message(
+                        "r1",
+                        "finished",
+                        "zh",
+                        [
+                            clause(
+                                walk[0] + "我们出去走走吧。",
+                                "The weather is nice today, let's go out for a walk.",
+                            )
+                        ],
+                    ),
+                ),
+                (0.6, message("r2", "live", "zh", [clause("你想去哪里", where[1])])),
+                (
+                    0.4,
+                    message(
+                        "r2",
+                        "live",
+                        "zh",
+                        [clause(*where), clause("我想去", "I want to")],
+                    ),
+                ),
+                (
+                    0.5,
+                    message(
+                        "r2",
+                        "finished",
+                        "zh",
+                        [
+                            clause(*where),
+                            clause("我想去河边。", "I want to go to the river."),
+                        ],
+                    ),
+                ),
+            ),
+        ),
+        Spec(
+            "provisional_to_finished_burst",
+            ("B-L1", "B-F1"),
+            "en",
+            "steady",
+            3,
+            (
+                (0, message("p1", "live", "zh", [clause("一", "One")])),
+                (0.2, message("p1", "live", "zh", [clause("一二三", "One two three")])),
+                (0.1, message("p2", "live", "zh", [clause("四", "Four")])),
+                (
+                    0.1,
+                    message(
+                        "p1", "finished", "zh", [clause("一二三。", "One two three.")]
+                    ),
+                ),
+                (0.1, message("p2", "live", "zh", [clause("四五", "Four five")])),
+                (0.1, message("p3", "live", "zh", [clause("六", "Six")])),
+                (
+                    0.05,
+                    message("p2", "finished", "zh", [clause("四五。", "Four five.")]),
+                ),
+                (
+                    0.1,
+                    message(
+                        "p3", "finished", "zh", [clause("六七八。", "Six seven eight.")]
+                    ),
+                ),
+                (0.1, message("p4", "live", "zh", [clause("九", "Nine")])),
+                (0.1, message("p4", "finished", "zh", [clause("九十。", "Nine ten.")])),
+            ),
+        ),
+        Spec(
+            "two_speaker_interleave_late_translation",
+            ("B-S1", "B-T1"),
+            "en",
+            "steady",
+            3,
+            (
+                (0, message("a1", "live", "zh", [clause("我觉得")])),
+                (0.15, message("b1", "live", "en", [clause("Yes I")], source=you)),
+                (
+                    0.15,
+                    message("a1", "live", "zh", [clause("我觉得这个", "I think this")]),
+                ),
+                (
+                    0.15,
+                    message("b1", "live", "en", [clause("Yes I agree")], source=you),
+                ),
+                (0.15, message("a1", "live", "zh", [clause("我觉", "I think")])),
+                (
+                    0.15,
+                    message(
+                        "a1",
+                        "live",
+                        "zh",
+                        [clause("我觉得这个办法很好", "I think this method is good")],
+                    ),
+                ),
+                (
+                    0.15,
+                    message(
+                        "b1", "finished", "en", [clause("Yes I agree.")], source=you
+                    ),
+                ),
+                (0.2, message("a1", "finished", "zh", [clause(plan)])),
+                (
+                    0.3,
+                    message(
+                        "b1",
+                        "finished",
+                        "en",
+                        [clause("Yes I agree.", "是的，我同意。", target="zh")],
+                        source=you,
+                    ),
+                ),
+                (0.2, message("a2", "live", "zh", [clause("那我们", "Then we")])),
+                (
+                    0.4,
+                    message(
+                        "a1",
+                        "finished",
+                        "zh",
+                        [clause(plan, "I think this method is very good.")],
+                    ),
+                ),
+                (
+                    0.2,
+                    message(
+                        "a2",
+                        "finished",
+                        "zh",
+                        [clause("那我们开始吧。", "Then let's begin.")],
                     ),
                 ),
             ),

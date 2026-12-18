@@ -34,8 +34,11 @@ def _open_readings(hub: Hub, language: str) -> ReadingLinesPanel:
         pos=card.menu.actionGeometry(card.readings_settings).center(),
     )
     QApplication.processEvents()
-    assert hub.window.current == "settings" and hub.settings.details.isVisible()
-    assert hub.settings.reading is not None and not hub.settings.word_links.isVisible()
+    assert hub.window.current == "settings"
+    assert hub.settings.is_section_expanded("languages")
+    assert hub.settings.readings_sub.is_expanded()
+    assert hub.settings.reading is not None and hub.settings.reading.isVisible()
+    assert not hub.settings.word_links.isVisible()
     return hub.settings.reading
 
 

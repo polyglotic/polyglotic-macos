@@ -23,7 +23,10 @@ from polyglotic_desktop.ui_next.caption_layout import (
 from polyglotic_desktop.ui_next.caption_marks import Panel
 from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, TextEdge
-from polyglotic_desktop.ui_next.views.contrast import minimum_panel_opacity
+from polyglotic_desktop.ui_next.views.contrast import (
+    luminance,
+    minimum_panel_opacity,
+)
 from polyglotic_desktop.ui_next.views.flow import Cut, FlowOptions
 from polyglotic_desktop.ui_next.views.lab import Join
 from polyglotic_desktop.ui_next.views.placement import Size
@@ -115,13 +118,25 @@ def caption_style(
     return style
 
 
+def _effective_edge(look: CaptionLook, original: str, translation: str) -> TextEdge:
+    if look.edge is TextEdge.NONE and look.text_opacity < minimum_panel_opacity(
+        look.background, original, translation
+    ):
+        return TextEdge.OUTLINE
+    return look.edge
+
+
 def marks_panel(look: CaptionLook) -> Panel:
     """What the supported link and deck marks are drawn on."""
+    outlined = (
+        luminance(look.background) <= 0.5
+        and _effective_edge(look, look.original, look.translation) is TextEdge.OUTLINE
+    )
     return Panel(
         look.background,
         look.original,
         look.translation,
-        opacity=look.text_opacity,
+        opacity=1.0 if outlined else look.text_opacity,
         vibrance=look.vibrance,
     )
 
@@ -164,11 +179,7 @@ def toned(ink: Ink, look: CaptionLook) -> Ink:
     the contrast for the layout to draw every line's ink at
     (`caption_layout.drawn_ink`). Word links' colours keep theirs: no
     vibrance keeps every two told apart (`caption_marks.LINK_COLORS`)."""
-    edge = look.edge
-    if edge is TextEdge.NONE and look.text_opacity < minimum_panel_opacity(
-        look.background, ink.original.name(), ink.translation.name()
-    ):
-        edge = TextEdge.OUTLINE
+    edge = _effective_edge(look, ink.original.name(), ink.translation.name())
     if (look.contrast, look.vibrance, edge) == (0, 0, TextEdge.NONE):
         return ink
 

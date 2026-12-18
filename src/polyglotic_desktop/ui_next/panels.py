@@ -68,6 +68,7 @@ from polyglotic_desktop.ui_next.languages import (
     not_offered_note,
     target_languages,
 )
+from polyglotic_desktop.ui_next.settings_accordion import NestedCollapsible
 from polyglotic_desktop.ui_next.settings_groups import WordsExtras
 from polyglotic_desktop.ui_next.spoken_list import SpokenPicker
 from polyglotic_desktop.ui_next.views.caption_window import ORIGINAL_ONLY
@@ -88,20 +89,6 @@ def _trn(text: str, n: int) -> str:
     return QApplication.translate("Panels", text, None, n)
 
 
-def _seconds(value: float) -> str:
-    return _tr("{seconds}s").format(seconds=f"{value:g}")
-
-
-def _minutes(value: int | None) -> str:
-    """A hidden window's limit as Behaviour offers it: "5 min", "1 h",
-    "Never"."""
-    if value is None:
-        return _tr("Never")
-    if value % 60 == 0:
-        return _tr("{hours} h").format(hours=value // 60)
-    return _tr("{minutes} min").format(minutes=value)
-
-
 def _row(layout: QHBoxLayout | QVBoxLayout, widget: QWidget) -> QHBoxLayout:
     """`widget` at the left of a row of its own (it keeps its own width)."""
     row = QHBoxLayout()
@@ -110,15 +97,6 @@ def _row(layout: QHBoxLayout | QVBoxLayout, widget: QWidget) -> QHBoxLayout:
     row.addStretch(1)
     layout.addLayout(row)
     return row
-
-
-def _left(widget: QWidget) -> QWidget:
-    """`widget` at the left of a box as wide as the row."""
-    box = QWidget()
-    column = QVBoxLayout(box)
-    column.setContentsMargins(0, 0, 0, 0)
-    _row(column, widget)
-    return box
 
 
 class Panel(Card):
@@ -432,8 +410,11 @@ class WordLinksPanel(_LookGroup):
         view: LookView,
         notes: bool = False,
         parent: QWidget | None = None,
+        *,
+        collapsible: bool = False,
     ) -> None:
         super().__init__(_tr("Word links"), view, notes, parent=parent)
+        self._collapsible = collapsible
         value = view.value
         title = _tr("Which words are linked")
         self.coverage_info = InfoButton(
@@ -463,12 +444,11 @@ class WordLinksPanel(_LookGroup):
         self.coverage.changed.connect(
             lambda chosen: view.set_word_link_coverage(LinkChoice(chosen))
         )
-        self._row(
-            title,
-            _tr(
-                "When linking words beyond your level, each language uses its own level."
-            ),
-            self.coverage,
+        coverage_note = _tr(
+            "When linking words beyond your level, each language uses its own level."
+        )
+        coverage_row = Row(
+            title, coverage_note if self.notes else "", self.coverage, tip=coverage_note
         )
         self.word_links = Segmented(
             [
@@ -481,26 +461,28 @@ class WordLinksPanel(_LookGroup):
         )
         self.word_links.setObjectName("look.word_links")
         self.word_links.changed.connect(lambda v: view.set_word_links(WordLinks(v)))
-        self._row(
+        style_note = _tr(
+            "Word links connect matching words in the original and translation. "
+            "They appear on hover, with underlines or with arrows."
+        )
+        style_row = Row(
             _tr("Style"),
-            _tr(
-                "Word links connect matching words in the original and translation. "
-                "They appear on hover, with underlines or with arrows."
-            ),
+            style_note if self.notes else "",
             self.word_links,
+            tip=style_note,
         )
         self.colour_original = WrapCheckBox(_tr("Colour original text"))
         self.colour_translation = WrapCheckBox(_tr("Colour translations"))
         #: Use each linked word's colour for the pronunciation text above it.
         self.colour_readings = WrapCheckBox(_tr("Colour readings"))
-        for key, box in (
+        colour_boxes = (
             ("original", self.colour_original),
             ("translation", self.colour_translation),
             ("reading", self.colour_readings),
-        ):
+        )
+        for key, box in colour_boxes:
             box.setObjectName(f"look.colour_{key}_links")
             box.clicked.connect(self._choose_colours)
-            self.add(box)
         self._extras = WordsExtras()
         self._extras.readings_wanted.connect(self.readings_wanted)
         self._extras.language_link_limit_chosen.connect(self.language_link_limit_chosen)
@@ -510,9 +492,61 @@ class WordLinksPanel(_LookGroup):
         self.readings_info = self._extras.readings_info
         self.readings_summary = self._extras.readings_summary
         self.open_readings = self._extras.open_readings
-        self.add(self._extras)
+        self.style_sub: NestedCollapsible | None = None
+        self.limits_sub: NestedCollapsible | None = None
+        if collapsible:
+            self.style_sub = NestedCollapsible(
+                "word_links_style", _tr("Word links & colours")
+            )
+            for item in (coverage_row, style_row, *(box for _, box in colour_boxes)):
+                self.style_sub.add_widget(item)
+            self.limits_sub = NestedCollapsible(
+                "link_limits",
+                QApplication.translate("Settings", "Per-language link limits"),
+            )
+            if (extras_layout := self._extras.layout()) is not None:
+                extras_layout.removeWidget(self.readings_row)
+            self.limits_sub.add_widget(self._extras)
+            self.style_sub.toggled.connect(
+                lambda on: self._on_sub_toggled("word_links_style", on)
+            )
+            self.limits_sub.toggled.connect(
+                lambda on: self._on_sub_toggled("link_limits", on)
+            )
+            self.style_sub.set_expanded(True)
+            for part in (self.style_sub, self.limits_sub, self.readings_row):
+                self.add(part)
+        else:
+            for item in (
+                coverage_row,
+                style_row,
+                *(box for _, box in colour_boxes),
+                self._extras,
+            ):
+                self.add(item)
         self.bind(view)
         self.refresh()
+
+    def _on_sub_toggled(self, key: str, expanded: bool) -> None:
+        if not expanded:
+            return
+        other = self.limits_sub if key == "word_links_style" else self.style_sub
+        if other is not None:
+            other.set_expanded(False)
+
+    def expand_sub(self, key: str) -> None:
+        """Expand one nested collapsible inside Words in captions, collapsing the other."""
+        if self.style_sub is None or self.limits_sub is None:
+            return
+        self.style_sub.set_expanded(key == "word_links_style")
+        self.limits_sub.set_expanded(key == "link_limits")
+
+    def expanded_sub(self) -> str:
+        if self.style_sub is not None and self.style_sub.is_expanded():
+            return "word_links_style"
+        if self.limits_sub is not None and self.limits_sub.is_expanded():
+            return "link_limits"
+        return ""
 
     @property
     def link_limit_combos(self) -> dict[str, DescribedCombo]:
@@ -520,6 +554,13 @@ class WordLinksPanel(_LookGroup):
 
     def show_language_limits(self, limits: Sequence[tuple[str, int | None]]) -> None:
         self._extras.show_language_limits(limits)
+        if self.limits_sub is not None:
+            custom = sum(1 for _code, lim in limits if lim is not None)
+            self.limits_sub.set_summary(
+                _trn("%n custom", custom)
+                if custom
+                else QApplication.translate("Settings", "Your level")
+            )
 
     def _choose_colours(self) -> None:
         self.view.set_link_colours(
@@ -536,6 +577,16 @@ class WordLinksPanel(_LookGroup):
         self.colour_translation.setChecked(look.translation_in_link_colours)
         self.colour_readings.setChecked(look.readings_in_link_colours)
         self._extras.refresh_readings(look)
+        if self.style_sub is not None:
+            if (
+                look.word_links is WordLinks.OFF
+                or look.word_link_coverage is LinkChoice.OFF
+            ):
+                summary = _tr("Off")
+            else:
+                button = self.word_links.button_for(look.word_links)
+                summary = button.text() if button is not None else ""
+            self.style_sub.set_summary(summary)
 
 
 class ReadingLinesPanel(_LookGroup):

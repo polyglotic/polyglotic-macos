@@ -6118,26 +6118,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} सेकंड</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>कभी नहीं</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} घंटे</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} मिनट</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>बोली</translation>
     </message>
@@ -6303,13 +6283,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>शैली</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">शब्द लिंक मूल कथन और अनुवाद के मेल खाते शब्दों को जोड़ते हैं। ये पॉइंटर ले जाने पर, रेखांकन या तीरों के रूप में दिखते हैं।</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">शब्द लिंक मूल कथन और अनुवाद के मेल खाते शब्दों को जोड़ते हैं। ये पॉइंटर ले जाने पर, रेखांकन या तीरों के रूप में दिखते हैं।</translation>
+        <source>Style</source>
+        <translation>शैली</translation>
     </message>
     <message>
         <location/>
@@ -6326,6 +6306,19 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">उच्चारण को रंग दें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">शब्द लिंक और रंग</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n कस्टम</numerusform>
+            <numerusform>%n कस्टम</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7506,6 +7499,16 @@
         <translation>हॉटकी</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">प्रति भाषा लिंक सीमाएँ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">आपका स्तर</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7867,18 +7870,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">ध्वनि और वाणी</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">मंदारिन इसमें दिखाएँ</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">होम पर ध्वनि खोलें</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">स्पीकर, माइक्रोफ़ोन और आपकी अपनी आवाज़ होम के ध्वनि कार्ड में हैं।</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">मंदारिन कैप्शन जिन अक्षरों में लिखे जाते हैं, पहचान में भी।</translation>
     </message>
     <message>
         <location/>
@@ -7892,16 +7890,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">मंदारिन इसमें दिखाएँ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">मंदारिन कैप्शन जिन अक्षरों में लिखे जाते हैं, पहचान में भी।</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">पारंपरिक</translation>
     </message>
@@ -7909,6 +7897,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">सरलीकृत</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">ध्वनि और वाणी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">होम पर ध्वनि खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">स्पीकर, माइक्रोफ़ोन और आपकी अपनी आवाज़ होम के ध्वनि कार्ड में हैं।</translation>
     </message>
     <message>
         <location/>
@@ -7967,11 +7970,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">प्रति भाषा लिंक सीमाएँ</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">अपने स्तर से आगे के शब्द जोड़ते समय हर भाषा के लिए शुरुआत चुनें: आपका स्तर (डिफ़ॉल्ट) या {low} से {high} सबसे आम शब्द।</translation>
     </message>
@@ -7999,11 +7997,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">{language} के लिए लिंक सीमा</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">आपका स्तर</translation>
     </message>
     <message>
         <location/>
@@ -8061,13 +8054,13 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">ऐप</translation>
+        <source>Languages</source>
+        <translation type="unfinished">भाषाएँ</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
-        <translation type="unfinished">दिखावट</translation>
+        <source>Appearance</source>
+        <translation type="unfinished">रूप-रंग</translation>
     </message>
     <message>
         <location/>
@@ -8076,28 +8069,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">सुनना</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">सत्र और रिकॉर्डिंग</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">कुंजियाँ और बोलकर लिखना</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">सत्र</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">और सेटिंग्स</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">सेटिंग पर वापस जाएँ</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">शॉर्टकट और बोलकर टाइपिंग</translation>
     </message>
     <message>
         <location/>
@@ -8113,6 +8091,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">सामान्य कंट्रास्ट</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">भाषा इस पीसी जैसी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">भाषा इस मैक जैसी</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">चीनी: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">उच्चारण चालू</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">उच्चारण बंद</translation>
     </message>
     <message>
         <location/>
@@ -8146,16 +8149,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">भाषा इस पीसी जैसी</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">भाषा इस मैक जैसी</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">शब्द लिंक · बंद</translation>
     </message>
@@ -8178,16 +8171,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">डिक्टेशन बंद</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">उच्चारण चालू</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">उच्चारण बंद</translation>
     </message>
     <message>
         <location/>

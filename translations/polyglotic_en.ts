@@ -335,6 +335,14 @@
     <name>Panels</name>
     <message numerus="yes">
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>%n custom</source>
+        <translation>
+            <numerusform>%n custom</numerusform>
+            <numerusform>%n custom</numerusform>
+        </translation>
+    </message>
+    <message numerus="yes">
+        <location/>
         <source>How each English word sounds, in plain letters, its stressed part in capitals (KAY-oss, ri-SEET) - for the %Ln commonest word(s), in what was said and in translations into English, once you learn English.</source>
         <translation>
             <numerusform>How each English word sounds, in plain letters, its stressed part in capitals (KAY-oss, ri-SEET) - for the %Ln commonest word, in what was said and in translations into English, once you learn English.</numerusform>

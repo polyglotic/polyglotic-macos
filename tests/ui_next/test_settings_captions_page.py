@@ -208,51 +208,59 @@ def test_the_respelling_description_says_how_many_words_are_covered(
 def test_readings_and_links_open_from_all_caption_settings_and_back(
     qapp: QApplication,
 ) -> None:
-    """Word links opens in ordinary Settings. Readings has its own return route."""
+    """Word links opens under Words in captions; Readings opens nested under Languages."""
     page = page_with()
     page.show()
     qapp.processEvents()
     assert not page.findChildren(ReadingLinesPanel)
     page.show_section("captions")
     qapp.processEvents()
-    assert page.rows_box.isVisible() and not page.details.isVisible()
+    assert page.rows_box.isVisible() and page.is_section_expanded("words")
     (links,) = page.findChildren(WordLinksPanel)
     assert links.isVisible()
     page.show_section("readings")
     qapp.processEvents()
     (readings,) = page.findChildren(ReadingLinesPanel)
+    assert page.is_section_expanded("languages") and page.readings_sub.is_expanded()
     assert readings.isVisible() and not links.isVisible()
-    page.back_to_rows.click()
+    page.show_rows()
     qapp.processEvents()
-    assert page.rows_box.isVisible() and not page.details.isVisible()
+    assert page.rows_box.isVisible() and page.expanded_section() == ""
+    assert not readings.isVisible()
     assert page.verticalScrollBar().value() == 0
 
 
 def test_every_old_way_in_lands_and_none_raises(qapp: QApplication) -> None:
-    """The old sections' names (a caption window, the tray, Help, the load
-    card): readings and links for the window's own choices, the row that
-    holds the rest (Hotkeys and Dictation: Keyboard shortcuts; App: App
-    language), and the rows for a section that went."""
+    """Every current and legacy section key lands in the single-page accordion and never raises."""
     page = page_with()
     page.show()
     qapp.processEvents()
     for key in DETAILS:
         page.show_section(key)
-        assert page.details.isVisible(), key
+        assert page.is_section_expanded("languages"), key
+        assert page.reading is not None and page.reading.isVisible(), key
     for key in (
         *ROW_ORDER,
         "hotkeys",
         "dictation",
         "app",
+        "look",
+        "words",
         "links",
         "captions",
         "learning",
+        "languages",
+        "mandarin_script",
+        "listening",
+        "speech",
+        "keys",
+        "sessions",
     ):
         page.show_section(key)
-        assert page.rows_box.isVisible() and not page.details.isVisible(), key
-    for gone in ("timing", "speech", "lab", "presets", "nowhere"):
-        page.show_section(gone)  # never raises: the rows
-        assert page.rows_box.isVisible(), gone
+        assert page.rows_box.isVisible() and page.expanded_section() != "", key
+    for gone in ("timing", "lab", "presets", "nowhere"):
+        page.show_section(gone)  # never raises: returns to collapsed overview
+        assert page.rows_box.isVisible() and page.expanded_section() == "", gone
 
 
 def test_settings_points_to_the_learning_page_and_holds_nothing_of_it(
@@ -311,3 +319,149 @@ def test_a_machine_drafted_language_says_so_and_asks(qapp: QApplication) -> None
     assert note.y() >= picker.y()
     page.language_wrong.click()
     assert asked == [True]
+
+
+def test_all_settings_wanted_opens_top_level_settings_root(
+    qapp: QApplication,
+) -> None:
+    """Clicking All caption settings in a CaptionWindow opens top-level Settings
+    even after visiting a subpage, while deep links still open their section."""
+    from PySide6.QtCore import QEvent
+    from tests.ui.fakes import FakeAppList, MemorySettingsStore
+
+    from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
+    from polyglotic_desktop.main import new_interface, wire_caption_windows
+    from polyglotic_desktop.ui.app import DesktopApp
+
+    store = MemorySettingsStore(
+        {
+            "whole_system": True,
+            "history_enabled": False,
+        }
+    )
+    desktop = DesktopApp(store, None, FakeAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        wire_caption_windows(built.windows, desktop, lambda: None)
+        built.windows.set_captioned([("system", WHOLE_SYSTEM)])
+        caption = built.windows.windows["system"]
+        caption.hovered = True
+        caption._show_band(True)
+
+        # Visit a Settings subpage first, then hide the main window.
+        built.hub.open_caption_settings("word_links")
+        qapp.processEvents()
+        assert built.hub.window.current == "settings"
+        assert built.hub.settings._current != ""
+        built.hub.window.hide()
+        qapp.processEvents()
+        assert not built.hub.window.isVisible()
+
+        # Clicking "All caption settings…" in CaptionWindow brings up top-level Settings.
+        caption.buttons["settings"].click()
+        popover = caption.popover
+        assert popover is not None
+        row = popover.rows["all_settings"]
+        assert isinstance(row, QPushButton)
+        row.click()
+        qapp.processEvents()
+        assert built.hub.window.isVisible()
+        assert built.hub.window.current == "settings"
+        assert built.hub.settings._current == ""
+        assert built.hub.settings.rows_box.isVisible()
+        assert not built.hub.settings.is_section_expanded("words")
+
+        # Targeted deep links still expand their owning section cleanly.
+        built.hub.open_caption_settings("readings", language="zh")
+        qapp.processEvents()
+        assert built.hub.settings._current == "languages"
+        assert built.hub.settings.readings_sub.is_expanded()
+        assert built.hub.settings.reading is not None
+        assert built.hub.settings.reading.isVisible()
+
+        # Emitting all_settings_wanted again collapses Readings and returns to Settings root.
+        caption.buttons["settings"].click()
+        popover = caption.popover
+        assert popover is not None
+        row = popover.rows["all_settings"]
+        assert isinstance(row, QPushButton)
+        row.click()
+        qapp.processEvents()
+        assert built.hub.window.current == "settings"
+        assert built.hub.settings._current == ""
+        assert built.hub.settings.rows_box.isVisible()
+        assert not built.hub.settings.is_section_expanded("languages")
+    finally:
+        desktop.close()
+        built.close()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def test_open_settings_keeps_maximised_main_window_maximised(
+    qapp: QApplication,
+) -> None:
+    """Opening Settings from Languages or a caption window keeps a maximised
+    main window maximised instead of calling showNormal()."""
+    from PySide6.QtCore import QEvent
+    from tests.ui.fakes import FakeAppList, MemorySettingsStore
+
+    from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
+    from polyglotic_desktop.main import new_interface, wire_caption_windows
+    from polyglotic_desktop.ui.app import DesktopApp
+
+    store = MemorySettingsStore(
+        {
+            "whole_system": True,
+            "history_enabled": False,
+        }
+    )
+    desktop = DesktopApp(store, None, FakeAppList())
+    built = new_interface(desktop, store, None, per_app=True)
+    try:
+        wire_caption_windows(built.windows, desktop, lambda: None)
+        built.windows.set_captioned([("system", WHOLE_SYSTEM)])
+        caption = built.windows.windows["system"]
+        caption.hovered = True
+        caption._show_band(True)
+
+        hub = built.hub
+        hub.window.showMaximized()
+        qapp.processEvents()
+        assert hub.window.isVisible()
+        assert hub.window.isMaximized()
+
+        # Clicking Settings from the Languages page keeps the window maximised.
+        hub.window.go_to("learning")
+        qapp.processEvents()
+        hub.learning.settings_link.click()
+        qapp.processEvents()
+        assert hub.window.isVisible()
+        assert hub.window.isMaximized()
+        assert hub.window.current == "settings"
+        assert hub.settings._current == ""
+        assert hub.settings.rows_box.isVisible()
+
+        # Opening Settings from a caption window's "All caption settings…"
+        # while maximised also keeps the window maximised and returns to root.
+        hub.settings.show_section("word_links")
+        hub.window.go_to("home")
+        qapp.processEvents()
+        assert hub.window.isMaximized()
+
+        caption.buttons["settings"].click()
+        popover = caption.popover
+        assert popover is not None
+        row = popover.rows["all_settings"]
+        assert isinstance(row, QPushButton)
+        row.click()
+        qapp.processEvents()
+        assert hub.window.isVisible()
+        assert hub.window.isMaximized()
+        assert hub.window.current == "settings"
+        assert hub.settings._current == ""
+        assert hub.settings.rows_box.isVisible()
+        assert not hub.settings.is_section_expanded("words")
+    finally:
+        desktop.close()
+        built.close()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)

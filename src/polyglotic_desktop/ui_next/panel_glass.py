@@ -6,7 +6,7 @@ from collections.abc import Callable
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
-from PySide6.QtCore import QSize, Qt, Signal
+from PySide6.QtCore import QRect, QRectF, QSize, Qt, Signal
 from PySide6.QtGui import QColor, QFont, QFontMetrics, QMouseEvent, QPainter
 from PySide6.QtWidgets import (
     QButtonGroup,
@@ -23,6 +23,7 @@ from polyglotic_desktop.core.listening.history import join_text
 from polyglotic_desktop.core.listening.sources import SourceId
 from polyglotic_desktop.ui_next import style
 from polyglotic_desktop.ui_next.above_all import CaptionTopLevel
+from polyglotic_desktop.ui_next.caption.panel_paint import PANEL_RADIUS
 from polyglotic_desktop.ui_next.controls import GlyphButton
 from polyglotic_desktop.ui_next.glyphs import Glyph
 from polyglotic_desktop.ui_next.line_actions import attach_icon_tooltip
@@ -161,22 +162,35 @@ class PanelResizeGrip(QWidget):
 def paint_glass_surface(
     panel: QWidget, host: CaptionTopLevel, look: CaptionLook
 ) -> None:
-    """Paint Option A translucent caption glass and 1 px hairline seam facing `host`."""
+    """Paint Option A translucent caption glass with outer rounded corners and a 1 px seam."""
     g = docked_glass_palette(look)
     fill = QColor(g.background)
     fill.setAlphaF(g.opacity)
     seam = QColor(20, 24, 32, 46) if g.light else QColor(255, 255, 255, 40)
-    painter = QPainter(panel)
-    painter.fillRect(panel.rect(), fill)
+    w, h = float(panel.width()), float(panel.height())
+    r = min(float(PANEL_RADIUS), w / 2.0, h / 2.0)
     cap, geo = host.caption_rect(), panel.geometry()
     if geo.left() >= cap.right():
-        painter.fillRect(0, 0, 1, panel.height(), seam)
+        surface = QRectF(-r, 0.0, w + r, h)
+        seam_rect = QRect(0, 0, 1, panel.height())
     elif geo.right() <= cap.left():
-        painter.fillRect(panel.width() - 1, 0, 1, panel.height(), seam)
+        surface = QRectF(0.0, 0.0, w + r, h)
+        seam_rect = QRect(panel.width() - 1, 0, 1, panel.height())
     elif geo.top() >= cap.bottom():
-        painter.fillRect(0, 0, panel.width(), 1, seam)
+        surface = QRectF(0.0, -r, w, h + r)
+        seam_rect = QRect(0, 0, panel.width(), 1)
     else:
-        painter.fillRect(0, panel.height() - 1, panel.width(), 1, seam)
+        surface = QRectF(0.0, 0.0, w, h + r)
+        seam_rect = QRect(0, panel.height() - 1, panel.width(), 1)
+    painter = QPainter(panel)
+    painter.save()
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+    painter.setClipRect(panel.rect())
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.setBrush(fill)
+    painter.drawRoundedRect(surface, r, r)
+    painter.restore()
+    painter.fillRect(seam_rect, seam)
     painter.end()
 
 

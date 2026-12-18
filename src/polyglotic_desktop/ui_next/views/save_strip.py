@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 
 from polyglotic_desktop.core.learning.sentences import (
@@ -21,6 +21,8 @@ from polyglotic_desktop.ui_next.views.save_strip_lines import (
     _ends_sentence,
     _tokenize_with_spans,
     align_edited_words,
+    build_strip_line_from_caption_line,
+    build_strip_line_from_session,
     build_strip_lines_from_caption_lines,
     build_strip_lines_from_sentence,
     build_strip_lines_from_session,
@@ -29,16 +31,23 @@ from polyglotic_desktop.ui_next.views.save_strip_lines import (
 __all__ = [
     "MAX_AUTO_SENTENCE_CAPTIONS",
     "SENTENCE_PAUSE_GAP_MS",
+    "LineLoader",
     "SaveStripState",
     "StripLine",
     "StripSavePayload",
     "StripWord",
     "align_edited_words",
+    "build_strip_line_from_caption_line",
+    "build_strip_line_from_session",
     "build_strip_lines_from_caption_lines",
     "build_strip_lines_from_sentence",
     "build_strip_lines_from_session",
+    "can_join_strip_lines",
+    "reindex_strip_lines",
     "sentence_bounds",
 ]
+
+LineLoader = Callable[[int], list[StripLine]]
 
 
 def _gap_between(prev: StripLine, nxt: StripLine) -> int | None:
@@ -53,6 +62,34 @@ def _gap_between(prev: StripLine, nxt: StripLine) -> int | None:
     return None
 
 
+def can_join_strip_lines(prev_line: StripLine, cur_line: StripLine) -> bool:
+    """Whether two adjacent captions can merge during automatic sentence growth."""
+    if prev_line.speaker != cur_line.speaker:
+        return False
+    if (
+        prev_line.language
+        and cur_line.language
+        and prev_line.language != cur_line.language
+    ):
+        return False
+    gap = _gap_between(prev_line, cur_line)
+    return gap is None or gap < SENTENCE_PAUSE_GAP_MS.value
+
+
+def reindex_strip_lines(lines: Sequence[StripLine]) -> list[StripLine]:
+    """Assign sequential `line_index` and global `word.index` across `lines`."""
+    cursor = 0
+    rebuilt: list[StripLine] = []
+    for idx, line in enumerate(lines):
+        new_words = tuple(
+            replace(w, index=cursor + w_idx, line_index=idx, word_index=w_idx)
+            for w_idx, w in enumerate(line.words)
+        )
+        cursor += len(new_words)
+        rebuilt.append(replace(line, line_index=idx, words=new_words))
+    return rebuilt
+
+
 def sentence_bounds(
     lines: Sequence[StripLine],
     anchor_line_index: int,
@@ -60,38 +97,25 @@ def sentence_bounds(
     """Grow from `anchor_line_index` to the whole sentence across captions.
 
     Uses sentence-ending punctuation where present, and `SENTENCE_PAUSE_GAP_MS`
-     when captions have no end punctuation.
+    when captions have no end punctuation.
     """
     if not lines:
         raise ValueError("no strip lines")
     anchor_idx = max(0, min(anchor_line_index, len(lines) - 1))
-    gap_limit = SENTENCE_PAUSE_GAP_MS.value
     max_step = MAX_AUTO_SENTENCE_CAPTIONS.value
 
     start_word = lines[anchor_idx].words[0].index
     end_word = lines[anchor_idx].words[-1].index
 
-    # Grow backward while previous caption is same speaker, no end punctuation,
-    # and pause gap is below threshold.
     cur = anchor_idx
     steps = 0
     while cur > 0 and steps < max_step:
         prev_line = lines[cur - 1]
         cur_line = lines[cur]
-        if prev_line.speaker != cur_line.speaker:
-            break
-        if (
-            prev_line.language
-            and cur_line.language
-            and prev_line.language != cur_line.language
+        if _ends_sentence(prev_line.words[-1].text) or not can_join_strip_lines(
+            prev_line, cur_line
         ):
             break
-        if _ends_sentence(prev_line.words[-1].text):
-            break
-        gap = _gap_between(prev_line, cur_line)
-        if gap is not None and gap >= gap_limit:
-            break
-        # Walk backward within prev_line until hitting an internal sentence end.
         found_internal = False
         for w in reversed(prev_line.words):
             if _ends_sentence(w.text):
@@ -104,7 +128,6 @@ def sentence_bounds(
         cur -= 1
         steps += 1
 
-    # Grow forward while current caption does not end with sentence punctuation.
     cur = anchor_idx
     steps = 0
     while (
@@ -114,16 +137,7 @@ def sentence_bounds(
     ):
         cur_line = lines[cur]
         nxt_line = lines[cur + 1]
-        if nxt_line.speaker != cur_line.speaker:
-            break
-        if (
-            nxt_line.language
-            and cur_line.language
-            and nxt_line.language != cur_line.language
-        ):
-            break
-        gap = _gap_between(cur_line, nxt_line)
-        if gap is not None and gap >= gap_limit:
+        if not can_join_strip_lines(cur_line, nxt_line):
             break
         found_end = False
         for w in nxt_line.words:
@@ -150,6 +164,8 @@ class SaveStripState:
         *,
         note_kind: str = "whole_sentence",
         editing_sentence_id: SentenceId | None = None,
+        load_before: LineLoader | None = None,
+        load_after: LineLoader | None = None,
     ) -> None:
         if not lines:
             raise ValueError("SaveStripState requires at least one line")
@@ -167,6 +183,10 @@ class SaveStripState:
         self._initial_bounds: tuple[int, int] = (self.start, self.end)
         self._source_sentence: SavedSentence | None = None
         self._fallback_only: bool = all(ln.from_sentence_fallback for ln in self.lines)
+        self._load_before = load_before
+        self._load_after = load_after
+        self.version: int = 0
+        self.ensure_context()
 
     def matches_initial_selection(self) -> bool:
         """Whether the current selection bounds match the initial Adjust bounds."""
@@ -177,6 +197,9 @@ class SaveStripState:
         cls,
         lines: Sequence[StripLine],
         sentence: SavedSentence,
+        *,
+        load_before: LineLoader | None = None,
+        load_after: LineLoader | None = None,
     ) -> SaveStripState:
         """Restore exact word bounds for Adjust, or whole line for older saves."""
         start_idx = 0
@@ -217,6 +240,8 @@ class SaveStripState:
             max(start_idx, end_idx),
             note_kind="adjust",
             editing_sentence_id=sentence.id,
+            load_before=load_before,
+            load_after=load_after,
         )
         state._source_sentence = sentence
         return state
@@ -229,6 +254,9 @@ class SaveStripState:
         start_char: int,
         end_line_key: int,
         end_char: int,
+        *,
+        load_before: LineLoader | None = None,
+        load_after: LineLoader | None = None,
     ) -> SaveStripState | None:
         """Map a character drag selection onto whole-word bounds in `lines`."""
         by_key = {ln.line_key: ln for ln in lines}
@@ -253,7 +281,14 @@ class SaveStripState:
         ]
         if not selected:
             return None
-        return cls(lines, selected[0].index, selected[-1].index, note_kind="selection")
+        return cls(
+            lines,
+            selected[0].index,
+            selected[-1].index,
+            note_kind="selection",
+            load_before=load_before,
+            load_after=load_after,
+        )
 
     # -- navigation & handles -------------------------------------------------
 
@@ -271,11 +306,76 @@ class SaveStripState:
 
     @property
     def can_add_prev_line(self) -> bool:
-        return self.start_word.line_index > 0
+        return self.start_word.line_index > 0 or self._load_before is not None
 
     @property
     def can_add_next_line(self) -> bool:
-        return self.end_word.line_index < len(self.lines) - 1
+        return (
+            self.end_word.line_index < len(self.lines) - 1
+            or self._load_after is not None
+        )
+
+    def _prepend_lines(self, more: list[StripLine]) -> None:
+        added_words = sum(len(ln.words) for ln in more)
+        self.lines = [*more, *self.lines]
+        self.start += added_words
+        self.end += added_words
+        self._initial_bounds = (
+            self._initial_bounds[0] + added_words,
+            self._initial_bounds[1] + added_words,
+        )
+        self._edit_history = [
+            ([*more, *hist_lines], hs + added_words, he + added_words)
+            for hist_lines, hs, he in self._edit_history
+        ]
+        self._rebuild_indices()
+
+    def _append_lines(self, more: list[StripLine]) -> None:
+        line_cursor = len(self.lines)
+        word_cursor = len(self.words)
+        appended: list[StripLine] = []
+        for line in more:
+            new_words = tuple(
+                replace(
+                    w,
+                    index=word_cursor + w_idx,
+                    line_index=line_cursor,
+                    word_index=w_idx,
+                )
+                for w_idx, w in enumerate(line.words)
+            )
+            word_cursor += len(new_words)
+            appended.append(replace(line, line_index=line_cursor, words=new_words))
+            self.words.extend(new_words)
+            line_cursor += 1
+        self.lines.extend(appended)
+        self._edit_history = [
+            ([*hist_lines, *appended], hs, he)
+            for hist_lines, hs, he in self._edit_history
+        ]
+        self.version += 1
+
+    def ensure_context(self) -> bool:
+        """Load 1 adjacent caption on each edge touched by the current selection."""
+        loaded = False
+        if self._load_before is not None and self.start_word.line_index == 0:
+            more = self._load_before(1)
+            if more:
+                self._prepend_lines(more)
+                loaded = True
+            else:
+                self._load_before = None
+        if (
+            self._load_after is not None
+            and self.end_word.line_index == len(self.lines) - 1
+        ):
+            more = self._load_after(1)
+            if more:
+                self._append_lines(more)
+                loaded = True
+            else:
+                self._load_after = None
+        return loaded
 
     def context_range(self) -> tuple[int, int]:
         """Word index range showing selection + 1 greyed-out caption on each side."""
@@ -287,7 +387,10 @@ class SaveStripState:
         )
 
     def _invalidate_exact_translation(self) -> None:
-        if self.exact_translation_for != self.selected_original():
+        if (
+            self.exact_translation is not None
+            and self.exact_translation_for != self.selected_original()
+        ):
             self.exact_translation = None
 
     def set_start(self, index: int) -> bool:
@@ -307,22 +410,40 @@ class SaveStripState:
         return True
 
     def move_start(self, delta: int) -> bool:
-        return self.set_start(self.start + delta)
+        if delta < 0 and self.start + delta < 0:
+            self.ensure_context()
+        changed = self.set_start(self.start + delta)
+        if changed and delta < 0:
+            self.ensure_context()
+        return changed
 
     def move_end(self, delta: int) -> bool:
-        return self.set_end(self.end + delta)
+        if delta > 0 and self.end + delta >= len(self.words):
+            self.ensure_context()
+        changed = self.set_end(self.end + delta)
+        if changed and delta > 0:
+            self.ensure_context()
+        return changed
 
     def add_prev_line(self) -> bool:
-        if not self.can_add_prev_line:
+        self.ensure_context()
+        if self.start_word.line_index == 0:
             return False
         prev_line = self.lines[self.start_word.line_index - 1]
-        return self.set_start(prev_line.words[0].index)
+        changed = self.set_start(prev_line.words[0].index)
+        if changed:
+            self.ensure_context()
+        return changed
 
     def add_next_line(self) -> bool:
-        if not self.can_add_next_line:
+        self.ensure_context()
+        if self.end_word.line_index >= len(self.lines) - 1:
             return False
         nxt_line = self.lines[self.end_word.line_index + 1]
-        return self.set_end(nxt_line.words[-1].index)
+        changed = self.set_end(nxt_line.words[-1].index)
+        if changed:
+            self.ensure_context()
+        return changed
 
     # -- selection projection -------------------------------------------------
 
@@ -401,21 +522,11 @@ class SaveStripState:
     # -- inline editing with word-time alignment & Undo -----------------------
 
     def _rebuild_indices(self) -> None:
-        cursor = 0
-        rebuilt_lines: list[StripLine] = []
-        rebuilt_words: list[StripWord] = []
-        for idx, line in enumerate(self.lines):
-            new_words = tuple(
-                replace(w, index=cursor + w_idx, line_index=idx, word_index=w_idx)
-                for w_idx, w in enumerate(line.words)
-            )
-            cursor += len(new_words)
-            rebuilt_lines.append(replace(line, line_index=idx, words=new_words))
-            rebuilt_words.extend(new_words)
-        self.lines = rebuilt_lines
-        self.words = rebuilt_words
+        self.lines = reindex_strip_lines(self.lines)
+        self.words = [w for line in self.lines for w in line.words]
         self.start = max(0, min(self.start, len(self.words) - 1))
         self.end = max(self.start, min(self.end, len(self.words) - 1))
+        self.version += 1
 
     def apply_line_edit(
         self,
@@ -547,14 +658,23 @@ class SaveStripState:
             else:
                 trans_parts = [new_translation.strip()] + [""] * (len(touched) - 1)
 
+        first_chosen = [
+            w for w in touched[0].words if self.start <= w.index <= self.end
+        ]
+        last_chosen = [
+            w for w in touched[-1].words if self.start <= w.index <= self.end
+        ]
+        first_prefix = (
+            touched[0].original[: first_chosen[0].char_start] if first_chosen else ""
+        )
+        last_suffix = (
+            touched[-1].original[last_chosen[-1].char_end :] if last_chosen else ""
+        )
         for idx, (line, piece, trans) in enumerate(
             zip(touched, raw_parts, trans_parts, strict=True)
         ):
-            chosen = [w for w in line.words if self.start <= w.index <= self.end]
-            prefix = line.original[: chosen[0].char_start] if idx == 0 else ""
-            suffix = (
-                line.original[chosen[-1].char_end :] if idx == len(touched) - 1 else ""
-            )
+            prefix = first_prefix if idx == 0 else ""
+            suffix = last_suffix if idx == len(touched) - 1 else ""
             combined = f"{prefix}{piece}{suffix}".strip()
             updated = self.apply_line_edit(
                 line.line_index,

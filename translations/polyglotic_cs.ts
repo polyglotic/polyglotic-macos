@@ -6154,26 +6154,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} s</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>Nikdy</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} h</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} min</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>Řeč</translation>
     </message>
@@ -6339,13 +6319,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>Styl</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">Propojení slov ukazuje, která slova si v originále a překladu odpovídají. Zobrazí se při najetí, podtržením nebo šipkami.</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">Propojení slov ukazuje, která slova si v originále a překladu odpovídají. Zobrazí se při najetí, podtržením nebo šipkami.</translation>
+        <source>Style</source>
+        <translation>Styl</translation>
     </message>
     <message>
         <location/>
@@ -6362,6 +6342,20 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">Obarvit čtení</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">Propojení slov a barvy</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>%n vlastní</numerusform>
+            <numerusform>%n vlastní</numerusform>
+            <numerusform>%n vlastních</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7551,6 +7545,16 @@
         <translation>Klávesové zkratky</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">Limity propojení podle jazyka</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">Vaše úroveň</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7913,18 +7917,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">Zvuk a řeč</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">Zobrazit mandarínštinu v</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">Otevřít Zvuk na Domů</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">Reproduktory, mikrofon a vaše vlastní řeč jsou na stránce Domů v kartě Zvuk.</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">Znaky, kterými se píší mandarínské titulky, i při rozpoznávání.</translation>
     </message>
     <message>
         <location/>
@@ -7938,16 +7937,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">Zobrazit mandarínštinu v</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">Znaky, kterými se píší mandarínské titulky, i při rozpoznávání.</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">Tradiční</translation>
     </message>
@@ -7955,6 +7944,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">Zjednodušená</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">Zvuk a řeč</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">Otevřít Zvuk na Domů</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">Reproduktory, mikrofon a vaše vlastní řeč jsou na stránce Domů v kartě Zvuk.</translation>
     </message>
     <message>
         <location/>
@@ -8013,11 +8017,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">Limity propojení podle jazyka</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">Při propojování slov nad vaší úrovní nastavte práh pro každý jazyk: vaše úroveň (výchozí) nebo {low} až {high} nejběžnějších slov.</translation>
     </message>
@@ -8045,11 +8044,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">Limit propojení pro jazyk {language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">Vaše úroveň</translation>
     </message>
     <message>
         <location/>
@@ -8110,12 +8104,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">Aplikace</translation>
+        <source>Languages</source>
+        <translation type="unfinished">Jazyky</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">Vzhled</translation>
     </message>
     <message>
@@ -8125,28 +8119,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">Poslech</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">Relace a nahrávání</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">Klávesy a diktování</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">Relace</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">Další nastavení</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">Zpět do Nastavení</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">Zkratky a diktování</translation>
     </message>
     <message>
         <location/>
@@ -8162,6 +8141,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">Běžný kontrast</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">Jazyk podle počítače</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">Jazyk podle Macu</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">Čínština: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">Přepisy výslovnosti zapnuty</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">Přepisy výslovnosti vypnuty</translation>
     </message>
     <message>
         <location/>
@@ -8195,16 +8199,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">Jazyk podle počítače</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">Jazyk podle Macu</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">Propojení slov · Vypnuto</translation>
     </message>
@@ -8227,16 +8221,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">Diktování vypnuto</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">Přepisy výslovnosti zapnuty</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">Přepisy výslovnosti vypnuty</translation>
     </message>
     <message>
         <location/>

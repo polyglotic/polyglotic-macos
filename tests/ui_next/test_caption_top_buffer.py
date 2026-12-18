@@ -11,6 +11,7 @@ import numpy as np
 import pytest
 from PySide6.QtGui import QColor, QImage
 from PySide6.QtWidgets import QApplication
+from tests.ui_next.hand_clock import wheel
 from tests.ui_next.made_up import EN, ZH, finished_updates
 from tests.ui_next.test_caption_window import window_of
 from tools.recorded_captions import APP, MIC
@@ -639,10 +640,12 @@ def test_natural_top_clipping_holds_across_modes_and_hover_band(
             window.close()
 
 
-def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
+def test_natural_top_clipping_respects_notice_edge_and_stays_live_on_late_translation(
     qapp: QApplication,
 ) -> None:
-    """Top clipping respects the notice and held reading queue."""
+    """A late translation on an earlier caption never freezes the window on
+    it: the newest caption stays flush with the foot, nothing hangs below it,
+    and the notice edge and natural top clipping still hold."""
     from polyglotic_desktop.ui_next.views.dwell import LATE_TRANSLATION_SEC
 
     now = [100.0]
@@ -662,7 +665,7 @@ def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
             asked = window.notice_foot()
             assert asked > PAD
 
-            # 1. Target caption arrives untranslated, then receives a late translation.
+            # An earlier caption arrives untranslated, then its translation is late.
             u0 = CaptionUpdate(
                 CaptionId("rq-0"),
                 APP,
@@ -673,10 +676,8 @@ def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
             )
             window.receive(u0)
             _step_until_rest(window, now)
-            target_key = window.view.lines[-1].key
             assert window.canvas.clear_top == pytest.approx(asked)
 
-            # Advance past LATE_TRANSLATION_SEC and deliver the late translation.
             now[0] += LATE_TRANSLATION_SEC.value + 0.5
             u0_tr = replace(
                 u0,
@@ -690,45 +691,48 @@ def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
             window.receive(u0_tr)
             _step_until_rest(window, now)
 
-            # Push several newer captions while target_key is unread -> ReadingQueue holds it
-            # right at `asked`, unclipped above `asked`.
-            for i in range(1, 5):
-                window.receive(
-                    CaptionUpdate(
-                        CaptionId(f"rq-{i}"),
-                        APP,
-                        CaptionKind.FINISHED,
-                        (
-                            Clause(
-                                f"第{i}句新字幕到来。",
-                                {EN: f"New incoming caption number {i}."},
-                            ),
+            def caption(i: int) -> CaptionUpdate:
+                return CaptionUpdate(
+                    CaptionId(f"rq-{i}"),
+                    APP,
+                    CaptionKind.FINISHED,
+                    (
+                        Clause(
+                            f"第{i}句新字幕到来。",
+                            {EN: f"New incoming caption number {i}."},
                         ),
-                        ZH,
-                        (ZH,),
-                    )
+                    ),
+                    ZH,
+                    (ZH,),
                 )
+
+            for i in range(1, 5):
+                window.receive(caption(i))
                 now[0] += 0.1
                 window._tick()
                 window.canvas.repaint()
+            _step_until_rest(window, now)
 
-            assert window.canvas.clear_top == pytest.approx(asked)
-            held = next(
-                (
-                    rect
-                    for line, _, rect in window.canvas.placed
-                    if line.key == target_key
-                ),
-                None,
-            )
-            assert held is not None, (
-                "ReadingQueue should hold unread target below notice"
-            )
-            assert held.top() >= asked - 0.5
-            assert all(rect.top() >= asked - 0.5 for _, _, rect in window.canvas.placed)
+            # Live, in step with the newest caption: flush with the foot.
+            canvas = window.canvas
+            foot = PAD + canvas._view_height()
+            newest = window.view.lines[-1].key
+            assert window.view.scroll.following
+            assert canvas.clear_top == pytest.approx(asked)
+            assert canvas.placed, "nothing drawn"
+            last_line, _, last_rect = canvas.placed[-1]
+            assert last_line.key == newest
+            assert last_rect.bottom() == pytest.approx(foot, abs=0.5)
+            # Nothing half-clipped below the foot, nothing drawn above the notice.
+            for _, laid, rect in canvas.placed:
+                text_bottom = max(
+                    rect.top() + row.top + row.layout.boundingRect().bottom()
+                    for row in laid.rows
+                )
+                assert text_bottom <= foot + 0.5
+                assert rect.top() >= asked - 0.5
 
-            # Clear the notice and advance past reading time so hold releases;
-            # natural top clipping resumes at PAD.
+            # Clear the notice: natural top clipping resumes at PAD.
             window.notices.paused = False
             window._tick()
             now[0] += 30.0
@@ -748,5 +752,88 @@ def test_natural_top_clipping_preserves_reading_queue_hold_and_notice_edge(
                     if rect.top() < float(PAD) - 2.0 and bottom > float(PAD) + 6.0:
                         saw_straddling_at_top = True
             assert saw_straddling_at_top
+
+            # Scrolling back by hand still pauses live scroll.
+            window.resize(600, 220)
+            _step_until_rest(window, now)
+            wheel(window, 1)
+            _step_until_rest(window, now)
+            assert not window.view.scroll.following
+            held = {line.key: rect.top() for line, _, rect in window.canvas.placed}
+            window.receive(caption(5))
+            _step_until_rest(window, now)
+            assert not window.view.scroll.following
+            assert window.view.lines[-1].key not in {
+                line.key for line, _, _ in window.canvas.placed
+            }
+            assert {
+                line.key: rect.top() for line, _, rect in window.canvas.placed
+            } == pytest.approx(held)
+        finally:
+            window.close()
+
+
+def test_joining_an_older_unrendered_caption_mid_glide_keeps_the_join_shown(
+    qapp: QApplication,
+) -> None:
+    """A join that takes an older, unrendered caption's key while the page
+    glides keeps its place on the page and never fades back in."""
+    now = [0.0]
+    with patch(
+        "polyglotic_desktop.ui_next.caption_window.reduced_motion", return_value=False
+    ):
+        window = window_of(qapp, captions=0, look=CaptionLook())
+        try:
+            window.clock = lambda: now[0]
+            window.resize(640, 220)
+            qapp.processEvents()
+            updates = finished_updates(6)
+            for update in updates[:5]:
+                window.receive(update)
+                _step_until_rest(window, now)
+            window.receive(updates[5])
+            canvas = window.canvas
+            for _ in range(3):
+                now[0] += FRAME
+                window._tick()
+                canvas.repaint()
+            assert canvas._scene.motion(now[0]).px > 0
+            keys = {line.caption_id: line.key for line in window.view.lines}
+            top = min(canvas._scene.tops)
+            older = next(u for u in updates if keys[u.caption_id] == top - 1)
+            newer = next(u for u in updates if keys[u.caption_id] == top)
+            assert top - 1 not in canvas._scene.tops
+            (on_screen,) = (
+                b for b in canvas._scene.snapshot(now[0]).blocks if b.key == top
+            )
+            was = [on_screen.top + r.anchor for r in on_screen.rows]
+            window.receive(
+                replace(
+                    newer,
+                    replaces=(older.caption_id,),
+                    clauses=older.clauses + newer.clauses,
+                )
+            )
+            joined = top - 1
+            assert [line.key for line in window.view.lines if line.key >= joined][
+                :2
+            ] == [joined, top + 1]
+            assert joined in canvas._scene.tops
+            assert joined in {line.key for line, _, _ in canvas._glide_page}
+            # The on-screen caption's words come after the older caption's.
+            shown = 2 * len(older.clauses)
+            for _ in range(90):
+                shot = canvas._scene.snapshot(now[0])
+                (block,) = (b for b in shot.blocks if b.key == joined)
+                assert block.opacity == 1
+                kept = [r for r in block.rows if r.id[0] >= shown]
+                assert [r.opacity for r in kept] == [1, 1]
+                # Nor do they fall to make room for the older caption's words.
+                ys = [block.top + r.anchor for r in kept]
+                assert all(y <= w + 1e-6 for y, w in zip(ys, was, strict=True))
+                was = ys
+                now[0] += FRAME
+                window._tick()
+                canvas.repaint()
         finally:
             window.close()

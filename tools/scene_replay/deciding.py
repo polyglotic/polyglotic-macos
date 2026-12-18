@@ -69,6 +69,7 @@ join the display later are in `LATER`."""
 
 LATER = (
     "ui_next/views/scene_orchestrator.py",
+    "ui_next/views/caption_viewport.py",
     "ui_next/line_action_pill.py",
     "ui_next/line_bookmarks.py",
     "ui_next/surface_playback.py",

@@ -1684,7 +1684,10 @@ def test_docked_glass_link_contrast(
         panel.resize(360, 400)
         panel.show()
         panel.refresh()
-        assert panel.docked_glass and panel.canvas._panel_opacity == opacity
+        expected_opacity = max(opacity, 0.95 if light else 0.88)
+        assert panel.docked_glass and panel.canvas._panel_opacity == pytest.approx(
+            expected_opacity, abs=0.005
+        )
         _check_link_pixels(panel.canvas, light=light, glass=panel)
     finally:
         transcripts.close()

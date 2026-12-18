@@ -285,6 +285,8 @@ def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_bo
     assert hint.text() == "F3"
 
     # Old Ctrl+F no longer focuses search; F3 does.
+    page.show_section("languages")
+    qapp.processEvents()
     page.language_picker.setFocus()
     QTest.keyClick(
         page.language_picker, Qt.Key.Key_F, Qt.KeyboardModifier.ControlModifier
@@ -293,17 +295,17 @@ def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_bo
     QTest.keyClick(page.language_picker, Qt.Key.Key_F3)
     assert field.hasFocus()
 
-    # Inside a group, old default Back does nothing; F4 returns to overview.
+    # Inside an expanded section, old default Back does nothing; F4 collapses to overview.
     page.show_section("keys")
     qapp.processEvents()
-    assert page.back_to_rows.isVisible()
+    assert page.is_section_expanded("keys")
     back_key, back_mods = _default_back_key()
     QTest.keyClick(page, back_key, back_mods)
-    assert page.back_to_rows.isVisible()
+    assert page.is_section_expanded("keys")
     QTest.keyClick(page, Qt.Key.Key_F4)
-    assert not page.back_to_rows.isVisible()
+    assert not page.is_section_expanded("keys")
 
-    # While a KeyBox is listening inside Settings > Hotkeys, pressing Find/Back
+    # While a KeyBox is listening inside Settings > Shortcuts & Dictation, pressing Find/Back
     # is captured by the KeyBox rather than stolen by Settings.
     page.show_section("keys")
     qapp.processEvents()
@@ -315,14 +317,14 @@ def test_row54_settings_find_and_back_follow_rebinds_and_never_steal_from_key_bo
     _press_key_box(box, Qt.Key.Key_F3, 0x72, Qt.KeyboardModifier.NoModifier)
     qapp.processEvents()
     assert not field.hasFocus()
-    assert page.back_to_rows.isVisible()
+    assert page.is_section_expanded("keys")
     assert not box.listening
 
     # Clearing Find hides the hint and disables F3.
     keys.follow({"find": ""}, {}, True)
     qapp.processEvents()
     assert hint.isHidden()
-    page.show_rows()
+    page.show_section("languages")
     page.language_picker.setFocus()
     QTest.keyClick(page.language_picker, Qt.Key.Key_F3)
     assert not field.hasFocus()
@@ -700,12 +702,14 @@ def test_duplicate_window_keys_resolve_by_order_without_shortcut_ambiguity(
         field = s_page.findChild(QLineEdit, "settings.search")
         assert field is not None
         s_window.activateWindow()
-        s_page.back_to_rows.setFocus()
+        keys_header = s_page.findChild(QAbstractButton, "settings.group.keys")
+        assert keys_header is not None
+        keys_header.setFocus()
         qapp.processEvents()
         _press_window_shortcut(s_window, Qt.Key.Key_F3)
         qapp.processEvents()
         assert field.hasFocus()
-        assert s_page.back_to_rows.isVisible()
+        assert s_page.is_section_expanded("keys")
 
         # 3. Nested owners (WordsPage FIND + child SavedSentences BACK).
         tools = tools_for(ChineseDictionary(chinese_sample()), "hsk-2025")
@@ -1280,13 +1284,13 @@ def test_mac_window_action_back_rebind_unbinds_control_left_bracket_across_surfa
     qapp.processEvents()
     settings.show_section("keys")
     qapp.processEvents()
-    assert settings.back_to_rows.isVisible()
+    assert settings.is_section_expanded("keys")
     QTest.keyClick(settings, *mac_back)
     qapp.processEvents()
-    assert settings.back_to_rows.isVisible()
+    assert settings.is_section_expanded("keys")
     QTest.keyClick(settings, Qt.Key.Key_F4)
     qapp.processEvents()
-    assert not settings.back_to_rows.isVisible()
+    assert not settings.is_section_expanded("keys")
     settings_win.close()
 
     # 2. SessionPage

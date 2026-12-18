@@ -445,34 +445,53 @@ def _settings_controls(
     page: SettingsPage, group: str
 ) -> Iterator[tuple[str, QWidget | None]]:
     """Only reversible preferences. Never discover actions by their translated text."""
-    if group == "app":
+    if group == "languages":
         yield "interface_language", page.language_picker
+        yield "mandarin_script", page.mandarin_script
+    elif group == "look":
         yield "window_theme", page.window_theme
         yield "interface_text_size", page.text_size
-    elif group == "look":
         yield "caption_contrast", page.caption_contrast
         yield "language_label", page.language_label
     elif group == "words":
-        links = page.word_links
-        yield "word_link_coverage", links.coverage
-        yield "word_links", links.word_links
-        yield "colour_original_links", links.colour_original
-        yield "colour_translation_links", links.colour_translation
-        yield "colour_reading_links", links.colour_readings
-        for code, combo in links.link_limit_combos.items():
-            yield f"language_choices.{code}.links_from", combo
-    elif group == "listening":
-        yield "mandarin_script", page.listening_card.mandarin_script
+        return
+    elif group == "sessions":
+        yield "side_panel_tab", page.sessions_extras.side_panel_tab
     elif group == "keys":
         row = page.rows["keyboard_shortcuts"]
         yield "line_keys_on", row.findChild(QAbstractButton, "hotkeys.line_keys")
-    elif group == "sessions":
-        yield "side_panel_tab", page.sessions_extras.side_panel_tab
-    elif group == "readings" and page.reading is not None:
-        yield "reading_system", page.reading.reading_system
-        yield "japanese_reading", page.reading.japanese
-        for code in ("zh", "yue", "ru", "ko", "hi", "en"):
-            yield "reading_lines", page.reading.control_for(code)
+
+
+def _nested_controls(
+    page: SettingsPage, group: str
+) -> Iterator[tuple[str, Callable[[], Iterator[tuple[str, QWidget | None]]]]]:
+    if group == "languages":
+
+        def readings() -> Iterator[tuple[str, QWidget | None]]:
+            if page.reading is None:
+                return
+            yield "reading_system", page.reading.reading_system
+            yield "japanese_reading", page.reading.japanese
+            for code in ("zh", "yue", "ru", "ko", "hi", "en"):
+                yield "reading_lines", page.reading.control_for(code)
+
+        yield "readings", readings
+    elif group == "words":
+
+        def word_links_style() -> Iterator[tuple[str, QWidget | None]]:
+            links = page.word_links
+            yield "word_link_coverage", links.coverage
+            yield "word_links", links.word_links
+            yield "colour_original_links", links.colour_original
+            yield "colour_translation_links", links.colour_translation
+            yield "colour_reading_links", links.colour_readings
+
+        def link_limits() -> Iterator[tuple[str, QWidget | None]]:
+            for code, combo in page.word_links.link_limit_combos.items():
+                yield f"language_choices.{code}.links_from", combo
+
+        yield "word_links_style", word_links_style
+        yield "link_limits", link_limits
 
 
 def _shown(control: QWidget) -> bool:
@@ -562,13 +581,20 @@ def _saved(change: Change, field: str) -> kit.Step:
     )
 
 
+def _scroll_to(page: SettingsPage, control: QWidget) -> None:
+    if (inner := page.widget()) is not None and (layout := inner.layout()) is not None:
+        layout.activate()
+    page.ensureWidgetVisible(control)
+
+
 def _settings_control(
     page: SettingsPage, group: str, field: str, control: QWidget
 ) -> kit.Step:
     where = f"Settings > {group}"
     name = control.objectName()
-    page.ensureWidgetVisible(control)
+    _scroll_to(page, control)
     yield kit.pause(0)
+    _scroll_to(page, control)
     for index, (go, undo) in enumerate(_moves(control)):
         if not _shown(control):
             SWEEP["notes"].append(f"{where}: {name} out of view")
@@ -593,7 +619,7 @@ def _settings_control(
             shot(kit.caption_window(), f"settings-{group}-{name}-{index}"),
         )
         back = Change(where, change.what + ": back")
-        page.ensureWidgetVisible(control)
+        _scroll_to(page, control)
         if not _shown(control):
             raise RuntimeError(f"{name} unavailable for restoration")
         undo()
@@ -612,6 +638,16 @@ def _settings_control(
                 SWEEP["settings"][group].append(change.what)
 
 
+def _sub_is_expanded(page: SettingsPage, sub_key: str, sub_button: QPushButton) -> bool:
+    """Whether a nested Settings sub-section is already expanded."""
+    sub_body = page.findChild(QWidget, f"settings.sub.{sub_key}.body")
+    return bool(
+        getattr(sub_button, "expanded", False)
+        or sub_button.isChecked()
+        or (sub_body is not None and sub_body.isVisible())
+    )
+
+
 def _settings_group(page: SettingsPage, group: str) -> kit.Step:
     window = kit.hub().window
     _press(window.nav_buttons["settings"])
@@ -619,10 +655,11 @@ def _settings_group(page: SettingsPage, group: str) -> kit.Step:
     button = page.findChild(QPushButton, f"settings.group.{group}")
     if button is None:
         return
-    page.ensureWidgetVisible(button)
-    _press(button)
-    yield kit.pause(1.0)
-    if button.isVisible():
+    if not page.is_section_expanded(group):
+        _scroll_to(page, button)
+        _press(button)
+        yield kit.pause(1.0)
+    if not page.is_section_expanded(group):
         return
     shot(window, f"settings-{group}")
     for field, control in _settings_controls(page, group):
@@ -630,6 +667,21 @@ def _settings_group(page: SettingsPage, group: str) -> kit.Step:
             SWEEP["notes"].append(f"Settings > {group}: {field} unavailable")
             continue
         yield from _settings_control(page, group, field, control)
+    for sub_key, nested_controls in _nested_controls(page, group):
+        sub_button = page.findChild(QPushButton, f"settings.sub.{sub_key}")
+        if sub_button is None or not sub_button.isVisible():
+            continue
+        if not _sub_is_expanded(page, sub_key, sub_button):
+            _scroll_to(page, sub_button)
+            yield kit.pause(0)
+            _scroll_to(page, sub_button)
+            _press(sub_button)
+            yield kit.pause(0.5)
+        for field, control in nested_controls():
+            if control is None or not control.isVisible() or not control.isEnabled():
+                SWEEP["notes"].append(f"Settings > {group}: {field} unavailable")
+                continue
+            yield from _settings_control(page, group, field, control)
 
 
 def settings_groups() -> kit.Step:

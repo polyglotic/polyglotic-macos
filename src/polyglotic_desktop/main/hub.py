@@ -215,7 +215,7 @@ class Hub:
         self._settings = SettingsController(
             desktop, windows, self.window, self.settings
         )
-        windows.all_settings_wanted.connect(self.open_caption_settings)
+        windows.all_settings_wanted.connect(self._open_settings)
         windows.saved_sentences_wanted.connect(self._open_saved_sentences_fallback)
         windows.saved_sentence_wanted.connect(self.open_saved_sentence)
         self._settings.follow(self._start_at_sign_in)
@@ -301,6 +301,11 @@ class Hub:
     def _open_settings(self) -> None:
         self.window.go_to("settings")
         self.settings.show_rows()
+        if not self.window.isVisible() or self.window.isMinimized():
+            self.show(picker=False)
+        else:
+            self.window.raise_()
+            self.window.activateWindow()
 
     def open_caption_settings(
         self, section: str = "word_links", *, language: str | None = None

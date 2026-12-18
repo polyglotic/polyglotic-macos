@@ -106,3 +106,117 @@ def test_an_edge_draws_round_the_letters_on_a_dark_panel_and_a_light_one(
     if edge is TextEdge.OUTLINE:
         shadow = _count(_painted(TextEdge.SHADOW, grey, text), halo)
         assert edged > shadow
+
+
+def test_dark_outlined_word_links_stay_bright_and_consistent_across_opacity(
+    qapp: QApplication,
+) -> None:
+    """When Dark mode activates a dark glyph outline at low opacity, word-link
+    and saved-word colors match solid Dark mode instead of darkening against white."""
+    from tests.ui_next.test_caption_window import window_of
+    from tools.recorded_captions import clause, finished
+
+    from polyglotic_desktop.core.listening.display import WordLinks
+    from polyglotic_desktop.ui_next.caption.appearance import marks_panel
+    from polyglotic_desktop.ui_next.caption_layout import (
+        LIGHT_LINK_CONTRAST,
+        LINK_CONTRAST,
+        link_ink,
+    )
+    from polyglotic_desktop.ui_next.caption_marks import (
+        LINK_COLORS,
+        CaptionMarks,
+        link_colours,
+    )
+    from polyglotic_desktop.ui_next.views.caption_window import LIGHT_PANEL
+    from polyglotic_desktop.ui_next.views.contrast import contrast
+
+    dark_solid = CaptionLook(
+        opacity=1.0,
+        word_links=WordLinks.COLOURS,
+        said_in_link_colours=True,
+        translation_in_link_colours=True,
+    )
+    dark_clear = replace(dark_solid, opacity=0.0)
+    dark_explicit = replace(dark_solid, opacity=0.88, edge=TextEdge.OUTLINE)
+
+    ink_solid = look_ink(Ink(), dark_solid)
+    ink_clear = look_ink(Ink(), dark_clear)
+    ink_explicit = look_ink(Ink(), dark_explicit)
+    assert ink_solid.edge is TextEdge.NONE
+    assert ink_clear.edge is TextEdge.OUTLINE
+    assert ink_explicit.edge is TextEdge.OUTLINE
+
+    # Palette selection and link ink colors match solid Dark mode identically.
+    assert link_colours(marks_panel(dark_clear)) == link_colours(
+        marks_panel(dark_solid)
+    )
+    assert link_colours(marks_panel(dark_explicit)) == link_colours(
+        marks_panel(dark_solid)
+    )
+    for swatch in LINK_COLORS:
+        solid_col = link_ink(QColor(swatch), ink_solid, ink_solid.original).name()
+        clear_col = link_ink(QColor(swatch), ink_clear, ink_clear.original).name()
+        explicit_col = link_ink(
+            QColor(swatch), ink_explicit, ink_explicit.original
+        ).name()
+        assert clear_col == solid_col, (swatch, clear_col, solid_col)
+        assert explicit_col == solid_col, (swatch, explicit_col, solid_col)
+        assert contrast(clear_col, dark_solid.background) >= LINK_CONTRAST
+
+    # Light mode preserves its dark-on-light contrast rules even with an explicit outline.
+    light_clear = dark_clear.with_panel("light", app_dark=False)
+    light_outlined = replace(light_clear, edge=TextEdge.OUTLINE)
+    ink_light = look_ink(Ink(), light_outlined)
+    for swatch in LINK_COLORS:
+        light_col = link_ink(QColor(swatch), ink_light, ink_light.original).name()
+        assert contrast(light_col, LIGHT_PANEL) >= LIGHT_LINK_CONTRAST
+
+    # Production CaptionWindow path: opacity 0.0 -> 1.0 keeps identical bright link inks.
+    window = window_of(qapp)
+    try:
+        window.set_look(dark_clear)
+        window.view.apply(
+            finished(
+                "dl-1",
+                clause(
+                    "我的电脑", "My computer", (("我的", "My"), ("电脑", "computer"))
+                ),
+                source=APP,
+            )
+        )
+        qapp.processEvents()
+        line = window.canvas.view.lines[-1]
+        assert window.canvas.ink.edge is TextEdge.OUTLINE
+        marks_clear = window.marks(line, 0)
+        assert marks_clear
+        clear_inks = [
+            link_ink(
+                fmt.underlineColor(), window.canvas.ink, window.canvas.ink.original
+            ).name()
+            for _, _, fmt in marks_clear
+            if fmt.underlineColor().isValid()
+        ]
+        assert clear_inks
+
+        window.set_look(dark_solid)
+        qapp.processEvents()
+        marks_solid = window.marks(line, 0)
+        solid_inks = [
+            link_ink(
+                fmt.underlineColor(), window.canvas.ink, window.canvas.ink.original
+            ).name()
+            for _, _, fmt in marks_solid
+            if fmt.underlineColor().isValid()
+        ]
+        assert clear_inks == solid_inks
+        saved_marks_clear = CaptionMarks(None)
+        saved_marks_clear.set_look(WordLinks.COLOURS, marks_panel(dark_clear))
+        saved_marks_solid = CaptionMarks(None)
+        saved_marks_solid.set_look(WordLinks.COLOURS, marks_panel(dark_solid))
+        assert (
+            saved_marks_clear._format("saved", "#5c9dff").foreground().color().name()
+            == saved_marks_solid._format("saved", "#5c9dff").foreground().color().name()
+        )
+    finally:
+        window.close()

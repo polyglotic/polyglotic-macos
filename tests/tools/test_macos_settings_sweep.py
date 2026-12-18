@@ -202,16 +202,73 @@ def test_sweep_keeps_only_its_own_new_native_crash_report(
     assert (out / f"native-crash{suffix}").read_text(encoding="utf-8") == body
 
 
-# One independently identifiable control and on-disk preference per group.
-PREFERENCES = {
-    "app": ("settings.window_theme", "window_theme"),
-    "look": ("settings.caption_contrast", "caption_contrast"),
-    "words": ("look.word_links", "word_links"),
-    "listening": ("settings.listening.mandarin_script", "mandarin_script"),
-    "keys": ("hotkeys.line_keys", "line_keys_on"),
-    "sessions": ("settings.side_panel_tab", "side_panel_tab"),
-    "readings": ("look.japanese_reading", "japanese_reading"),
+# Independently identifiable controls and on-disk preferences per accordion section.
+PREFERENCES: dict[str, tuple[tuple[str, str], ...]] = {
+    "languages": (
+        ("settings.languages.mandarin_script", "mandarin_script"),
+        ("look.japanese_reading", "japanese_reading"),
+    ),
+    "look": (
+        ("settings.window_theme", "window_theme"),
+        ("settings.caption_contrast", "caption_contrast"),
+    ),
+    "words": (
+        ("look.word_links", "word_links"),
+        ("look.link_limit.zh", "language_choices.zh.links_from"),
+    ),
+    "sessions": (("settings.side_panel_tab", "side_panel_tab"),),
+    "keys": (("hotkeys.line_keys", "line_keys_on"),),
 }
+
+
+def _assert_settings_round_trips(report: dict[str, Any]) -> None:
+    groups = _settings_actions(report)
+    assert groups.keys() == PREFERENCES.keys()
+    assert report["settings"].keys() == PREFERENCES.keys()
+    seen_controls: dict[str, set[str]] = {}
+    for group, actions in groups.items():
+        expected = dict(PREFERENCES[group])
+        seen: set[tuple[str, Any]] = set()
+        for change, back in zip(actions[::2], actions[1::2], strict=True):
+            assert back["what"] == change["what"] + ": back"
+            assert change["what"] in report["settings"][group]
+            effect, restored = change["effect"], back["effect"]
+            assert effect["control"] == restored["control"]
+            before, after = effect["before"], effect["after"]
+            assert before != after
+            assert (restored["before"], restored["after"]) == (after, before)
+            choice = (effect["control"], after)
+            assert choice not in seen
+            seen.add(choice)
+            if effect["control"] in expected:
+                field = expected[effect["control"]]
+                was, now = change["stored"][field]
+                if field == "mandarin_script":
+                    # The first choice makes the system default explicit.
+                    before = "traditional" if before else "simplified"
+                    after = "traditional" if after else "simplified"
+                    assert was in (None, before)
+                else:
+                    assert was == before
+                assert now == after
+                assert back["stored"][field] == [after, before]
+        controls = {name for name, _ in seen}
+        seen_controls[group] = controls
+        for control, _field in PREFERENCES[group]:
+            assert control in controls, (group, control)
+    # Nested sweeps (readings under Languages; word_links_style & link_limits under Words)
+    # exercise their controls cleanly without gaps.
+    assert {
+        "look.reading_system",
+        "look.japanese_reading",
+        "look.reading_zh",
+    } <= seen_controls["languages"]
+    assert {
+        "look.word_link_coverage",
+        "look.word_links",
+        "look.link_limit.zh",
+    } <= seen_controls["words"]
+    assert not [note for note in report["notes"] if "unavailable" in note]
 
 
 def _settings_actions(report: dict[str, Any]) -> dict[str, list[dict[str, Any]]]:
@@ -229,35 +286,7 @@ def test_sweep_visits_current_settings_groups(tmp_path: Path) -> None:
         pytest.skip("The learner journey needs a GitHub-hosted Mac")
     code = evidence.main([str(tmp_path)])
     report = json.loads((tmp_path / "sweep.json").read_text(encoding="utf-8"))
-    groups = _settings_actions(report)
-    assert groups.keys() == PREFERENCES.keys()
-    assert report["settings"].keys() == PREFERENCES.keys()
-    for group, actions in groups.items():
-        control, field = PREFERENCES[group]
-        seen = set()
-        for change, back in zip(actions[::2], actions[1::2], strict=True):
-            assert back["what"] == change["what"] + ": back"
-            assert change["what"] in report["settings"][group]
-            effect, restored = change["effect"], back["effect"]
-            assert effect["control"] == restored["control"]
-            before, after = effect["before"], effect["after"]
-            assert before != after
-            assert (restored["before"], restored["after"]) == (after, before)
-            choice = (effect["control"], after)
-            assert choice not in seen
-            seen.add(choice)
-            if effect["control"] == control:
-                was, now = change["stored"][field]
-                if field == "mandarin_script":
-                    # The first choice makes the system default explicit.
-                    before = "traditional" if before else "simplified"
-                    after = "traditional" if after else "simplified"
-                    assert was in (None, before)
-                else:
-                    assert was == before
-                assert now == after
-                assert back["stored"][field] == [after, before]
-        assert any(name == control for name, _ in seen), group
+    _assert_settings_round_trips(report)
     assert code == 0
 
 
@@ -451,35 +480,29 @@ def test_settings_groups_visits_all_seven_groups_offscreen(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     report, checks = _run_offscreen_settings_sweep(qapp, tmp_path, monkeypatch)
-    groups = _settings_actions(report)
-    assert groups.keys() == PREFERENCES.keys()
-    assert report["settings"].keys() == PREFERENCES.keys()
-    for group, actions in groups.items():
-        control, field = PREFERENCES[group]
-        seen = set()
-        for change, back in zip(actions[::2], actions[1::2], strict=True):
-            assert back["what"] == change["what"] + ": back"
-            assert change["what"] in report["settings"][group]
-            effect, restored = change["effect"], back["effect"]
-            assert effect["control"] == restored["control"]
-            before, after = effect["before"], effect["after"]
-            assert before != after
-            assert (restored["before"], restored["after"]) == (after, before)
-            choice = (effect["control"], after)
-            assert choice not in seen
-            seen.add(choice)
-            if effect["control"] == control:
-                was, now = change["stored"][field]
-                if field == "mandarin_script":
-                    # The first choice makes the system default explicit.
-                    before = "traditional" if before else "simplified"
-                    after = "traditional" if after else "simplified"
-                    assert was in (None, before)
-                else:
-                    assert was == before
-                assert now == after
-                assert back["stored"][field] == [after, before]
-        assert any(name == control for name, _ in seen), group
+    _assert_settings_round_trips(report)
+    outcomes = judged(checks)
+    assert outcomes["every_part_ran"] == "pass"
+    assert outcomes["no_error"] == "pass"
+    assert outcomes["put_back"] == "pass"
+
+
+def test_settings_sweep_does_not_collapse_already_expanded_nested_sections(
+    qapp: QApplication,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Pre-expanded nested sub-sections (readings, link_limits, word_links_style)
+    stay open instead of being toggled shut by the sweep."""
+
+    def pre_expand(page: SettingsPage) -> None:
+        page.show_section("readings")
+        page.word_links.expand_sub("link_limits")
+
+    report, checks = _run_offscreen_settings_sweep(
+        qapp, tmp_path, monkeypatch, prepare_page=pre_expand
+    )
+    _assert_settings_round_trips(report)
     outcomes = judged(checks)
     assert outcomes["every_part_ran"] == "pass"
     assert outcomes["no_error"] == "pass"

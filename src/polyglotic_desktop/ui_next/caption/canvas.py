@@ -7,7 +7,7 @@ import logging
 import math
 import time
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -124,13 +124,19 @@ from polyglotic_desktop.ui_next.selection_reading import SAID_NOW
 from polyglotic_desktop.ui_next.views import scroll as _scroll
 from polyglotic_desktop.ui_next.views.arrivals import (
     ENTRY_GAP_PX,
-    FRAME_MS,
-    GLIDE_SETTLE_SEC,
     OLDER_ALPHA,
     OLDER_TRANSLATION_ALPHA,
-    ease_out,
     older_alphas,
     visible_ink,
+)
+from polyglotic_desktop.ui_next.views.caption_viewport import (
+    CaptionViewport,
+    Frame,
+    TranslationSlot,
+    TranslationSlots,
+)
+from polyglotic_desktop.ui_next.views.caption_viewport import (
+    row_key as _row_key,
 )
 from polyglotic_desktop.ui_next.views.caption_window import (
     LIGHT_PANEL,
@@ -140,7 +146,6 @@ from polyglotic_desktop.ui_next.views.caption_window import (
 )
 from polyglotic_desktop.ui_next.views.captions import (
     CAPTION_TEXT_SIZES,
-    CAPTION_WINDOW_LINES,
     CaptionLines,
     Line,
 )
@@ -161,16 +166,12 @@ from polyglotic_desktop.ui_next.views.lab import (
     newness,
 )
 from polyglotic_desktop.ui_next.views.placement import Size
-from polyglotic_desktop.ui_next.views.reading_queue import ReadingQueue, ReadKey
 from polyglotic_desktop.ui_next.views.scene_orchestrator import (
-    Block,
-    Layout,
     RenderScene,
-    Row,
     RowKey,
     SceneOrchestrator,
-    run_on_stack,
 )
+from polyglotic_desktop.ui_next.views.scene_tripwire import SceneTripwire
 from polyglotic_desktop.ui_next.views.scroll import Anchor, Placed, Scroll
 from polyglotic_desktop.ui_next.views.sentences import saved_key
 
@@ -235,20 +236,8 @@ def shown_links(look: CaptionLook) -> WordLinks:
 type Page = list[tuple[Line, LaidLine, float]]
 
 
-def _row_key(line: Line, row: LaidRow) -> RowKey:
-    side = 2 * row.row.clause + int(row.row.kind is RowKind.TRANSLATION)
-    return line.key, (side, row.visual_line)
-
-
-@dataclass
-class _TranslationSlot:
-    rows: tuple[str, ...]
-    until: float | None
-    live: bool = False
-    spaces: dict[int, float] = field(default_factory=dict)
-    bare: float = 0.0
-    room: float = 0.0
-    filled_at: int | None = None
+def _baseline(row: LaidRow) -> float:
+    return row.layout.lineAt(0).y() if row.layout.lineCount() else 0.0
 
 
 class Canvas(QWidget):
@@ -297,32 +286,45 @@ class Canvas(QWidget):
         self._last_paint_failure = -math.inf
         self._panel_kept: panel_paint.PanelCache | None = None
         """The panel's picture and what it was drawn for (`_panel`)."""
-        self._scene = SceneOrchestrator()
+        self._viewport = CaptionViewport(
+            layout_page=self._layout_page,
+            viewport_key=self._viewport_key,
+            signature=self._signature,
+            baseline=_baseline,
+        )
+        self._tripwire = SceneTripwire()
         self._live_return = QVariantAnimation(self)
         self._live_return.setDuration(360)
         self._live_return.setEasingCurve(QEasingCurve.Type.InOutCubic)
         self._live_return.valueChanged.connect(lambda _value: self.update())
-        self._parents: tuple[int, ...] = ()
-        self._known: set[int] | None = None
-        self._buffer_keys: set[int] = set()
         self._slid = False
         """Something slid at the last frame: the next paints it at rest."""
-        self._glide_page_key: tuple[object, ...] | None = None
-        self._glide_page: list[tuple[Line, LaidLine, float]] = []
-        self._viewport: tuple[object, ...] = ()
-        self._rest_page: Page = []
-        self._translation_slots: dict[int, _TranslationSlot] = {}
+        self._slots = TranslationSlots()
         self._translation_expiry = QTimer(self, singleShot=True)
         self._translation_expiry.setTimerType(Qt.TimerType.PreciseTimer)
         self._translation_expiry.timeout.connect(self._close_translation_gaps)
-        self._reading = ReadingQueue()
-        self._reading_hold_key: int | None = None
-        self._translation_row_height: float | None = None
-        """A translation row's room at `_slot_for` (`_probe_room`); None
-        until it's needed there."""
-        self._slot_for: tuple[object, ...] = ()
         self.at_rest: dict[RowKey, float] = {}
         """Rest positions from the last arrival or completed frame."""
+
+    @property
+    def _scene(self) -> SceneOrchestrator:
+        return self._viewport.scene
+
+    @property
+    def _translation_slots(self) -> dict[int, TranslationSlot]:
+        return self._slots.slots
+
+    @property
+    def _known(self) -> set[int] | None:
+        return self._viewport.known
+
+    @property
+    def _glide_page(self) -> Page:
+        return self._viewport.glide_page
+
+    @property
+    def _rest_page(self) -> Page:
+        return self._viewport.rest_page
 
     def _width(self) -> int:
         return max(1, self.width() - 2 * PAD - bookmark_reserve())
@@ -462,107 +464,56 @@ class Canvas(QWidget):
         ):
             return laid
         flow = self.engine.style.flow
-        shared_rows = laid.poured and (single or (flow is not None and flow.share))
+        shared = laid.poured and (single or (flow is not None and flow.share))
         self._translation_size()  # another size or look: slots forgotten
-        slots = self._translation_slots
-        slot = slots.get(line.key)
-        newest = self.view.lines[-1].key if self.view.lines else line.key
-        if slot is not None and slot.filled_at is not None and slot.filled_at != newest:
-            # A short translation may leave part of its estimate unused. The
-            # next caption takes it back in the same scroll as its arrival.
-            del slots[line.key]
-            slot = None
-        now = self.owner.clock()
         translated = {
             row.clause for row in line.rows if row.kind is RowKind.TRANSLATION
         }
-        missing = [
-            row.row
-            for row in laid.rows
-            if row.row.kind is RowKind.ORIGINAL
-            and row.row.text.strip()
-            and row.row.clause not in translated
-        ]
-        if missing:
-            original = tuple(row.text for row in missing)
-            if (
-                not slot
-                or slot.rows != original
-                or slot.live != line.live
-                or slot.filled_at is not None
-            ):
-                until = None if line.live else now + TRANSLATION_WAIT_SEC.value
-                slot = slots[line.key] = _TranslationSlot(original, until, line.live)
-                if len(slots) > 4 * CAPTION_WINDOW_LINES:
-                    del slots[next(iter(slots))]
-                if until is not None:
-                    self._schedule_translation_expiry(now)
-                room = min(
-                    self._translation_room(),
-                    max(0.0, self._view_height() - laid.height),
-                )
-                if shared_rows:
-                    slot.bare = laid.height
-                    slot.room = 0.0 if translated else room
-                else:
-                    slot.spaces[missing[0].clause] = room
-        if slot is not None:
-            share = self._translation_space_left(slot.until, now)
-            if not missing:
-                if slot.filled_at is None:
-                    slot.spaces = {
-                        clause: gap * share for clause, gap in slot.spaces.items()
-                    }
-                    slot.room *= share
-                    slot.until = None
-                    slot.filled_at = newest
-                share = 1.0
-            if shared_rows:
-                height = max(laid.height, slot.bare + slot.room * share)
-                if height > laid.height:
-                    laid = replace(
-                        laid, height=height, breaks=(*laid.breaks[:-1], height)
-                    )
-            elif slot.spaces and share > 0.0:
-                laid = reserve_translation_space(
-                    laid, {clause: gap * share for clause, gap in slot.spaces.items()}
-                )
+        now = self.owner.clock()
+        reserved = self._slots.reserve(
+            line.key,
+            [
+                (row.row.clause, row.row.text)
+                for row in laid.rows
+                if row.row.kind is RowKind.ORIGINAL
+                and row.row.text.strip()
+                and row.row.clause not in translated
+            ],
+            live=line.live,
+            translated=bool(translated),
+            newest=self.view.lines[-1].key if self.view.lines else line.key,
+            now=now,
+            wait=TRANSLATION_WAIT_SEC.value,
+            shared=shared,
+            height=laid.height,
+            room=lambda: min(
+                self._translation_room(), max(0.0, self._view_height() - laid.height)
+            ),
+            reduced_motion=self._motion_reduced(),
+        )
+        if reserved is None:
+            return laid
+        if reserved.deadline:
+            self._schedule_translation_expiry(now)
+        if reserved.height is not None and reserved.height > laid.height:
+            height = reserved.height
+            return replace(laid, height=height, breaks=(*laid.breaks[:-1], height))
+        if reserved.spaces:
+            return reserve_translation_space(laid, reserved.spaces)
         return laid
 
-    def _translation_space_left(self, until: float | None, now: float) -> float:
-        if until is None or now <= until:
-            return 1.0
-        if self._motion_reduced():
-            return 0.0
-        return 1.0 - ease_out((now - until) / GLIDE_SETTLE_SEC)
-
     def _close_translation_gaps(self) -> None:
-        released = self._check_reading_release()
         self.update()
-        if released:
-            self.owner._wake()
-        else:
-            self._prepare_page(self.owner.clock(), initial=False)
+        self._prepare_page(self.owner.clock(), initial=False)
         self._schedule_translation_expiry(self.owner.clock())
 
     def _schedule_translation_expiry(self, now: float) -> None:
         """Wake at the next deadline, then repaint each frame of the collapse."""
         if self.view.target is None or not self.owner.look.show_original:
             return
-        deadlines = [
-            slot.until - now
-            for slot in self._translation_slots.values()
-            if slot.until is not None
-        ]
-        if not self._motion_reduced() and any(
-            -GLIDE_SETTLE_SEC < when <= 0.0 for when in deadlines
-        ):
-            ms = FRAME_MS
-        else:
-            soon = min((when for when in deadlines if when > 0), default=None)
-            if soon is None:
-                return
-            ms = max(1, math.ceil(soon * 1000))
+        ms = self._slots.next_expiry(now, self._motion_reduced())
+        if ms is None:
+            return
         if (
             not self._translation_expiry.isActive()
             or ms < self._translation_expiry.remainingTime()
@@ -575,25 +526,22 @@ class Canvas(QWidget):
 
     def _translation_room(self) -> float:
         """Measure once per size on demand, including descenders."""
-        if self._translation_row_height is None:
-            self._translation_row_height = self._probe_room()
-        return self._translation_row_height
+        return self._slots.room(self._probe_room)
 
     def _translation_size(self) -> None:
         """At another size or look, what was kept for the last one goes:
         the source heights and slots kept for translations awaited, and the
         room measured."""
         view = self.view
-        size = (
-            view.text_size,
-            self.engine.style,
-            view.target,
-            self.owner._second(),
-            self._width(),
+        self._slots.style(
+            (
+                view.text_size,
+                self.engine.style,
+                view.target,
+                self.owner._second(),
+                self._width(),
+            )
         )
-        if size != self._slot_for:  # another size or look: measured again
-            self._translation_slots.clear()
-            self._slot_for, self._translation_row_height = size, None
 
     def _probe_room(self) -> float:
         view = self.view
@@ -653,7 +601,7 @@ class Canvas(QWidget):
         super().resizeEvent(event)
         if event.oldSize().isValid() and event.oldSize() != event.size():
             self.finish_glide()
-        if self._known is not None:
+        if self._viewport.known is not None:
             self._prepare_page(self.owner.clock(), initial=True)
 
     def paintEvent(self, event: QPaintEvent) -> None:
@@ -831,7 +779,6 @@ class Canvas(QWidget):
             return self._height(line, measured[line.key])
 
         placed = self.place_lines(lines, height)
-        placed = self._hold_reading(placed, lines, height)
         if self.view.scroll.following and len(placed) == 1 and placed[-1].top < 0:
             view_height = self._view_height()
             newest = measured[placed[-1].line.key]
@@ -865,117 +812,22 @@ class Canvas(QWidget):
             )
         return placed, measured
 
-    def _arm_reading(self, now: float, until: float | None) -> None:
-        if until is None:
-            return
-        ms = max(1, math.ceil((until - now) * 1000))
-        if (
-            not self._translation_expiry.isActive()
-            or ms < self._translation_expiry.remainingTime()
-        ):
-            self._translation_expiry.start(ms)
-
-    def _hold_reading(
-        self,
-        placed: list[Placed[Line]],
-        lines: Sequence[Line],
-        height: Callable[[Line], float],
-    ) -> list[Placed[Line]]:
-        """Keep the top line visible while a reader catches up with revised
-        text."""
-        returning = self._live_return.state() == QAbstractAnimation.State.Running
-        if (
-            not placed
-            or not self.view.scroll.following
-            or not self.owner.sliding
-            or self.owner.band_shown
-            or returning
-        ):
-            self._reading_hold_key = None
-            return placed
-        now = self.owner.clock()
-        hold_key, until = self._reading.hold_target(
-            lines, now, show_original=self.owner.look.show_original
-        )
-        edge = max(0.0, self.owner.notice_foot() - PAD)
-        if hold_key is None or any(
-            p.line.key == hold_key and p.top >= edge - 0.01 for p in placed
-        ):
-            self._reading_hold_key = None
-            return placed
-        start = next((i for i, line in enumerate(lines) if line.key == hold_key), None)
-        if start is None:
-            self._reading_hold_key = None
-            return placed
-        view_h, gap, y, held = self._view_height(), self._gap(), edge, []
-        for line in lines[start:]:
-            held.append(Placed(line, y))
-            y += height(line) + gap
-            if y >= view_h:
-                break
-        self._reading_hold_key = hold_key
-        self._arm_reading(now, until)
-        return held
-
-    def _check_reading_release(self) -> bool:
-        if (
-            self._reading_hold_key is None
-            or not self.view.scroll.following
-            or not self.owner.sliding
-        ):
-            return False
-        now = self.owner.clock()
-        hold_key, until = self._reading.hold_target(
-            self.lines_in_view(), now, show_original=self.owner.look.show_original
-        )
-        if hold_key != self._reading_hold_key:
-            self._reading_hold_key = hold_key
-            self.note_arrivals()
-            return True
-        self._arm_reading(now, until)
-        return False
-
     def _forget_glide_page(self) -> None:
-        self._glide_page_key = None
-        self._glide_page = []
+        self._viewport.forget_glide_page()
 
     def _signature(self) -> tuple[object, ...]:
         return self.view.revision, self.engine, self._viewport_key(), self.size()
 
     def _list_positions(self, scene: RenderScene) -> tuple[Page, float]:
         returning = self._live_return.state() == QAbstractAnimation.State.Running
-        travel = float(self._live_return.currentValue()) if returning else 0.0
-        offset = scene.camera_y if self.owner.sliding else 0.0
-        if travel or self._signature() != self._glide_page_key:
-            page = self._layout_page(travel + offset)
-            drawn = [(ln, laid, y + offset + travel) for ln, laid, y in page]
-        else:
-            page = self._glide_page
-            if not offset and not scene.next_frame_at:
-                page = [
-                    (ln, laid, y)
-                    for ln, laid, y in page
-                    if y + laid.height > PAD or ln.key in self._buffer_keys
-                ]
-            positions = {b.key: b for b in scene.blocks}
-            drawn = []
-            for line, laid, y in page:
-                block = positions[line.key]
-                if offset and block.rows:
-                    rows = tuple(
-                        replace(row, top=placed.top)
-                        if abs(row.top - placed.top) > 1e-8
-                        else row
-                        for row, placed in zip(laid.rows, block.rows, strict=True)
-                    )
-                    if any(a is not b for a, b in zip(rows, laid.rows, strict=True)):
-                        laid = replace(laid, rows=rows, link_paint=None)
-                drawn.append((line, laid, block.top if offset else y))
-        self._rest_page = page
+        page, drawn, moved = self._viewport.positions(
+            scene,
+            travel=float(self._live_return.currentValue()) if returning else 0.0,
+            sliding=self.owner.sliding,
+            edge=PAD,
+        )
         self.shown = len(page)
-        return self._reveal_wraps(
-            drawn, scene, moving=bool(offset or travel)
-        ), offset or travel
+        return self._reveal_wraps(drawn, scene, moving=bool(moved)), moved
 
     def _paint_panel(self, painter: QPainter) -> None:
         owner = self.owner
@@ -995,6 +847,15 @@ class Canvas(QWidget):
             top_edge = max(top_edge, PANEL_RADIUS + _RECORD_DIAMETER + 1.0)
         top = max(top_edge, asked)
         self.clear_top = top
+        if owner.sliding:
+            self._tripwire.check(
+                scene,
+                now=now,
+                top=top,
+                foot=foot,
+                following=view.scroll.following,
+                bursts=self._scene.bursts,
+            )
         painter.save()
         painter.setClipRect(
             QRectF(0, top, self.width(), max(0.0, foot - top)),
@@ -1158,57 +1019,11 @@ class Canvas(QWidget):
             self.engine.style.flow,
         )
 
-    def _step_reading(self) -> None:
-        if (
-            not self.view.scroll.following
-            or self._live_return.state() == QAbstractAnimation.State.Running
-        ):
-            return
-        foot = PAD + self._view_height()
-        readable: dict[ReadKey, list[str]] = {}
-        clear = self.clear_top
-        for line, laid, rect in self.placed:
-            for row in laid.rows:
-                if row.opacity <= 0.5 or not row.layout.lineCount():
-                    continue
-                box = row.layout.boundingRect()
-                mid = rect.y() + row.top + (box.top() + box.bottom()) / 2.0
-                if clear - 2.0 <= mid <= foot + 2.0:
-                    readable.setdefault(
-                        (line.key, row.row.clause, row.row.kind), []
-                    ).append(row.row.text)
-        self._reading.step(
-            self.owner.clock(),
-            show_original=self.owner.look.show_original,
-            visible={k: "".join(v) for k, v in readable.items()},
-        )
-
     def _reveal_wraps(self, page: Page, scene: RenderScene, *, moving: bool) -> Page:
         """Project the scheduled reveals onto the shared local line layouts."""
         if scene.next_frame_at is None or not self.owner.sliding:
             return page
-        reveals = {
-            (b.key, r.id): r.opacity
-            for b in scene.blocks
-            for r in b.rows
-            if r.opacity < 1
-        }
-        if not reveals:
-            return page
-        result = []
-        for line, laid, y in page:
-            rows = []
-            for row in laid.rows:
-                reveal = reveals.get(_row_key(line, row))
-                if reveal is not None:
-                    if not reveal:
-                        continue
-                    row = replace(row, opacity=reveal)
-                rows.append(row)
-            if len(rows) != len(laid.rows) or any(row.opacity < 1 for row in rows):
-                laid = replace(laid, rows=tuple(rows), link_paint=None)
-            result.append((line, laid, y))
-        return result
+        return self._viewport.reveal(page, scene)
 
     @property
     def _wrap_fades(self) -> dict[RowKey, float | None]:
@@ -1229,23 +1044,16 @@ class Canvas(QWidget):
             self.view.scroll.sticky = not self.view.scroll.following
 
     def note_replacements(self, update: CaptionUpdate) -> None:
-        merged = {update.caption_id, *update.replaces}
-        self._parents = tuple(
-            line.key
-            for line in self.view.lines
-            if line.source == update.source_id and line.caption_id in merged
-        )
+        self._viewport.note_replacements(self.view.lines, update)
 
     def note_arrivals(self) -> None:
         lines = self.lines_in_view()
-        known, self._known = self._known, {line.key for line in lines}
+        known = self._viewport.arrived(lines)
         now = self.owner.clock()
-        self._step_reading()
-        self._reading.note_lines(lines, now, initial=known is None)
         if self.isVisible():
             if known is None and len(lines) > 1:
                 # The initial transcript can arrive while dictionaries are loading.
-                self._viewport = self._viewport_key()
+                self._viewport.hold()
                 return
             # An empty window already painted is ready for live arrivals.
             initial = (
@@ -1258,87 +1066,16 @@ class Canvas(QWidget):
     def _prepare_page(
         self, now: float, *, initial: bool, known: set[int] | None = None
     ) -> None:
-        viewport = self._viewport_key()
-        changed = self._viewport != viewport
-        self._viewport = viewport
-        parents, self._parents = self._parents, ()
-        page = self._layout_page(0)
-        if not self.view.scroll.following:
-            held = not initial and not changed and self._viewport_key() == viewport
-            if held and self._glide_page and page:
-                page = self._glide_page
-            initial = True
-        self._buffer_keys = {ln.key for ln, _, _ in page}
-        if not initial and not changed and self.owner.sliding:
-            offset = run_on_stack(
-                {ln.key: at for ln, _, at in page},
-                self._scene.tops,
-                self._scene.motion(now).px,
-            )
-            if (
-                page
-                and self._glide_page
-                and not any(ln.key in self._scene.tops for ln, _, _ in page)
-            ):
-                # A single tall caption can span the entire resting page.
-                offset = self._scene.motion(now).px + sum(
-                    laid.height + self._gap() for _, laid, _ in page
-                )
-            if offset > 0:
-                page = self._layout_page(offset)
-            if self._scene.blocks:
-                # Run-on can fetch older history above the departing stack.
-                for index, (ln, _, _) in enumerate(page):
-                    if ln.key in self._scene.tops:
-                        page = page[index:]
-                        break
-        blocks = tuple(
-            Block(
-                line.key,
-                laid.height,
-                tuple(
-                    Row(
-                        _row_key(line, row)[1],
-                        row.top,
-                        row.layout.lineAt(0).y() if row.layout.lineCount() else 0.0,
-                        len(row.row.text),
-                        row.start,
-                    )
-                    for row in laid.rows
-                ),
-                parents if line.key in parents else (),
-                provisional=line.provisional,
-            )
-            for line, laid, _ in page
+        frame = Frame(
+            following=lambda: self.view.scroll.following,
+            sliding=self.owner.sliding,
+            height=self.height(),
+            gap=self._gap(),
+            entry_gap=ENTRY_GAP_PX.value * self.view.text_size,
+            paired=self.engine.style.paired_lines,
         )
-        bottom = page[-1][2] + page[-1][1].height if page else 0.0
-        layout = Layout(
-            blocks,
-            self.height(),
-            bottom,
-            self._gap(),
-            ENTRY_GAP_PX.value * self.view.text_size,
-            self.owner.sliding,
-            self.engine.style.paired_lines,
-            initial or changed,
-        )
-        returning = changed and not initial and self.owner.sliding
-        if returning and known and blocks and blocks[-1].key not in known:
-            # Only captions arriving after the return to live get an entry gap.
-            kept = tuple(b for b in blocks if b.key in known)
-            if kept:
-                foot = next(
-                    y + laid.height for ln, laid, y in reversed(page) if ln.key in known
-                )
-                self._scene.apply(replace(layout, blocks=kept, bottom=foot), now)
-                layout = replace(layout, initial=False)
-        self._scene.apply(layout, now)
-        measured = {ln.key: (ln, laid) for ln, laid, _ in page}
-        self._glide_page = [
-            (*measured[b.key], self._scene.tops[b.key]) for b in self._scene.blocks
-        ]
-        self._glide_page_key = self._signature()
-        self.at_rest = self._rows_of(self._glide_page)
+        page = self._viewport.prepare(now, frame, initial=initial, known=known)
+        self.at_rest = self._rows_of(page)
 
     @property
     def bursts(self) -> int:
@@ -1359,10 +1096,8 @@ class Canvas(QWidget):
 
     def update_arrival_frame(self) -> bool:
         """Schedule the active frame, including one last frame after the glide."""
-        self._check_reading_release()
         arriving = self.arriving
         if arriving or self._slid:
-            self._step_reading()
             # Repaint at rest if the last tick fell between paints.
             # Otherwise the newest rows can stay below the clip.
             if self.placed:

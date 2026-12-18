@@ -6082,26 +6082,6 @@
     </message>
     <message>
         <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
-        <source>{seconds}s</source>
-        <translation>{seconds} วินาที</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Never</source>
-        <translation>ไม่เลย</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{hours} h</source>
-        <translation>{hours} ชม.</translation>
-    </message>
-    <message>
-        <location/>
-        <source>{minutes} min</source>
-        <translation>{minutes} นาที</translation>
-    </message>
-    <message>
-        <location/>
         <source>Speech</source>
         <translation>เสียงพูด</translation>
     </message>
@@ -6267,13 +6247,13 @@
     </message>
     <message>
         <location/>
-        <source>Style</source>
-        <translation>รูปแบบ</translation>
+        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
+        <translation type="unfinished">การจับคู่คำแสดงว่าคำใดในต้นฉบับและคำแปลตรงกัน โดยจะแสดงเมื่อชี้ที่คำ เป็นเส้นใต้ หรือเป็นลูกศร</translation>
     </message>
     <message>
         <location/>
-        <source>Word links connect matching words in the original and translation. They appear on hover, with underlines or with arrows.</source>
-        <translation type="unfinished">การจับคู่คำแสดงว่าคำใดในต้นฉบับและคำแปลตรงกัน โดยจะแสดงเมื่อชี้ที่คำ เป็นเส้นใต้ หรือเป็นลูกศร</translation>
+        <source>Style</source>
+        <translation>รูปแบบ</translation>
     </message>
     <message>
         <location/>
@@ -6290,6 +6270,18 @@
         <source>Colour readings</source>
         <extracomment>Use each linked word&apos;s colour for the pronunciation text above it.</extracomment>
         <translation type="unfinished">ใส่สีคำอ่าน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Word links &amp; colours</source>
+        <translation type="unfinished">จับคู่คำและสี</translation>
+    </message>
+    <message numerus="yes">
+        <location/>
+        <source>%n custom</source>
+        <translation type="unfinished">
+            <numerusform>กำหนดเอง %n รายการ</numerusform>
+        </translation>
     </message>
     <message>
         <location/>
@@ -7461,6 +7453,16 @@
         <translation>ปุ่มลัด</translation>
     </message>
     <message>
+        <location filename="../src/polyglotic_desktop/ui_next/panels.py"/>
+        <source>Per-language link limits</source>
+        <translation type="unfinished">ขีดจำกัดลิงก์แต่ละภาษา</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Your level</source>
+        <translation type="unfinished">ระดับของคุณ</translation>
+    </message>
+    <message>
         <location filename="../src/polyglotic_desktop/ui_next/settings_finder.py"/>
         <source>interface menus language translation</source>
         <extracomment>Search words, never shown: other words a learner may type to find the app&apos;s language setting, space-separated. Write your language&apos;s own words: the English ones are searched too.</extracomment>
@@ -7821,18 +7823,13 @@
     </message>
     <message>
         <location/>
-        <source>Sound and speech</source>
-        <translation type="unfinished">เสียงและคำพูด</translation>
+        <source>Show Mandarin in</source>
+        <translation type="unfinished">แสดงภาษาจีนกลางแบบ</translation>
     </message>
     <message>
         <location/>
-        <source>Open Sound on Home</source>
-        <translation type="unfinished">เปิดเสียงที่หน้าแรก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
-        <translation type="unfinished">ลำโพง ไมโครโฟน และเสียงพูดของคุณเองอยู่ที่หน้าแรก ในการ์ดเสียง</translation>
+        <source>The characters Mandarin captions are written in, with Detect too.</source>
+        <translation type="unfinished">อักษรที่ใช้แสดงคำบรรยายภาษาจีนกลาง รวมถึงตอนตรวจจับอัตโนมัติ</translation>
     </message>
     <message>
         <location/>
@@ -7846,16 +7843,6 @@
     </message>
     <message>
         <location/>
-        <source>Show Mandarin in</source>
-        <translation type="unfinished">แสดงภาษาจีนกลางแบบ</translation>
-    </message>
-    <message>
-        <location/>
-        <source>The characters Mandarin captions are written in, with Detect too.</source>
-        <translation type="unfinished">อักษรที่ใช้แสดงคำบรรยายภาษาจีนกลาง รวมถึงตอนตรวจจับอัตโนมัติ</translation>
-    </message>
-    <message>
-        <location/>
         <source>Traditional</source>
         <translation type="unfinished">ตัวเต็ม</translation>
     </message>
@@ -7863,6 +7850,21 @@
         <location/>
         <source>Simplified</source>
         <translation type="unfinished">ตัวย่อ</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Sound and speech</source>
+        <translation type="unfinished">เสียงและคำพูด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Open Sound on Home</source>
+        <translation type="unfinished">เปิดเสียงที่หน้าแรก</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Speakers, microphone and your own speech live on Home, in its Sound card.</source>
+        <translation type="unfinished">ลำโพง ไมโครโฟน และเสียงพูดของคุณเองอยู่ที่หน้าแรก ในการ์ดเสียง</translation>
     </message>
     <message>
         <location/>
@@ -7921,11 +7923,6 @@
     </message>
     <message>
         <location/>
-        <source>Per-language link limits</source>
-        <translation type="unfinished">ขีดจำกัดลิงก์แต่ละภาษา</translation>
-    </message>
-    <message>
-        <location/>
         <source>When linking words beyond your level, set where links start per language: your level (default) or {low} to {high} commonest words.</source>
         <translation type="unfinished">เมื่อเชื่อมคำที่เกินระดับของคุณ ให้กำหนดจุดเริ่มต้นของแต่ละภาษา: ระดับของคุณ (ค่าเริ่มต้น) หรือ {low} ถึง {high} คำที่พบบ่อยที่สุด</translation>
     </message>
@@ -7953,11 +7950,6 @@
         <location/>
         <source>Link limit for {language}</source>
         <translation type="unfinished">ขีดจำกัดลิงก์สำหรับ{language}</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Your level</source>
-        <translation type="unfinished">ระดับของคุณ</translation>
     </message>
     <message>
         <location/>
@@ -8012,12 +8004,12 @@
     </message>
     <message>
         <location/>
-        <source>App</source>
-        <translation type="unfinished">แอป</translation>
+        <source>Languages</source>
+        <translation type="unfinished">ภาษา</translation>
     </message>
     <message>
         <location/>
-        <source>Look</source>
+        <source>Appearance</source>
         <translation type="unfinished">รูปลักษณ์</translation>
     </message>
     <message>
@@ -8027,28 +8019,13 @@
     </message>
     <message>
         <location/>
-        <source>Listening</source>
-        <translation type="unfinished">การฟัง</translation>
+        <source>Sessions &amp; Recording</source>
+        <translation type="unfinished">เซสชันและการบันทึก</translation>
     </message>
     <message>
         <location/>
-        <source>Keys and dictation</source>
-        <translation type="unfinished">ปุ่มและการพิมพ์ด้วยเสียง</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Sessions</source>
-        <translation type="unfinished">เซสชัน</translation>
-    </message>
-    <message>
-        <location/>
-        <source>More settings</source>
-        <translation type="unfinished">การตั้งค่าเพิ่มเติม</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Back to Settings</source>
-        <translation type="unfinished">กลับไปที่การตั้งค่า</translation>
+        <source>Shortcuts &amp; Dictation</source>
+        <translation type="unfinished">ปุ่มลัดและการพิมพ์ด้วยเสียง</translation>
     </message>
     <message>
         <location/>
@@ -8064,6 +8041,31 @@
         <location/>
         <source>Standard contrast</source>
         <translation type="unfinished">ความคมชัดมาตรฐาน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this PC</source>
+        <translation type="unfinished">ภาษาตามพีซีเครื่องนี้</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Language like this Mac</source>
+        <translation type="unfinished">ภาษาตาม Mac เครื่องนี้</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Chinese: {script}</source>
+        <translation type="unfinished">จีน: {script}</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings on</source>
+        <translation type="unfinished">เปิดคำอ่าน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Readings off</source>
+        <translation type="unfinished">ปิดคำอ่าน</translation>
     </message>
     <message>
         <location/>
@@ -8097,16 +8099,6 @@
     </message>
     <message>
         <location/>
-        <source>Language like this PC</source>
-        <translation type="unfinished">ภาษาตามพีซีเครื่องนี้</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Language like this Mac</source>
-        <translation type="unfinished">ภาษาตาม Mac เครื่องนี้</translation>
-    </message>
-    <message>
-        <location/>
         <source>Word links · Off</source>
         <translation type="unfinished">ลิงก์คำ · ปิด</translation>
     </message>
@@ -8129,16 +8121,6 @@
         <location/>
         <source>Dictation off</source>
         <translation type="unfinished">ปิดการป้อนตามคำบอก</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings on</source>
-        <translation type="unfinished">เปิดคำอ่าน</translation>
-    </message>
-    <message>
-        <location/>
-        <source>Readings off</source>
-        <translation type="unfinished">ปิดคำอ่าน</translation>
     </message>
     <message>
         <location/>

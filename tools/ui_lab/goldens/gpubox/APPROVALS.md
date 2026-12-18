@@ -369,3 +369,53 @@ initial GPUbox (Windows 10 Home 19045, Ryzen 5 5600X) golden set recorded from t
 - ui_next.w4_words_tab_saved: no golden yet - approved
 - ui_next.w4_words_two_languages: no golden yet - approved
 - ui_next.w4_words_word_open: no golden yet - approved
+
+## 2026-12-18 (PENDING batch approval): 21 golden(s)
+
+Single-page 5-section accordion Settings redesign with nested collapsibles
+
+- ui_next.sidebar_selected_settings: 956830 pixels differ (76.51 %) - approved
+- ui_next.text_largest_w4_settings_app: 281443 pixels differ (22.50 %) - approved
+- ui_next.text_smaller_w4_settings_app: 141322 pixels differ (19.10 %) - approved
+- ui_next.w4_settings: 85342 pixels differ (6.82 %) - approved
+- ui_next.w4_settings_app: 213818 pixels differ (17.10 %) - approved
+- ui_next.w4_settings_everyday_menu: a different size from its golden - approved
+- ui_next.w4_settings_finder_empty: 9814 pixels differ (0.78 %) - approved
+- ui_next.w4_settings_finder_lit: 305068 pixels differ (24.39 %) - approved
+- ui_next.w4_settings_hotkeys: 343899 pixels differ (27.50 %) - approved
+- ui_next.w4_settings_hotkeys_conflict: 329956 pixels differ (26.38 %) - approved
+- ui_next.w4_settings_language_restart: 168593 pixels differ (13.48 %) - approved
+- ui_next.w4_settings_links: 240161 pixels differ (19.20 %) - approved
+- ui_next.w4_settings_listening: 431466 pixels differ (34.50 %) - approved
+- ui_next.w4_settings_minimum: 85006 pixels differ (7.71 %) - approved
+- ui_next.w4_settings_readings_japanese_dictionary_missing: 176529 pixels differ (14.12 %) - approved
+- ui_next.w4_settings_readings_japanese_failed: 176507 pixels differ (14.11 %) - approved
+- ui_next.w4_settings_readings_japanese_missing: 176529 pixels differ (14.12 %) - approved
+- ui_next.w4_settings_readings_japanese_ready: 179464 pixels differ (14.35 %) - approved
+- ui_next.w4_settings_readings_japanese_runtime_unavailable: 176507 pixels differ (14.11 %) - approved
+- ui_next.w4_settings_sessions: 278670 pixels differ (22.28 %) - approved
+- ui_next.w4_settings_words: 325958 pixels differ (26.06 %) - approved
+
+## 2026-12-18 (PENDING batch approval): 19 golden(s)
+
+Settings accordion: remove duplicate Open Sound on Home button and label Chinese script summary
+
+- ui_next.sidebar_selected_settings: 1499 pixels differ (0.12 %) - approved
+- ui_next.text_largest_w4_settings_app: 11920 pixels differ (0.95 %) - approved
+- ui_next.text_smaller_w4_settings_app: 880 pixels differ (0.12 %) - approved
+- ui_next.w4_settings: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_app: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_finder_lit: 8076 pixels differ (0.65 %) - approved
+- ui_next.w4_settings_hotkeys: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_hotkeys_conflict: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_language_restart: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_links: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_listening: 8076 pixels differ (0.65 %) - approved
+- ui_next.w4_settings_minimum: 1481 pixels differ (0.13 %) - approved
+- ui_next.w4_settings_readings_japanese_dictionary_missing: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_readings_japanese_failed: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_readings_japanese_missing: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_readings_japanese_ready: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_readings_japanese_runtime_unavailable: 1481 pixels differ (0.12 %) - approved
+- ui_next.w4_settings_sessions: 8076 pixels differ (0.65 %) - approved
+- ui_next.w4_settings_words: 1481 pixels differ (0.12 %) - approved

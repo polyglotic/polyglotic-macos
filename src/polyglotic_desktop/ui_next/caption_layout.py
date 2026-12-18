@@ -105,6 +105,7 @@ from polyglotic_desktop.ui_next.views.contrast import (
     readable_on,
     readable_through,
 )
+from polyglotic_desktop.ui_next.views.contrast import luminance as _luminance
 from polyglotic_desktop.ui_next.views.flow import (
     CONTINUATION,
     Above,
@@ -462,7 +463,7 @@ Coloured = tuple[int, int, QColor]
 
 @dataclass(slots=True)
 class _BarPaint:
-    tone: tuple[float, str | None, float, float, object] | None = None
+    tone: tuple[float, str | None, float, float, float, object] | None = None
     strokes: list[tuple[QColor, QRectF, float]] = field(default_factory=list)
 
 
@@ -1345,6 +1346,12 @@ spare - and, seen through a panel that isn't solid, large text's 3:1 over
 a light or a black video (`readable_through`)."""
 
 
+def _link_panel_opacity(ink: Ink) -> float:
+    """Dark-outlined glyphs sit on their dark outline, so use solid-panel link ink."""
+    dark = ink.panel is not None and _luminance(ink.panel) <= 0.5
+    return 1.0 if ink.edge is TextEdge.OUTLINE and dark else ink.panel_opacity
+
+
 def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColor:
     """A link's `colour` as a word or a reading is drawn in it: as faint as
     its `row`'s text (and `faint` again: a reading's), and readable so on
@@ -1365,14 +1372,15 @@ def link_ink(colour: QColor, ink: Ink, row: QColor, faint: float = 1.0) -> QColo
     alpha = row.alphaF()
     found = QColor(colour)
     if ink.panel is not None:
+        panel_opacity = _link_panel_opacity(ink)
         if ink.contrast < 0:  # the floor reached by its ink, not by washing it out
-            least = floor_alpha(colour.name(), ink.panel, ink.panel_opacity) / faint
+            least = floor_alpha(colour.name(), ink.panel, panel_opacity) / faint
             alpha = min(1.0, max(alpha, least))
         found = QColor(
             _shade(
                 colour.name(),
                 ink.panel,
-                ink.panel_opacity,
+                panel_opacity,
                 alpha * faint,
                 ratio(LINK_CONTRAST, ink.contrast),
             )
@@ -1563,7 +1571,7 @@ def _coloured_words(
     (`Ink.said_in_link_colours`, `Ink.translation_in_link_colours`), in
     the row's order."""
     if cache is not None and fades is None:
-        tone = (ink.panel, ink.panel_opacity, ink.contrast, row.alphaF())
+        tone = (ink.panel, _link_panel_opacity(ink), ink.contrast, row.alphaF())
         kept = cache.words.get(index)
         if kept is not None and kept[0] == tone and kept[1] == links:
             return kept[2]
@@ -1613,7 +1621,7 @@ def _saved_text_colour(colour: QColor, ink: Ink, row: QColor) -> QColor:
             _shade(
                 SAVED_WORD_INK,
                 ink.panel,
-                ink.panel_opacity,
+                _link_panel_opacity(ink),
                 alpha,
                 ratio(AA_TEXT, ink.contrast),
             )
@@ -1805,7 +1813,7 @@ def _reading_colours(
     if not greyed and (ink.reading_colour is not ReadingColour.LINK or not links):
         return []
     # In Link mode a row's readings share the text's palette and alpha.
-    tone = (ink.panel, ink.panel_opacity, ink.contrast, row.alphaF())
+    tone = (ink.panel, _link_panel_opacity(ink), ink.contrast, row.alphaF())
     if cache is not None and not greyed:
         kept = cache.readings.get(index)
         if kept is not None and kept[0] == tone and kept[1] == links:
@@ -2031,7 +2039,8 @@ def _underlines(
             cache.bars[row.visual_key] = kept
     _, bars, paint = kept
     fade_tone = tuple(sorted(fades.items())) if fades is not None else ()
-    tone = (alpha, ink.panel, ink.panel_opacity, ink.contrast, fade_tone)
+    link_op = _link_panel_opacity(ink)
+    tone = (alpha, ink.panel, ink.panel_opacity, link_op, ink.contrast, fade_tone)
     if paint.tone != tone:
         paint.tone = tone
         paint.strokes = _bar_strokes(bars, alpha, ink, clause, fades)
