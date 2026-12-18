@@ -2956,8 +2956,18 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic không thể tự cập nhật ở đây. Hãy chuyển nó vào Ứng dụng rồi mở từ đó.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Open folder</source>
         <translation>Mở thư mục</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Chuyển vào Ứng dụng và cập nhật</translation>
     </message>
     <message>
         <location/>

@@ -17,7 +17,7 @@ from PySide6.QtCore import (
     QTimer,
     Signal,
 )
-from PySide6.QtGui import QKeyEvent
+from PySide6.QtGui import QKeyEvent, QResizeEvent
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -28,6 +28,7 @@ from PySide6.QtWidgets import (
     QMessageBox,
     QPushButton,
     QSizePolicy,
+    QSpacerItem,
     QWidget,
 )
 
@@ -259,6 +260,9 @@ class SessionPlayback(QWidget):
         self.space_hint.setToolTip(_tr("Press Space to play or pause"))
         self._controls.addWidget(self.space_hint)
         self._panel_mode = False
+        self._transport_stretch: QSpacerItem | None = None
+        self._live_pill: QWidget | None = None
+        self._on_live_pill_resize: Callable[[], None] | None = None
 
     def use_panel_transport(self) -> None:
         """Slim transport for the docked panel: prev/play/next over full-width timeline."""
@@ -271,7 +275,11 @@ class SessionPlayback(QWidget):
         self.space_hint.hide()
         for widget in (self.elapsed, self.timeline, self.duration_label):
             self._transport.removeWidget(widget)
-        self._transport.addStretch(1)
+        self._transport_stretch = QSpacerItem(
+            0, 0, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
+        self._transport.addSpacerItem(self._transport_stretch)
+        self._transport.setStretch(self._transport.count() - 1, 1)
         self._transport.setSpacing(style.px(4))
         self._controls.setAlignment(Qt.AlignmentFlag.AlignVCenter)
         self._controls.setSpacing(style.px(6))
@@ -283,6 +291,86 @@ class SessionPlayback(QWidget):
             layout.setContentsMargins(8, 6, 8, 6)
             layout.setSpacing(5)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+    def attach_live_pill(
+        self, pill: QWidget, *, on_resize: Callable[[], None] | None = None
+    ) -> None:
+        """Mount the side panel's Back to live pill at the trailing end of the transport row."""
+        assert self._panel_mode, "attach_live_pill requires panel transport mode"
+        self._live_pill = pill
+        self._on_live_pill_resize = on_resize
+        self._transport.addWidget(pill, 0, Qt.AlignmentFlag.AlignVCenter)
+        self.sync_live_pill_height()
+
+    def sync_live_pill_height(self) -> None:
+        """Reserve the pill's height in the transport row so toggling it never shifts the bar."""
+        if not self._panel_mode or self._transport_stretch is None:
+            return
+        height = self.play.minimumHeight()
+        if (pill := self._live_pill) is not None:
+            pill.ensurePolished()
+            for child in pill.findChildren(QWidget):
+                child.ensurePolished()
+            height = max(height, pill.sizeHint().height())
+        self._transport_stretch.changeSize(
+            0, height, QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Minimum
+        )
+        self._transport.invalidate()
+        self.updateGeometry()
+
+    def detach_live_pill(self, pill: QWidget, owner: QWidget) -> None:
+        """Remove `pill` from the transport row and return ownership to `owner`."""
+        self._transport.removeWidget(pill)
+        if pill.parentWidget() is self:
+            pill.setParent(owner)
+        if self._live_pill is pill:
+            self._live_pill = None
+            self._on_live_pill_resize = None
+        self.sync_live_pill_height()
+
+    def live_pill_room(self, available_width: int) -> int:
+        """Horizontal room left for the attached live pill inside the transport row."""
+        box = self.layout()
+        m = box.contentsMargins() if box is not None else None
+        tm = self._transport.contentsMargins()
+        left_inset = (m.left() if m is not None else 0) + tm.left()
+        right_inset = (m.right() if m is not None else 0) + tm.right()
+        effective_width = (
+            min(available_width, self.width())
+            if self.isVisible() and self.width() > 0
+            else available_width
+        )
+        spacing = max(0, self._transport.spacing())
+        controls = [
+            widget
+            for widget in (self.previous_caption, self.play, self.next_caption)
+            if not widget.isHidden()
+        ]
+        used = 0
+        for widget in controls:
+            widget.ensurePolished()
+            laid_out = widget.width() if self.isVisible() and widget.isVisible() else 0
+            used += max(
+                0,
+                widget.sizeHint().width(),
+                widget.minimumSizeHint().width(),
+                laid_out,
+            )
+        gaps = len(controls) + (1 if self._live_pill is not None else 0)
+        estimated_room = (
+            effective_width - left_inset - right_inset - used - gaps * spacing
+        )
+        if self.isVisible() and self.width() > 0:
+            max_right = max(
+                (w.geometry().right() + 1 for w in controls if w.width() > 0),
+                default=0,
+            )
+            if max_right > 0:
+                actual_room = (effective_width - right_inset) - (
+                    max_right + 2 * spacing
+                )
+                return max(0, min(estimated_room, actual_room))
+        return max(0, estimated_room)
 
     def set_surface_colors(
         self,
@@ -387,6 +475,18 @@ class SessionPlayback(QWidget):
         self._seek(clamped, play=False)
         self._sync_caption_buttons()
         return True
+
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if (
+            self._panel_mode
+            and self._live_pill is not None
+            and self._on_live_pill_resize is not None
+        ):
+            self._on_live_pill_resize()
+            self._transport.activate()
+            if (layout := self.layout()) is not None:
+                layout.activate()
 
     def event(self, event: QEvent) -> bool:
         handled = super().event(event)

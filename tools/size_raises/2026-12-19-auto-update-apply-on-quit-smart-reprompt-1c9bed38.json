@@ -1,0 +1,8 @@
+{
+  "by": 341,
+  "date": "2026-12-19",
+  "dimension": "physical_lines",
+  "new_ceiling": 180265,
+  "prior_ceiling": 179924,
+  "reason": "auto-update apply-on-quit, smart reprompt, macOS writability recovery, and signed deltas"
+}

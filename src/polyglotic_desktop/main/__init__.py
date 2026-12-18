@@ -111,6 +111,7 @@ from polyglotic_desktop.core.listening.sources import (
 )
 from polyglotic_desktop.core.releases.updates import (
     CHECK_EVERY_MIN,
+    REPROMPT_AFTER_HOURS,
     Found,
     RestartOffer,
     whats_new,
@@ -710,10 +711,13 @@ def new_interface(
                 return _tr_app("Everything else")
             picker = hub.picker.value
             for app in picker.apps:
-                if app.key == source and app.label != source:
+                if app.key == source and app.label.casefold() != source.casefold():
                     return app.label
             for available in picker.available:
-                if available.name == source:
+                if (
+                    available.name == source
+                    and available.title.casefold() != source.casefold()
+                ):
                     return available.title
             known = app_name(source) if app_name else None
             return known or display_source_name(archive_source_name(source))
@@ -734,7 +738,9 @@ def new_interface(
 
         def session_title_source(source: str, source_id: str) -> str:
             label = desktop.source_labels().get(SourceId(source))
-            return label.name if label else history_source_name(source_id)
+            if label is not None and label.name.casefold() != source_id.casefold():
+                return label.name
+            return history_source_name(source_id)
 
         history.title_source = session_title_source
         page = HistoryPage(
@@ -954,11 +960,13 @@ class UpdateShown(QObject):
         restart: Callable[[], None],
         download_anyway: Callable[[], None] = lambda: None,
         open_app_folder: Callable[[], None] = lambda: None,
+        *,
+        clock: Callable[[], float] | None = None,
     ) -> None:
         """`restart`: Restart now (Quit now on Linux); `download_anyway`: Download anyway, on a metered
-        connection; `open_app_folder`: Open folder, when not writable."""
+        connection; `open_app_folder`: recovery action when not writable."""
         super().__init__(desktop)
-        self.offer = RestartOffer()
+        self.offer = RestartOffer(clock=clock) if clock is not None else RestartOffer()
         self.home, self.desktop = home, desktop
         self._found.connect(self._show, Qt.ConnectionType.QueuedConnection)
         home.restart_wanted.connect(restart)
@@ -1002,7 +1010,10 @@ class UpdateShown(QObject):
         self.desktop.show_update_ready(version)
 
     def _later(self) -> None:
-        log.info("update: Later - asked again at the next start")
+        log.info(
+            "update: Later - suppressed for %dh or until a newer version",
+            REPROMPT_AFTER_HOURS,
+        )
         self.offer.later()
         self.home.show_update(None)
 
@@ -1372,7 +1383,10 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
     from polyglotic_desktop.main.live_session import caption_timing, wire_live_session
     from polyglotic_desktop.main.window_wiring import caption_connection
     from polyglotic_desktop.platform.speech_pipeline import SpeechPipeline
-    from polyglotic_desktop.startup_updates import _periodic_update_checks
+    from polyglotic_desktop.startup_updates import (
+        _periodic_update_checks,
+        language_restart_action,
+    )
 
     beta = account_sign_in.accounts
 
@@ -1452,8 +1466,7 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
         def relaunch_at_quit() -> None:
             nonlocal relaunch_at_exit
-            log.info("restart now: relaunching into the chosen interface language")
-            relaunch_at_exit = True
+            relaunch_at_exit = language_restart_action(updates)
 
         desktop.request_quit(relaunch_at_quit)
 
@@ -1472,12 +1485,21 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
 
         desktop.request_quit(apply_at_quit)
 
+    from polyglotic_desktop.main.releases_and_notices import recover_not_writable
+
+    def recover_update_folder() -> None:
+        recover_not_writable(
+            desktop=desktop,
+            parent=hub.home,
+            place=system.translocation() if system.translocation else None,
+        )
+
     update_shown = UpdateShown(
         hub.home,
         desktop,
         restart_into_update,
         updates.download_anyway,
-        open_update_folder,
+        recover_update_folder,
     )
     updates.tell(update_shown.found)
     settings_page.set_notices(third_party_notices())
@@ -1728,6 +1750,9 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         + [("language packs", packs.close), ("running note", run_note.finish)],
         timed_out=lambda part: log.error(
             "quit: the 3 second limit ended the app while closing %s", part
+        ),
+        timeout_details=lambda detail: log.error(
+            "quit: shutdown callback timings (%s)", detail
         ),
         before_force_exit=run_note.finish,
     )

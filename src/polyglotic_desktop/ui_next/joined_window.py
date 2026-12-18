@@ -16,6 +16,7 @@ from dataclasses import replace
 from PySide6.QtCore import QEvent, QPoint, QPointF, QRect, Qt, QTimer, Signal
 from PySide6.QtGui import (
     QAction,
+    QCloseEvent,
     QCursor,
     QEnterEvent,
     QKeyEvent,
@@ -745,6 +746,15 @@ class JoinedWindow(SystemMoveMixin, CaptionTopLevel):
         self.changed.emit()
 
     # -- events -----------------------------------------------------------------------------
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        for timer in (self._band_in, self._band_out, self._still_over):
+            timer.stop()
+        self.tips.hide()
+        self.close_settings()
+        for column in list(self.columns):
+            column.close()
+        super().closeEvent(event)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         self.lay_out()

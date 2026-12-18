@@ -25,14 +25,10 @@ from PySide6.QtCore import (
     QTimer,
     QTimerEvent,
 )
-from PySide6.QtWidgets import (
-    QApplication,
-)
+from PySide6.QtWidgets import QApplication
 
 from polyglotic_desktop.adapters.run_health import hard_exit
-from polyglotic_desktop.core.listening.hotkeys import (
-    DICTATE,
-)
+from polyglotic_desktop.core.listening.hotkeys import DICTATE
 from polyglotic_desktop.platform.sample import SoundOut
 from polyglotic_desktop.ports.capture import (
     AppCaptureSupport,
@@ -90,6 +86,24 @@ def history_relocation_lock(target: Path) -> contextlib.AbstractContextManager[b
     from polyglotic_desktop.platform.windows import one_copy
 
     return one_copy.history_relocation_lock(target)
+
+
+def mac_translocation() -> Translocation | None:
+    """Return macOS translocation helper when on macOS, else None."""
+    if sys.platform != "darwin":
+        return None
+    from polyglotic_desktop.platform.macos.translocation import MacTranslocation
+
+    return MacTranslocation()
+
+
+def macos_update_writable() -> Callable[[], bool] | None:
+    """Return the macOS app bundle writability check when on macOS, else None."""
+    if sys.platform != "darwin":
+        return None
+    from polyglotic_desktop.platform.macos.translocation import MacTranslocation
+
+    return MacTranslocation().writable
 
 
 @dataclass(frozen=True)
@@ -598,7 +612,8 @@ class _StartupEventBlocker(QObject):
 def stop_qt_startup() -> _StartupEventBlocker | None:
     """Stop queued Qt start-up work before showing the start-failure box."""
     app = QCoreApplication.instance()
-    if app is None or QThread.currentThread() is not app.thread():
+    thread = QThread.currentThread()
+    if app is None or thread is not app.thread():
         return None
     blocker = _StartupEventBlocker(app)
     for timer in app.findChildren(QTimer):
@@ -610,7 +625,8 @@ def stop_qt_startup() -> _StartupEventBlocker | None:
         for window in app.topLevelWindows():
             window.setVisible(False)
     QCoreApplication.removePostedEvents(None, 0)  # type: ignore[arg-type]  # Qt accepts nullptr for all receivers
-    app.exit(1)
+    if thread.loopLevel() > 0:
+        app.exit(1)
     return blocker
 
 

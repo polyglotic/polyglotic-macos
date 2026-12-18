@@ -21,12 +21,22 @@ notarisation credentials in a temporary keychain.
 
 - For a preview, select `keep_app` and `pack` with `release` off. Sign the
   isolated `io.polyglotic.desktop.preview` bundle and notarise it before
-  creating the zip.
+  creating the zip and a compressed (`UDZO`) disk image via
+  [macos_dmg.sh](../../tools/package/macos_dmg.sh) alongside a `/Applications`
+  symlink.
 - For a release, select `release`. The [signing wrapper](../../tools/package/macos_codesign.sh)
   signs Velopack's additions and the final app with a timestamp and the
   hardened runtime. Only the app gets the [audio input entitlement](../../tools/package/macos.entitlements).
   Submit the final bundle to Apple and staple the ticket before Velopack
-  archives it.
+  archives it. After Velopack builds and checks the portable zip, `.nupkg` and
+  feed, extract the final notarised `Polyglotic.app` (including `UpdateMac` and
+  `sq.version`) to build, sign, notarise and staple `Polyglotic-<channel>.dmg`
+  and record its checksum in `SHA256SUMS`.
+
+Both `.dmg` images are signed with Developer ID Application and a timestamp
+(without hardened-runtime flags or app entitlements on the image itself),
+notarised, stapled, and checked with `codesign --verify --strict`,
+`xcrun stapler validate`, and `spctl -a -t open --context context:primary-signature`.
 
 [Verify](../../tools/package/macos_notary.sh) the extracted app's signature,
 ticket and Gatekeeper acceptance. A missing distribution artifact fails the

@@ -14,7 +14,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from PySide6.QtCore import QEvent, QPoint, Qt
+from PySide6.QtCore import QEvent, QPoint, QRect, Qt
 from PySide6.QtGui import QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QWidget
@@ -1508,3 +1508,404 @@ def test_preview28_you_captions_right_aligned_in_transcript_and_side_panel(
         assert sp_other_rect.left() < PAD + 10
         assert sp_you_rect.left() > panel.canvas.width() / 2
         assert abs(sp_you_rect.right() - (PAD + panel.canvas._width())) <= 8
+
+
+def test_side_panel_back_to_live_inline_in_player_transport_zero_shift_and_clean_detach(
+    qapp: QApplication,
+) -> None:
+    """With a recording player visible, Back to live [Space] mounts inline at the
+    trailing edge of SessionPlayback._transport with 0 px vertical shift across
+    text sizes and keycap toggles, passes UI lab checks/design in Dark & Light
+    including narrow widths, and detaches cleanly back to the footer."""
+    from tools.ui_lab import checks, design, lab
+
+    archive = history_archive()
+    header = SessionHeader(
+        "sess-live-inline",
+        NOW.isoformat(),
+        NOW.isoformat(),
+        str(SOURCE),
+        "Demo",
+        "en",
+        "Demo",
+        "",
+        True,
+    )
+    rows = [
+        SessionLine(
+            "sess-live-inline",
+            i,
+            NOW.isoformat(),
+            f"Recorded line number {i} for inline live pill test.",
+            f"Translation {i}",
+            spoken_language="en",
+            start_ms=(i - 1) * 1000,
+            end_ms=i * 1000,
+            source_id=str(SOURCE),
+        )
+        for i in range(1, 25)
+    ]
+    archive.add_lines(header, rows)
+    rec = _tone_session(0.0, 24_000)
+    speaker = _FakeSpeaker()
+    learner = chinese_tools()
+    windows = CaptionWindows(
+        MemorySettingsStore(), areas=lambda: [AREA], learner=learner
+    )
+    refs: dict[object, LineRef] = {
+        CaptionId(f"il-{i}"): LineRef("sess-live-inline", i) for i in range(1, 25)
+    }
+    windows.line_for = lambda cid: refs.get(cid)
+    windows.set_labels({SOURCE: SourceLabel("Demo", "#669ce0")}, "You")
+    transcripts = Transcripts(windows, MemorySettingsStore(), learner=learner)
+    transcripts.use_live_recordings(
+        archive,
+        lambda sid, src: rec if sid == "sess-live-inline" and src == SOURCE else None,
+        speaker,
+        lambda *_: None,
+    )
+    transcripts.recording_started(SOURCE, "sess-live-inline")
+    windows.set_captioned([(KEY, SOURCE)])
+    prev_scale = next(
+        (
+            name
+            for name, factor in style.APP_TEXT_SIZES.items()
+            if factor == style.app_text_size()
+        ),
+        "normal",
+    )
+    try:
+        shown = windows.windows[KEY]
+        shown.setGeometry(160, 220, 640, 320)
+        for i in range(1, 22):
+            upd = CaptionUpdate(
+                CaptionId(f"il-{i}"),
+                SOURCE,
+                CaptionKind.FINISHED,
+                clauses=(Clause(rows[i - 1].original, {}),),
+                language=Language("en"),
+            )
+            windows.apply(upd)
+            transcripts.apply(upd)
+        shown.controls["transcript"].trigger()
+        panel = transcripts.side_panels.shown[shown]
+        panel.tabs["transcript"].click()
+        player: SessionPlayback | None = None
+        for _ in range(100):
+            QTest.qWait(10)
+            player = panel.findChild(SessionPlayback)
+            if player is not None and player.isVisible():
+                break
+        assert player is not None and player.isVisible()
+        assert panel._player_box.isVisible()
+
+        # Mounted inside player._transport (trailing right of next_caption), not in footer.
+        panel.set_live_keys("Space")
+        qapp.processEvents()
+        assert panel.live.parent() is player
+        assert player._transport.indexOf(panel.live) > player._transport.indexOf(
+            player.next_caption
+        )
+        assert panel._footer.indexOf(panel.live) == -1
+        assert panel.live.isHidden()
+
+        # 0 px vertical shift at Normal and Largest text sizes, with and without keycap.
+        for scale_name in ("normal", "largest"):
+            style.use_app_text_size(scale_name)
+            panel._apply_surface()
+            for key_label in ("Space", ""):
+                panel.set_live_keys(key_label)
+                qapp.processEvents()
+                assert panel.live.isHidden()
+                assert player._transport_stretch is not None
+                assert (
+                    player._transport_stretch.sizeHint().height()
+                    >= panel.live.sizeHint().height()
+                ), (scale_name, key_label)
+                y_before = panel._player_box.y()
+                h_before = panel._player_box.height()
+
+                panel.canvas.scroll_by(420)
+                qapp.processEvents()
+                assert panel.live.isVisible(), (scale_name, key_label)
+                assert panel._player_box.y() == y_before, (scale_name, key_label)
+                assert panel._player_box.height() == h_before, (scale_name, key_label)
+
+                # Feed a new line while scrolled back -> pill updates with count, still 0 px shift.
+                next_idx = 22 if key_label else 23
+                upd = CaptionUpdate(
+                    CaptionId(f"il-{next_idx}"),
+                    SOURCE,
+                    CaptionKind.FINISHED,
+                    clauses=(Clause(rows[next_idx - 1].original, {}),),
+                    language=Language("en"),
+                )
+                windows.apply(upd)
+                transcripts.apply(upd)
+                panel.refresh()
+                qapp.processEvents()
+                assert panel._player_box.y() == y_before, (scale_name, key_label)
+                assert panel._player_box.height() == h_before, (scale_name, key_label)
+
+                # Click pill to return to live -> still 0 px vertical shift.
+                QTest.mouseClick(panel.live, Qt.MouseButton.LeftButton)
+                qapp.processEvents()
+                assert panel.model.scroll.following and panel.live.isHidden()
+                assert panel._player_box.y() == y_before, (scale_name, key_label)
+                assert panel._player_box.height() == h_before, (scale_name, key_label)
+
+        # Geometry containment, non-overlap, compact fallback, and UI lab checks/design.
+        style.use_app_text_size("normal")
+        panel._apply_surface()
+        panel.set_live_keys("Space")
+        panel.canvas.scroll_by(420)
+        upd = CaptionUpdate(
+            CaptionId("il-24"),
+            SOURCE,
+            CaptionKind.FINISHED,
+            clauses=(Clause(rows[23].original, {}),),
+            language=Language("en"),
+        )
+        windows.apply(upd)
+        transcripts.apply(upd)
+        panel.refresh()
+        qapp.processEvents()
+        assert panel.live.isVisible()
+
+        for panel_mode, in_study in (("dark", False), ("light", False), ("dark", True)):
+            panel.set_in_study(in_study)
+            windows.set_look(windows.look.with_panel(panel_mode, app_dark=False))
+            qapp.processEvents()
+            for width in (360, 320, 260, 220, 200):
+                panel.resize(width, panel.height())
+                qapp.processEvents()
+                assert panel.live.isVisible()
+                assert panel.live.height() <= max(
+                    player.play.height(), player.previous_caption.height()
+                ), (
+                    panel_mode,
+                    in_study,
+                    width,
+                    panel.live.height(),
+                    player.play.height(),
+                    player.previous_caption.height(),
+                )
+                assert panel.live.accessibleName() == "Back to live · 1 new (Space)"
+                assert "Space" in panel.live.toolTip()
+                if width <= 260:
+                    assert panel.live.keycap.isHidden()
+                    assert "Back to live · 1 new" in panel.live.toolTip()
+
+                # Geometry stays strictly inside player, its content margins, _player_box, and panel.
+                live_in_player = panel.live.geometry()
+                assert player.rect().contains(live_in_player), (
+                    panel_mode,
+                    in_study,
+                    width,
+                    live_in_player,
+                    player.rect(),
+                )
+                player_layout = player.layout()
+                assert player_layout is not None
+                assert player_layout.contentsRect().contains(live_in_player), (
+                    panel_mode,
+                    in_study,
+                    width,
+                    live_in_player,
+                    player_layout.contentsRect(),
+                )
+                live_in_box = _mapped_rect(panel.live, panel._player_box)
+                assert panel._player_box.rect().contains(live_in_box), (
+                    panel_mode,
+                    in_study,
+                    width,
+                    live_in_box,
+                    panel._player_box.rect(),
+                )
+                live_in_panel = _mapped_rect(panel.live, panel)
+                assert panel.rect().contains(live_in_panel), (
+                    panel_mode,
+                    in_study,
+                    width,
+                    live_in_panel,
+                    panel.rect(),
+                )
+                # Right of next_caption; never overlaps transport controls, scrollbar, or resize grip.
+                assert live_in_player.left() > player.next_caption.geometry().right()
+                if width >= 260:
+                    assert (
+                        player.previous_caption.geometry().right()
+                        < player.play.geometry().left()
+                    ), (panel_mode, in_study, width)
+                    assert (
+                        player.play.geometry().right()
+                        < player.next_caption.geometry().left()
+                    ), (panel_mode, in_study, width)
+                for sibling in (
+                    player.previous_caption,
+                    player.play,
+                    player.next_caption,
+                ):
+                    assert not live_in_player.intersects(sibling.geometry()), (
+                        panel_mode,
+                        in_study,
+                        width,
+                        sibling.objectName(),
+                    )
+                bar_in_panel = _mapped_rect(panel.canvas.bar, panel)
+                assert not live_in_panel.intersects(bar_in_panel)
+                if not in_study:
+                    assert not live_in_panel.intersects(panel.resize_grip.geometry())
+
+                found_checks = [
+                    f"{f.check}: {f.where}: {f.detail}"
+                    for f in checks.inspect(
+                        "ui_next.test",
+                        panel,
+                        lambda w: lab.photograph(w, False),
+                        windows=[panel],
+                    ).findings
+                    if f.check in ("clipped_text", "contrast", "accessible_name")
+                    and ("live_pill" in f.where or "back_to_live" in f.where)
+                ]
+                assert found_checks == [], (panel_mode, in_study, width, found_checks)
+                found_design = [
+                    f"{f.check}: {f.where}: {f.detail}"
+                    for f in design.inspect(
+                        panel, lambda w: lab.photograph(w, False), windows=[panel]
+                    )
+                    if f.check in ("type_scale", "corner_radius")
+                    and ("live_pill" in f.where or "back_to_live" in f.where)
+                ]
+                assert found_design == [], (panel_mode, in_study, width, found_design)
+
+        panel.set_in_study(False)
+        panel.resize(360, panel.height())
+        qapp.processEvents()
+        assert panel.live.words.text().startswith("Back to live"), (
+            panel.live.words.text(),
+            panel.live.geometry(),
+        )
+
+        # Largest text size across tight widths must stay strictly inside player.rect() without crushing transport buttons.
+        style.use_app_text_size("largest")
+        panel._apply_surface()
+        qapp.processEvents()
+        for width in (360, 320, *range(260, 276, 2)):
+            panel.resize(width, panel.height())
+            qapp.processEvents()
+            live_in_player = panel.live.geometry()
+            assert player.rect().contains(live_in_player), (
+                "largest",
+                width,
+                live_in_player,
+                player.rect(),
+            )
+            player_layout = player.layout()
+            assert player_layout is not None
+            assert player_layout.contentsRect().contains(live_in_player), (
+                "largest",
+                width,
+                live_in_player,
+                player_layout.contentsRect(),
+            )
+            assert (
+                player.previous_caption.geometry().right()
+                < player.play.geometry().left()
+            ), ("largest", width)
+            assert (
+                player.play.geometry().right() < player.next_caption.geometry().left()
+            ), ("largest", width)
+            assert live_in_player.left() > player.next_caption.geometry().right()
+        style.use_app_text_size("normal")
+        # Even before restyling completes (laid-out controls still larger than new sizeHint),
+        # live_pill_room must use actual laid-out geometry so the pill never overflows player.rect().
+        for width in (360, 320):
+            panel.resize(width, panel.height())
+            qapp.processEvents()
+            live_in_player = panel.live.geometry()
+            assert player.rect().contains(live_in_player), (
+                "scale-transition",
+                width,
+                live_in_player,
+                player.rect(),
+            )
+        panel._apply_surface()
+        panel.resize(360, panel.height())
+        qapp.processEvents()
+
+        # Non-panel SessionPlayback must refuse attach_live_pill so a pill is never stranded.
+        non_panel_player = SessionPlayback(rec, speaker, lambda *_: None)
+        try:
+            with pytest.raises(AssertionError):
+                non_panel_player.attach_live_pill(panel.live)
+        finally:
+            non_panel_player.close()
+            non_panel_player.deleteLater()
+
+        # Mounting a player while already scrolled back at 360 px: SessionPlayback.resizeEvent
+        # must refit the pill once the new player finishes laying out its transport buttons.
+        panel._clear_recording()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+        assert panel.live.isVisible()
+        panel._recording_sources = ()
+        panel.refresh()
+        remounted: SessionPlayback | None = None
+        for _ in range(100):
+            QTest.qWait(10)
+            remounted = panel.findChild(SessionPlayback)
+            if remounted is not None and remounted.isVisible():
+                break
+        assert remounted is not None and remounted.isVisible()
+        qapp.processEvents()
+        assert panel.live.parent() is remounted
+        assert panel.live.isVisible()
+        assert remounted.rect().contains(panel.live.geometry())
+        assert panel.live.words.text().startswith("Back to live"), (
+            panel.live.words.text(),
+            panel.live.geometry(),
+        )
+        # If the player narrows independently (e.g. parent chrome/layout pass without panel resize),
+        # SessionPlayback.resizeEvent must refit and reposition the pill synchronously so it never
+        # overflows the player either at the narrowed width or when parent layout restores width.
+        remounted.resize(220, remounted.height())
+        assert remounted.rect().contains(panel.live.geometry()), (
+            "player-resize-narrow",
+            panel.live.geometry(),
+            remounted.rect(),
+        )
+        qapp.processEvents()
+        assert remounted.rect().contains(panel.live.geometry()), (
+            "player-resize",
+            panel.live.geometry(),
+            remounted.rect(),
+        )
+        panel.resize(360, panel.height())
+        qapp.processEvents()
+        player = remounted
+
+        # Detaching the player must not destroy panel.live and must restore footer placement.
+        panel._clear_recording()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        qapp.processEvents()
+        assert isValid(panel.live)
+        assert not isValid(player)
+        assert panel.live.parent() is panel
+        assert panel._footer.indexOf(panel.live) >= 0
+        assert panel._player is None and panel._player_box.isHidden()
+        assert panel.live.isVisible()
+        QTest.mouseClick(panel.live, Qt.MouseButton.LeftButton)
+        qapp.processEvents()
+        assert panel.model.scroll.following and panel.live.isHidden()
+    finally:
+        style.use_app_text_size(prev_scale)
+        transcripts.close()
+        windows.close()
+        archive.close()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+
+
+def _mapped_rect(widget: QWidget, target: QWidget) -> QRect:
+    top_left = widget.mapTo(target, QPoint(0, 0))
+    return QRect(top_left, widget.size())

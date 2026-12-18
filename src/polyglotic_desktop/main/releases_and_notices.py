@@ -11,10 +11,12 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 from urllib.parse import urlsplit
 
-from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtWidgets import QApplication
+from PySide6.QtCore import QObject, QTimer, QUrl, Signal
+from PySide6.QtGui import QDesktopServices
+from PySide6.QtWidgets import QApplication, QWidget
 
 from polyglotic_desktop.adapters.velopack_updates import (
+    AppImage,
     VelopackUpdater,
     cache_folder,
     this_appimage,
@@ -40,9 +42,11 @@ from polyglotic_desktop.core.releases.notes import (
 )
 from polyglotic_desktop.main.cli import _BUILD_IDENTITY, SERVER, UPDATES, beside_the_app
 from polyglotic_desktop.main.feedback_reports import installed
+from polyglotic_desktop.main.host import mac_translocation, macos_update_writable
 from polyglotic_desktop.main.hub import Hub
 from polyglotic_desktop.main.pack_delivery import PACKS
 from polyglotic_desktop.main.qt_listener import QtListener
+from polyglotic_desktop.os_words import on_a_mac
 from polyglotic_desktop.ports.system import MicPermission, Translocation
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 from polyglotic_desktop.ui.settings import Settings
@@ -177,8 +181,8 @@ def this_copys_release(system: str = sys.platform) -> Release:
 
 
 def updater(feed: str) -> VelopackUpdater:
-    """Verify built-in updates when feed keys are configured. On Linux,
-    apply AppImage updates on exit."""
+    """Verify built-in updates when feed keys are configured. Pass the
+    platform's pre-download writability check on Linux and macOS."""
     release = this_copys_release()
     signed = feed == UPDATES and bool(FEED_KEYS)
     return VelopackUpdater(
@@ -189,7 +193,71 @@ def updater(feed: str) -> VelopackUpdater:
         verified_feed_folder(),
         open_url=_open_url,
         appimage=this_appimage(),
+        can_write=macos_update_writable() if on_a_mac() else None,
     )
+
+
+def recover_not_writable(
+    *,
+    desktop: DesktopApp | None = None,
+    parent: QWidget | None = None,
+    appimage: AppImage | None = None,
+    place: Translocation | None = None,
+    tell: Callable[[QWidget | None], None] | None = None,
+    open_folder: Callable[[Path], None] | None = None,
+) -> bool:
+    """Recover from a non-writable app location.
+
+    On non-macOS systems, open the app folder so the learner can move the
+    AppImage. On macOS, move a translocated bundle into Applications, reopen
+    it there, and quit cleanly; if not translocated or the move fails, show
+    manual move instructions and open the bundle's parent folder in Finder.
+    Returns True when a move-and-reopen quit was initiated.
+    """
+    show_folder = open_folder or (
+        lambda folder: QDesktopServices.openUrl(QUrl.fromLocalFile(str(folder)))
+    )
+    if not on_a_mac():
+        here = appimage if appimage is not None else this_appimage()
+        folder = (
+            here.file.parent
+            if here is not None
+            else Path(sys.executable).resolve().parent
+        )
+        show_folder(folder)
+        return False
+
+    mac_place = place if place is not None else mac_translocation()
+    bundle = getattr(mac_place, "bundle", None)
+    folder = (
+        bundle.parent
+        if isinstance(bundle, Path)
+        else Path(sys.executable).resolve().parent
+    )
+    if mac_place is not None and mac_place.translocated():
+        try:
+            moved = mac_place.move()
+        except OSError as problem:
+            log.warning("couldn't move the app to Applications: %s", problem)
+        else:
+
+            def reopen_and_quit() -> None:
+                mac_place.reopen(moved)
+                log.info("moved to Applications: opening it there")
+
+            if desktop is not None:
+                desktop.request_quit(reopen_and_quit)
+            else:
+                reopen_and_quit()
+            return True
+
+    if tell is None:
+        from polyglotic_desktop.ui import move_to_applications
+
+        tell = move_to_applications.tell
+    tell(parent)
+    show_folder(folder)
+    return False
 
 
 def verified_feed_folder(

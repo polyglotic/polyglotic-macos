@@ -60,6 +60,7 @@ from polyglotic_desktop.ui_next.panel_glass import (
     PanelResizeGrip,
     apply_player_surface,
     build_tab_strip,
+    fit_panel_live_pill,
     glass_canvas_colors,
     glass_widget_surface,
     header_glyph_button,
@@ -322,7 +323,7 @@ class SidePanel(QWidget):
         self._player_box.hide()
         layout.addWidget(self._player_box)
 
-        footer = QHBoxLayout()
+        self._footer = footer = QHBoxLayout()
         footer.setSpacing(6)
         layout.addLayout(footer)
         self.previous = _button("‹", self._step_previous)
@@ -339,13 +340,14 @@ class SidePanel(QWidget):
         self.live.setObjectName("side_panel.back_to_live")
         self.live.setText(self._live_text, self._live_short)
         self.live.clicked.connect(self.go_live)
-        for ctl in (
+        self._footer_controls = (
             self.previous,
             self.next,
             self.step_count,
             self.reveal_button,
             self.back,
-        ):
+        )
+        for ctl in self._footer_controls:
             footer.addWidget(ctl)
         footer.addStretch()
         footer.addWidget(self.live)
@@ -564,8 +566,7 @@ class SidePanel(QWidget):
                 )
             self._player.update_audio(audio, continuation)
         else:
-            player, _ = self.make_playback(audio)
-            self._player = player
+            self._player = player = self.make_playback(audio)[0]
             player.use_panel_transport()
             self._apply_player_surface()
             player.stream_started.connect(self._pair_stream)
@@ -573,6 +574,9 @@ class SidePanel(QWidget):
             player.playing_position.connect(self._playing_recording)
             player.caption_steps_changed.connect(self._sync_controls)
             self._player_slot.addWidget(player)
+            assert player._panel_mode
+            self._footer.removeWidget(self.live)
+            player.attach_live_pill(self.live, on_resize=self._fit_live_pill)
             self._player_box.show()
             player.show()
             self._sync_controls()
@@ -658,6 +662,9 @@ class SidePanel(QWidget):
         had_player = self._player is not None
         if self._player is not None:
             self._player.stop()
+            self._player.detach_live_pill(self.live, self)
+            if self._footer.indexOf(self.live) < 0:
+                self._footer.addWidget(self.live)
             self._player.hide()
             self._player_slot.removeWidget(self._player)
             self._player.deleteLater()
@@ -765,6 +772,8 @@ class SidePanel(QWidget):
     def set_live_keys(self, keys: str) -> None:
         self.live.set_key(keys)
         self.live.setToolTip(live_tip(keys))
+        if self._player is not None:
+            self._player.sync_live_pill_height()
         self._fit_live_pill()
 
     def set_theme(self, theme: style.Theme) -> None:
@@ -1039,25 +1048,16 @@ class SidePanel(QWidget):
         return ""
 
     def _fit_live_pill(self) -> None:
-        if not self.live.isVisible():
-            return
-        layout = self.layout()
-        margins = layout.contentsMargins() if layout is not None else None
-        inset = (margins.left() + margins.right()) if margins is not None else 18
-        siblings = sum(
-            widget.sizeHint().width() + 6
-            for widget in (
-                self.previous,
-                self.next,
-                self.step_count,
-                self.reveal_button,
-                self.back,
-            )
-            if widget.isVisible()
+        fit_panel_live_pill(
+            self,
+            self.live,
+            player=self._player,
+            player_box=self._player_box,
+            player_slot=self._player_slot,
+            footer_siblings=self._footer_controls,
+            text=self._live_text,
+            short=self._live_short,
         )
-        room = max(48, self.width() - inset - siblings - 8)
-        self.live.setText(self._live_text, self._live_short)
-        self.live.fit(room)
 
     def _sync_controls(self) -> None:
         transcript = self._tab == "transcript"

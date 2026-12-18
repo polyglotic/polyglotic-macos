@@ -165,6 +165,16 @@ class BackgroundUpdates:
             self._run, "restart now", self.updates.restart_when_quitting
         )
 
+    def restart_if_downloaded(self) -> bool:
+        """Ask the updater to apply and relaunch on quit when an update is
+        already downloaded; return True if so, else False."""
+        with self._state_lock:
+            if self.updates.downloaded is not None:
+                self._restart_wanted = True
+                self.updates.restart_when_quitting()
+                return True
+            return False
+
     def update_now(self, found: Callable[[UpdateNow], None]) -> None:
         """Straight to the updater; `found` is told what it found, on the
         updates' thread - after a failure, whether a downloaded update
@@ -241,6 +251,23 @@ class BackgroundUpdates:
             from polyglotic_desktop.adapters.signed_feed import failure_named
 
             log.warning("updates: %s failed (%s)", name, failure_named(e))
+
+
+def language_restart_action(updates: BackgroundUpdates) -> bool:
+    """Decide whether exit should call `relaunch_app` after a language change.
+
+    When an update is already downloaded, delegate relaunch to the updater so
+    the apply-on-quit step does not race `relaunch_app` (returns False).
+    Otherwise return True so the caller relaunches the current executable.
+    """
+    if updates.restart_if_downloaded():
+        log.info(
+            "restart now: applying downloaded update while relaunching into"
+            " the chosen interface language"
+        )
+        return False
+    log.info("restart now: relaunching into the chosen interface language")
+    return True
 
 
 def _periodic_update_checks(checking: QTimer, updates: BackgroundUpdates) -> QTimer:

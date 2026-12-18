@@ -41,6 +41,7 @@ gives it - one at a time.
 """
 
 import re
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import StrEnum
@@ -77,6 +78,16 @@ CHECK_EVERY_MIN = 60
 One hour lets a new version's Restart now card appear without restarting the
 app; each look reads only the feed's small index.
 """
+
+REPROMPT_AFTER_HOURS = 24
+"""Hours before a dismissed update offer may appear on Home again (1..168).
+
+One day respects Later during the active session while reminding long-running
+sessions that an update is still ready.
+"""
+
+REPROMPT_AFTER_SEC = REPROMPT_AFTER_HOURS * 3600
+"""Seconds matching `REPROMPT_AFTER_HOURS` (3600..604800)."""
 
 
 class UpdateNow(StrEnum):
@@ -171,9 +182,9 @@ class Updates:
     ) -> None:
         """`updater` None: the Microsoft Store's copy, which the Store
         updates - nothing here looks, downloads or applies. `metered`:
-        whether Windows calls the connection metered now. `apply_on_quit`:
-        on Linux, a downloaded AppImage update applies as the app quits
-        rather than at the next start (decision 0259)."""
+        whether the connection is metered now. `apply_on_quit`: when True,
+        a downloaded update applies silently as the app quits cleanly so the
+        next launch opens directly into the new version."""
         self._updater = updater
         self._installed_channel = installed_channel
         self._metered = metered
@@ -282,9 +293,9 @@ class Updates:
 
     def at_exit(self) -> None:
         """The app is quitting. After Restart now, what's downloaded applies
-        and the new version starts; otherwise, on Linux (`apply_on_quit`) or
-        for a downloaded downgrade (a change of channel), it applies now,
-        and elsewhere a newer version is left for the next start."""
+        and the new version starts; otherwise, with `apply_on_quit` or for a
+        downloaded downgrade (a change of channel), it applies now without
+        restarting, and elsewhere a newer version is left for the next start."""
         downloaded = self.downloaded
         if self._updater is None or downloaded is None:
             return
@@ -294,44 +305,110 @@ class Updates:
             self._updater.apply_at_exit(downloaded)
 
 
+_SEMVER = re.compile(
+    r"^v?(?P<major>[0-9]+)\.(?P<minor>[0-9]+)\.(?P<patch>[0-9]+)"
+    r"(?:-(?P<pre>[0-9A-Za-z.-]+))?$"
+)
+
+
+def _version_key(
+    version: str,
+) -> tuple[tuple[int, int, int], int, tuple[tuple[int, int, str], ...]] | None:
+    """SemVer ordering key where prereleases sort below their release."""
+    match = _SEMVER.fullmatch(version.strip())
+    if match is None:
+        return None
+    core = (int(match["major"]), int(match["minor"]), int(match["patch"]))
+    pre = match["pre"]
+    if pre is None:
+        return (core, 1, ())
+    parts = tuple(
+        (0, int(seg), "") if seg.isdigit() else (1, 0, seg) for seg in pre.split(".")
+    )
+    return (core, 0, parts)
+
+
+def _is_newer_version(candidate: str, dismissed: str) -> bool:
+    """Whether `candidate` is strictly newer than `dismissed`."""
+    cand, old = _version_key(candidate), _version_key(dismissed)
+    if cand is not None and old is not None:
+        return cand > old
+    return candidate != dismissed
+
+
 class RestartOffer:
     """Whether the learner is asked to restart into a downloaded update
-    - or, on a metered connection, to download one
-    anyway: asked once one is ready; after Later, not again
-    until the next start - whatever the looks every few hours find, a newer
-    version included. It never restarts the app itself: only the learner's
-    Restart now does, so captions and dictation are never cut off."""
+    - or, on a metered connection, to download one anyway: asked once one is
+    ready; after Later, suppressed for `REPROMPT_AFTER_HOURS` hours unless a
+    strictly newer version arrives. It never restarts the app itself: only
+    the learner's Restart now does, so captions and dictation are never cut
+    off."""
 
-    def __init__(self) -> None:
+    def __init__(
+        self,
+        *,
+        clock: Callable[[], float] = time.monotonic,
+        reprompt_after: float = REPROMPT_AFTER_SEC,
+    ) -> None:
         self.ready: Update | None = None
         """The update downloaded, ready to restart into."""
         self.held: Update | None = None
         """Found on a metered connection, not downloaded - while none
         is ready."""
-        self._later = False
+        self._clock = clock
+        self._reprompt_after = reprompt_after
+        self._dismissed_at: float | None = None
+        self._dismissed_version: str | None = None
+        self._shown: tuple[Update | None, Update | None] = (None, None)
+
+    def _clear_dismissal(self) -> None:
+        self._dismissed_at = None
+        self._dismissed_version = None
+
+    def _suppressed(self) -> bool:
+        if self._dismissed_at is None:
+            return False
+        if self._clock() - self._dismissed_at >= self._reprompt_after:
+            self._clear_dismissal()
+            return False
+        return True
 
     def found(self, update: Update | None, held: Update | None = None) -> bool:
         """A look's update (None: nothing downloaded), and the one `held`
         on a metered connection. True if what's asked changed."""
-        before = (self.asking, self.asking_to_download)
         self.ready = update
         self.held = None if update is not None else held
-        return (self.asking, self.asking_to_download) != before
+        candidate = self.ready or self.held
+        if (
+            self._dismissed_at is not None
+            and candidate is not None
+            and self._dismissed_version is not None
+            and _is_newer_version(candidate.version, self._dismissed_version)
+        ):
+            self._clear_dismissal()
+        now = (self.asking, self.asking_to_download)
+        changed = now != self._shown
+        self._shown = now
+        return changed
 
     def later(self) -> None:
-        """Later: not asked again until the next start."""
-        self._later = True
+        """Later: hide Home's card for `reprompt_after` seconds unless a
+        strictly newer version arrives."""
+        active = self.ready or self.held
+        self._dismissed_at = self._clock()
+        self._dismissed_version = active.version if active is not None else None
+        self._shown = (None, None)
 
     @property
     def asking(self) -> Update | None:
         """The update the learner is asked to restart into, if any."""
-        return None if self._later else self.ready
+        return None if self._suppressed() else self.ready
 
     @property
     def asking_to_download(self) -> Update | None:
         """The update the learner is asked to download anyway, on a metered
         connection, if any - the same Later stops it."""
-        return None if self._later else self.held
+        return None if self._suppressed() else self.held
 
 
 WHATS_NEW_LINES = 2

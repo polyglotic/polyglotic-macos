@@ -2975,8 +2975,18 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic यहाँ खुद को अपडेट नहीं कर सकता। इसे ऐप्लिकेशन में ले जाएँ और वहीं से खोलें।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Open folder</source>
         <translation>फ़ोल्डर खोलें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">ऐप्लिकेशन में ले जाएँ और अपडेट करें</translation>
     </message>
     <message>
         <location/>

@@ -623,8 +623,11 @@ class CaptionWindows(QObject):
         log.info("caption window %d closed: its app no longer captioned", window.index)
         self._marks.pop(key, None)
         self.sights.forget(key)
+        if not self.sights.any_hidden:
+            self._hidden_tick.stop()
         if self.joined_window is not None:
             self.joined_window.remove(window)
+        window.removeEventFilter(self)
         window.close()
         window.deleteLater()
 
@@ -1713,8 +1716,15 @@ class CaptionWindows(QObject):
 
     def close(self) -> None:
         self.finish_session_end()
-        self._dialog_open.stop()
-        self._mic_levels.stop()
+        for timer in (
+            self._going,
+            self._dialog_open,
+            self._mic_levels,
+            self._hidden_tick,
+        ):
+            timer.stop()
+        if self.pointer_watch is not None:
+            self.pointer_watch.stop()
         if self.card is not None:
             self.card.close_card()
         if self._save.isActive():
@@ -1726,9 +1736,12 @@ class CaptionWindows(QObject):
             self._close_window(key, window)
         if self.joined_window is not None:
             joined, self.joined_window = self.joined_window, None
+            joined.removeEventFilter(self)
             joined.close()
             joined.deleteLater()
         if self._spare_joined is not None:
             spare, self._spare_joined = self._spare_joined, None
+            spare.removeEventFilter(self)
             spare.close()
             spare.deleteLater()
+        self._save.stop()

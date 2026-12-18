@@ -2956,8 +2956,18 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic はここでは自動更新できません。「アプリケーション」に移動して、そこから開いてください。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Open folder</source>
         <translation>フォルダーを開く</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">「アプリケーション」に移動して更新</translation>
     </message>
     <message>
         <location/>

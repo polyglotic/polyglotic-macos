@@ -26,7 +26,7 @@ the mouse through, as it does a real one.
 
 from collections.abc import Callable, Sequence
 
-from PySide6.QtCore import QEvent, QObject, QPoint, QPointF, Qt, QTimer
+from PySide6.QtCore import QEvent, QMetaObject, QObject, QPoint, QPointF, Qt, QTimer
 from PySide6.QtGui import QCursor, QEnterEvent, QGuiApplication, QMouseEvent
 from PySide6.QtWidgets import QApplication, QWidget
 
@@ -58,14 +58,31 @@ class PointerWatch(QObject):
         self._at: QPoint | None = None
         self.timer = QTimer(self, interval=POLL_MS)
         self.timer.timeout.connect(self.look)
+        self._app_connection: QMetaObject.Connection | None = None
+        self._connect_app()
+
+    def _connect_app(self) -> None:
+        if self._app_connection is not None:
+            return
         app = QGuiApplication.instance()
         if isinstance(app, QGuiApplication):
-            app.applicationStateChanged.connect(self._state_changed)
+            self._app_connection = app.applicationStateChanged.connect(
+                self._state_changed
+            )
 
     def start(self) -> None:
         """Looks from now on while the app isn't active."""
+        self._connect_app()
         if not self._active():
             self.timer.start()
+
+    def stop(self) -> None:
+        """Stop polling and detach from application state changes."""
+        self.timer.stop()
+        self._over, self._at = None, None
+        if self._app_connection is not None:
+            QObject.disconnect(self._app_connection)
+            self._app_connection = None
 
     def _state_changed(self, state: Qt.ApplicationState) -> None:
         if state == Qt.ApplicationState.ApplicationActive:

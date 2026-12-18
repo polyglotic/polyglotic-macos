@@ -21,6 +21,7 @@ from tests.http_server import LocalHTTPServer, QuietHandler
 from tools.package import sign_feed
 
 from polyglotic_desktop.adapters.signed_feed import (
+    MAX_DELTAS,
     FeedNotTrusted,
     VerifiedFeed,
     fetch_to,
@@ -687,3 +688,213 @@ def test_fetch_to_drops_a_part_answered_from_the_wrong_place(
 
     assert Ranges.asked == [f"bytes={PREFIX}-"]
     assert not part.exists()  # the next try starts from nothing
+
+
+# -- signed delta updates --------------------------------------------
+
+
+DELTA_2 = b"PK\x03\x04 delta 0.2.0"
+DELTA_3 = b"PK\x03\x04 delta 0.3.0"
+FULL_3 = b"PK\x03\x04 full 0.3.0 package"
+
+
+def _delta_storage(
+    key: SigningKey,
+    feed: bytes,
+    *,
+    delta_2: bytes | None = DELTA_2,
+    delta_3: bytes | None = DELTA_3,
+    full_3: bytes = FULL_3,
+) -> Storage:
+    files: dict[str, bytes] = {
+        FEED_NAME: feed,
+        FEED_NAME + ".sig": signature_of(key, feed),
+        "Polyglotic-0.3.0-full.nupkg": full_3,
+    }
+    if delta_2 is not None:
+        files["Polyglotic-0.2.0-delta.nupkg"] = delta_2
+    if delta_3 is not None:
+        files["Polyglotic-0.3.0-delta.nupkg"] = delta_3
+
+    class HttpLikeStorage(Storage):
+        def get(self, url: str) -> bytes:
+            name = url.removeprefix(BASE)
+            self.asked.append(name)
+            if name not in self.files:
+                raise FileNotFoundError(name)
+            return self.files[name]
+
+    return HttpLikeStorage(files)
+
+
+def _two_step_delta_feed() -> bytes:
+    return feed_bytes(
+        asset("0.1.0", OLD_PACKAGE),
+        asset("0.2.0", PACKAGE),
+        asset("0.2.0", DELTA_2, kind="Delta", name="Polyglotic-0.2.0-delta.nupkg"),
+        asset("0.3.0", FULL_3),
+        asset("0.3.0", DELTA_3, kind="Delta", name="Polyglotic-0.3.0-delta.nupkg"),
+    )
+
+
+def test_signed_deltas_happy_path_skips_full_package(
+    key: SigningKey, tmp_path: Path
+) -> None:
+    """Ed25519 + size + SHA-256 verified delta chain keeps all deltas and never
+    downloads TargetFullRelease."""
+    feed_data = _two_step_delta_feed()
+    storage = _delta_storage(key, feed_data)
+    verified = checked(storage, key, tmp_path)
+
+    folder = verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is True
+    assert storage.asked == [FEED_NAME, FEED_NAME + ".sig"]
+
+    assert verified.fetch_package(CHANNEL) is True
+    assert verified.deltas_usable(CHANNEL) is True
+    assert (folder / "Polyglotic-0.2.0-delta.nupkg").read_bytes() == DELTA_2
+    assert (folder / "Polyglotic-0.3.0-delta.nupkg").read_bytes() == DELTA_3
+    assert "Polyglotic-0.3.0-full.nupkg" not in storage.asked
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "Polyglotic-0.2.0-delta.nupkg",
+        "Polyglotic-0.3.0-delta.nupkg",
+        FEED_NAME,
+    ]
+
+    # Already verified on disk: not downloaded again.
+    assert verified.fetch_package(CHANNEL) is True
+    assert storage.asked.count("Polyglotic-0.2.0-delta.nupkg") == 1
+    assert storage.asked.count("Polyglotic-0.3.0-delta.nupkg") == 1
+
+
+def test_signed_deltas_missing_base_release_or_too_many_deltas_falls_back_to_full(
+    key: SigningKey, tmp_path: Path
+) -> None:
+    # Missing BaseRelease (0.1.0 Full not in Assets)
+    no_base = feed_bytes(
+        asset("0.2.0", DELTA_2, kind="Delta", name="Polyglotic-0.2.0-delta.nupkg"),
+        asset("0.3.0", FULL_3),
+        asset("0.3.0", DELTA_3, kind="Delta", name="Polyglotic-0.3.0-delta.nupkg"),
+    )
+    storage = _delta_storage(key, no_base)
+    verified = checked(storage, key, tmp_path / "no-base")
+    verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is False
+    assert verified.fetch_package(CHANNEL) is False
+    assert "Polyglotic-0.3.0-full.nupkg" in storage.asked
+    assert "Polyglotic-0.2.0-delta.nupkg" not in storage.asked
+
+    # More than MAX_DELTAS deltas
+    many_deltas = [
+        asset(f"0.1.{i}", b"d", kind="Delta", name=f"Polyglotic-0.1.{i}-delta.nupkg")
+        for i in range(1, MAX_DELTAS + 2)
+    ]
+    newest_ver = f"0.1.{MAX_DELTAS + 1}"
+    too_many = feed_bytes(
+        asset("0.1.0", OLD_PACKAGE),
+        *many_deltas,
+        asset(newest_ver, FULL_3, name=f"Polyglotic-{newest_ver}-full.nupkg"),
+    )
+    many_storage = Storage(
+        {
+            FEED_NAME: too_many,
+            FEED_NAME + ".sig": signature_of(key, too_many),
+            f"Polyglotic-{newest_ver}-full.nupkg": FULL_3,
+        }
+    )
+    verified_many = checked(many_storage, key, tmp_path / "too-many")
+    verified_many.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified_many.deltas_usable(CHANNEL) is False
+    assert verified_many.fetch_package(CHANNEL) is False
+    assert f"Polyglotic-{newest_ver}-full.nupkg" in many_storage.asked
+
+
+@pytest.mark.parametrize(
+    "bad_delta",
+    [
+        asset("0.3.0", DELTA_3, kind="Delta", name="../../evil.nupkg"),
+        {**asset("0.3.0", DELTA_3, kind="Delta", name="d.nupkg"), "SHA256": ""},
+        {**asset("0.3.0", DELTA_3, kind="Delta", name="d.nupkg"), "Size": 0},
+    ],
+)
+def test_signed_deltas_malformed_metadata_falls_back_to_full(
+    key: SigningKey, tmp_path: Path, bad_delta: dict[str, object]
+) -> None:
+    feed_data = feed_bytes(
+        asset("0.1.0", OLD_PACKAGE),
+        asset("0.3.0", FULL_3),
+        bad_delta,
+    )
+    storage = _delta_storage(key, feed_data)
+    verified = checked(storage, key, tmp_path)
+    verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is False
+    assert verified.fetch_package(CHANNEL) is False
+    assert (tmp_path / CHANNEL / "Polyglotic-0.3.0-full.nupkg").read_bytes() == FULL_3
+
+
+def test_signed_deltas_duplicate_version_falls_back_to_full(
+    key: SigningKey, tmp_path: Path
+) -> None:
+    feed_data = feed_bytes(
+        asset("0.1.0", OLD_PACKAGE),
+        asset("0.3.0", FULL_3),
+        asset("0.3.0", DELTA_3, kind="Delta", name="Polyglotic-0.3.0-a-delta.nupkg"),
+        asset("0.3.0", DELTA_3, kind="Delta", name="Polyglotic-0.3.0-b-delta.nupkg"),
+    )
+    storage = _delta_storage(key, feed_data)
+    verified = checked(storage, key, tmp_path)
+    verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is False
+    assert verified.fetch_package(CHANNEL) is False
+    assert (tmp_path / CHANNEL / "Polyglotic-0.3.0-full.nupkg").read_bytes() == FULL_3
+
+
+@pytest.mark.parametrize(
+    ("delta_3", "reason"),
+    [
+        (None, "FileNotFoundError"),
+        (DELTA_3[:-1] + b"X", "FeedNotTrusted"),
+        (DELTA_3[:4], "FeedNotTrusted"),
+        (DELTA_3 + b"extra", "FeedNotTrusted"),
+    ],
+)
+def test_signed_deltas_missing_or_corrupt_delta_falls_back_to_verified_full(
+    key: SigningKey,
+    tmp_path: Path,
+    caplog: pytest.LogCaptureFixture,
+    delta_3: bytes | None,
+    reason: str,
+) -> None:
+    """When delta 2 is missing, tampered, cut short, or oversized, partial delta
+    files from the attempt are removed and TargetFullRelease is fetched and
+    verified cleanly."""
+    feed_data = _two_step_delta_feed()
+    storage = _delta_storage(key, feed_data, delta_3=delta_3)
+    verified = checked(storage, key, tmp_path)
+
+    folder = verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is True
+    assert verified.fetch_package(CHANNEL) is False
+    assert verified.deltas_usable(CHANNEL) is False
+    assert reason in caplog.text
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "Polyglotic-0.3.0-full.nupkg",
+        FEED_NAME,
+    ]
+    assert (folder / "Polyglotic-0.3.0-full.nupkg").read_bytes() == FULL_3
+
+
+def test_signed_deltas_tampered_full_after_delta_failure_still_refused(
+    key: SigningKey, tmp_path: Path
+) -> None:
+    """If a delta fails AND the fallback TargetFullRelease is also tampered,
+    FeedNotTrusted is raised and no untrusted package remains."""
+    feed_data = _two_step_delta_feed()
+    storage = _delta_storage(key, feed_data, delta_3=None, full_3=FULL_3[:-1] + b"X")
+    verified = checked(storage, key, tmp_path)
+
+    folder = verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    with pytest.raises(FeedNotTrusted, match="isn't the one"):
+        verified.fetch_package(CHANNEL)
+    assert list(folder.glob("*.nupkg*")) == []

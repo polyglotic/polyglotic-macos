@@ -76,6 +76,7 @@ LATER = (
     "ui_next/above_all.py",
     "ui_next/system_move.py",
     "ui_next/caption_paint.py",
+    "ui_next/canvas_host.py",
     "ui_next/caption_notices.py",
     "ui_next/live_pill.py",
     "ui_next/caption/appearance.py",

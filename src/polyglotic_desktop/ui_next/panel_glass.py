@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QButtonGroup,
     QFrame,
     QHBoxLayout,
+    QLayout,
     QPushButton,
     QSizePolicy,
     QStyle,
@@ -306,7 +307,7 @@ QPushButton[sourceChip="true"] {{ background: {card_hover}; color: {dim}; border
 QPushButton[sourceChip="true"]:hover:enabled {{ background: {chip_on}; color: {text}; }}
 QPushButton[sourceChip="true"]:checked {{ background: {chip_on}; color: {text}; border-color: {accent}; font-weight: 600; }}
 QPushButton[sourceChip="true"]:focus {{ border-color: {focus}; }}
-QPushButton#side_panel\\.back_to_live {{ background: {accent}; border: none; border-radius: 8px; }}
+QPushButton#side_panel\\.back_to_live {{ background: {accent}; border: none; border-radius: 8px; padding: 0px; min-height: 0px; }}
 QPushButton#side_panel\\.back_to_live QLabel#live_pill\\.words {{ color: {accent_text}; background: transparent; font-weight: 600; }}
 QPushButton#side_panel\\.back_to_live QLabel#live_pill\\.keycap {{ color: rgba({ink_rgb},{LivePill.KEY_INK_ALPHA}); background: rgba({ink_rgb},24); border: 1px solid rgba({ink_rgb},95); border-radius: {LivePill.KEY_RADIUS_PX}px; padding: 0px 4px; font-weight: 400; }}
 """
@@ -360,6 +361,45 @@ def apply_player_surface(
         )
     else:
         player.set_surface_colors()
+    player.sync_live_pill_height()
+
+
+def fit_panel_live_pill(
+    panel: QWidget,
+    live: LivePill,
+    *,
+    player: SessionPlayback | None,
+    player_box: QFrame,
+    player_slot: QLayout,
+    footer_siblings: Sequence[QWidget],
+    text: str,
+    short: str,
+) -> None:
+    """Measure the live pill's room (inline in the player transport or in the footer) and fit it."""
+    if not live.isVisible():
+        return
+    layout = panel.layout()
+    margins = layout.contentsMargins() if layout is not None else None
+    inset = (margins.left() + margins.right()) if margins is not None else 18
+    if player is not None and live.parent() is player:
+        slot = player_slot.contentsMargins()
+        box_chrome = max(
+            2 * player_box.frameWidth(),
+            player_box.width() - player_box.contentsRect().width(),
+            2,
+        )
+        room = player.live_pill_room(
+            panel.width() - inset - box_chrome - slot.left() - slot.right()
+        )
+    else:
+        siblings = sum(
+            widget.sizeHint().width() + 6
+            for widget in footer_siblings
+            if widget.isVisible()
+        )
+        room = max(48, panel.width() - inset - siblings - 8)
+    live.setText(text, short)
+    live.fit(room)
 
 
 def glass_widget_surface(

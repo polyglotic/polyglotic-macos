@@ -48,7 +48,7 @@ from polyglotic_desktop.core.listening.display import (
 )
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import spans, trace
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import canvas_host, style
 from polyglotic_desktop.ui_next.caption import panel_paint
 from polyglotic_desktop.ui_next.caption.panel_paint import (  # noqa: F401 - public canvas imports
     ACCENT,
@@ -116,7 +116,7 @@ from polyglotic_desktop.ui_next.caption_selection import (
     CharacterHit,
     Marked,
     held_words,
-    linked_with,
+    linked_with,  # noqa: F401 - public canvas import
     word_rects,
 )
 from polyglotic_desktop.ui_next.caption_surface import PAD
@@ -996,7 +996,7 @@ class Canvas(QWidget):
                 painter, parts, owner.bar, owner.look.background, owner.unlock_keys
             )
         if self.hovered_line is not None:
-            owner._sync_line_actions()
+            owner._place_line_actions()
 
     def _rows_of(self, shown: Page) -> dict[RowKey, float]:
         """Screen positions by caption, clause, side and visual line."""
@@ -1175,18 +1175,12 @@ class Canvas(QWidget):
         for marked, color in ((self.hovered, hovered_tint), (self.selection, selected)):
             if marked is not None and marked.key == line.key:
                 self._fill(painter, laid, at, marked, color)
-        hovered = self.hovered
-        look = self.owner.look
-        if (
-            hovered is None
-            or hovered.key != line.key
-            or shown_links(look) is WordLinks.OFF
+        for partner, link in canvas_host.hovered_link_partners(
+            self.owner.marks,
+            line,
+            self.hovered,
+            word_links=shown_links(self.owner.look),
         ):
-            return
-        hidden = self.owner.marks.hidden_links(line)
-        for partner, link in linked_with(line, hovered):
-            if (line.rows[partner.row].clause, link) in hidden:
-                continue
             tint = QColor(link_colour(self.owner.marks.panel, link, line.key))
             tint.setAlphaF(0.4)
             self._fill(painter, laid, at, partner, hovered_tint if light else tint)

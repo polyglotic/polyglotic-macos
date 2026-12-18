@@ -196,3 +196,33 @@ def test_a_dry_run_is_a_version_velopack_accepts() -> None:
     assert tuple(map(int, found.groups())) >= (0, 0, 1)
     package = yaml.safe_load((workflows / "package.yml").read_text("utf-8"))
     assert package["env"]["TAG"] == "v0.0.1"  # Windows package builds the same version
+
+
+def test_signed_deltas_over_local_http_and_fallback_when_delta_missing(
+    storage: tuple[str, dict[str, bytes]], tmp_path: Path
+) -> None:
+    """End-to-end signed deltas over real HTTP: verified delta skips the full
+    package, and a 404 delta cleanly falls back to the verified full package."""
+    base, files = storage
+    key = SigningKey.generate()
+    base_pkg = b"PK\x03\x04 base 1.2.2"
+    delta_pkg = b"PK\x03\x04 delta 1.2.3"
+    feed = feed_bytes(
+        asset("1.2.2", base_pkg),
+        asset("1.2.3", PACKAGE),
+        asset("1.2.3", delta_pkg, kind="Delta", name="Polyglotic-1.2.3-delta.nupkg"),
+    )
+    files[FEED_NAME] = feed
+    files[FEED_NAME + ".sig"] = signature_of(key, feed)
+    files["Polyglotic-1.2.3-delta.nupkg"] = delta_pkg
+    files["Polyglotic-1.2.3-full.nupkg"] = PACKAGE
+
+    folder = check(base, key, tmp_path / "happy")
+    assert (folder / "Polyglotic-1.2.3-delta.nupkg").read_bytes() == delta_pkg
+    assert not (folder / "Polyglotic-1.2.3-full.nupkg").exists()
+
+    # Missing delta (HTTP 404) falls back cleanly to verified TargetFullRelease.
+    del files["Polyglotic-1.2.3-delta.nupkg"]
+    fallback = check(base, key, tmp_path / "fallback")
+    assert (fallback / "Polyglotic-1.2.3-full.nupkg").read_bytes() == PACKAGE
+    assert not (fallback / "Polyglotic-1.2.3-delta.nupkg").exists()

@@ -192,17 +192,25 @@ def _tr(text: str) -> str:
 
 
 def not_writable_notice() -> str:
-    """Home's and Settings > Updates' notice when an AppImage sits in a folder
-    the learner can't change: one string, so both say the same."""
-    return _tr(
-        "Polyglotic can't update itself in this folder. Move it to your "
-        "Applications folder (~/Applications) and start it from there."
+    """Home's notice when the app sits in a location it cannot update in place."""
+    return pc_or_mac(
+        _tr(
+            "Polyglotic can't update itself in this folder. Move it to your "
+            "Applications folder (~/Applications) and start it from there."
+        ),
+        _tr(
+            "Polyglotic can't update itself here. Move it to Applications "
+            "and open it from there."
+        ),
     )
 
 
 def open_folder_label() -> str:
-    """Button beside the not-writable notice on Home and in Settings > Updates."""
-    return _tr("Open folder")
+    """Button beside the not-writable notice on Home."""
+    return pc_or_mac(
+        _tr("Open folder"),
+        _tr("Move to Applications and update"),
+    )
 
 
 def update_ready_linux() -> str:
@@ -2334,9 +2342,10 @@ class HomePage(Page):
             line.setVisible(bool(text))
 
     def show_update_not_writable(self, shown: bool) -> None:
-        """Home's quiet card when the app's folder can't be written to
-        (e.g. a Linux AppImage in /opt): tells the learner to move it to
-        ~/Applications and offers Open folder."""
+        """Home's quiet card when the app's location can't be updated in place."""
+        if shown:
+            self.not_writable_notice.setText(not_writable_notice())
+            self.open_app_folder.setText(open_folder_label())
         self.not_writable_card.setVisible(shown)
 
     def _downloading(self) -> None:

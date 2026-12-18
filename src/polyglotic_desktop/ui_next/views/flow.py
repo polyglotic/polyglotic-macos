@@ -589,36 +589,44 @@ class Flow:
                     first = False
             pair += 1
 
+        offsets = self._unit_offsets(captions) if frozen else {}
         for index, caption in enumerate(captions):
             last_caption = index == len(captions) - 1
-            segs = self._segments(index, caption, options)
-            pending = deque(
-                self._frozen_segments(
-                    captions, segs, frozen or (), width, right, options.share
-                )
-            )
+            boundary, pending = 0, deque(self._segments(index, caption, options))
             while pending:
                 segment = pending.popleft()
-                more = bool(pending) or not last_caption
                 room = self._room(segment, width, right)
                 starts = self._starts(segment, upper, lower, options)
-                if self._fits(segment, starts, room):
+                fits = self._fits(segment, starts, room)
+                speculative: tuple[_Segment, int, bool] | None = None
+                if frozen and not segment.freezes and boundary < len(frozen):
+                    prior_seg, prior_boundary = segment, boundary
+                    nxt = pending[0] if options.share and pending else None
+                    last = last_caption and not pending
+                    segment, rest, boundary = self._frozen_cut(
+                        segment, fits, frozen, boundary, offsets, last, nxt
+                    )
+                    if rest:
+                        pending.appendleft(rest)
+                    speculative = (prior_seg, prior_boundary, rest is not None)
+                    if segment.freezes:
+                        room = self._room(segment, width, right)
+                        starts = self._starts(segment, upper, lower, options)
+                        fits = self._fits(segment, starts, room)
+                more = bool(pending) or not last_caption
+                if fits:
                     place(segment, starts)
                     if segment.freezes:
                         close(more)
                         continue
-                    sentence_end = any(
-                        piece is not None
-                        and piece.measured.text.rstrip().endswith(
-                            (".", "!", "?", "。", "！", "？")
-                        )
-                        for piece in (segment.top, segment.bottom)
-                    )
                     if (
                         segment.ends
                         and segment.model.settled
-                        and sentence_end
                         and max(upper.end, lower.end) >= width * SENTENCE_NEW_LINE_AFTER
+                        and any(
+                            p and p.measured.text.rstrip().endswith(tuple(".!?。！？"))
+                            for p in (segment.top, segment.bottom)
+                        )
                     ):
                         close(True)
                         continue
@@ -633,9 +641,22 @@ class Flow:
                         first, rest = cut
                         place(first, starts)
                         close(True, following=rest)
-                        pending.appendleft(rest)
+                        if pending and rest.model is pending[0].model:
+                            nxt = pending[0]
+                            pending[0] = _Segment(
+                                self._join_piece(rest.top, nxt.top),
+                                self._join_piece(rest.bottom, nxt.bottom),
+                                nxt.ends,
+                                rest.model,
+                            )
+                        else:
+                            pending.appendleft(rest)
                         continue
                 if not (upper.empty and lower.empty):
+                    if speculative is not None:
+                        segment, boundary, pushed_rest = speculative
+                        if pushed_rest:
+                            pending.popleft()
                     close(True, following=segment)
                     pending.appendleft(segment)
                     continue
@@ -648,11 +669,10 @@ class Flow:
             # real ellipsis.  Do not reserve and draw a second one merely
             # because the caption as a whole is still live.
             if row.last is not None and not row.joins and not row.continues:
-                before = (
-                    0.0 if _tight(row.last.measured.text) else row.last.measured.space
-                )
+                m = row.last.measured
+                before = 0.0 if _tight(m.text) else m.space
                 row.joins.append(row.text_end + before)
-                row.text_end += before + row.last.measured.dots
+                row.text_end += before + m.dots
         if options.cut is Cut.PAIRED:
             later = set()
             for row, _, _ in reversed(rows):
@@ -688,12 +708,16 @@ class Flow:
         old: tuple[str, ...], new: tuple[str, ...], at: int
     ) -> int:
         """A full rewrite may use shorter words. Keep the closed span if it fits."""
+        kept = min(at, len(new))
+        rewritten = 0 < at < len(old) and new[:kept] != old[:kept]
+        interior = 0 < at < min(len(old), len(new))
+        limit = len(new) - 1 if len(new) > 1 and (interior or rewritten) else len(new)
         left = sum(map(len, old[:at]))
-        for i, unit in enumerate(new):
+        for i, unit in enumerate(new[:limit]):
             if left <= 0:
                 return i
             left -= len(unit)
-        return len(new)
+        return limit
 
     @staticmethod
     def _remap_boundary(old: tuple[str, ...], new: tuple[str, ...], at: int) -> int:
@@ -715,13 +739,7 @@ class Flow:
         flowed: Flowed,
     ) -> tuple[tuple[int, int], ...]:
         """Unit ends of closed pairs; the final pair is never frozen."""
-        offsets: dict[tuple[int, int, RowKind], int] = {}
-        totals = {RowKind.ORIGINAL: 0, RowKind.TRANSLATION: 0}
-        for n, caption in enumerate(captions):
-            for c, clause in enumerate(caption.clauses):
-                for side in (RowKind.ORIGINAL, RowKind.TRANSLATION):
-                    offsets[n, c, side] = totals[side]
-                    totals[side] += len(clause.units(side))
+        offsets = self._unit_offsets(captions)
         pairs = sorted({line.pair for line in flowed.lines})
         if pairs:
             pairs.pop()
@@ -730,10 +748,9 @@ class Flow:
         for pair in pairs:
             for line in (line for line in flowed.lines if line.pair == pair):
                 for run in line.runs:
-                    clause = captions[run.caption].clauses[run.words.clause]
-                    measured = self._side(
-                        clause, line.side, captions[run.caption].language
-                    )
+                    cap = captions[run.caption]
+                    clause = cap.clauses[run.words.clause]
+                    measured = self._side(clause, line.side, cap.language)
                     end = offsets[run.caption, run.words.clause, line.side]
                     end += measured.unit_at(run.words.end)
                     ends[line.side] = max(ends[line.side], end)
@@ -754,8 +771,10 @@ class Flow:
                     top = _Piece(index, n, RowKind.ORIGINAL, said, first, end)
             if translated and clause.translation_units:
                 meant = self._side(clause, RowKind.TRANSLATION, caption.language)
-                first = meant.unit_at(0)
-                end = meant.unit_at(len(clause.translation or ""))
+                first, end = (
+                    meant.unit_at(0),
+                    meant.unit_at(len(clause.translation or "")),
+                )
                 if end > first:
                     bottom = _Piece(index, n, RowKind.TRANSLATION, meant, first, end)
             if top is not None or bottom is not None:
@@ -772,24 +791,10 @@ class Flow:
                 ellipsis = max(ellipsis, m.continuation_width, m.dots + pad)
         return width - ellipsis * ELLIPSIS_ROOM
 
-    def _frozen_segments(
-        self,
+    @staticmethod
+    def _unit_offsets(
         captions: Sequence[CaptionModel],
-        segments: Sequence[_Segment],
-        frozen: tuple[tuple[int, int], ...],
-        width: float,
-        right: bool,
-        share: bool,
-    ) -> list[_Segment]:
-        """Cut segments at retained unit boundaries before ordinary fitting.
-
-        Boundaries count units across all caption runs. A stale boundary on a
-        clause that now fits on one line (either a single-clause revision that
-        shortened, or a cut that would strand a half-paired orphan) is dropped
-        so the clause stays paired on one line.
-        """
-        if not frozen:
-            return list(segments)
+    ) -> dict[tuple[int, int, RowKind], int]:
         offsets: dict[tuple[int, int, RowKind], int] = {}
         totals = {RowKind.ORIGINAL: 0, RowKind.TRANSLATION: 0}
         for n, caption in enumerate(captions):
@@ -797,75 +802,68 @@ class Flow:
                 for side in (RowKind.ORIGINAL, RowKind.TRANSLATION):
                     offsets[n, c, side] = totals[side]
                     totals[side] += len(clause.units(side))
+        return offsets
 
-        def position(piece: _Piece | None) -> tuple[int, int] | None:
-            if piece is None:
-                return None
-            base = offsets[piece.caption, piece.clause, piece.side]
-            return base + piece.first, base + piece.end
+    @staticmethod
+    def _join_piece(a: _Piece | None, b: _Piece | None) -> _Piece | None:
+        return a if b is None else b if a is None else replace(a, end=b.end)
 
-        def cut(piece: _Piece | None, at: int) -> tuple[_Piece | None, _Piece | None]:
-            if piece is None:
-                return None, None
-            base = offsets[piece.caption, piece.clause, piece.side]
-            local = min(max(at - base, piece.first), piece.end)
-            before = replace(piece, end=local) if local > piece.first else None
-            after = replace(piece, first=local) if local < piece.end else None
-            return before, after
+    def _frozen_cut(
+        self,
+        segment: _Segment,
+        fits: bool,
+        frozen: tuple[tuple[int, int], ...],
+        boundary: int,
+        offsets: dict[tuple[int, int, RowKind], int],
+        last: bool,
+        next_seg: _Segment | None,
+    ) -> tuple[_Segment, _Segment | None, int]:
+        """Cut `segment` at the next retained unit boundary before ordinary fitting.
 
-        single = len(captions) == 1 and len(segments) == 1
-        made: list[_Segment] = []
-        boundary = 0
-        for idx, original in enumerate(segments):
-            room = self._room(original, width, right)
-            fits = self._fits(original, (0.0, 0.0, None, None), room)
-            if single and fits:
-                made.append(original)
-                continue
-            next_seg = segments[idx + 1] if share and idx + 1 < len(segments) else None
-            current: _Segment | None = original
-            while current is not None and boundary < len(frozen):
-                top_at, bottom_at = frozen[boundary]
-                top_span, bottom_span = position(current.top), position(current.bottom)
-                # A new clause can shorten just one side. Keep the original
-                # break and take as much of its translation as remains here.
-                reaches = (
-                    top_at <= top_span[1]
-                    if top_span
-                    else bottom_span is not None and bottom_at <= bottom_span[1]
-                )
-                follows = all(
-                    span is None or wanted > span[0]
-                    for span, wanted in ((top_span, top_at), (bottom_span, bottom_at))
-                )
-                if not (reaches and follows):
-                    break
-                top, top_rest = cut(current.top, top_at)
-                bottom, bottom_rest = cut(current.bottom, bottom_at)
-                paired = next_seg and (
-                    next_seg.top if top_rest is None else next_seg.bottom
-                )
-                if fits and (top_rest is None) != (bottom_rest is None) and not paired:
-                    boundary += 1
-                    continue
-                made.append(
-                    _Segment(
-                        top,
-                        bottom,
-                        current.ends and not (top_rest or bottom_rest),
-                        current.model,
-                        True,
-                    )
-                )
+        Boundaries count units across all caption runs. A stale boundary on a
+        segment that already fits on the current pair (either a final segment
+        that shortened to fit, or a cut that would strand a half-paired orphan
+        without a following shared clause) is dropped so the segment stays paired
+        without pushing words down off a closed row.
+        """
+        sides = (segment.top, segment.bottom)
+        if last and fits and all(not p or not p.first for p in sides):
+            return segment, None, len(frozen)
+        bases = [offsets[p.caption, p.clause, p.side] if p else 0 for p in sides]
+        spans = [
+            (b + p.first, b + p.end) if p else None
+            for p, b in zip(sides, bases, strict=True)
+        ]
+        while boundary < len(frozen):
+            cuts = frozen[boundary]
+            reaches = (
+                cuts[0] <= spans[0][1]
+                if spans[0]
+                else spans[1] is not None and cuts[1] <= spans[1][1]
+            )
+            if not reaches or any(
+                s and at <= s[0] for s, at in zip(spans, cuts, strict=True)
+            ):
+                break
+            locals_ = [
+                min(max(at - b, p.first), p.end) if p else None
+                for p, b, at in zip(sides, bases, cuts, strict=True)
+            ]
+            head, tail = self._halves(segment, locals_[0], locals_[1])
+            has_rest = tail.top is not None or tail.bottom is not None
+            if not has_rest and next_seg is None:
+                return segment, None, len(frozen)
+            check = tail if has_rest else head
+            one_sided = (check.top is None) != (check.bottom is None)
+            fills = next_seg and (
+                next_seg.top if check.top is None else next_seg.bottom
+            )
+            if one_sided and (fills if not has_rest else fits and not fills):
                 boundary += 1
-                current = (
-                    _Segment(top_rest, bottom_rest, current.ends, current.model)
-                    if top_rest is not None or bottom_rest is not None
-                    else None
-                )
-            if current is not None:
-                made.append(current)
-        return made
+                continue
+            head.ends, head.freezes = segment.ends and not has_rest, True
+            return head, (tail if has_rest else None), boundary + 1
+        return segment, None, boundary
 
     def _starts(
         self, segment: _Segment, upper: _Row, lower: _Row, options: FlowOptions
@@ -935,6 +933,8 @@ class Flow:
             return None
         if segment.freezes:
             return self._halves(segment, most, most_meant)
+        if not empty and (top.end - top.first < 2 or bottom.end - bottom.first < 2):
+            return None
         if policy is Cut.PAIRED:
             p, q = self._paired_break(segment, top, bottom, most, most_meant)
             return self._halves(segment, p, q)

@@ -48,6 +48,7 @@ log = logging.getLogger(__name__)
 TIMEOUT_SEC = 60
 SIGNATURE_BYTES = 64
 FEED_BYTES_MAX = 4_000_000  # a feed is a few KB; anything this big is wrong
+MAX_DELTAS = 10  # matches Velopack's default MaximumDeltasBeforeFallback
 PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 """A package's file name in the feed: a bare name, never a path."""
 CONTENT_RANGE = re.compile(r"bytes (\d+)-\d+/(?:\d+|\*)")
@@ -155,6 +156,73 @@ def newest_full_package(feed: bytes) -> dict[str, object]:
     return newest
 
 
+def _valid_asset_meta(asset: dict[str, object]) -> bool:
+    name, size, sha256 = asset.get("FileName"), asset.get("Size"), asset.get("SHA256")
+    return (
+        isinstance(name, str)
+        and bool(PLAIN_NAME.fullmatch(name))
+        and ".." not in name
+        and isinstance(size, int)
+        and not isinstance(size, bool)
+        and size > 0
+        and isinstance(sha256, str)
+        and bool(sha256.strip())
+    )
+
+
+def delta_assets(
+    feed: bytes,
+    newest: dict[str, object],
+    current_version: str,
+    switching: bool,
+) -> list[dict[str, object]]:
+    """Validated delta assets from `current_version` to `newest` (ascending),
+    or [] when deltas are ineligible or any delta metadata is malformed."""
+    if switching:
+        return []
+    current = _version(current_version)
+    target = _version(str(newest.get("Version", "")))
+    if current is None or target is None or target <= current:
+        return []
+    try:
+        assets = json.loads(feed)["Assets"]
+    except (ValueError, KeyError, TypeError):
+        return []
+    if not isinstance(assets, list):
+        return []
+    has_base = any(
+        isinstance(a, dict)
+        and str(a.get("Type", "")).lower() == "full"
+        and _version(str(a.get("Version", ""))) == current
+        for a in assets
+    )
+    if not has_base:
+        return []
+    found: list[tuple[tuple[int, ...], dict[str, object]]] = []
+    seen_versions: set[tuple[int, ...]] = set()
+    seen_names: set[str] = set()
+    for asset in assets:
+        if not isinstance(asset, dict):
+            continue
+        if str(asset.get("Type", "")).lower() != "delta":
+            continue
+        ver = _version(str(asset.get("Version", "")))
+        if ver is None or not (current < ver <= target):
+            continue
+        if not _valid_asset_meta(asset) or ver in seen_versions:
+            return []
+        name = str(asset["FileName"])
+        if name in seen_names:
+            return []
+        seen_versions.add(ver)
+        seen_names.add(name)
+        found.append((ver, asset))
+    found.sort(key=lambda item: item[0])
+    if not (0 < len(found) <= MAX_DELTAS) or found[-1][0] != target:
+        return []
+    return [asset for _, asset in found]
+
+
 def _request(url: str) -> urllib.request.Request:
     """A GET that says who asks (core/shared/client.py: Python's default
     name is refused at Cloudflare's edge)."""
@@ -255,18 +323,25 @@ class VerifiedFeed:
         self._folder = folder
         self._get = get
         self._get_to = get_to
+        self._last_check: dict[str, tuple[str, bool]] = {}
+        self._deltas_usable: dict[str, bool] = {}
+
+    def deltas_usable(self, channel: str) -> bool:
+        """Whether signed deltas are eligible from the last verified feed check."""
+        return self._deltas_usable.get(channel, False)
+
+    def disable_deltas(self, channel: str) -> None:
+        """Mark signed deltas unusable for `channel` so the full package is fetched."""
+        self._deltas_usable[channel] = False
 
     def refresh(
         self, channel: str, current_version: str, switching: bool, package: bool = True
     ) -> Path:
-        """Fetches and checks `channel`'s feed and its newest full package -
-        unless that's this version or an older one and the channel isn't
-        changing (nothing Velopack would install: then any package checked
-        before, installed by now, is removed) - and returns the folder
-        Velopack should read. `package` False: the feed only, the package
-        left for `fetch_package`. Raises
-        FeedNotTrusted, leaving the folder's last checked feed (or none),
-        if any check fails."""
+        """Fetches and checks `channel`'s feed and its update package(s) -
+        verified deltas when eligible, falling back to the newest full
+        package - unless nothing newer is wanted (then old packages are
+        removed), and returns the folder Velopack should read. `package`
+        False checks the feed only and leaves downloads for `fetch_package`."""
         name = f"releases.{channel}.json"
         feed = self._get(self._base + name)
         if len(feed) > FEED_BYTES_MAX:
@@ -274,32 +349,74 @@ class VerifiedFeed:
         signature = self._get(self._base + name + ".sig")
         verify(signed_message(channel, feed), signature, self._keys)
         newest = newest_full_package(feed)
+        deltas = delta_assets(feed, newest, current_version, switching)
         folder = self.folder_for(channel)
         folder.mkdir(parents=True, exist_ok=True)
-        newest_file = folder / str(newest["FileName"])
         wanted = switching or _newer(str(newest["Version"]), current_version)
-        if wanted and package and not self._has(newest_file, newest):
-            self._download(newest_file, newest)
+        usable = bool(wanted and deltas)
+        self._last_check[channel] = (current_version, switching)
+        if wanted and package:
+            usable = self._fetch_assets(folder, newest, deltas if usable else ())
         elif not wanted:
             self._remove_packages(folder)
+        self._deltas_usable[channel] = usable
         (folder / name).write_bytes(feed)  # last: only a checked feed is ever there
         log.info("update feed checked: newest %s", newest["Version"])
         return folder
 
-    def fetch_package(self, channel: str) -> None:
-        """Downloads and checks the newest full package of `channel`'s feed
-        as `refresh` last checked it - what `refresh(package=False)` left
-        out. FeedNotTrusted if it can't be, or no feed
-        was checked."""
+    def fetch_package(self, channel: str, *, deltas: bool = True) -> bool:
+        """Downloads and checks the verified delta chain (when `deltas` and
+        eligible) or newest full package of `channel`'s feed as `refresh` last
+        checked it. Returns True when verified deltas were fetched, False when
+        the verified full package was fetched."""
         folder = self.folder_for(channel)
         try:
             feed = (folder / f"releases.{channel}.json").read_bytes()
         except OSError as e:
             raise FeedNotTrusted("no checked feed to download from") from e
         newest = newest_full_package(feed)
-        package = folder / str(newest["FileName"])
-        if not self._has(package, newest):
-            self._download(package, newest)
+        plan: list[dict[str, object]] = []
+        if deltas and self.deltas_usable(channel):
+            check = self._last_check.get(channel)
+            if check is not None:
+                plan = delta_assets(feed, newest, *check)
+        used_deltas = self._fetch_assets(folder, newest, plan)
+        self._deltas_usable[channel] = used_deltas
+        return used_deltas
+
+    def _fetch_assets(
+        self,
+        folder: Path,
+        newest: dict[str, object],
+        deltas: Sequence[dict[str, object]],
+    ) -> bool:
+        if deltas:
+            kept: set[Path] = set()
+            attempted: list[Path] = []
+            try:
+                for delta in deltas:
+                    path = folder / str(delta["FileName"])
+                    attempted.append(path)
+                    if not self._has(path, delta):
+                        self._download(path, delta, prune=False)
+                    kept.add(path)
+            except (FeedNotTrusted, OSError) as e:
+                for path in attempted:
+                    path.with_name(path.name + ".part").unlink(missing_ok=True)
+                    path.unlink(missing_ok=True)
+                log.warning(
+                    "delta update download failed (%s); falling back to full package",
+                    failure_named(e),
+                )
+            else:
+                self._prune_except(folder, kept)
+                return True
+        newest_file = folder / str(newest["FileName"])
+        if not self._has(newest_file, newest):
+            self._download(newest_file, newest)
+        else:
+            self._prune_except(folder, {newest_file})
+        return False
 
     def folder_for(self, channel: str) -> Path:
         """Where `channel`'s checked feed and package are kept."""
@@ -325,7 +442,15 @@ class VerifiedFeed:
             else:
                 log.info("checked package removed: nothing to install")
 
-    def _download(self, package: Path, asset: dict[str, object]) -> None:
+    @staticmethod
+    def _prune_except(folder: Path, keep: set[Path]) -> None:
+        for old in [*folder.glob("*.nupkg"), *folder.glob("*.part")]:
+            if old not in keep:
+                old.unlink(missing_ok=True)
+
+    def _download(
+        self, package: Path, asset: dict[str, object], *, prune: bool = True
+    ) -> None:
         """Downloads `package` to its `.part` and checks it whole. A download
         cut short - its connection dropped - is kept, and the next check
         carries on from it (`fetch_to`); one the signed size and SHA-256
@@ -345,9 +470,8 @@ class VerifiedFeed:
             part.unlink()
             raise FeedNotTrusted("a package isn't the one the feed says")
         part.replace(package)
-        for old in [*package.parent.glob("*.nupkg"), *package.parent.glob("*.part")]:
-            if old != package:  # an older version's, whole or cut short
-                old.unlink(missing_ok=True)
+        if prune:
+            self._prune_except(package.parent, {package})
 
 
 def _sha256(path: Path) -> str:

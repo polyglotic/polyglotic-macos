@@ -211,14 +211,10 @@ def open_caption_window_strip(
     if window.cursor().shape() == Qt.CursorShape.PointingHandCursor:
         window.setCursor(Qt.CursorShape.ArrowCursor)
     # Take over a hover pause without moving a learner who scrolled back.
-    window._hold_timer.stop()
-    window._holding = False
-    held, window._mouse_anchor = window._mouse_anchor, None
-    scroll = window.view.scroll
-    if held is not None and scroll.anchor == held:
-        was_following, old_sticky = True, False
-    else:
-        was_following, old_sticky = _pause_scroll(scroll, anchor)
+    taken = window._hover_hold.take()
+    was_following, old_sticky = (
+        taken if taken is not None else _pause_scroll(window.view.scroll, anchor)
+    )
     line_by_key = {ln.key: ln for ln in lines}
     session = window._bookmarks.session
 

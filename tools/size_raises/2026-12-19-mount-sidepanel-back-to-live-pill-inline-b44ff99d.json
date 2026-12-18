@@ -1,0 +1,8 @@
+{
+  "by": 104,
+  "date": "2026-12-19",
+  "dimension": "physical_lines",
+  "new_ceiling": 180028,
+  "prior_ceiling": 179924,
+  "reason": "Mount SidePanel Back to live pill inline in SessionPlayback transport row and strip raw .exe History session titles"
+}

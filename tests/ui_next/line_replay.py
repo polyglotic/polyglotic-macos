@@ -15,13 +15,18 @@ from tools.scene_replay.drive import glyphs  # noqa: F401
 from tools.scene_replay.streams import line_update
 
 from polyglotic_desktop.core.lexicon.readings import Reading
-from polyglotic_desktop.core.listening.display import RowKind, WordLinks
+from polyglotic_desktop.core.listening.display import LIVE_TRAIL, RowKind, WordLinks
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.flow import CONTINUATION
 
 FRAME = 1 / 60
 JUMP_PX, JUMP_SPEED = 6.0, 360.0
+X_SHIFT_TOLERANCE_PX = 1 / 64
+"""Maximum subpixel drift allowed in pixels: one Qt QFixed quantum (1/64 px =
+0.015625 px) between shaped QTextLine metrics (`cursorToX` / `naturalTextRect`)
+and `setPosition` across FreeType and DirectWrite backends."""
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "lines"
 
 
@@ -43,6 +48,7 @@ class Row:
     text: str
     boxes: tuple[Box, ...]
     visible: tuple[Box, ...]
+    right: bool = False
 
 
 @dataclass
@@ -66,6 +72,7 @@ def _rows(window: CaptionWindow) -> dict[RowId, Row]:
     canvas = window.canvas
     result: dict[RowId, Row] = {}
     for line, laid, rect in canvas.placed:
+        right = line.by_you and canvas.engine.style.own_right
         for row in laid.rows:
             boxes = []
             for i in range(row.layout.lineCount()):
@@ -85,9 +92,12 @@ def _rows(window: CaptionWindow) -> dict[RowId, Row]:
             foot = min(rect.bottom(), PAD + canvas._view_height())
             visible = tuple(b for b in boxes if b.top + b.height > top and b.top < foot)
             key = (line.key, row.row.clause, row.row.kind)
-            previous = result.get(key, Row(line.rows[row.index].text, (), ()))
+            previous = result.get(key, Row(line.rows[row.index].text, (), (), right))
             result[key] = Row(
-                previous.text, previous.boxes + tuple(boxes), previous.visible + visible
+                previous.text,
+                previous.boxes + tuple(boxes),
+                previous.visible + visible,
+                right,
             )
     return result
 
@@ -98,6 +108,9 @@ class Letter:
     line: tuple[int, int]
     x: float
     shown: bool
+    right: bool = False
+    line_left: float = 0.0
+    line_right: float = 0.0
 
 
 def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
@@ -105,6 +118,7 @@ def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
     result: dict[tuple[int, RowKind], list[Letter]] = {}
     canvas = window.canvas
     for line, laid, rect in canvas.placed:
+        right = line.by_you and canvas.engine.style.own_right
         for row in laid.rows:
             letters = result.setdefault((line.key, row.row.kind), [])
             for n in range(row.layout.lineCount()):
@@ -120,6 +134,13 @@ def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
                     .encode("utf-16-le")[2 * start : 2 * end]
                     .decode("utf-16-le")
                 )
+                if row.continues and text.endswith(CONTINUATION):
+                    text = text.removesuffix(CONTINUATION)
+                elif line.live and text.endswith(LIVE_TRAIL):
+                    text = text.removesuffix(LIVE_TRAIL)
+                ink = part.naturalTextRect()
+                line_left = rect.x() + ink.left()
+                line_right = rect.x() + ink.right()
                 cursor = start
                 for char in text:
                     x, _ = cast(tuple[float, float], part.cursorToX(cursor))
@@ -129,6 +150,9 @@ def _letters(window: CaptionWindow) -> dict[tuple[int, RowKind], list[Letter]]:
                             (row.row.clause, row.visual_line + n),
                             rect.x() + x,
                             shown,
+                            right,
+                            line_left,
+                            line_right,
                         )
                     )
                     cursor += 1 + (ord(char) > 0xFFFF)
@@ -171,6 +195,17 @@ def moved_characters[K](
                 yield source, dest
 
 
+def _line_prefixes(letters: list[Letter]) -> list[str]:
+    """Text preceding each character on its own visual line."""
+    seen: dict[tuple[int, int], str] = {}
+    prefixes: list[str] = []
+    for letter in letters:
+        prefix = seen.get(letter.line, "")
+        prefixes.append(prefix)
+        seen[letter.line] = prefix + letter.char
+    return prefixes
+
+
 def _compare_letters(
     before: dict[tuple[int, RowKind], list[Letter]],
     after: dict[tuple[int, RowKind], list[Letter]],
@@ -178,6 +213,8 @@ def _compare_letters(
 ) -> None:
     for key in before.keys() & after.keys():
         old, new = before[key], after[key]
+        old_prefixes = _line_prefixes(old)
+        new_prefixes = _line_prefixes(new)
         matches = SequenceMatcher(
             None,
             "".join(x.char for x in old),
@@ -187,9 +224,21 @@ def _compare_letters(
         for a, b, size in matches.get_matching_blocks():
             for i in range(size):
                 prev, curr = old[a + i], new[b + i]
-                if prev.shown:
-                    result.rewrap += int(curr.line != prev.line)
-                    result.x_shift = max(result.x_shift, abs(curr.x - prev.x))
+                if not prev.shown:
+                    continue
+                result.rewrap += int(curr.line != prev.line)
+                if (
+                    curr.line == prev.line
+                    and old_prefixes[a + i] == new_prefixes[b + i]
+                ):
+                    if prev.right:
+                        dx = max(
+                            abs((curr.x - curr.line_left) - (prev.x - prev.line_left)),
+                            abs(curr.line_right - prev.line_right),
+                        )
+                    else:
+                        dx = abs(curr.x - prev.x)
+                    result.x_shift = max(result.x_shift, dx)
 
 
 def _compare(
@@ -225,7 +274,9 @@ def _compare(
                 old.text[: a.start + 1] == new.text[: a.start + 1]
                 and a.start == b.start
             ):
-                result.x_shift = max(result.x_shift, abs(a.left - b.left))
+                anchor_a = a.left + a.width if old.right else a.left
+                anchor_b = b.left + b.width if new.right else b.left
+                result.x_shift = max(result.x_shift, abs(anchor_a - anchor_b))
     if resting:
         for (caption_key, clause, kind), row in rows.items():
             if not row.visible:

@@ -2994,8 +2994,18 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic не может обновиться отсюда. Переместите его в «Программы» и откройте оттуда.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Open folder</source>
         <translation>Открыть папку</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Переместить в «Программы» и обновить</translation>
     </message>
     <message>
         <location/>

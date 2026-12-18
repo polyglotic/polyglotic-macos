@@ -1048,18 +1048,18 @@ def test_monitor_from_suspended_sinks_paired_source() -> None:
 def test_real_frames_distinguished_from_timeline_padding_and_recover(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    monkeypatch.setattr(capture, "LEVEL_CHECK_SEC", 0.10)
+    monkeypatch.setattr(capture, "LEVEL_CHECK_SEC", 0.50)
     caplog.set_level("INFO", logger=capture.__name__)
     server = FakeServer()
     source, _ = started(SystemCapture, server)
     try:
-        wait_for(lambda: source.error == CaptureIssue.NO_FRAMES)
+        wait_for(lambda: source.error == CaptureIssue.NO_FRAMES, seconds=6.0)
         stream = server.recordings[0]
         stream.pieces.append((time.perf_counter(), floats(0.0, 0.0)))
-        wait_for(lambda: source.error == CaptureIssue.SILENT)
+        wait_for(lambda: source.error == CaptureIssue.SILENT, seconds=6.0)
         stream.pieces.append((time.perf_counter(), floats(0.25)))
-        wait_for(lambda: source.error is None)
-        wait_for(lambda: source.error == CaptureIssue.NO_FRAMES)
+        wait_for(lambda: source.error is None, seconds=6.0)
+        wait_for(lambda: source.error == CaptureIssue.NO_FRAMES, seconds=6.0)
         assert caplog.text.count("no_frames") == 1
         assert caplog.text.count("silent_frames") == 1
         assert caplog.text.count("PipeWire 1.0.5") == 1

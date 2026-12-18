@@ -30,7 +30,6 @@ from PySide6.QtGui import (
     QContextMenuEvent,
     QCursor,
     QFont,
-    QGuiApplication,
     QHideEvent,
     QKeyEvent,
     QKeySequence,
@@ -43,11 +42,7 @@ from PySide6.QtGui import (
     QTextOption,
     QWheelEvent,
 )
-from PySide6.QtWidgets import (
-    QApplication,
-    QMenu,
-    QWidget,
-)
+from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from shiboken6 import isValid
 
 from polyglotic_desktop.core.learning.sentences import SentenceId
@@ -59,7 +54,7 @@ from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.perf import spans
 from polyglotic_desktop.ports.history import LineRef, SessionLine
-from polyglotic_desktop.ui_next import glyphs, reading_lines, style
+from polyglotic_desktop.ui_next import canvas_host, glyphs, reading_lines, style
 from polyglotic_desktop.ui_next.above_all import to_rect
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.selection import transcript_bounds
@@ -67,35 +62,22 @@ from polyglotic_desktop.ui_next.caption_layout import (
     LINK_MARK,
     CaptionLayout,
     CaptionStyle,
-    Ink,
     LaidLine,
     Mark,
     Marks,
     painted_char_under,
-    painted_row,
 )
-from polyglotic_desktop.ui_next.caption_marks import (
-    CaptionMarks,
-    Learner,
-    Panel,
-)
+from polyglotic_desktop.ui_next.caption_marks import CaptionMarks, Learner, Panel
 from polyglotic_desktop.ui_next.caption_paint import paint_said_now, paint_saved_mark
 from polyglotic_desktop.ui_next.caption_selection import (
     CaptionDetails,
     CharacterHit,
     Marked,
-    linked_with,
     marked_from_hit,
-    word_at_for_surface,
     word_rects,
 )
-from polyglotic_desktop.ui_next.copying import (
-    say_copied,
-    selection_menu,
-)
-from polyglotic_desktop.ui_next.languages import (
-    spoken_names,
-)
+from polyglotic_desktop.ui_next.copying import say_copied, selection_menu
+from polyglotic_desktop.ui_next.languages import spoken_names
 from polyglotic_desktop.ui_next.line_action_pill import BOOKMARK_TARGET, LineActionPill
 from polyglotic_desktop.ui_next.line_actions import (
     LINE_ACTION_ICON_PX,
@@ -107,9 +89,7 @@ from polyglotic_desktop.ui_next.line_actions import (
     listen_action,
     order_line_actions,
 )
-from polyglotic_desktop.ui_next.line_actions import (
-    actions as declared_line_actions,
-)
+from polyglotic_desktop.ui_next.line_actions import actions as declared_line_actions
 from polyglotic_desktop.ui_next.line_bookmarks import LineBookmarkController
 from polyglotic_desktop.ui_next.line_karaoke import (
     LineSpeaker,
@@ -126,10 +106,8 @@ from polyglotic_desktop.ui_next.transcript_controls import (
 )
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import Line
-from polyglotic_desktop.ui_next.views.card_window_defaults import VIEW_GRACE_SEC
 from polyglotic_desktop.ui_next.views.contrast import _mix
 from polyglotic_desktop.ui_next.views.lookup import WordAt
-from polyglotic_desktop.ui_next.views.panels import link_text_colours
 from polyglotic_desktop.ui_next.views.placement import Rect
 from polyglotic_desktop.ui_next.views.scroll import (
     Anchor,
@@ -143,6 +121,7 @@ from polyglotic_desktop.ui_next.views.sentence_links import (
 )
 from polyglotic_desktop.ui_next.views.sentence_playback import target_for_line
 from polyglotic_desktop.ui_next.views.sentences import (
+    Selected,
     SentenceVocabulary,
     line_sentence,
     saved_key,
@@ -305,6 +284,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
     line_clicked = Signal(object)
     saved_changed = Signal()
 
+    _mouse_anchor = canvas_host.HoldAttr[Anchor | None]("anchor")
+    _mouse_sticky = canvas_host.HoldAttr[bool]("sticky")
+    _mouse_hold_needs_reentry = canvas_host.HoldAttr[bool]("needs_reentry")
+
     def __init__(
         self,
         transcript: Surface,
@@ -337,34 +320,28 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         """The caption windows' contrast and vibrance (`set_tone`)."""
         self.zone: tzinfo | None = None
         self._readings = reading_lines.sources(learner) if learner else None
-        initial_style = _style_for(look)
-        initial_readings = (
-            self._readings(
-                look.reading_past, look.respelling_past, look.japanese_reading
-            )
-            if self._readings is not None
-            else None
-        )
-        self.engine = CaptionLayout(
-            initial_style,
-            lines_kept=LINES_LAID_OUT,
-            readings=initial_readings,
-        )
+        self.engine = self._make_engine(_style_for(look))
         self.placed: list[tuple[Line, QRectF]] = []
         self.drawn: list[tuple[Line, LaidLine, QPointF]] = []
         self._card: LookupCard | None = None
         self.said_now: dict[int, list[Words]] = {}
-        self.source_color: str = ""
+        self.source_color = ""
         self.hovered: Marked | None = None
         self._hovered_link: Marked | None = None
         self.hovered_line: int | None = None
         self._hover_pause_enabled = True
         self._hover_suppressed = False
-        self._holding = False
-        self._mouse_anchor: Anchor | None = None
-        self._mouse_sticky = False
-        self._mouse_hold_needs_reentry = False
         self._hold_timer = QBasicTimer()
+        self._hover_hold = canvas_host.HoverHoldController(
+            self,
+            lambda: self.transcript.scroll,
+            self._hover_anchor,
+            self._can_hover_hold,
+            self._follow_from_hold,
+            can_release=lambda: not self._hover_suppressed,
+            card_holds=self._card_keeps_hold,
+            timer=self._hold_timer,
+        )
         self._pill: LineActionPill | None = None
         self.editing: TranscriptEditing | None = None
         self.on_save_strip: Callable[[Line], object] | None = None
@@ -469,42 +446,26 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         card = self._card
         return card is not None and isValid(card) and card.holds_source(self)
 
-    def _hold_on_words(self, on_words: bool) -> None:
-        if not (self._gestures.selecting or on_words) or not self._can_hover_hold():
-            self._mouse_hold_needs_reentry = False
-            if self._holding:
-                self.let_go()
-            return
-        self._hold()
+    def _hover_anchor(self) -> Anchor | None:
+        if self.placed:
+            return Anchor(self.placed[0][0].key, self.placed[0][1].top() - PAD)
+        placed = self._placed()
+        return Anchor(placed[0].line.key, placed[0].top) if placed else None
+
+    def _follow_from_hold(self, _animate: bool) -> None:
+        self.transcript.scroll.follow()
+        self.update()
+        self.scrolled.emit()
 
     def _hold(self) -> None:
-        if not self._can_hover_hold() or self._mouse_hold_needs_reentry:
-            return
-        self._holding = True
-        self._hold_timer.stop()
-        if self.transcript.scroll.following and self._mouse_anchor is None:
-            self._hold_view()
-
-    def _hold_view(self) -> None:
-        scroll = self.transcript.scroll
-        if self.placed:
-            first = (self.placed[0][0].key, self.placed[0][1].top() - PAD)
-        elif placed := self._placed():
-            first = (placed[0].line.key, placed[0].top)
-        else:
-            return
-        self._mouse_sticky = scroll.sticky
-        self._mouse_anchor = scroll.anchor = Anchor(*first)
-        scroll.sticky = True
+        self._hover_hold.hold()
 
     def let_go(self) -> None:
-        self._holding = self._mouse_hold_needs_reentry = False
-        if self._mouse_anchor is not None and not self._card_keeps_hold():
-            self._hold_timer.start(round(VIEW_GRACE_SEC.value * 1000), self)
+        self._hover_hold.let_go()
 
     @property
     def hover_hold_pending(self) -> bool:
-        return self._hold_timer.isActive()
+        return self._hover_hold.pending
 
     def flush_hover_hold(self) -> None:
         if self._hold_timer.isActive():
@@ -517,48 +478,19 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             super().timerEvent(event)
 
     def let_in(self) -> None:
-        self._holding = False
-        self._hold_timer.stop()
-        if self._card_keeps_hold():
-            return
-        anchor, self._mouse_anchor = self._mouse_anchor, None
-        if anchor is not None and not self._hover_suppressed:
-            self._mouse_hold_needs_reentry = True
-            scroll = self.transcript.scroll
-            if scroll.anchor == anchor:
-                scroll.sticky = self._mouse_sticky
-                scroll.follow()
-                self.update()
-                self.scrolled.emit()
+        self._hover_hold.let_in()
 
     def release_hover_hold(
         self, *, restore_sticky: bool = True, reentry: bool = True
     ) -> None:
-        self._holding = False
-        self._hold_timer.stop()
-        anchor, self._mouse_anchor = self._mouse_anchor, None
-        if restore_sticky and anchor is not None:
-            self.transcript.scroll.sticky = self._mouse_sticky
-        if reentry:
-            self._mouse_hold_needs_reentry = True
+        self._hover_hold.release(restore_sticky=restore_sticky, reentry=reentry)
 
     def take_hover_hold(self) -> tuple[bool, bool] | None:
-        self._hold_timer.stop()
-        self._holding = False
-        held, self._mouse_anchor = self._mouse_anchor, None
-        if held is not None and self.transcript.scroll.anchor == held:
-            return True, self._mouse_sticky
-        return None
+        return self._hover_hold.take()
 
     def _on_card_changed(self) -> None:
-        if not isValid(self):
-            return
-        if self._card_keeps_hold():
-            self._hold_timer.stop()
-            if self._can_hover_hold() and self.transcript.scroll.following:
-                self._hold_view()
-        elif not (self._holding or self.hover_hold_pending) and self._mouse_anchor:
-            self.let_go()
+        if isValid(self):
+            self._hover_hold.on_card_changed()
 
     def clear_hover(self) -> None:
         changed = any((self.hovered, self._hovered_link, self.hovered_line is not None))
@@ -663,7 +595,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         font.setFamilies(style.UI_FAMILIES)
         font.setPixelSize(px)
         layout = QTextLayout(" · ".join(parts), font)
-        option = QTextOption()
+        option = layout.textOption()
         option.setWrapMode(QTextOption.WrapMode.NoWrap)
         layout.setTextOption(option)
         layout.setCacheEnabled(True)
@@ -754,6 +686,12 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             coverage=look.word_link_coverage,
         )
 
+    def _refresh_palette(self) -> None:
+        self._sync_link_marks(self._look)
+        self._formats.clear()
+        self._place_line_actions()
+        self.update()
+
     def set_glass_surface(
         self,
         look: CaptionLook | None,
@@ -770,13 +708,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             self.tone = (look.contrast, look.vibrance)
         elif colors is not None:
             self._theme_colors = self.colors = colors
-        self._sync_link_marks(self._look)
-        self._formats.clear()
         self.bar._saved_ink = QColor(self.colors.focus)
         self.bar._search_ink = QColor(self.colors.translation)
         self.bar.update()
-        self._place_line_actions()
-        self.update()
+        self._refresh_palette()
 
     def set_look(self, look: CaptionLook) -> None:
         """Apply reading lines, tone, and word-link settings from ``look``."""
@@ -804,10 +739,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         colors = self._theme_colors or TranscriptColors.caption(look)
         if (tone, colors) != (self.tone, self.colors):
             self.tone, self.colors = tone, colors
-            self._sync_link_marks(self._look)
-            self._formats.clear()
-            self._place_line_actions()
-            self.update()
+            self._refresh_palette()
 
     def dictionary_ready(self) -> None:
         """The dictionary's word split is read: lines laid out before it
@@ -815,7 +747,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if self.engine.style.reading_lines:
             self._lay_out_again(self.engine.style)
 
-    def _lay_out_again(self, style: CaptionStyle) -> None:
+    def _make_engine(self, style: CaptionStyle) -> CaptionLayout:
         readings = (
             self._readings(
                 style.reading_past, style.respelling_past, style.japanese_reading
@@ -823,7 +755,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             if self._readings
             else None
         )
-        self.engine = CaptionLayout(style, lines_kept=LINES_LAID_OUT, readings=readings)
+        return CaptionLayout(style, lines_kept=LINES_LAID_OUT, readings=readings)
+
+    def _lay_out_again(self, style: CaptionStyle) -> None:
+        self.engine = self._make_engine(style)
         self.update()
 
     # -- what shows ---------------------------------------------------------------------
@@ -901,22 +836,14 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.save()
         painter.setClipRect(QRectF(0, PAD, self.width(), self._view_height()))
-        colour_original, colour_translation = link_text_colours(self._look)
-        ink = Ink(
+        ink, link_colours = canvas_host.build_link_ink(
+            self._look,
             QColor(colors.text),
             QColor(colors.translation),
             QColor(colors.faint),
-            panel=colors.background,
-            panel_opacity=self._panel_opacity,
-            contrast=self.tone[0],
-            reading_colour=self._look.reading_colour,
-            reading=(
-                QColor(self._look.reading_custom) if self._look.reading_custom else None
-            ),
-            readings_in_link_colours=self._look.readings_in_link_colours,
-        ).with_link_text_colours(
-            colour_original=colour_original,
-            colour_translation=colour_translation,
+            colors.background,
+            self._panel_opacity,
+            self.tone[0],
         )
         width = self._width()
         self.placed, self.drawn = [], []
@@ -958,7 +885,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             target = self.hovered or self._hovered_link
             partners = []
             if target is not None and target.key == line.key:
-                partners = self._hovered_partners(line, target)
+                partners = canvas_host.hovered_link_partners(
+                    self._saved_word_marks, line, target
+                )
                 if not partners and target.row < len(line.rows):
                     paint_hovered_word(
                         painter,
@@ -981,7 +910,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                     partners,
                     panel=self._saved_word_marks.panel,
                     ink=row_ink,
-                    link_colours=(colour_original, colour_translation),
+                    link_colours=link_colours,
                     marks=marks,
                     overlays=self._hover_overlays(line),
                 )
@@ -1036,6 +965,21 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             found.append(selection)
         return found
 
+    def _hover_overlays(self, line: Line) -> list[tuple[int, int, int, str]]:
+        """Selection and playback colours for the rim of a hovered link."""
+        spans = (
+            selected_spans(line, self.anchor, self.head)
+            if self.anchor is not None and self.head is not None
+            else ()
+        )
+        return canvas_host.hover_link_overlays(
+            line,
+            spans,
+            self._words_said_now(line),
+            self.colors.focus,
+            lambda: self._karaoke_color(line).name(),
+        )
+
     def _paint_selected(
         self, painter: QPainter, line: Line, laid: LaidLine, at: QPointF
     ) -> None:
@@ -1057,21 +1001,15 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
 
     def _karaoke_color(self, line: Line) -> QColor:
         """Speaker- and theme-aware karaoke highlight fill for `line`."""
-        from polyglotic_desktop.ui_next.views.karaoke import karaoke_fill
-
-        speaker = (
-            self.you.color
-            if line.by_you
-            else (line.label_color or self.source_color or None)
-        )
-        r, g, b, a = karaoke_fill(
-            speaker,
+        return canvas_host.karaoke_fill_color(
+            line,
+            self.you.color,
+            self.source_color,
             self.colors.background,
             self.colors.text,
             self.colors.accent,
             dark=not self.colors.light,
         )
-        return QColor(r, g, b, a)
 
     def _words_said_now(self, line: Line) -> list[Words] | None:
         return self.said_now.get(line.key)
@@ -1084,35 +1022,6 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         if not words:
             return
         paint_said_now(painter, at, word_rects(laid, words), self._karaoke_color(line))
-
-    def _hovered_partners(self, line: Line, marked: Marked) -> list[tuple[Marked, int]]:
-        """Linked spans touching ``marked`` when word links are active."""
-        if self._saved_word_marks.word_links is WordLinks.OFF:
-            return []
-        hidden = self._saved_word_marks.hidden_links(line)
-        return [
-            (partner, link)
-            for partner, link in linked_with(line, marked)
-            if (line.rows[partner.row].clause, link) not in hidden
-        ]
-
-    def _hover_overlays(self, line: Line) -> list[tuple[int, int, int, str]]:
-        """Selection and playback colours for the rim of a hovered link."""
-        overlays: list[tuple[int, int, int, str]] = []
-        if self.anchor is not None and self.head is not None:
-            overlays.extend(
-                (row, a, b, self.colors.focus)
-                for row, a, b in selected_spans(line, self.anchor, self.head)
-            )
-        if said := self._words_said_now(line):
-            color = self._karaoke_color(line).name()
-            overlays.extend(
-                (index, word.start, word.end, color)
-                for word in said
-                for index, row in enumerate(line.rows)
-                if row.kind is word.side and row.clause == word.clause
-            )
-        return overlays
 
     def reset_view(self) -> None:
         """Clear transient hover, selection, focus, and layout caches for a new session."""
@@ -1177,33 +1086,26 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             if placed and not self.transcript.scroll.following
             else None
         )
-        maximum, value, page = scroll_bar_metrics(lines, len(placed), first_key)
-        if maximum <= 0:
+        metrics = scroll_bar_metrics(lines, len(placed), first_key)
+        if metrics[0] <= 0:
             self._gestures.end_scroll()
-        self.bar.setVisible(maximum > 0)
-        if (self.bar.maximum(), self.bar.value(), self.bar.pageStep()) == (
-            maximum,
-            value,
-            page,
-        ):
-            return
-        self._syncing = True
-        self.bar.setRange(0, maximum)
-        self.bar.setPageStep(page)
-        self.bar.setValue(value)
-        self._syncing = False
+        canvas_host.sync_scroll_bar(
+            self.bar,
+            metrics,
+            lambda flag: setattr(self, "_syncing", flag),
+            toggle_visibility=True,
+        )
 
     def _bar_moved(self, value: int) -> None:
         if self._syncing:
             return
-        lines = self.lines
-        scroll = self.transcript.scroll
-        self.release_hover_hold(reentry=False)
-        if value >= self.bar.maximum() or not lines:
-            scroll.follow()
-        else:
-            scroll.anchor = Anchor(lines[value].key, 0.0)
-        self._mouse_hold_needs_reentry |= scroll.following
+        canvas_host.apply_bar_move(
+            value,
+            self.bar.maximum(),
+            self.lines,
+            self.transcript.scroll,
+            self._hover_hold,
+        )
         self.update()
         self.scrolled.emit()
 
@@ -1272,12 +1174,11 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         self.bar.setGeometry(self.width() - width - 2, 2, width, self.height() - 4)
 
     def wheelEvent(self, event: QWheelEvent) -> None:
-        if gestures.wheel_zoom(event, self.text_step.emit):
-            return
-        notches = event.angleDelta().y() / 120
-        if notches:
-            self.scroll_by(notches * WHEEL_STEP * self._scale())
-        event.accept()
+        canvas_host.handle_wheel_event(
+            event,
+            self.text_step.emit,
+            lambda notches: self.scroll_by(notches * WHEEL_STEP * self._scale()),
+        )
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         page = self._view_height() - 40
@@ -1315,23 +1216,23 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         ):
             if self.editing is not None:
                 self.editing.edit_focused()
-        elif key == Qt.Key.Key_PageUp:
-            self.scroll_by(page)
-        elif key == Qt.Key.Key_PageDown:
-            self.scroll_by(-page)
-        elif key == Qt.Key.Key_Up:
-            self.scroll_by(WHEEL_STEP)
-        elif key == Qt.Key.Key_Down:
-            self.scroll_by(-WHEEL_STEP)
-        elif key == Qt.Key.Key_Home:
-            self.go_to_oldest()
-        elif key == Qt.Key.Key_End:
-            self.release_hover_hold()
-            self.transcript.go_live()
-            self.update()
-            self.scrolled.emit()
         else:
-            super().keyPressEvent(event)
+
+            def go_live() -> None:
+                self.release_hover_hold()
+                self.transcript.go_live()
+                self.update()
+                self.scrolled.emit()
+
+            if not canvas_host.handle_navigation_key(
+                event,
+                self.go_to_oldest,
+                go_live,
+                scroll_by=self.scroll_by,
+                page_step=page,
+                line_step=WHEEL_STEP,
+            ):
+                super().keyPressEvent(event)
 
     def line_at(self, y: float) -> Line | None:
         for line, rect in self.placed:
@@ -1359,21 +1260,19 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         return not line.live and saved_key(line) in self._saved_occurrences
 
     def _line_by_key(self, key: int) -> Line | None:
-        return next((line for line in self.lines if line.key == key), None)
+        return canvas_host.line_by_key(self.lines, key)
 
     def sentence_save_state(self, key: int) -> bool | None:
         """Whether line `key` is saved, or None when saving is unavailable."""
-        line = self._line_by_key(key)
-        if self.learner is None or line is None or line.live:
-            return None
-        if self.is_bookmarked(line):
-            return True
-        raw = self._raw_line(line)
-        return (
-            False
-            if line_sentence(raw, self._speaker, self.transcript.captions.caption)
-            is not None
-            else None
+        return canvas_host.sentence_save_state(
+            self.lines,
+            key,
+            self.learner,
+            self.is_bookmarked,
+            self._speaker,
+            self.transcript.captions.caption,
+            raw_line=self._raw_line,
+            allow_live=False,
         )
 
     def toggle_sentence_save(self, key: int) -> bool:
@@ -1543,11 +1442,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                 self.setToolTip(tip)
         hit = painted_char_under(self.drawn, pos)
         word, link = self._hover_targets(pos, hit)
-        self._hold_on_words(hit is not None)
-        self.setCursor(
-            Qt.CursorShape.PointingHandCursor
-            if word is not None
-            or link is not None
+        self._hover_hold.hold_on_words(self._gestures.selecting or hit is not None)
+        pointing = bool(
+            word
+            or link
             or (
                 line is not None
                 and (
@@ -1555,6 +1453,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
                     or self._heading_marker_action(line, pos) is not None
                 )
             )
+        )
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor
+            if pointing
             else Qt.CursorShape.ArrowCursor
         )
         self._hover(word, link)
@@ -1630,12 +1532,10 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         word = self._marked_at(event.position())
         found = self.word_at(word) if word is not None else None
         self._last_click_was_word = found is not None and self.card is not None
-        if line is not None:
-            try:
+        try:
+            if line is not None:
                 self.line_clicked.emit(line.key)
-            finally:
-                self._last_click_was_word = False
-        else:
+        finally:
             self._last_click_was_word = False
         gestures.pin(self, self.card, found)
 
@@ -1697,9 +1597,7 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
 
     def copy_selection(self) -> None:
         """What's selected to the clipboard - nowhere else."""
-        text = self.selectedText()
-        if text:
-            QGuiApplication.clipboard().setText(text)
+        canvas_host.copy_to_clipboard(self.selectedText())
 
     def copy_by_key(self) -> bool:
         """Ctrl+C (Cmd+C on macOS): copy selected text, or the hovered caption
@@ -1779,13 +1677,9 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
         clause's row and translation) and where it is on the screen."""
         if self.learner is None or self.card is None:
             return None
-        found = painted_row(
-            (placed for placed in self.drawn if placed[0].key == marked.key), marked.row
-        )
-        return word_at_for_surface(
+        return canvas_host.word_at_marked(
             self,
             marked,
-            found,
             self.transcript.captions,
             self.drawn,
             QRectF(self.rect()),
@@ -1934,20 +1828,22 @@ class CaptionLineCanvas[Surface: CaptionSurface](QWidget):
             return self.editing.raw_line(line) or line
         return line
 
-    def save_line(self, line: Line) -> bool:
+    def _save_target(self, line: Line) -> tuple[Line, Selected | None] | None:
         if line.live:
-            return False
+            return None
         raw = self._raw_line(line)
-        found = line_sentence(raw, self._speaker, self.transcript.captions.caption)
-        return self._line_bookmarks.toggle(raw, found)
+        return raw, line_sentence(raw, self._speaker, self.transcript.captions.caption)
+
+    def save_line(self, line: Line) -> bool:
+        target = self._save_target(line)
+        return target is not None and self._line_bookmarks.toggle(*target)
 
     def _keep_line(
         self,
         line: Line,
         on_saved: Callable[[Vocabulary, SentenceId], None] | None = None,
     ) -> bool:
-        if line.live:
-            return False
-        raw = self._raw_line(line)
-        found = line_sentence(raw, self._speaker, self.transcript.captions.caption)
-        return self._line_bookmarks.keep(raw, found, on_saved=on_saved)
+        target = self._save_target(line)
+        return target is not None and self._line_bookmarks.keep(
+            *target, on_saved=on_saved
+        )

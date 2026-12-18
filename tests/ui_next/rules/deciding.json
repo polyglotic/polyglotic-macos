@@ -1,6 +1,6 @@
 {
  "aside": {
-  "actions on a line: copy, save, look up, say it": 8,
+  "actions on a line: copy, save, look up, say it": 7,
   "interface text": 10,
   "notices, questions and set-up prompts beside the captions": 15,
   "the joined window's bar and its place on the screen": 11,
@@ -219,7 +219,7 @@
    "kinds": [
     "what"
    ],
-   "name": "CaptionWindow._sync_side_panel_button"
+   "name": "CaptionWindow._panel_button_label"
   },
   {
    "choices": 1,
@@ -237,6 +237,15 @@
     "when"
    ],
    "name": "CaptionWindow.showEvent"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "CaptionWindow.closeEvent"
   },
   {
    "choices": 2,
@@ -288,6 +297,15 @@
     "where"
    ],
    "name": "CaptionWindow._place_overlays"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/caption_window.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "CaptionWindow._wake"
   },
   {
    "choices": 34,
@@ -500,7 +518,7 @@
    "name": "CaptionWindow.keyPressEvent"
   },
   {
-   "choices": 14,
+   "choices": 9,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
    "kinds": [
@@ -522,12 +540,12 @@
    "name": "CaptionWindow.eventFilter"
   },
   {
-   "choices": 6,
+   "choices": 1,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
    "kinds": [
-    "where",
-    "when"
+    "what",
+    "where"
    ],
    "name": "CaptionWindow.wheelEvent"
   },
@@ -900,7 +918,7 @@
    "name": "Canvas._page_of"
   },
   {
-   "choices": 11,
+   "choices": 7,
    "file": "ui_next/caption/canvas.py",
    "in_paint": true,
    "kinds": [
@@ -1881,7 +1899,7 @@
    "name": "TranscriptColors.readable"
   },
   {
-   "choices": 5,
+   "choices": 4,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
@@ -1941,45 +1959,14 @@
    "name": "CaptionLineCanvas._card_keeps_hold"
   },
   {
-   "choices": 4,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "when"
-   ],
-   "name": "CaptionLineCanvas._hold_on_words"
-  },
-  {
-   "choices": 4,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "where",
-    "when"
-   ],
-   "name": "CaptionLineCanvas._hold"
-  },
-  {
    "choices": 2,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
     "what",
-    "where",
-    "when"
+    "where"
    ],
-   "name": "CaptionLineCanvas._hold_view"
-  },
-  {
-   "choices": 2,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "when"
-   ],
-   "name": "CaptionLineCanvas.let_go"
+   "name": "CaptionLineCanvas._hover_anchor"
   },
   {
    "choices": 1,
@@ -2000,43 +1987,11 @@
    "name": "CaptionLineCanvas.timerEvent"
   },
   {
-   "choices": 4,
+   "choices": 1,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
     "what",
-    "where",
-    "when"
-   ],
-   "name": "CaptionLineCanvas.let_in"
-  },
-  {
-   "choices": 3,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "where",
-    "when"
-   ],
-   "name": "CaptionLineCanvas.release_hover_hold"
-  },
-  {
-   "choices": 2,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "where",
-    "when"
-   ],
-   "name": "CaptionLineCanvas.take_hover_hold"
-  },
-  {
-   "choices": 7,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
     "when"
    ],
    "name": "CaptionLineCanvas._on_card_changed"
@@ -2174,8 +2129,7 @@
    "in_paint": false,
    "kinds": [
     "what",
-    "ink",
-    "when"
+    "ink"
    ],
    "name": "CaptionLineCanvas.set_tone"
   },
@@ -2193,10 +2147,9 @@
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
-    "what",
-    "when"
+    "what"
    ],
-   "name": "CaptionLineCanvas._lay_out_again"
+   "name": "CaptionLineCanvas._make_engine"
   },
   {
    "choices": 1,
@@ -2237,7 +2190,7 @@
    "name": "CaptionLineCanvas._heading_x"
   },
   {
-   "choices": 21,
+   "choices": 20,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": true,
    "kinds": [
@@ -2259,6 +2212,17 @@
    "name": "CaptionLineCanvas._heading_marks"
   },
   {
+   "choices": 2,
+   "file": "ui_next/transcript_canvas.py",
+   "in_paint": true,
+   "kinds": [
+    "where",
+    "ink",
+    "when"
+   ],
+   "name": "CaptionLineCanvas._hover_overlays"
+  },
+  {
    "choices": 4,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": true,
@@ -2268,16 +2232,6 @@
     "ink"
    ],
    "name": "CaptionLineCanvas._paint_selected"
-  },
-  {
-   "choices": 3,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": true,
-   "kinds": [
-    "what",
-    "ink"
-   ],
-   "name": "CaptionLineCanvas._karaoke_color"
   },
   {
    "choices": 1,
@@ -2290,28 +2244,6 @@
    "name": "CaptionLineCanvas._paint_said_now"
   },
   {
-   "choices": 2,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": true,
-   "kinds": [
-    "what",
-    "ink"
-   ],
-   "name": "CaptionLineCanvas._hovered_partners"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": true,
-   "kinds": [
-    "what",
-    "where",
-    "ink",
-    "when"
-   ],
-   "name": "CaptionLineCanvas._hover_overlays"
-  },
-  {
    "choices": 5,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": true,
@@ -2321,7 +2253,7 @@
    "name": "CaptionLineCanvas.empty_text"
   },
   {
-   "choices": 4,
+   "choices": 3,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": true,
    "kinds": [
@@ -2331,7 +2263,7 @@
    "name": "CaptionLineCanvas._sync_bar"
   },
   {
-   "choices": 3,
+   "choices": 1,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
@@ -2372,17 +2304,7 @@
    "name": "CaptionLineCanvas.show_line"
   },
   {
-   "choices": 2,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where"
-   ],
-   "name": "CaptionLineCanvas.wheelEvent"
-  },
-  {
-   "choices": 25,
+   "choices": 20,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
@@ -2427,24 +2349,6 @@
     "what"
    ],
    "name": "CaptionLineCanvas.is_bookmarked"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "CaptionLineCanvas._line_by_key"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "CaptionLineCanvas.sentence_save_state"
   },
   {
    "choices": 1,
@@ -2502,7 +2406,7 @@
    "name": "CaptionLineCanvas.eventFilter"
   },
   {
-   "choices": 15,
+   "choices": 16,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
@@ -2586,15 +2490,6 @@
    "name": "CaptionLineCanvas.selectedText"
   },
   {
-   "choices": 1,
-   "file": "ui_next/transcript_canvas.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "CaptionLineCanvas.copy_selection"
-  },
-  {
    "choices": 2,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
@@ -2660,7 +2555,7 @@
    "name": "CaptionLineCanvas._hover"
   },
   {
-   "choices": 3,
+   "choices": 2,
    "file": "ui_next/transcript_canvas.py",
    "in_paint": false,
    "kinds": [
@@ -2737,6 +2632,13 @@
    "kinds": [
     "what"
    ],
+   "name": "CaptionLineCanvas._save_target"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/transcript_canvas.py",
+   "in_paint": false,
+   "kinds": [],
    "name": "CaptionLineCanvas.save_line"
   },
   {
@@ -4365,7 +4267,7 @@
    "name": "Flow._side"
   },
   {
-   "choices": 39,
+   "choices": 51,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -4396,7 +4298,7 @@
    "name": "Flow.compose.block"
   },
   {
-   "choices": 1,
+   "choices": 7,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -4442,33 +4344,21 @@
    "name": "Flow._room"
   },
   {
-   "choices": 23,
+   "choices": 2,
+   "file": "ui_next/views/flow.py",
+   "in_paint": false,
+   "kinds": [],
+   "name": "Flow._join_piece"
+  },
+  {
+   "choices": 27,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
     "what",
     "where"
    ],
-   "name": "Flow._frozen_segments"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/views/flow.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where"
-   ],
-   "name": "Flow._frozen_segments.position"
-  },
-  {
-   "choices": 5,
-   "file": "ui_next/views/flow.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "Flow._frozen_segments.cut"
+   "name": "Flow._frozen_cut"
   },
   {
    "choices": 2,
@@ -4501,7 +4391,7 @@
    "name": "Flow._place"
   },
   {
-   "choices": 32,
+   "choices": 35,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -6334,6 +6224,245 @@
   },
   {
    "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "HoldAttr.__get__"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.__init__"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "HoverHoldController._start_timer"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "HoverHoldController.hold_on_words"
+  },
+  {
+   "choices": 5,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.hold"
+  },
+  {
+   "choices": 2,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.hold_view"
+  },
+  {
+   "choices": 2,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.let_go"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "HoverHoldController.flush"
+  },
+  {
+   "choices": 7,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.let_in"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.release"
+  },
+  {
+   "choices": 2,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.take"
+  },
+  {
+   "choices": 6,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "when"
+   ],
+   "name": "HoverHoldController.on_card_changed"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "ink"
+   ],
+   "name": "build_link_ink"
+  },
+  {
+   "choices": 5,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "ink"
+   ],
+   "name": "hovered_link_partners"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "ink",
+    "when"
+   ],
+   "name": "hover_link_overlays"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "ink"
+   ],
+   "name": "karaoke_fill_color"
+  },
+  {
+   "choices": 2,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where"
+   ],
+   "name": "sync_scroll_bar"
+  },
+  {
+   "choices": 5,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "when"
+   ],
+   "name": "apply_bar_move"
+  },
+  {
+   "choices": 6,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "where"
+   ],
+   "name": "handle_wheel_event"
+  },
+  {
+   "choices": 8,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where"
+   ],
+   "name": "handle_navigation_key"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "line_by_key"
+  },
+  {
+   "choices": 7,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "sentence_save_state"
+  },
+  {
+   "choices": 3,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where",
+    "ink",
+    "when"
+   ],
+   "name": "word_at_marked"
+  },
+  {
+   "choices": 1,
+   "file": "ui_next/canvas_host.py",
+   "in_paint": false,
+   "kinds": [
+    "what"
+   ],
+   "name": "copy_to_clipboard"
+  },
+  {
+   "choices": 1,
    "file": "ui_next/live_pill.py",
    "in_paint": false,
    "kinds": [
@@ -6369,7 +6498,7 @@
    "name": "LivePill.fit"
   },
   {
-   "choices": 15,
+   "choices": 19,
    "file": "ui_next/live_pill.py",
    "in_paint": false,
    "kinds": [
@@ -6772,7 +6901,7 @@
    "name": "set_karaoke_words"
   },
   {
-   "choices": 4,
+   "choices": 5,
    "file": "ui_next/caption/interactions.py",
    "in_paint": false,
    "kinds": [],
@@ -6847,13 +6976,6 @@
     "when"
    ],
    "name": "paint_hover_time"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/caption/interactions.py",
-   "in_paint": false,
-   "kinds": [],
-   "name": "sync_line_actions"
   },
   {
    "choices": 2,
@@ -6947,23 +7069,13 @@
    "name": "save_hovered_line"
   },
   {
-   "choices": 4,
-   "file": "ui_next/caption/interactions.py",
-   "in_paint": false,
-   "kinds": [
-    "what"
-   ],
-   "name": "sentence_save_state"
-  },
-  {
    "choices": 1,
    "file": "ui_next/caption/interactions.py",
    "in_paint": false,
    "kinds": [
     "what",
     "where",
-    "ink",
-    "when"
+    "ink"
    ],
    "name": "word_at"
   },
@@ -7556,23 +7668,23 @@
    "name": "choose_bar_language"
   },
   {
-   "choices": 6,
-   "file": "ui_next/caption/scrolling.py",
-   "in_paint": false,
-   "kinds": [
-    "when"
-   ],
-   "name": "hold_on_words"
-  },
-  {
-   "choices": 5,
+   "choices": 2,
    "file": "ui_next/caption/scrolling.py",
    "in_paint": false,
    "kinds": [
     "where",
     "when"
    ],
-   "name": "hold"
+   "name": "wheel_scroll"
+  },
+  {
+   "choices": 5,
+   "file": "ui_next/caption/scrolling.py",
+   "in_paint": false,
+   "kinds": [
+    "when"
+   ],
+   "name": "hold_on_words"
   },
   {
    "choices": 2,
@@ -7583,27 +7695,7 @@
     "where",
     "when"
    ],
-   "name": "hold_view"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/caption/scrolling.py",
-   "in_paint": false,
-   "kinds": [
-    "when"
-   ],
-   "name": "let_go"
-  },
-  {
-   "choices": 4,
-   "file": "ui_next/caption/scrolling.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "when"
-   ],
-   "name": "let_in"
+   "name": "hold_anchor"
   },
   {
    "choices": 2,
@@ -7628,7 +7720,7 @@
    "name": "go_to_oldest"
   },
   {
-   "choices": 5,
+   "choices": 2,
    "file": "ui_next/caption/scrolling.py",
    "in_paint": false,
    "kinds": [
@@ -7736,6 +7828,12 @@
    "functions": 22,
    "lines": 260
   },
+  "ui_next/canvas_host.py": {
+   "aside": 0,
+   "choosing": 24,
+   "functions": 30,
+   "lines": 430
+  },
   "ui_next/caption/appearance.py": {
    "aside": 1,
    "choosing": 7,
@@ -7752,7 +7850,7 @@
    "aside": 0,
    "choosing": 46,
    "functions": 75,
-   "lines": 1317
+   "lines": 1311
   },
   "ui_next/caption/frames.py": {
    "aside": 3,
@@ -7767,10 +7865,10 @@
    "lines": 254
   },
   "ui_next/caption/interactions.py": {
-   "aside": 7,
-   "choosing": 38,
-   "functions": 92,
-   "lines": 799
+   "aside": 6,
+   "choosing": 35,
+   "functions": 81,
+   "lines": 777
   },
   "ui_next/caption/notices.py": {
    "aside": 10,
@@ -7804,9 +7902,9 @@
   },
   "ui_next/caption/scrolling.py": {
    "aside": 11,
-   "choosing": 19,
-   "functions": 44,
-   "lines": 399
+   "choosing": 17,
+   "functions": 36,
+   "lines": 342
   },
   "ui_next/caption/selection.py": {
    "aside": 0,
@@ -7864,15 +7962,15 @@
   },
   "ui_next/caption_window.py": {
    "aside": 14,
-   "choosing": 68,
-   "functions": 240,
-   "lines": 2318
+   "choosing": 70,
+   "functions": 234,
+   "lines": 2306
   },
   "ui_next/joined_window.py": {
    "aside": 11,
    "choosing": 40,
-   "functions": 60,
-   "lines": 820
+   "functions": 61,
+   "lines": 830
   },
   "ui_next/line_action_pill.py": {
    "aside": 0,
@@ -7890,7 +7988,7 @@
    "aside": 1,
    "choosing": 7,
    "functions": 13,
-   "lines": 162
+   "lines": 170
   },
   "ui_next/reading_lines.py": {
    "aside": 0,
@@ -7912,9 +8010,9 @@
   },
   "ui_next/transcript_canvas.py": {
    "aside": 0,
-   "choosing": 91,
-   "functions": 128,
-   "lines": 1953
+   "choosing": 80,
+   "functions": 130,
+   "lines": 1849
   },
   "ui_next/transcript_window.py": {
    "aside": 25,
@@ -7966,7 +8064,7 @@
   },
   "ui_next/views/flow.py": {
    "aside": 0,
-   "choosing": 36,
+   "choosing": 35,
    "functions": 52,
    "lines": 1199
   },

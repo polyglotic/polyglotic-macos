@@ -43,6 +43,12 @@ from polyglotic_desktop.ports.speaker import ClipSpeaker
 
 PUBLIC = Path(__file__).parent / "audio/fleurs-en-10098964113747380446.flac"
 RATE = 16000
+# Standalone Opus session recording CPU regression budget (% of one core).
+# Measured baselines: ~0.73%–0.76% on an idle Windows Ryzen 5 5600X timing
+# worker and 1.502%–2.218% on a shared Linux runner. 4.0% leaves headroom
+# above noisy Linux readings while catching encoder or writer regressions
+# cleanly, separate from the < 1% incremental Clipping budget.
+OPUS_ALONE_CPU_PERCENT_BUDGET = 4.0
 
 
 @cache
@@ -821,10 +827,12 @@ def test_public_audio_holding_budgets(tmp_path: Path, recording: bool) -> None:
         vocab.save_sentence(PARTS, "Public sample", "", captions=[("app", "15")])
         save_ms = (time.perf_counter() - before) * 1000
         recorder.drain()
+        opus_cpu_percent: float | None = None
         if recording:
             recorder.stop("app")
             recorder.drain()
-            print(f"Opus alone: {100 * off / duration:.3f}% of one core")
+            opus_cpu_percent = 100 * off / duration
+            print(f"Opus alone: {opus_cpu_percent:.3f}% of one core")
             for session in ("baseline", "clipping"):
                 [opus] = (sessions.root / session).glob("*.opus")
                 assert sf.info(opus).frames == 16 * len(samples)
@@ -833,6 +841,8 @@ def test_public_audio_holding_budgets(tmp_path: Path, recording: bool) -> None:
             f"Public audio {recording=}: added CPU {added:.3f}% of one core, sentence save {save_ms:.3f} ms, FLAC {size} bytes"
         )
         if not budgets_not_judged():
+            if opus_cpu_percent is not None:
+                assert opus_cpu_percent < OPUS_ALONE_CPU_PERCENT_BUDGET
             assert added < 1
             assert save_ms < 50
         assert size > 0

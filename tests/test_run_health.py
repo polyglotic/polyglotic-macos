@@ -5,8 +5,10 @@ crash details' privacy filter and Windows' session end.
 What `main` wires - each quit source, the freeze watch, the offer end to
 end - is driven through `main` itself in `tests/shell/test_shell_net.py`."""
 
+import functools
 import io
 import json
+import re
 import subprocess
 import sys
 import threading
@@ -26,6 +28,7 @@ from polyglotic_desktop.adapters.crash_trace import (
     trace_of,
 )
 from polyglotic_desktop.adapters.run_health import (
+    QUIT_DEADLINE_SECONDS,
     CleanShutdown,
     FreezeWatch,
     RunningNote,
@@ -360,6 +363,139 @@ def test_the_limit_names_the_hung_part_and_removes_the_note_first(
     assert order == ["limit: server session", "exit 1, note gone"]
     release.set()
     worker.join(timeout=5)
+
+
+def test_clean_shutdown_timeout_details_reports_completed_and_stalled_callbacks() -> (
+    None
+):
+    assert QUIT_DEADLINE_SECONDS == 3.0
+    release = threading.Event()
+    entered_stall = threading.Event()
+    exited = threading.Event()
+    order: list[str] = []
+    details: list[str] = []
+
+    class Interface:
+        def close(self) -> None:
+            pass
+
+    class Exchange:
+        def close_learning(self, _path: Path, _token: str) -> None:
+            pass
+
+    class Connection:
+        def close(self) -> None:
+            entered_stall.set()
+            release.wait()
+
+    class Unreached:
+        def finish(self) -> None:
+            pass
+
+    def stop_live_controls() -> None:
+        pass
+
+    def forced(code: int) -> None:
+        order.append(f"exit:{code}")
+        exited.set()
+
+    def record_details(summary: str) -> None:
+        order.append("details")
+        details.append(summary)
+
+    shutdown = CleanShutdown(
+        [
+            ("application parts", Interface().close),
+            (
+                "application parts",
+                functools.partial(
+                    Exchange().close_learning,
+                    HOME / "secret.db",
+                    "SECRET_TOKEN",
+                ),
+            ),
+            ("application parts", stop_live_controls),
+            ("application parts", Connection().close),
+            ("running note", Unreached().finish),
+        ],
+        deadline=0.05,
+        timed_out=lambda part: order.append(f"timed_out:{part}"),
+        timeout_details=record_details,
+        before_force_exit=lambda: order.append("before_force_exit"),
+        force_exit=forced,
+    )
+    worker = threading.Thread(target=shutdown)
+    worker.start()
+    try:
+        assert entered_stall.wait(5)
+        assert exited.wait(5)
+    finally:
+        release.set()
+        worker.join(timeout=5)
+
+    assert order == [
+        "timed_out:application parts",
+        "details",
+        "before_force_exit",
+        "exit:1",
+    ]
+    assert len(details) == 1
+    summary = details[0]
+    assert "\n" not in summary
+    assert re.match(
+        r"^part=application parts active=Connection\.close \(\d+\.\d+ ms\); "
+        r"completed=Interface\.close=\d+\.\d+ ms, "
+        r"Exchange\.close_learning=\d+\.\d+ ms, "
+        r"stop_live_controls=\d+\.\d+ ms$",
+        summary,
+    ), summary
+    for leaked in (
+        "PrivatePerson",
+        "secret.db",
+        "SECRET_TOKEN",
+        "<locals>",
+        "Unreached",
+    ):
+        assert leaked not in summary
+
+
+def test_clean_shutdown_timeout_details_when_first_step_stalls() -> None:
+    release = threading.Event()
+    entered_stall = threading.Event()
+    exited = threading.Event()
+    parts: list[str] = []
+    details: list[str] = []
+
+    class Flusher:
+        def __call__(self) -> None:
+            entered_stall.set()
+            release.wait()
+
+    def forced(_code: int) -> None:
+        exited.set()
+
+    shutdown = CleanShutdown(
+        [("application parts", Flusher())],
+        deadline=0.05,
+        timed_out=parts.append,
+        timeout_details=details.append,
+        force_exit=forced,
+    )
+    worker = threading.Thread(target=shutdown)
+    worker.start()
+    try:
+        assert entered_stall.wait(5)
+        assert exited.wait(5)
+    finally:
+        release.set()
+        worker.join(timeout=5)
+
+    assert parts == ["application parts"]
+    assert len(details) == 1
+    assert re.match(
+        r"^part=application parts active=Flusher \(\d+\.\d+ ms\); completed=none$",
+        details[0],
+    ), details[0]
 
 
 def test_windows_session_end_quits_on_the_end_and_never_on_the_query() -> None:

@@ -13,7 +13,7 @@ from pathlib import Path
 from types import TracebackType
 
 import pytest
-from PySide6.QtCore import QObject, Qt, QTimer, Signal
+from PySide6.QtCore import QEventLoop, QObject, Qt, QThread, QTimer, Signal
 from PySide6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 from tests.ui.fakes import Built
 
@@ -481,6 +481,7 @@ def test_start_failure_stops_queued_startup_work_before_the_box(
         assert after == ["ok"]
     finally:
         app_timer.stop()
+        app_timer.setParent(None)
         if window_timer is not None:
             window_timer.stop()
         if window is not None:
@@ -526,3 +527,52 @@ def test_start_failure_box_works_before_qapplication_exists(tmp_path: Path) -> N
     assert noted["at_start"] is True
     assert noted["what"] == "RuntimeError"
     assert noted["run_id"] == "abcdef0123456789"
+
+
+def test_in_process_start_failure_leaves_nested_event_loop_usable(
+    qapp: QApplication,
+) -> None:
+    """A start-up failure outside app.exec() must not poison later QEventLoops."""
+    assert QThread.currentThread().loopLevel() == 0
+    shown: list[str] = []
+    crashes = CrashLog(lambda _: shown.append("box"))
+    crashes.uncaught(*caught(ValueError(SECRET)))
+    assert shown == ["box"]
+
+    loop = QEventLoop()
+    QTimer.singleShot(0, lambda: loop.exit(42))
+    assert loop.exec() == 42
+
+
+def test_start_failure_exits_running_qt_event_loop() -> None:
+    """A start-up failure inside app.exec() must exit the Qt event loop with 1."""
+    script = (
+        "from PySide6.QtCore import QThread, QTimer\n"
+        "from PySide6.QtWidgets import QApplication\n"
+        "from polyglotic_desktop.main import CrashLog\n"
+        "app = QApplication([])\n"
+        "shown = []\n"
+        "crashes = CrashLog(lambda _: shown.append('box'))\n"
+        "def trigger() -> None:\n"
+        "    assert QThread.currentThread().loopLevel() > 0\n"
+        "    try:\n"
+        "        raise RuntimeError('exec boom')\n"
+        "    except RuntimeError as exc:\n"
+        "        crashes.uncaught(type(exc), exc, exc.__traceback__)\n"
+        "    QTimer.singleShot(2000, lambda: app.exit(99))\n"
+        "QTimer.singleShot(0, trigger)\n"
+        "code = app.exec()\n"
+        "assert shown == ['box'], shown\n"
+        "assert code == 1, f'expected 1, got {code}'\n"
+    )
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    run = subprocess.run(
+        [sys.executable, "-c", script],
+        check=False,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        env=env,
+        timeout=60,
+    )
+    assert run.returncode == 0, run.stderr

@@ -20,6 +20,7 @@ from polyglotic_desktop.core.listening.captions import (
     Language,
 )
 from polyglotic_desktop.core.listening.display import RowKind
+from polyglotic_desktop.core.listening.sources import SourceLabel
 from polyglotic_desktop.core.listening.timing import CaptionId
 from polyglotic_desktop.main import caption_look, look_settings
 from polyglotic_desktop.perf import budgets
@@ -29,7 +30,7 @@ from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.caption_window import CaptionWindow
 from polyglotic_desktop.ui_next.caption_windows import CaptionWindows
 from polyglotic_desktop.ui_next.views.arrivals import ENTRY_GAP_PX, Arrival, effective
-from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+from polyglotic_desktop.ui_next.views.caption_window import CaptionLook, WindowChoices
 from polyglotic_desktop.ui_next.views.cards import GLIDE_FASTEST, Glide
 
 FRAME = 1 / 60
@@ -716,3 +717,52 @@ def test_unrelated_source_updates_do_not_toggle_other_columns_canvas_updates(
         assert not window.view.has_corrected
     finally:
         window.close()
+
+
+def test_pre_paint_startup_updates_settle_while_painted_empty_window_glides(
+    qapp: QApplication, clock: Clock
+) -> None:
+    """Updates arriving before the canvas's first paint settle without a glide,
+    while an already-painted empty window glides its first live arrival."""
+    first, second, third = finished_updates(3, start=400)
+    unpainted = CaptionWindow(
+        "Discord.exe",
+        APP,
+        WindowChoices(),
+        SourceLabel("Discord", "#4dd0e1"),
+        mic=MIC,
+        areas=areas,
+    )
+    try:
+        unpainted.clock = clock
+        unpainted.show()
+        assert unpainted.canvas.isVisible()
+        assert unpainted.canvas._drawn_revision < 0
+
+        assert unpainted.receive(first)
+        assert not unpainted.arriving
+        assert unpainted.receive(second)
+        assert not unpainted.arriving
+
+        qapp.processEvents()
+        unpainted.canvas.repaint()
+        assert unpainted.canvas._drawn_revision >= 0
+        assert not unpainted.arriving
+        assert len(unpainted.canvas.placed) == 2
+
+        assert unpainted.receive(third)
+        assert unpainted.arriving
+    finally:
+        unpainted.close()
+
+    painted_empty = opened(qapp, clock, captions=0)
+    try:
+        assert painted_empty.canvas._drawn_revision >= 0
+        assert not painted_empty.view.lines
+        assert painted_empty.receive(first)
+        assert painted_empty.arriving
+        clock.now += GLIDE_SETTLE_SEC
+        painted_empty._tick()
+        assert not painted_empty.arriving
+    finally:
+        painted_empty.close()

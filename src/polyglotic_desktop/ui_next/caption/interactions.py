@@ -7,7 +7,7 @@ from datetime import datetime
 from typing import TYPE_CHECKING, Protocol
 
 from PySide6.QtCore import QPoint, QPointF, QRect, QRectF, Qt
-from PySide6.QtGui import QColor, QFontMetricsF, QGuiApplication, QPainter
+from PySide6.QtGui import QColor, QFontMetricsF, QPainter
 from PySide6.QtWidgets import QApplication, QMenu, QWidget
 from shiboken6 import isValid
 
@@ -15,7 +15,7 @@ from polyglotic_desktop.core.listening.caption_model import Words
 from polyglotic_desktop.core.listening.display import RowKind
 from polyglotic_desktop.core.listening.transcript import as_text
 from polyglotic_desktop.core.listening.window_actions import WindowAction
-from polyglotic_desktop.ui_next import style
+from polyglotic_desktop.ui_next import canvas_host, style
 from polyglotic_desktop.ui_next.above_all import to_qrect
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.appearance import line_action_radius
@@ -33,16 +33,13 @@ from polyglotic_desktop.ui_next.caption.panel_paint import (
 )
 from polyglotic_desktop.ui_next.caption.pointer_state import _PointerHit
 from polyglotic_desktop.ui_next.caption.widgets import fit_glyph
-from polyglotic_desktop.ui_next.caption_copy import (
-    copy_line_with_translations,
-)
+from polyglotic_desktop.ui_next.caption_copy import copy_line_with_translations
 from polyglotic_desktop.ui_next.caption_layout import Ink, LaidLine
 from polyglotic_desktop.ui_next.caption_paint import MARK_RADIUS, paint_saved_mark
 from polyglotic_desktop.ui_next.caption_selection import (
     CharacterHit,
     Marked,
     marked_from_hit,
-    word_at_for_surface,
 )
 from polyglotic_desktop.ui_next.caption_surface import PAD
 from polyglotic_desktop.ui_next.glyphs import Glyph
@@ -154,22 +151,13 @@ class _Window(Protocol):
     def transcript_wanted(self) -> SignalInstance: ...
     def _canvas_position(self, pos: QPointF) -> QPointF: ...
     def _copy_notice(self, count: int) -> None: ...
-    def _count_side_panel(self) -> None: ...
-    def _draw_line_action_glyphs(self) -> None: ...
-    def _edit_line(self, key: int) -> bool: ...
-    def _finished_lines(self) -> list[Line]: ...
     def _fit_band(self) -> None: ...
-    def _line_actions_rect(self, line: Line, found: QRectF) -> QRect: ...
     def _over_band(self, pos: QPointF) -> bool: ...
-    def _place_line_actions(self) -> None: ...
     def _pointer_hit(self, pos: QPointF) -> _PointerHit: ...
-    def _saved_line(self, key: int) -> bool: ...
     def _second(self) -> Language | None: ...
-    def _set_hovered_line(self, key: int | None) -> None: ...
     def _sources(self) -> tuple[SourceId, ...]: ...
     def _speaker(self, line: Line) -> str: ...
     def _strip_button(self, name: str) -> QToolButton: ...
-    def _sync_side_panel_button(self) -> None: ...
     def area_at(self, rect: QRect) -> Rect: ...
     def close_settings(self) -> None: ...
     def copy_line(self, key: int) -> None: ...
@@ -179,7 +167,6 @@ class _Window(Protocol):
     def open_save_strip(self, key: int) -> SaveStripWidget | None: ...
     def placed(self) -> list[tuple[Line, LaidLine, QRectF]]: ...
     def save_line(self, key: int) -> bool: ...
-    def sync_line_listen(self) -> None: ...
     def word_at(self, marked: Marked) -> WordAt | None: ...
 
 
@@ -213,8 +200,8 @@ QToolButton:focus {{ border-color: {ink.text}; }}
 
 
 def bookmarks_changed(window: _Window) -> None:
-    window._count_side_panel()
-    window._draw_line_action_glyphs()
+    count_side_panel(window)
+    draw_line_action_glyphs(window)
     window.canvas.update()
 
 
@@ -243,14 +230,14 @@ def count_side_panel(window: _Window) -> None:
 def set_panel_word_count(window: _Window, count: int) -> None:
     if count != window._panel_word_count:
         window._panel_word_count = count
-        window._count_side_panel()
+        count_side_panel(window)
 
 
 def draw_line_action_glyphs(window: _Window) -> None:
     ink = window.bar
     key = window._hovered_line
     window.line_actions.sync_overlay(
-        key is not None and window._saved_line(key),
+        key is not None and saved_line(window, key),
         line_listen_action(window),
         window.local_keys,
         text=ink.text,
@@ -275,9 +262,9 @@ def sync_side_panel_button(window: _Window, label: str) -> None:
         action.button.update()
 
 
-def sync_line_shortcuts(window: _Window) -> None:
-    window._draw_line_action_glyphs()
-    window._sync_side_panel_button()
+def sync_line_shortcuts(window: _Window, panel_label: str) -> None:
+    draw_line_action_glyphs(window)
+    sync_side_panel_button(window, panel_label)
     window.controls["saved_sentences"].setToolTip(
         key_tooltip(
             window.controls["saved_sentences"].text(),
@@ -295,10 +282,12 @@ def set_karaoke_words(window: _Window, words: dict[int, list[Words]]) -> None:
 def line_listen_action(window: _Window) -> LineAction:
     key = window._hovered_line
     line = line_by_key(window, key) if key is not None else None
-    if line is None:
-        return listen_action(False, recording=False)
-    target = target_for_line(line, window._saved_occurrences, window.line_for)
     speaker = window.line_speaker
+    target = (
+        target_for_line(line, window._saved_occurrences, window.line_for)
+        if line is not None and speaker is not None
+        else None
+    )
     if target is None or speaker is None:
         return listen_action(False, recording=False)
     return listen_action(
@@ -308,13 +297,13 @@ def line_listen_action(window: _Window) -> LineAction:
 
 def sync_line_listen(window: _Window) -> None:
     window.line_listen_button.setEnabled(window.line_speaker is not None)
-    window._draw_line_action_glyphs()
+    draw_line_action_glyphs(window)
 
 
 def line_save_glyph(window: _Window) -> Glyph:
     key = getattr(window, "_hovered_line", None)
     return (
-        Glyph.SAVE_FILLED if key is not None and window._saved_line(key) else Glyph.SAVE
+        Glyph.SAVE_FILLED if key is not None and saved_line(window, key) else Glyph.SAVE
     )
 
 
@@ -342,10 +331,10 @@ def set_hovered_line(window: _Window, key: int | None) -> None:
         return
     was = window._hovered_line
     window._hovered_line = key
-    window.sync_line_listen()
+    sync_line_listen(window)
     window.canvas.hovered_line = key
     repaint_line_keys(window, was, key)
-    window._place_line_actions()
+    place_line_actions(window)
     if (was is None) != (key is None):
         watch_line_keys(window, key is not None)
 
@@ -370,7 +359,7 @@ def place_line_actions(window: _Window) -> None:
         if box.isVisible():
             box.hide()
         return
-    target = window._line_actions_rect(*hovered)
+    target = line_actions_rect(window, *hovered)
     window.line_save_button.setEnabled(window.learner is not None)
     window.line_listen_button.setEnabled(window.line_speaker is not None)
     window.line_edit_button.setEnabled(window.learner is not None)
@@ -436,7 +425,7 @@ def paint_saved_marks(
             line.key == window._hovered_line and window.line_actions.isVisible()
         ):
             continue
-        bar = window._line_actions_rect(line, rect).translated(-window.canvas.pos())
+        bar = line_actions_rect(window, line, rect).translated(-window.canvas.pos())
         on_left = line.by_you and window.canvas.engine.style.own_right
         slot_x = bar.left() + inset if on_left else bar.right() + 1 - inset - btn_w
         paint_saved_mark(
@@ -470,7 +459,7 @@ def paint_hover_time(
     font = style.ui_font()
     font.setPixelSize(style.px(12))
     width = QFontMetricsF(font).horizontalAdvance(text) + 12.0
-    bar = window._line_actions_rect(line, rect).translated(-window.canvas.pos())
+    bar = line_actions_rect(window, line, rect).translated(-window.canvas.pos())
     on_left = line.by_you and window.canvas.engine.style.own_right
     x = (bar.right() + 5.0) if on_left else (bar.left() - 4.0 - width)
     x = max(float(PAD), min(x, window.canvas.width() - PAD - width))
@@ -479,11 +468,6 @@ def paint_hover_time(
     ink.paint_time(painter, text, font, box)
     painter.restore()
     return box, text
-
-
-def sync_line_actions(window: _Window) -> None:
-    if window._hovered_line is not None:
-        window._place_line_actions()
 
 
 def watch_line_keys(window: _Window, on: bool) -> None:
@@ -516,7 +500,7 @@ def hover(window: _Window, pos: QPointF, hit: _PointerHit | None = None) -> None
             window.card.dismiss_for(window)
         return
     block = hoverable_line_at(window, hit)
-    window._set_hovered_line(block.key if block is not None else None)
+    set_hovered_line(window, block.key if block is not None else None)
     word, _ = gestures.hover_targets(window.learner, hit.character, composed=True)
     if word is None:
         window.setCursor(idle)
@@ -554,10 +538,9 @@ def copy_text(window: _Window, lines: Sequence[Line], *, respoken: str) -> str:
     )
     names = {str(code): shown_name(str(code)) for code in languages}
     zone = datetime.now().astimezone().tzinfo  # the times this PC shows
-    captions = window.view.captions_of(lines)
     seconds = {} if target is None or second is None else {target: second}
     return as_text(
-        captions,
+        window.view.captions_of(lines),
         languages,
         names,
         window.labels.you.name,
@@ -568,7 +551,7 @@ def copy_text(window: _Window, lines: Sequence[Line], *, respoken: str) -> str:
 
 
 def copy_all(window: _Window) -> None:
-    _copy(window, window._finished_lines())
+    _copy(window, finished_lines(window))
 
 
 def copy_line_with_translation(window: _Window, key: int) -> None:
@@ -576,7 +559,7 @@ def copy_line_with_translation(window: _Window, key: int) -> None:
     copy_line_with_translations(
         window,
         window.view,
-        window._finished_lines(),
+        finished_lines(window),
         key,
         window.choices.target,
         window._second(),
@@ -584,7 +567,7 @@ def copy_line_with_translation(window: _Window, key: int) -> None:
 
 
 def copy_line_with_heading(window: _Window, key: int) -> None:
-    _copy(window, [line for line in window._finished_lines() if line.key == key])
+    _copy(window, [line for line in finished_lines(window) if line.key == key])
 
 
 def line_menu(
@@ -600,7 +583,7 @@ def line_menu(
 
 
 def line_by_key(window: _Window, key: int) -> Line | None:
-    return next((line for line in window.view.lines if line.key == key), None)
+    return canvas_host.line_by_key(window.view.lines, key)
 
 
 def show_hovered_line_in_transcript(window: _Window) -> None:
@@ -614,7 +597,7 @@ def show_hovered_line_in_transcript(window: _Window) -> None:
 
 def edit_hovered_line(window: _Window) -> None:
     if window._hovered_line is not None:
-        window._edit_line(window._hovered_line)
+        edit_line(window, window._hovered_line)
 
 
 def edit_line(window: _Window, key: int) -> bool:
@@ -641,7 +624,7 @@ def save_line(window: _Window, key: int, *, at: QPoint | None = None) -> bool:
     line = line_by_key(window, key)
     if line is None:
         return False
-    window._saved_line(key)
+    saved_line(window, key)
     found = line_sentence(line, window._speaker, window.view.caption)
     return found is not None and window._line_bookmarks.toggle(line, found, at)
 
@@ -689,30 +672,27 @@ def close_save_strip(window: _Window) -> None:
 def save_hovered_line(window: _Window) -> None:
     if window._hovered_line is None:
         return
-    if window._saved_line(window._hovered_line):
+    if saved_line(window, window._hovered_line):
         window.save_line(window._hovered_line)
     else:
         window.open_save_strip(window._hovered_line)
 
 
 def sentence_save_state(window: _Window, key: int) -> bool | None:
-    if window.learner is None or (line := line_by_key(window, key)) is None:
-        return None
-    if window._saved_line(key):
-        return True
-    return (
-        False
-        if line_sentence(line, window._speaker, window.view.caption) is not None
-        else None
+    return canvas_host.sentence_save_state(
+        window.view.lines,
+        key,
+        window.learner,
+        lambda line: saved_line(window, line.key),
+        window._speaker,
+        window.view.caption,
     )
 
 
 def _copy(window: _Window, lines: Sequence[Line]) -> None:
     window.close_settings()
-    text = window.copy_text(lines) if lines else ""
-    if text:
-        QGuiApplication.clipboard().setText(text)
-    window._copy_notice(len(lines) if text else 0)
+    copied = canvas_host.copy_to_clipboard(window.copy_text(lines) if lines else "")
+    window._copy_notice(len(lines) if copied else 0)
 
 
 def marked_at(window: _Window, pos: QPointF) -> Marked | None:
@@ -724,7 +704,6 @@ def marked(window: _Window, hit: CharacterHit | None) -> Marked | None:
 
 
 def word_at(window: _Window, marked: Marked) -> WordAt | None:
-    shown = window.canvas.shown_row(marked.key, marked.row, (marked.start, marked.end))
     top = window.canvas.clear_top
     viewport = QRectF(
         0.0,
@@ -732,10 +711,9 @@ def word_at(window: _Window, marked: Marked) -> WordAt | None:
         float(window.canvas.width()),
         max(0.0, PAD + window.canvas._view_height() - top),
     )
-    return word_at_for_surface(
+    return canvas_host.word_at_marked(
         window.canvas,
         marked,
-        shown,
         window.view,
         window.placed(),
         viewport,
@@ -773,7 +751,7 @@ def unhover_word(window: _Window) -> None:
 
 def unhover(window: _Window) -> None:
     unhover_word(window)
-    window._set_hovered_line(None)
+    set_hovered_line(window, None)
 
 
 def let_go_of_word(window: _Window) -> None:

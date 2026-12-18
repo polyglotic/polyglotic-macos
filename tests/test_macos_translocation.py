@@ -93,6 +93,35 @@ def test_security_failing_reads_as_not_translocated() -> None:
 
 def test_from_source_it_isnt_translocated() -> None:
     assert not MacTranslocation(executable=sys.executable).translocated()
+    assert MacTranslocation(executable=sys.executable).writable()
+
+
+def test_writable_is_false_when_translocated() -> None:
+    place = MacTranslocation(executable=COPY + "/Contents/MacOS/Polyglotic")
+    assert place.translocated()
+    assert not place.writable()
+
+
+def test_writable_checks_bundle_and_parent_permissions(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    apps = tmp_path / "Applications"
+    apps.mkdir()
+    bundle = _app(apps)
+    place = MacTranslocation(executable=bundle / "Contents" / "MacOS" / "Polyglotic")
+    monkeypatch.setattr(translocation, "translocated", lambda _: False)
+
+    allowed: set[Path] = {apps, bundle}
+    monkeypatch.setattr(
+        translocation.os, "access", lambda path, mode: Path(path) in allowed
+    )
+    assert place.writable()
+
+    allowed = {bundle}  # parent not writable (e.g. /Applications without permission)
+    assert not place.writable()
+
+    allowed = {apps}  # bundle itself not writable
+    assert not place.writable()
 
 
 # --- the move -----------------------------------------------------------------

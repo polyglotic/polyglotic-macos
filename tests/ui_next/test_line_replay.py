@@ -15,7 +15,13 @@ import shiboken6
 from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QFontMetricsF
 from PySide6.QtWidgets import QApplication
-from tests.ui_next.line_replay import FIXTURES, FRAME, load, measure
+from tests.ui_next.line_replay import (
+    FIXTURES,
+    FRAME,
+    X_SHIFT_TOLERANCE_PX,
+    load,
+    measure,
+)
 from tests.ui_next.paint_detector import (
     INK_CHANNEL_DELTA,
     PaintDetector,
@@ -847,12 +853,12 @@ def test_planted_old_step_fault_jumps_at_least_60_px(
     assert measure(load(FIXTURES / f"{case}.json"), qapp, planted_step=True).jump >= 60
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="Unit 4 switches caption windows to the frozen line pairs from Unit 3",
-)
 def test_shown_characters_keep_their_horizontal_place(qapp: QApplication) -> None:
-    assert measure(load(FIXTURES / "motion.json"), qapp).x_shift == 0
+    """Visible characters with an unchanged preceding prefix on their visual line
+    keep their horizontal place after stripping display-only live and continuation
+    trails, and `own_right` rows keep their right-edge anchor and within-line
+    character offsets, within Qt's 1/64 px (`QFixed`) subpixel precision."""
+    assert measure(load(FIXTURES / "motion.json"), qapp).x_shift <= X_SHIFT_TOLERANCE_PX
 
 
 def test_a_final_split_keeps_shown_characters_on_their_line(qapp: QApplication) -> None:

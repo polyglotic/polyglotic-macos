@@ -5,9 +5,10 @@ from __future__ import annotations
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Protocol
 
-from PySide6.QtCore import QPointF, Qt
+from PySide6.QtCore import QObject, QPointF, Qt
 from PySide6.QtGui import QKeyEvent
 
+from polyglotic_desktop.ui_next import canvas_host
 from polyglotic_desktop.ui_next.caption import gestures
 from polyglotic_desktop.ui_next.caption.panel_paint import (
     PanelInsets,
@@ -18,7 +19,6 @@ from polyglotic_desktop.ui_next.live_pill import live_tip
 from polyglotic_desktop.ui_next.views.card_window_defaults import (
     CARD_BAR_PX,
     SCROLL_BAR_EDGE_PX,
-    VIEW_GRACE_SEC,
 )
 from polyglotic_desktop.ui_next.views.scroll import Anchor
 
@@ -43,11 +43,9 @@ class _Window(Protocol):
     _bar_idle_timer: QTimer
     _bar_syncing: bool
     _hold_timer: QTimer
-    _holding: bool
+    _hover_hold: canvas_host.HoverHoldController
     _live_short: str
     _live_text: str
-    _mouse_anchor: Anchor | None
-    _mouse_hold_needs_reentry: bool
     canvas: Canvas
     locked: bool
     look: CaptionLook
@@ -65,20 +63,32 @@ class _Window(Protocol):
     @property
     def view(self) -> CaptionLines: ...
     def caption_rect(self) -> QRect: ...
-    def _panel_insets(self) -> PanelInsets: ...
     def _follow_live(self) -> None: ...
-    def _hold(self) -> None: ...
     def _refresh(self) -> None: ...
-    def _reveal_scroll_bar(self) -> None: ...
     def _stop_glide(self) -> None: ...
     def _trace_follow(self, action: str) -> None: ...
-    def _view_holding(self) -> bool: ...
     def _wake(self) -> None: ...
     def close_save_strip(self) -> None: ...
     def go_live(self) -> None: ...
     def go_to_oldest(self) -> None: ...
     def inner_sides(self) -> tuple[bool, bool]: ...
-    def let_go(self) -> None: ...
+
+
+def make_hover_hold(window: _Window) -> canvas_host.HoverHoldController:
+    assert isinstance(window, QObject)
+    return canvas_host.HoverHoldController(
+        window,
+        lambda: window.view.scroll,
+        lambda: hold_anchor(window),
+        lambda: not window.locked and window.save_strip is None,
+        lambda animate: window.go_live() if animate else window._follow_live(),
+        can_release=lambda: window.save_strip is None,
+        on_hold=window._stop_glide,
+        after_let_in=lambda _released: window._wake(),
+        preserve_sticky=False,
+        animate_on_timeout=True,
+        timer=window._hold_timer,
+    )
 
 
 def bar_pinned(window: _Window) -> bool:
@@ -150,13 +160,13 @@ def step_bar_fade(window: _Window, now: float) -> bool:
 
 def on_bar_pressed(window: _Window) -> None:
     window._gestures.scroll()
-    window._reveal_scroll_bar()
+    reveal_scroll_bar(window)
 
 
 def on_bar_released(window: _Window) -> None:
     window._gestures.end_scroll()
     if bar_pinned(window):
-        window._reveal_scroll_bar()
+        reveal_scroll_bar(window)
     else:
         schedule_bar_idle(window)
 
@@ -171,11 +181,11 @@ def update_bar_edge_hover(window: _Window, pos: QPointF) -> None:
     )
     if window._watch.track_content(in_edge):
         if in_edge:
-            window._reveal_scroll_bar()
+            reveal_scroll_bar(window)
         else:
             schedule_bar_idle(window)
     elif in_edge and window.scroll_bar.isHidden():
-        window._reveal_scroll_bar()
+        reveal_scroll_bar(window)
 
 
 def sync_bar(window: _Window, *, revealing: bool = False) -> None:
@@ -185,39 +195,45 @@ def sync_bar(window: _Window, *, revealing: bool = False) -> None:
     # Its first wheel or edge event measures the current page before showing it.
     if bar.isHidden() and not revealing:
         return
-    maximum, value, page = window.canvas.scroll_bar_metrics()
-    if (bar.maximum(), bar.value(), bar.pageStep()) != (maximum, value, page):
-        window._bar_syncing = True
-        bar.setRange(0, maximum)
-        bar.setPageStep(page)
-        bar.setValue(value)
-        window._bar_syncing = False
+    metrics = window.canvas.scroll_bar_metrics()
+    canvas_host.sync_scroll_bar(
+        bar, metrics, lambda flag: setattr(window, "_bar_syncing", flag)
+    )
     idle = (
         not bar.isHidden()
         and not bar_pinned(window)
         and window.frames.bar_idle_until is None
         and window.frames.bar_fade_start is None
     )
-    if maximum <= 0 or window.locked or idle:
+    if metrics[0] <= 0 or window.locked or idle:
         hide_scroll_bar(window)
 
 
 def bar_moved(window: _Window, value: int) -> None:
     if window._bar_syncing:
         return
-    lines = window.canvas.lines_in_view()
-    scroll = window.view.scroll
-    window._hold_timer.stop()
-    window._mouse_anchor = None
     window.canvas.finish_glide()
-    if value >= window.scroll_bar.maximum() or not lines:
-        scroll.follow()
-    else:
-        index = max(0, min(len(lines) - 1, value))
-        window.canvas.scroll_to(lines[index].key)
-    window._mouse_hold_needs_reentry |= scroll.following
+    canvas_host.apply_bar_move(
+        value,
+        window.scroll_bar.maximum(),
+        window.canvas.lines_in_view(),
+        window.view.scroll,
+        window._hover_hold,
+        window.canvas.scroll_to,
+        restore_sticky=False,
+    )
     window._refresh()
-    window._reveal_scroll_bar()
+    reveal_scroll_bar(window)
+
+
+def wheel_scroll(window: _Window, notches: float) -> None:
+    was_following = window.view.scroll.following
+    window._hover_hold.anchor = None
+    window.canvas.scroll_by(notches * 48)
+    window._hover_hold.needs_reentry |= window.view.scroll.following
+    if was_following and not window.view.scroll.following:
+        window._trace_follow("scrolled_back")
+    window._refresh()
 
 
 def window_insets(window: _Window) -> PanelInsets:
@@ -228,7 +244,7 @@ def window_insets(window: _Window) -> PanelInsets:
 
 
 def place_bar(window: _Window) -> None:
-    insets = window._panel_insets()
+    insets = window_insets(window)
     top = (
         band_bottom_y(window.look.background) + 2
         if window.band_shown
@@ -253,79 +269,19 @@ def hold_on_words(window: _Window, on_words: bool) -> None:
         on_words = False  # the window moves with the mouse: nothing to aim at
     else:
         on_words = window._selecting is not None or on_words
-    if not on_words:
-        window._mouse_hold_needs_reentry = False
-        if window._holding:
-            window.let_go()
-        return
-    window._hold()
+    if on_words:
+        window._hover_hold.hold()
+    else:
+        window._hover_hold.hold_on_words(False)
 
 
-def hold(window: _Window) -> None:
-    """Finish the slide so held words stay fully visible."""
-    # Jitter after Back to live must not re-hold until the pointer leaves.
-    if (
-        window.locked
-        or window._mouse_hold_needs_reentry
-        or window.save_strip is not None
-    ):
-        return
-    window._holding = True
-    window._hold_timer.stop()  # on the words again: not letting go
-    if window.view.scroll.following and not window._view_holding():
-        hold_view(window)
-    window._stop_glide()
-
-
-def stop_glide(window: _Window) -> None:
-    window.canvas.finish_glide()
-
-
-def view_holding(window: _Window) -> bool:
-    return window._mouse_anchor is not None
-
-
-def hold_view(window: _Window) -> None:
-    """Hold the current scroll anchor while the mouse is over the words."""
-    canvas, scroll = window.canvas, window.view.scroll
-    lines = canvas.lines_in_view()
+def hold_anchor(window: _Window) -> Anchor | None:
+    """The current top visible caption anchor for a hover hold."""
+    lines = window.canvas.lines_in_view()
     if not lines:
-        return
-    placed = canvas.place_lines(lines)
-    if placed:
-        window._mouse_anchor = Anchor(placed[0].line.key, placed[0].top)
-        scroll.anchor = window._mouse_anchor
-        scroll.sticky = True
-
-
-def let_go(window: _Window) -> None:
-    """The mouse came off the words or left: the view goes live after
-    `VIEW_GRACE_SEC`, unless it comes back to them first."""
-    window._holding = False
-    window._mouse_hold_needs_reentry = False
-    if window._view_holding():
-        window._hold_timer.start(round(VIEW_GRACE_SEC.value * 1000))
-
-
-def let_in(window: _Window, *, animate: bool = False) -> None:
-    """Release a mouse hold, unless the learner scrolled back.
-
-    The reading grace ends with the same scroll as Back to live.
-    Hiding, locking and changing hosts release the hold immediately.
-    """
-    window._holding = False
-    window._hold_timer.stop()
-    anchor, window._mouse_anchor = window._mouse_anchor, None
-    if anchor is not None and window.save_strip is None:
-        window._mouse_hold_needs_reentry = True
-        scroll = window.view.scroll
-        if scroll.anchor == anchor:  # still where the mouse held it
-            if animate:
-                window.go_live()
-            else:
-                window._follow_live()
-            scroll.sticky = False
-    window._wake()
+        return None
+    placed = window.canvas.place_lines(lines)
+    return Anchor(placed[0].line.key, placed[0].top) if placed else None
 
 
 def go_live(window: _Window) -> None:
@@ -339,9 +295,7 @@ def go_live(window: _Window) -> None:
 
 def follow_live(window: _Window) -> None:
     # Words may glide under a stationary pointer on the way back to live.
-    window._mouse_hold_needs_reentry |= window._view_holding()
-    window._hold_timer.stop()
-    window._mouse_anchor = None
+    window._hover_hold.release(restore_sticky=False, reentry=window._hover_hold.active)
     window.view.scroll.follow()
     window._refresh()
     window._trace_follow("back_to_live")
@@ -349,15 +303,14 @@ def follow_live(window: _Window) -> None:
 
 def go_to_oldest(window: _Window) -> None:
     """Jump to the oldest caption kept in this window."""
-    window._hold_timer.stop()
-    window._mouse_anchor = None
+    window._hover_hold.release(restore_sticky=False, reentry=False)
     lines = window.canvas.lines_in_view()
     if not lines:
         return
     window.canvas.glide.stop()
     window.canvas.scroll_to(lines[0].key)
     window._refresh()
-    window._reveal_scroll_bar()
+    reveal_scroll_bar(window)
 
 
 def navigation_key(
@@ -366,25 +319,15 @@ def navigation_key(
     """Window-level Home / Ctrl+Home (first caption) and End / Ctrl+End (live)."""
     if window.locked:
         return False
-    mods = event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
     ctrl = Qt.KeyboardModifier.ControlModifier
     allowed = (
         (Qt.KeyboardModifier.NoModifier, ctrl, Qt.KeyboardModifier.MetaModifier)
         if on_a_mac()
         else (Qt.KeyboardModifier.NoModifier, ctrl)
     )
-    if mods not in allowed:
-        return False
-    key = event.key()
-    if key == Qt.Key.Key_Home:
-        window.go_to_oldest()
-        event.accept()
-        return True
-    if key == Qt.Key.Key_End:
-        window.go_live()
-        event.accept()
-        return True
-    return False
+    return canvas_host.handle_navigation_key(
+        event, window.go_to_oldest, window.go_live, home_end_modifiers=allowed
+    )
 
 
 def set_live_keys(window: _Window, keys: str) -> None:

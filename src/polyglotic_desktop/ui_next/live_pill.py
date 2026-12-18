@@ -142,9 +142,17 @@ class LivePill(QPushButton):
                 shown, with_key = words, keyed
                 break
         else:
-            shown = metrics.elidedText(
-                self._short, Qt.TextElideMode.ElideRight, max(0, room - 2)
-            )
+            budget = max(0, room - 2)
+            shown = metrics.elidedText(self._short, Qt.TextElideMode.ElideRight, budget)
+            while shown and needs(shown) > room:
+                budget = max(0, budget - 2)
+                nxt = metrics.elidedText(
+                    self._short, Qt.TextElideMode.ElideRight, budget
+                )
+                if nxt == shown:
+                    shown = ""
+                    break
+                shown = nxt
         self.words.setText(shown)
         self.words.setFixedWidth(needs(shown))
         self.keycap.setVisible(with_key)

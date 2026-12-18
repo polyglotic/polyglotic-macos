@@ -17,6 +17,7 @@ sentences are read when first wanted). Holds caption text: never log it.
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from itertools import islice
 from time import perf_counter
 from typing import TYPE_CHECKING
@@ -429,7 +430,12 @@ class SavedSentences(Card):
                 row.style().polish(row)
 
         lit(True)
-        QTimer.singleShot(round(OPENED_LIT_SEC.value * 1000), lambda: lit(False))
+        timer = QTimer(
+            row, singleShot=True, interval=round(OPENED_LIT_SEC.value * 1000)
+        )
+        timer.timeout.connect(lambda: lit(False))
+        timer.timeout.connect(timer.deleteLater)
+        timer.start()
 
     def copy_selected(self) -> bool:
         """Copy selected sentences to the clipboard with a themed toast."""
@@ -943,12 +949,7 @@ class SavedSentences(Card):
                 self.rows.show()
                 self._restore_batched_focus(focused, had_row_focus, pending_focus)
                 if bar is not None and scroll_before > 0:
-                    QTimer.singleShot(
-                        0,
-                        lambda b=bar, pos=scroll_before: (
-                            b.setValue(pos) if shiboken6.isValid(b) else None
-                        ),
-                    )
+                    QTimer.singleShot(0, bar, partial(bar.setValue, scroll_before))
 
     def _restore_batched_focus(
         self, focused: QWidget | None, had_row_focus: bool, pending_focus: bool
@@ -1374,12 +1375,7 @@ class SavedSentences(Card):
                 self.refresh()
                 if scroll_bar is not None and shiboken6.isValid(scroll_bar):
                     QTimer.singleShot(
-                        0,
-                        lambda: (
-                            scroll_bar.setValue(scroll_before)
-                            if shiboken6.isValid(scroll_bar)
-                            else None
-                        ),
+                        0, scroll_bar, partial(scroll_bar.setValue, scroll_before)
                     )
 
         entry = self._undo.push(restore, finalize)
@@ -1405,9 +1401,7 @@ class SavedSentences(Card):
         self.refresh()
         timer.start()
         if bar is not None:
-            QTimer.singleShot(
-                0, lambda: bar.setValue(before) if shiboken6.isValid(bar) else None
-            )
+            QTimer.singleShot(0, bar, partial(bar.setValue, before))
 
     def _show_more(self) -> None:
         self.shown += SHOWN

@@ -175,6 +175,16 @@ class MacTranslocation:
     def translocated(self) -> bool:
         return self.bundle is not None and translocated(self.bundle)
 
+    def writable(self) -> bool:
+        """Whether an update can replace this app bundle in place."""
+        if self.bundle is None:
+            return True
+        if self.translocated():
+            return False
+        return os.access(self.bundle.parent, os.W_OK) and os.access(
+            self.bundle, os.W_OK
+        )
+
     def move(self) -> Path:
         if self.bundle is None:
             raise MoveFailed("not a packed app")

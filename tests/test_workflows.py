@@ -550,6 +550,7 @@ def test_upload_retention_and_failure_policy() -> None:
         ("linux-release.yml", "linux-publish-${{ github.run_id }}"),
         ("macos.yml", "macos-release-${{ github.run_id }}"),
         ("macos.yml", "macos-app-${{ github.run_id }}"),
+        ("macos.yml", "macos-preview-dmg-${{ github.run_id }}"),
     }
     uploads = [
         (path.name, step)

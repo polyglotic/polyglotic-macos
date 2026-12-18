@@ -185,4 +185,4 @@ class SavedSentenceView:
                 return
             current_area.ensureWidgetVisible(current_row, 16, 16)
 
-        QTimer.singleShot(0, reveal)
+        QTimer.singleShot(0, row, reveal)

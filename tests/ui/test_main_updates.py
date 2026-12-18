@@ -34,6 +34,8 @@ from polyglotic_desktop.startup_updates import (
     UPDATES_AT_EXIT_SEC,
     BackgroundUpdates,
     _periodic_update_checks,
+    language_restart_action,
+    start_updates,
 )
 from polyglotic_desktop.ui.app import ConnectionState, DesktopApp
 
@@ -378,3 +380,201 @@ def test_updates_exit_wait_fits_inside_quit_deadline_with_margin(
         assert "updates: still busy at quit" in caplog.text
     finally:
         release_check.set()
+
+
+def test_start_updates_applies_on_quit_for_non_store_and_skips_store() -> None:
+    """Non-Store copies configure apply_on_quit; Store copies create no updater."""
+    called = 0
+
+    def fail_if_called(_feed: str) -> FakeUpdater:
+        nonlocal called
+        called += 1
+        return FakeUpdater({})
+
+    store = start_updates(
+        store_copy=True,
+        feed="https://updates.example.org/",
+        channel=ALPHA,
+        metered=lambda: False,
+        apply_on_quit=False,
+        make_updater=fail_if_called,
+    )
+    settle(store)
+    store.at_exit()
+    assert store.updates._updater is None
+    assert called == 0
+
+    for channel in (ALPHA, "macos-arm64-alpha"):
+        updater = FakeUpdater({UpdateCheck(): Update("0.2.0")})
+
+        def _make_updater(_feed: str, current: FakeUpdater = updater) -> FakeUpdater:
+            return current
+
+        updates = start_updates(
+            store_copy=False,
+            feed="https://updates.example.org/",
+            channel=channel,
+            metered=lambda: False,
+            apply_on_quit=True,
+            make_updater=_make_updater,
+        )
+        settle(updates)
+        updates.at_exit()
+        assert updater.calls == [
+            "find None False",
+            "download 0.2.0",
+            "apply at exit 0.2.0",
+        ]
+
+
+def test_normal_quit_with_apply_on_quit_while_check_is_in_flight_fits_quit_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Clean quit applies an already downloaded update (restart=False) within
+    QUIT_DEADLINE_SECONDS even if an hourly check is blocked in flight."""
+    clock = _FakeClock()
+    second_check_entered = threading.Event()
+    release_check = threading.Event()
+    calls: list[str] = []
+    checks = 0
+
+    class BlockingVelopackManager:
+        def __init__(self, source: str, options: Any, locator: Any = None) -> None:
+            self.source, self.options, self.locator = source, options, locator
+
+        def check_for_updates(self) -> FakeInfo | None:
+            nonlocal checks
+            checks += 1
+            if checks == 1:
+                return FakeInfo("0.2.0", False)
+            second_check_entered.set()
+            release_check.wait(timeout=30)
+            return None
+
+        def download_updates(self, info: FakeInfo) -> None:
+            calls.append(f"download {info.TargetFullRelease.Version}")
+
+        def wait_exit_then_apply_updates(
+            self, info: FakeInfo, silent: bool, restart: bool
+        ) -> None:
+            clock.advance(0.05)
+            calls.append(
+                f"at exit {info.TargetFullRelease.Version} "
+                f"silent={silent} restart={restart}"
+            )
+
+    monkeypatch.setattr(
+        velopack_updates.velopack, "UpdateManager", BlockingVelopackManager
+    )
+    updater = VelopackUpdater("https://updates.example.org/")
+    updates = BackgroundUpdates(
+        Updates(updater, "macos-arm64-alpha", apply_on_quit=True), clock=clock
+    )
+    try:
+        updates.check()
+        settle(updates)
+        assert calls == ["download 0.2.0"]
+
+        updates.check()
+        assert second_check_entered.wait(timeout=5)
+
+        timed_out: list[str] = []
+        shutdown = CleanShutdown(
+            [("updates", updates.at_exit)],
+            deadline=QUIT_DEADLINE_SECONDS,
+            timed_out=timed_out.append,
+            force_exit=lambda _code: None,
+        )
+        shutdown()
+
+        assert calls == ["download 0.2.0", "at exit 0.2.0 silent=True restart=False"]
+        assert timed_out == []
+        assert clock() < QUIT_DEADLINE_SECONDS
+    finally:
+        release_check.set()
+
+
+def test_updater_wires_macos_writability_guard_only_on_macos(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """main.releases_and_notices.updater passes MacTranslocation.writable on
+    macOS and None on non-macOS."""
+    import sys
+
+    from polyglotic_desktop.main.releases_and_notices import updater
+
+    monkeypatch.setattr(sys, "platform", "win32")
+    assert updater("https://updates.example.org/")._can_write is None
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    mac_updater = updater("https://updates.example.org/")
+    assert mac_updater._can_write is not None
+    assert mac_updater._can_write() is True  # running from source: bundle is None
+
+
+def test_restart_if_downloaded_applies_with_restart_only_when_downloaded() -> None:
+    """restart_if_downloaded returns True and sets restart=True only when an
+    update is already downloaded."""
+    empty_updater = FakeUpdater({})
+    empty_updates = BackgroundUpdates(Updates(empty_updater, ALPHA, apply_on_quit=True))
+    empty_updates.check()
+    settle(empty_updates)
+    assert empty_updates.restart_if_downloaded() is False
+    empty_updates.at_exit()
+    assert empty_updater.calls == ["find None False"]
+
+    ready_updater = FakeUpdater({UpdateCheck(): Update("0.2.0")})
+    ready_updates = BackgroundUpdates(Updates(ready_updater, ALPHA, apply_on_quit=True))
+    ready_updates.check()
+    settle(ready_updates)
+    assert ready_updates.restart_if_downloaded() is True
+    ready_updates.at_exit()
+    assert ready_updater.calls == [
+        "find None False",
+        "download 0.2.0",
+        "apply at exit 0.2.0 and start",
+    ]
+
+
+def test_language_restart_action_avoids_relaunch_race_when_update_downloaded(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A language-change restart lets a downloaded update apply and relaunch
+    (relaunch_at_exit=False), and keeps relaunch_at_exit=True otherwise."""
+    timed_out: list[str] = []
+    empty_updater = FakeUpdater({})
+    empty_updates = BackgroundUpdates(Updates(empty_updater, ALPHA, apply_on_quit=True))
+    empty_updates.check()
+    settle(empty_updates)
+    with caplog.at_level(logging.INFO):
+        relaunch_without_update = language_restart_action(empty_updates)
+    CleanShutdown(
+        [("updates", empty_updates.at_exit)],
+        deadline=QUIT_DEADLINE_SECONDS,
+        timed_out=timed_out.append,
+        force_exit=lambda _code: None,
+    )()
+    assert relaunch_without_update is True
+    assert empty_updater.calls == ["find None False"]
+    assert timed_out == []
+
+    ready_updater = FakeUpdater({UpdateCheck(): Update("0.2.0")})
+    ready_updates = BackgroundUpdates(Updates(ready_updater, ALPHA, apply_on_quit=True))
+    ready_updates.check()
+    settle(ready_updates)
+    with caplog.at_level(logging.INFO):
+        relaunch_with_update = language_restart_action(ready_updates)
+    CleanShutdown(
+        [("updates", ready_updates.at_exit)],
+        deadline=QUIT_DEADLINE_SECONDS,
+        timed_out=timed_out.append,
+        force_exit=lambda _code: None,
+    )()
+    assert relaunch_with_update is False
+    assert ready_updater.calls == [
+        "find None False",
+        "download 0.2.0",
+        "apply at exit 0.2.0 and start",
+    ]
+    assert timed_out == []
+    assert "applying downloaded update while relaunching" in caplog.text

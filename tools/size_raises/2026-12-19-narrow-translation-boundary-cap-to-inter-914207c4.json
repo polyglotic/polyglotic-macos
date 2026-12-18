@@ -1,0 +1,8 @@
+{
+  "by": 3,
+  "date": "2026-12-19",
+  "dimension": "physical_lines",
+  "new_ceiling": 180543,
+  "prior_ceiling": 180540,
+  "reason": "Narrow _translation_boundary cap to interior or rewritten spans"
+}

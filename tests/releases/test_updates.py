@@ -8,6 +8,8 @@ from typing import get_args
 from polyglotic_desktop.connection.protocol import Channel
 from polyglotic_desktop.core.releases.updates import (
     CHANNELS,
+    REPROMPT_AFTER_HOURS,
+    REPROMPT_AFTER_SEC,
     Found,
     RestartOffer,
     UpdateCheck,
@@ -272,18 +274,107 @@ def test_restart_now_with_nothing_downloaded_applies_nothing() -> None:
 
 
 def test_the_offer_asks_until_later_then_not_until_the_next_start() -> None:
-    """Later stops the asking for this run: the looks every few hours find
-    the same update - or a newer one - and don't ask again."""
-    offer = RestartOffer()
+    """Later hides Home's card for the dismissal window while keeping the tray
+    offer; a new session or expiry asks again."""
+    now = [0.0]
+    offer = RestartOffer(clock=lambda: now[0])
     assert offer.asking is None
     assert offer.found(NEWER)  # asked now
     assert offer.asking == NEWER
     assert not offer.found(NEWER)  # the next look: nothing new to say
     offer.later()
     assert offer.asking is None
-    assert not offer.found(Update("0.3.0"))  # a newer one: still not asked
-    assert offer.ready == Update("0.3.0")  # the tray still offers it
+    now[0] += 3600
+    assert not offer.found(NEWER)  # still suppressed within 24h
+    assert not offer.found(Update("0.1.9"))  # older version stays suppressed
+    assert offer.ready == Update("0.1.9")  # the tray still offers it
     assert RestartOffer().asking is None  # the next start asks afresh
+
+
+def test_restart_offer_reprompts_after_24_hours() -> None:
+    """After Later, suppression holds for <24h and clears at >=24h."""
+    assert REPROMPT_AFTER_HOURS == 24
+    assert REPROMPT_AFTER_SEC == 24 * 3600
+    now = [100.0]
+    offer = RestartOffer(clock=lambda: now[0])
+    assert offer.found(NEWER)
+    offer.later()
+    assert offer.asking is None
+
+    now[0] += REPROMPT_AFTER_SEC - 1
+    assert offer.asking is None
+    assert not offer.found(NEWER)
+
+    now[0] += 1
+    # Even if `asking` is checked before `found`, `found()` still reports True.
+    assert offer.asking == NEWER
+    assert offer.found(NEWER)
+    assert not offer.found(NEWER)
+
+    # Same 24h window applies to metered held updates.
+    held_offer = RestartOffer(clock=lambda: now[0])
+    assert held_offer.found(None, held=NEWER)
+    held_offer.later()
+    now[0] += REPROMPT_AFTER_SEC - 1
+    assert not held_offer.found(None, held=NEWER)
+    assert held_offer.asking_to_download is None
+    now[0] += 1
+    assert held_offer.found(None, held=NEWER)
+    assert held_offer.asking_to_download == NEWER
+
+
+def test_restart_offer_clears_suppression_on_strictly_newer_version() -> None:
+    """A strictly newer version clears Later immediately; same or older stays hidden."""
+    now = [0.0]
+    offer = RestartOffer(clock=lambda: now[0])
+    assert offer.found(Update("0.2.0"))
+    offer.later()
+
+    now[0] += 60
+    assert not offer.found(Update("0.2.0"))
+    assert not offer.found(Update("0.1.9", downgrade=True))
+    assert offer.asking is None
+
+    assert offer.found(Update("0.3.0"))
+    assert offer.asking == Update("0.3.0")
+    assert not offer.found(Update("0.3.0"))
+
+    # Unparseable versions fall back to inequality.
+    custom = RestartOffer(clock=lambda: now[0])
+    assert custom.found(Update("dev-a"))
+    custom.later()
+    assert not custom.found(Update("dev-a"))
+    assert custom.found(Update("dev-b"))
+    assert custom.asking == Update("dev-b")
+
+
+def test_newer_preview_clears_later() -> None:
+    """SemVer prerelease order lifts Later on newer previews and releases."""
+    now = [0.0]
+    offer = RestartOffer(clock=lambda: now[0])
+    assert offer.found(Update("0.2.0-preview.38"))
+    offer.later()
+
+    now[0] += 60
+    assert not offer.found(Update("0.2.0-preview.38"))
+    assert not offer.found(Update("0.2.0-preview.37"))
+    assert not offer.found(Update("0.2.0-preview.9"))
+    assert offer.asking is None
+
+    assert offer.found(Update("0.2.0-preview.39"))
+    assert offer.asking == Update("0.2.0-preview.39")
+    offer.later()
+
+    now[0] += 60
+    assert not offer.found(Update("0.2.0-preview.39"))
+    assert offer.found(Update("0.2.0"))
+    assert offer.asking == Update("0.2.0")
+    offer.later()
+
+    now[0] += 60
+    assert not offer.found(Update("0.2.0-preview.40"))
+    assert offer.found(Update("0.3.0-preview.1"))
+    assert offer.asking == Update("0.3.0-preview.1")
 
 
 def test_whats_new_is_the_notes_first_two_items_in_plain_words() -> None:
@@ -427,10 +518,36 @@ def test_not_writable_is_its_own_outcome() -> None:
 
 
 def test_apply_on_quit_applies_a_downloaded_update_on_normal_exit() -> None:
-    """On Linux, a downloaded update applies as the app quits (without
-    restarting), so Quit applies it through at_exit()."""
+    """With apply_on_quit=True, a downloaded update applies as the app quits
+    (without restarting), so Quit applies it through at_exit()."""
     updater = FakeUpdater({UpdateCheck(): NEWER})
     updates = Updates(updater, "linux-x64-alpha", apply_on_quit=True)
     assert updates.look() is Found.READY
     updates.at_exit()
     assert updater.calls == ["find None False", "download 0.2.0", "apply at exit 0.2.0"]
+
+
+def test_apply_on_quit_on_windows_and_macos_normal_quit_vs_restart_now() -> None:
+    """Non-Store Windows and macOS copies apply silently on normal quit
+    (restart=False) and relaunch when Restart now was chosen (restart=True)."""
+    for channel in (ALPHA, "macos-arm64-alpha"):
+        normal_updater = FakeUpdater({UpdateCheck(): NEWER})
+        normal = Updates(normal_updater, channel, apply_on_quit=True)
+        assert normal.look() is Found.READY
+        normal.at_exit()
+        assert normal_updater.calls == [
+            "find None False",
+            "download 0.2.0",
+            "apply at exit 0.2.0",
+        ]
+
+        restart_updater = FakeUpdater({UpdateCheck(): NEWER})
+        restarting = Updates(restart_updater, channel, apply_on_quit=True)
+        assert restarting.look() is Found.READY
+        assert restarting.restart_when_quitting() == NEWER
+        restarting.at_exit()
+        assert restart_updater.calls == [
+            "find None False",
+            "download 0.2.0",
+            "apply at exit 0.2.0 and start",
+        ]

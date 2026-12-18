@@ -3,6 +3,7 @@
 from collections.abc import Callable
 
 from PySide6.QtCore import QEvent, QObject, QRect, Qt, QTimer
+from PySide6.QtGui import QCloseEvent
 from PySide6.QtWidgets import (
     QApplication,
     QBoxLayout,
@@ -128,20 +129,23 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
         return _tr("Not kept: this app is on your never-keep list")
 
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
-        # A panel opening, closing or changing sides moves the captions inside
-        # their window, so a move is followed as well as a resize.
-        if watched is self.parent() and event.type() in (
-            QEvent.Type.Resize,
-            QEvent.Type.Move,
-        ):
-            parent = self.parentWidget()
-            if parent is not None:
-                area = caption_area(parent)
-                if area != self.geometry():
-                    resized = area.size() != self.size()
-                    self.setGeometry(area)
-                    if resized:
-                        self._layout_quiet_line()
+        if watched is self.parent():
+            kind = event.type()
+            if kind is QEvent.Type.Close:
+                self._timer.stop()
+                watched.removeEventFilter(self)
+                return super().eventFilter(watched, event)
+            # A panel opening, closing or changing sides moves the captions inside
+            # their window, so a move is followed as well as a resize.
+            if kind in (QEvent.Type.Resize, QEvent.Type.Move):
+                parent = self.parentWidget()
+                if parent is not None:
+                    area = caption_area(parent)
+                    if area != self.geometry():
+                        resized = area.size() != self.size()
+                        self.setGeometry(area)
+                        if resized:
+                            self._layout_quiet_line()
         return super().eventFilter(watched, event)
 
     def _clear_line(self) -> None:
@@ -253,6 +257,12 @@ QPushButton[kind="inline"]:hover, QPushButton[kind="inline"]:focus {{
     def undo(self) -> None:
         self._discard = False
         self._show_kept()
+
+    def closeEvent(self, event: QCloseEvent) -> None:
+        self._timer.stop()
+        if (parent := self.parent()) is not None:
+            parent.removeEventFilter(self)
+        super().closeEvent(event)
 
     def finish(self) -> None:
         self._timer.stop()

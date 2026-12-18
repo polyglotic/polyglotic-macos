@@ -495,4 +495,283 @@ def test_fuzz_single_clause_short_finish_never_strands_half_paired_orphan() -> N
     assert checked >= 80
 
 
+def test_mid_row_clause_revision_keeps_closed_pair_when_full_clause_does_not_fit() -> (
+    None
+):
+    """A clause starting partway along a closed live pair must not drop its
+    frozen boundary and push a word down off that pair when the whole clause
+    still does not fit after the preceding text on the same pair."""
+    flow = Flow(Pitch())
+    before = models(
+        live(
+            "a",
+            clause("here again stuff here now now,", "清得", into=ZH),
+            clause("worked of today this it.", "看還白", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first = flow.compose(before, 280, PAIRED)
+    assert text_of(before, first, 1, SAID) == "now, | worked of today"
+    assert text_of(before, first, 1, MEANT) == "看還"
+
+    shortened = models(
+        live(
+            "a",
+            clause("here again stuff here now now,", "清得", into=ZH),
+            clause("worked of today this.", "看還", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    second = flow.compose(
+        shortened, 280, PAIRED, frozen=first.frozen, prior_units=first.units
+    )
+    assert text_of(shortened, second, 1, SAID) == "now, | worked of today"
+    assert text_of(shortened, second, 1, MEANT) == "看還"
+
+    still_three = models(
+        live(
+            "a",
+            clause("here again stuff here now now,", "清得", into=ZH),
+            clause("worked of today this.", "看還明", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    second_full = flow.compose(
+        still_three, 280, PAIRED, frozen=first.frozen, prior_units=first.units
+    )
+    assert text_of(still_three, second_full, 1, SAID) == "now, | worked of today"
+    assert text_of(still_three, second_full, 1, MEANT) == "看還"
+    assert text_of(still_three, second_full, 2, SAID) == "this."
+    assert text_of(still_three, second_full, 2, MEANT) == "明"
+
+    fits_after = models(
+        live(
+            "a",
+            clause("here again stuff here now now,", "清得", into=ZH),
+            clause("worked of today.", "看還", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    third = flow.compose(
+        fits_after, 280, PAIRED, frozen=first.frozen, prior_units=first.units
+    )
+    assert len({line.pair for line in third.lines}) == 2
+    assert text_of(fits_after, third, 1, SAID) == "now, | worked of today."
+    assert text_of(fits_after, third, 1, MEANT) == "看還"
+
+
+@pytest.mark.parametrize("options", (PAIRED, NEW_LINES))
+def test_bumped_clause_rolls_back_speculative_frozen_cut_on_fresh_pair(
+    options: FlowOptions,
+) -> None:
+    """When a clause cannot fit on a partial pair and is bumped to a fresh
+    pair, any speculative mid-row frozen cut is rolled back so the uncut
+    clause is re-evaluated against the fresh pair's room."""
+    flow = Flow(Pitch())
+    before = models(
+        live(
+            "a",
+            clause("this before,", "以白西有白", into=ZH),
+            clause("again of before.", "得起有這真有以", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first = flow.compose(before, 280, options)
+    revised_model = models(
+        live(
+            "a",
+            clause("this before this today,", "以白西有白看明", into=ZH),
+            clause("again of.", "得", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    revised = flow.compose(
+        revised_model, 280, options, frozen=first.frozen, prior_units=first.units
+    )
+    pairs: dict[int, set[RowKind]] = {}
+    for line in revised.lines:
+        pairs.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs) == [0, 1]
+    assert all(sides == {SAID, MEANT} for sides in pairs.values())
+    assert text_of(revised_model, revised, 0, SAID) == "this before this today,"
+    assert text_of(revised_model, revised, 0, MEANT) == "以白西有白看明"
+    assert text_of(revised_model, revised, 1, SAID) == "again of."
+    assert text_of(revised_model, revised, 1, MEANT) == "得"
+
+    before_three = models(
+        live(
+            "a",
+            clause("here before,", "西楚可", into=ZH),
+            clause("really this,", "明很的", into=ZH),
+            clause("and really before before.", "很清的東清得明白", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first_three = flow.compose(before_three, 400, options)
+    revised_three_model = models(
+        live(
+            "a",
+            clause("here before and stuff,", "西楚可東", into=ZH),
+            clause("really this,", "明很的", into=ZH),
+            clause("and really.", "很", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    revised_three = flow.compose(
+        revised_three_model,
+        400,
+        options,
+        frozen=first_three.frozen,
+        prior_units=first_three.units,
+    )
+    pairs_three: dict[int, set[RowKind]] = {}
+    for line in revised_three.lines:
+        pairs_three.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs_three) == [0, 1]
+    assert all(sides == {SAID, MEANT} for sides in pairs_three.values())
+    assert text_of(revised_three_model, revised_three, 1, SAID) == "and really."
+    assert text_of(revised_three_model, revised_three, 1, MEANT) == "很"
+
+    before_interior = models(
+        live(
+            "a",
+            clause("this before,", "以白西有白", into=ZH),
+            clause("again of before today.", "得起有這真有以", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first_interior = flow.compose(before_interior, 280, options)
+    revised_interior_model = models(
+        live(
+            "a",
+            clause("this before this today,", "以白西有白看", into=ZH),
+            clause("again of this.", "得起明", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    revised_interior = flow.compose(
+        revised_interior_model,
+        280,
+        options,
+        frozen=first_interior.frozen,
+        prior_units=first_interior.units,
+    )
+    pairs_interior: dict[int, set[RowKind]] = {}
+    for line in revised_interior.lines:
+        pairs_interior.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs_interior) == [0, 1]
+    assert all(sides == {SAID, MEANT} for sides in pairs_interior.values())
+    assert (
+        text_of(revised_interior_model, revised_interior, 1, SAID) == "again of this."
+    )
+    assert text_of(revised_interior_model, revised_interior, 1, MEANT) == "得起明"
+
+
+@pytest.mark.parametrize("options", (PAIRED, NEW_LINES))
+def test_overflowed_frozen_cut_reunites_with_clause_tail_without_one_sided_pairs(
+    options: FlowOptions,
+) -> None:
+    """Overflowing one side of a frozen cut reunites the remainder with the
+    clause's unplaced tail so subsequent splits stay paired instead of
+    stranding a one-sided pair."""
+    flow = Flow(Pitch())
+    caption = models(
+        live(
+            "a",
+            clause(
+                "一二三四五六七八九十",
+                "river river house quiet home we walk along bright river house",
+                into=EN,
+            ),
+            language=ZH,
+        ),
+        target=EN,
+    )
+    revised = flow.compose(caption, 280, options, frozen=((6, 11),))
+    pairs: dict[int, set[RowKind]] = {}
+    for line in revised.lines:
+        pairs.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs) == [0, 1, 2]
+    assert all(sides == {SAID, MEANT} for sides in pairs.values())
+    assert text_of(caption, revised, 0, SAID) == "一二三四五六"
+    assert text_of(caption, revised, 0, MEANT) == "river river house quiet"
+    assert text_of(caption, revised, 1, SAID) == "七八九"
+    assert text_of(caption, revised, 1, MEANT) == "home we walk along bright"
+    assert text_of(caption, revised, 2, SAID) == "十"
+    assert text_of(caption, revised, 2, MEANT) == "river house"
+
+
+@pytest.mark.parametrize("options", (PAIRED, NEW_LINES))
+def test_shortened_translation_rewrite_keeps_translation_on_final_pair(
+    options: FlowOptions,
+) -> None:
+    """When a translation rewrite shortens past an interior frozen boundary
+    (`len(new) <= at < len(old)`) while the original still spans past that
+    boundary, the closed pair leaves at least one translation unit for the
+    final pair instead of stranding a one-sided original row."""
+    flow = Flow(Pitch())
+    han = "天气很好我们今天去公园里有花下午回家晚上看电影你想哪河边吃饭茶馆天气很好我们今天去公"
+    before = models(
+        live("a", clause(han, " ".join(["to"] * 28), into=EN), language=ZH),
+        target=EN,
+    )
+    first = flow.compose(before, 720, options)
+    assert len(first.frozen) == 1
+    orig_at, trans_at = first.frozen[0]
+    assert 0 < orig_at < len(han)
+    assert 19 <= trans_at < 28
+
+    after = models(
+        live("a", clause(han, " ".join(["we"] * 19), into=EN), language=ZH),
+        target=EN,
+    )
+    revised = flow.compose(
+        after, 720, options, frozen=first.frozen, prior_units=first.units
+    )
+    pairs: dict[int, set[RowKind]] = {}
+    for line in revised.lines:
+        pairs.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs) == [0, 1]
+    assert all(sides == {SAID, MEANT} for sides in pairs.values())
+    assert text_of(after, revised, 1, SAID) == han[orig_at:]
+    assert text_of(after, revised, 1, MEANT) == "we"
+
+
+@pytest.mark.parametrize("options", (PAIRED, NEW_LINES))
+def test_mid_row_single_unit_clause_bumps_to_fresh_pair_without_one_sided_tail(
+    options: FlowOptions,
+) -> None:
+    """A clause with only one unit on either side cannot split into two paired
+    halves; starting mid-row on a non-empty pair, it bumps intact to a fresh
+    pair instead of stranding a one-sided tail."""
+    flow = Flow(Pitch())
+    caption = models(
+        finished(
+            "a",
+            clause("天气很好我们今天", "today we walk", into=EN),
+            clause("下午回家看电影", "home", into=EN),
+            language=ZH,
+        ),
+        target=EN,
+    )
+    flowed = flow.compose(caption, 280, options)
+    pairs: dict[int, set[RowKind]] = {}
+    for line in flowed.lines:
+        pairs.setdefault(line.pair, set()).add(line.side)
+    assert list(pairs) == [0, 1]
+    assert all(sides == {SAID, MEANT} for sides in pairs.values())
+    assert text_of(caption, flowed, 1, SAID) == "下午回家看电影"
+    assert text_of(caption, flowed, 1, MEANT) == "home"
+
+
 # -- run-on, a caption at a time (a surface lays each caption out by itself) ---------

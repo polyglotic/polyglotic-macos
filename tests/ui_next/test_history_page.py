@@ -2814,3 +2814,127 @@ def test_no_you_title_when_you_speaks_first(qapp, tmp_path) -> None:
         assert len(sessions) == 1
         assert not sessions[0].title.startswith("You ")
         assert sessions[0].source_id == "player.exe"
+
+
+def test_history_strips_raw_exe_titles_before_and_after_picker_scan(
+    qapp, history_dir: Path
+) -> None:
+    """History titles strip raw .exe names both before and after the app picker
+    scan populates picker.available / source_labels, while preserving friendly
+    labels, explicit user overrides, raw source_id, and sequential numbering."""
+    from tests.ui.test_main_wiring import ChangingAppList, FakePipeline
+    from tests.ui.test_sample import sources_with_sample
+    from tests.ui_next.test_history_live_and_recovery import _finished, _session_rows
+
+    from polyglotic_desktop.main import wire_history
+    from polyglotic_desktop.ports.capture import PlayingApp, SourceCategory
+    from polyglotic_desktop.ui.app import DesktopApp
+    from polyglotic_desktop.ui.settings import AppSettings
+    from polyglotic_desktop.ui_next.views.home import AddableApp, AppRow, AppStatus
+
+    store = MemorySettingsStore(
+        {"history_enabled": True, "kept_session_notice_shown": True}
+    )
+    apps = ChangingAppList(
+        PlayingApp(40, "player.exe", True, SourceCategory.VIDEO),
+        PlayingApp(41, "Discord.exe", True, SourceCategory.CALL, "Discord"),
+    )
+    with (
+        closing(DesktopApp(store, None, apps)) as desktop,
+        closing(
+            new_interface(
+                desktop,
+                store,
+                None,
+                per_app=True,
+                archive_path=history_dir / "history.db",
+            )
+        ) as built,
+    ):
+        sources = sources_with_sample(FakePipeline(), apps)
+        sources.follow(
+            AppSettings(whole_system=False, apps=("player.exe", "Discord.exe"))
+        )
+        assert built.history is not None and built.history_archive is not None
+        assert built.history_page is not None
+        wire_history(built.history, sources, desktop)
+        page = built.history_page
+        archive = built.history_archive
+        player_src = sources.app_id("player.exe")
+        discord_src = sources.app_id("Discord.exe")
+
+        def record_one(source, key: str) -> SessionHeader:
+            built.transcripts.apply(_finished(source, key, "hola", "es"))
+            assert built.history is not None and built.history.recorder.flush()
+            ended = built.history.finish_session()
+            ended.complete.result(timeout=5)
+            (sid,) = ended.session_ids
+            header = archive.get_session(sid)
+            assert header is not None
+            return header
+
+        # Before picker scan: available is empty.
+        built.hub.picker.follow(replace(built.hub.picker.value, available=()))
+        assert page._source_name("player.exe") == "player"
+        assert page._source_name("Discord.exe") == "Discord"
+        p1 = record_one(player_src, "before-p1")
+        d1 = record_one(discord_src, "before-d1")
+        assert p1.title == "player 1"
+        assert p1.source_id == "player.exe"
+        assert d1.title == "Discord 1"
+        assert d1.source_id == "Discord.exe"
+
+        # After picker scan: picker.available, picker.captioned, and source_labels hold raw player.exe.
+        built.hub.picker.follow(
+            replace(
+                built.hub.picker.value,
+                captioned=(
+                    AppRow("player.exe", "player.exe", "#4dd0e1", AppStatus.PLAYING),
+                    AppRow("Discord.exe", "Discord", "#669ce0", AppStatus.PLAYING),
+                ),
+                available=(
+                    AddableApp("player.exe", "player.exe", True),
+                    AddableApp("Discord.exe", "Discord", True),
+                ),
+            )
+        )
+        desktop.set_app_sources(
+            {
+                player_src: ("player.exe", "player.exe"),
+                discord_src: ("Discord.exe", "Discord"),
+            }
+        )
+        assert page._source_name("player.exe") == "player"
+        assert page._source_name("Discord.exe") == "Discord"
+        p2 = record_one(player_src, "after-p2")
+        d2 = record_one(discord_src, "after-d2")
+        p3 = record_one(player_src, "after-p3")
+        assert [p1.title, p2.title, p3.title] == ["player 1", "player 2", "player 3"]
+        assert all(s.source_id == "player.exe" for s in (p1, p2, p3))
+        assert [d1.title, d2.title] == ["Discord 1", "Discord 2"]
+        assert all(s.source_id == "Discord.exe" for s in (d1, d2))
+
+        page.refresh()
+        rows = dict(_session_rows(page))
+        for session, expected in (
+            (p1, "player 1"),
+            (p2, "player 2"),
+            (p3, "player 3"),
+            (d1, "Discord 1"),
+            (d2, "Discord 2"),
+        ):
+            assert expected in rows[session.id]
+            assert ".exe" not in rows[session.id]
+
+        # Explicit user overrides (including an explicit .exe name) still win.
+        desktop.settings.update(source_names={"player.exe": "Custom Player"})
+        assert page._source_name("player.exe") == "Custom Player"
+        p4 = record_one(player_src, "override-custom")
+        assert p4.title == "Custom Player 4"
+        assert p4.source_id == "player.exe"
+
+        desktop.settings.update(source_names={"player.exe": "player.exe"})
+        assert page._source_name("player.exe") == "player.exe"
+        p5 = record_one(player_src, "override-exe")
+        assert p5.title == "player.exe 5"
+        assert p5.source_id == "player.exe"

@@ -85,7 +85,6 @@ from polyglotic_desktop.ui.open_beta import CredentialAccess
 from polyglotic_desktop.ui.settings import AppSettings, Settings
 from polyglotic_desktop.ui_next import caption_faces, style
 from polyglotic_desktop.ui_next.fonts_ahead import FontsAhead
-from polyglotic_desktop.ui_next.os_words import on_linux
 
 if TYPE_CHECKING:
     import argparse
@@ -385,7 +384,7 @@ def prepare_start(
         feed=args.updates,
         channel=release.channel,
         metered=system.metered,
-        apply_on_quit=on_linux(),
+        apply_on_quit=store_copy is None,
         make_updater=updater,
     )
 

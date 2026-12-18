@@ -144,3 +144,19 @@ def test_a_lost_release_never_lets_a_move_resize_the_window(
         grown.width(),
         grown.height(),
     )
+
+
+def test_stop_detaches_and_start_reconnects_app_state_watch(
+    qapp: QApplication, window: CaptionWindow
+) -> None:
+    mouse = Mouse()
+    mouse.active = True
+    watch = watch_of(window, mouse)
+    watch.stop()
+    qapp.applicationStateChanged.emit(Qt.ApplicationState.ApplicationInactive)
+    assert not watch.timer.isActive()
+    watch.start()
+    qapp.applicationStateChanged.emit(Qt.ApplicationState.ApplicationInactive)
+    assert watch.timer.isActive()
+    watch.stop()
+    assert not watch.timer.isActive()

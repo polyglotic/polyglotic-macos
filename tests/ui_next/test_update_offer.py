@@ -5,6 +5,7 @@ asks again only at the next start; nothing restarts the app but the learner's Re
 now."""
 
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
@@ -18,11 +19,13 @@ from tests.ui_next.test_home import home
 
 from polyglotic_desktop.core.releases.updates import (
     CHECK_EVERY_MIN,
+    REPROMPT_AFTER_SEC,
     Found,
     UpdateCheck,
     Updates,
 )
 from polyglotic_desktop.main import UpdateShown
+from polyglotic_desktop.main.releases_and_notices import recover_not_writable
 from polyglotic_desktop.ports.updates import Update
 from polyglotic_desktop.startup_updates import (
     BackgroundUpdates,
@@ -67,12 +70,14 @@ def button(rig: "Rig", name: str) -> QPushButton:
 
 
 class Rig:
-    def __init__(self) -> None:
+    def __init__(self, *, clock: Callable[[], float] | None = None) -> None:
         self.home, _ = home(Picker())
         self.desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
         self.restarts = 0
         self.anyway = 0
-        self.shown = UpdateShown(self.home, self.desktop, self._restart, self._anyway)
+        self.shown = UpdateShown(
+            self.home, self.desktop, self._restart, self._anyway, clock=clock
+        )
 
     def _restart(self) -> None:
         self.restarts += 1
@@ -164,10 +169,11 @@ def test_restart_now_from_home_or_the_tray_restarts(
 
 
 def test_later_still_hides_the_card_through_hourly_looks(qapp: QApplication) -> None:
-    """Later hides Home's card for this run: two hourly looks find it, or a
-    newer one, and Home doesn't ask again. The tray's
-    line stays, quietly, for whoever wants it now."""
-    rig = Rig()
+    """Later hides Home's card for the same version across hourly looks within
+    24h, while a strictly newer version clears suppression and shows again.
+    Nothing restarts by itself."""
+    now = [0.0]
+    rig = Rig(clock=lambda: now[0])
     updater = FakeUpdater({UpdateCheck(): READY})
     updates = BackgroundUpdates(Updates(updater, ALPHA))
     updates.tell(rig.shown.found)
@@ -182,11 +188,15 @@ def test_later_still_hides_the_card_through_hourly_looks(qapp: QApplication) -> 
         button(rig, "home.update.later").click()
         assert rig.home.update_card.isHidden()
 
+        now[0] += 3600
         checking.timeout.emit()  # the next hourly look: the same version
         settle(updates)
         QApplication.processEvents()
+        assert rig.home.update_card.isHidden()
+
+        now[0] += 3600
         updater.feed[UpdateCheck()] = Update("0.3.0")
-        checking.timeout.emit()  # then a newer version on the following hour
+        checking.timeout.emit()  # then a strictly newer version on the following hour
         settle(updates)
         QApplication.processEvents()
 
@@ -197,7 +207,8 @@ def test_later_still_hides_the_card_through_hourly_looks(qapp: QApplication) -> 
             "find None False",
             "download 0.3.0",
         ]
-        assert rig.home.update_card.isHidden()
+        assert not rig.home.update_card.isHidden()
+        assert rig.home.update_title.text() == ready_line("0.3.0")
         assert rig.desktop.install_update.text() == tray_ready_line("0.3.0")
         assert rig.restarts == 0  # nothing restarts by itself
     finally:
@@ -206,17 +217,33 @@ def test_later_still_hides_the_card_through_hourly_looks(qapp: QApplication) -> 
 
 
 def test_later_asks_again_only_at_the_next_start(qapp: QApplication) -> None:
-    """Later hides Home's card for this run: the next looks - every few
-    hours - find it, or a newer one, and Home doesn't ask again. The tray's
-    line stays, quietly, for whoever wants it now."""
-    rig = Rig()
+    """Later hides Home's card for 24h for the same or older version while the
+    tray line stays available; after 24h or on a strictly newer version, Home
+    asks again without restarting."""
+    now = [0.0]
+    rig = Rig(clock=lambda: now[0])
     try:
         rig.found(Found.READY, READY)
         button(rig, "home.update.later").click()
         assert rig.home.update_card.isHidden()
-        rig.found(Found.READY, READY)  # the next look
-        rig.found(Found.READY, Update("0.3.0"))  # and a newer one
+
+        now[0] += REPROMPT_AFTER_SEC - 60
+        rig.found(Found.READY, READY)  # still within 24h: stays hidden
+        rig.found(Found.READY, Update("0.1.9"))  # older version: stays hidden
         assert rig.home.update_card.isHidden()
+        assert rig.desktop.install_update.text() == tray_ready_line("0.1.9")
+
+        now[0] += 60  # 24h elapsed: card reappears
+        rig.found(Found.READY, READY)
+        assert not rig.home.update_card.isHidden()
+        assert rig.home.update_title.text() == ready_line("0.2.0")
+
+        button(rig, "home.update.later").click()
+        assert rig.home.update_card.isHidden()
+        now[0] += 60  # strictly newer version clears suppression immediately
+        rig.found(Found.READY, Update("0.3.0"))
+        assert not rig.home.update_card.isHidden()
+        assert rig.home.update_title.text() == ready_line("0.3.0")
         assert rig.desktop.install_update.text() == tray_ready_line("0.3.0")
         assert rig.restarts == 0  # nothing restarts by itself
     finally:
@@ -475,6 +502,153 @@ def test_on_linux_trays_quit_applies_the_downloaded_update(
             "download 0.2.0",
             "apply at exit 0.2.0",
         ]
+    finally:
+        desktop.close()
+        shiboken6.delete(desktop)
+
+
+def test_on_windows_and_macos_normal_quit_applies_downloaded_update_without_restart(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Tray/Cmd+Q quit applies a downloaded update silently (restart=False) on
+    Windows and macOS when apply_on_quit=True."""
+    for channel in (ALPHA, "macos-arm64-alpha"):
+        updater = FakeUpdater({UpdateCheck(): READY})
+        updates = BackgroundUpdates(Updates(updater, channel, apply_on_quit=True))
+        updates.check()
+        settle(updates)
+
+        desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
+        monkeypatch.setattr(qapp, "exit", lambda _code=0, u=updates: u.at_exit())
+        try:
+            desktop.quit.trigger()
+            assert updater.calls == [
+                "find None False",
+                "download 0.2.0",
+                "apply at exit 0.2.0",
+            ]
+        finally:
+            desktop.close()
+            shiboken6.delete(desktop)
+
+
+def test_on_macos_not_writable_card_shows_applications_copy_and_button(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """On macOS, the not-writable card tells the learner to move Polyglotic to
+    Applications and labels the recovery button 'Move to Applications and update'."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+    rig = Rig()
+    try:
+        rig.found(Found.NOT_WRITABLE, None)
+        assert not rig.home.not_writable_card.isHidden()
+        assert "Applications" in rig.home.not_writable_notice.text()
+        assert "~/Applications" not in rig.home.not_writable_notice.text()
+        label = button(rig, "home.update.open_folder").text()
+        assert label == "Move to Applications and update"
+        assert "&" not in label
+    finally:
+        rig.close()
+
+
+def test_recover_not_writable_on_macos_moves_reopens_and_quits_when_translocated(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """When translocated on macOS, the recovery helper moves the app, reopens
+    it from Applications, and quits cleanly via desktop.request_quit."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+    moved_to = tmp_path / "Applications" / "Polyglotic.app"
+
+    class TranslocatedPlace:
+        bundle = tmp_path / "Downloads" / "Polyglotic.app"
+
+        def __init__(self) -> None:
+            self.reopened: list[Path] = []
+
+        def translocated(self) -> bool:
+            return True
+
+        def move(self) -> Path:
+            return moved_to
+
+        def reopen(self, app: Path) -> None:
+            self.reopened.append(app)
+
+    place = TranslocatedPlace()
+    desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
+    exited: list[int] = []
+    told: list[object] = []
+    opened: list[Path] = []
+    monkeypatch.setattr(qapp, "exit", exited.append)
+    try:
+        assert (
+            recover_not_writable(
+                desktop=desktop,
+                place=place,
+                tell=told.append,
+                open_folder=opened.append,
+            )
+            is True
+        )
+        assert place.reopened == [moved_to]
+        assert exited == [0]
+        assert told == []
+        assert opened == []
+    finally:
+        desktop.close()
+        shiboken6.delete(desktop)
+
+
+@pytest.mark.parametrize("is_translocated", [True, False])
+def test_recover_not_writable_on_macos_falls_back_to_instructions_and_finder(
+    qapp: QApplication,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    is_translocated: bool,
+) -> None:
+    """When move() fails with OSError or the bundle is not translocated
+    (read-only mount / unwritable folder), show manual move instructions and
+    open the bundle's parent folder in Finder without quitting."""
+    monkeypatch.setattr(sys, "platform", "darwin")
+    parent_dir = tmp_path / "ReadOnlyMount"
+    parent_dir.mkdir()
+
+    class StubPlace:
+        bundle = parent_dir / "Polyglotic.app"
+
+        def __init__(self) -> None:
+            self.moved = False
+
+        def translocated(self) -> bool:
+            return is_translocated
+
+        def move(self) -> Path:
+            self.moved = True
+            raise OSError("permission denied")
+
+        def reopen(self, app: Path) -> None:
+            raise AssertionError("should not reopen")
+
+    place = StubPlace()
+    desktop = DesktopApp(MemorySettingsStore(), None, FakeAppList())
+    exited: list[int] = []
+    told: list[object] = []
+    opened: list[Path] = []
+    monkeypatch.setattr(qapp, "exit", exited.append)
+    try:
+        assert (
+            recover_not_writable(
+                desktop=desktop,
+                place=place,
+                tell=told.append,
+                open_folder=opened.append,
+            )
+            is False
+        )
+        assert place.moved is is_translocated
+        assert told == [None]
+        assert opened == [parent_dir]
+        assert exited == []
     finally:
         desktop.close()
         shiboken6.delete(desktop)

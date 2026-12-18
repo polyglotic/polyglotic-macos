@@ -204,14 +204,18 @@ class VelopackUpdater:
         open_url: Callable[..., Any] | None = None,
         appimage: AppImage | None = None,
         at_exit: Callable[[Callable[[], None]], object] = atexit.register,
+        can_write: Callable[[], bool] | None = None,
     ) -> None:
         """`open_url`: how the signed feed's files are fetched - main's is
         connection.tls's (decision 0104); urllib's own when None.
         `appimage`: the AppImage this copy runs from, on Linux
         (`this_appimage`); `at_exit`: how a downloaded update is left to
-        apply as the app exits there (Python's `atexit`, but in tests)."""
+        apply as the app exits there (Python's `atexit`, but in tests);
+        `can_write`: optional pre-download writability check (e.g. macOS
+        translocation / bundle permissions)."""
         self._source = feed_source(feed)
         self._appimage = appimage
+        self._can_write = can_write
         self._at_exit = at_exit
         self._exit_hooked = False
         self._pending: Update | None = None
@@ -247,23 +251,30 @@ class VelopackUpdater:
         ] = {}
         self._channel_of: dict[Update, str] = {}
         """The channel each update was found on (the signed feed's folder)."""
-        self._managers: dict[tuple[str | None, bool], velopack.UpdateManager] = {}
+        self._lookup_of: dict[Update, tuple[str | None, bool]] = {}
+        """The `(channel, allow_downgrade)` arguments each update was found with."""
+        self._managers: dict[tuple[str | None, bool, bool], velopack.UpdateManager] = {}
 
-    def _manager(self, channel: str | None, downgrade: bool) -> velopack.UpdateManager:
-        key = (channel, downgrade)
+    def _manager(
+        self, channel: str | None, downgrade: bool, *, deltas: bool | None = None
+    ) -> velopack.UpdateManager:
+        target_channel = channel or self._installed_channel
+        if deltas is None:
+            use_deltas = self._signed is None or self._signed.deltas_usable(
+                target_channel
+            )
+        else:
+            use_deltas = deltas
+        key = (channel, downgrade, use_deltas)
         if key not in self._managers:
             options = velopack.UpdateOptions(
                 AllowVersionDowngrade=downgrade,
-                MaximumDeltasBeforeFallback=MAX_DELTAS
-                if self._signed is None
-                else NO_DELTAS,
+                MaximumDeltasBeforeFallback=MAX_DELTAS if use_deltas else NO_DELTAS,
                 ExplicitChannel=channel,
             )
             source = self._source
             if self._signed is not None:  # the checked folder, never the network
-                source = str(
-                    self._signed.folder_for(channel or self._installed_channel)
-                )
+                source = str(self._signed.folder_for(target_channel))
             if self._appimage is not None:  # this user's packages
                 self._managers[key] = velopack.UpdateManager(
                     source, options, self._appimage.locator()
@@ -283,12 +294,13 @@ class VelopackUpdater:
         return True
 
     def find(self, channel: str | None, allow_downgrade: bool) -> Update | None:
+        target_channel = channel or self._installed_channel
         try:
             if self._signed is not None:  # FeedNotTrusted stops here
                 # the feed only: the package waits for `download`, which a
                 # metered connection may hold back
                 self._signed.refresh(
-                    channel or self._installed_channel,
+                    target_channel,
                     self._installed_version,
                     switching=channel is not None,
                     package=False,
@@ -303,14 +315,16 @@ class VelopackUpdater:
         if info is None:
             return None
         target = info.TargetFullRelease
+        use_deltas = self._signed is None or self._signed.deltas_usable(target_channel)
         update = Update(
             target.Version,
             info.IsDowngrade,
             target.NotesMarkdown or "",
-            download_size(info, deltas=self._signed is None),
+            download_size(info, deltas=use_deltas),
         )
         self._found[update] = (info, manager)
-        self._channel_of[update] = channel or self._installed_channel
+        self._channel_of[update] = target_channel
+        self._lookup_of[update] = (channel, allow_downgrade)
         log.info(
             "update found: %s%s, %.1f MB to download",
             update.version,
@@ -318,6 +332,17 @@ class VelopackUpdater:
             update.size / 1_000_000,
         )
         return update
+
+    def _full_package_download(
+        self, update: Update
+    ) -> tuple[velopack.UpdateInfo, velopack.UpdateManager]:
+        channel, allow_downgrade = self._lookup_of[update]
+        fallback_manager = self._manager(channel, allow_downgrade, deltas=False)
+        fallback_info = fallback_manager.check_for_updates()
+        if fallback_info is None:
+            raise RuntimeError("fallback full update not found in verified feed")
+        self._found[update] = (fallback_info, fallback_manager)
+        return fallback_info, fallback_manager
 
     def download(self, update: Update) -> None:
         info, manager = self._found[update]
@@ -332,10 +357,40 @@ class VelopackUpdater:
                 "inside" if appimage.at_home() else "outside",
             )
             raise NotWritable(NOT_WRITABLE)
+        if self._can_write is not None and not self._can_write():
+            log.warning(
+                "update %s not downloaded: the app's location isn't writable;"
+                " move Polyglotic to Applications and open it from there",
+                update.version,
+            )
+            raise NotWritable(NOT_WRITABLE)
         try:
+            used_deltas: bool | None = None
             if self._signed is not None:  # checked into its folder first
-                self._signed.fetch_package(self._channel_of[update])
-            manager.download_updates(info)
+                channel = self._channel_of[update]
+                wants_deltas = bool(
+                    info.BaseRelease is not None
+                    and 0 < len(list(info.DeltasToTarget)) <= MAX_DELTAS
+                )
+                if not wants_deltas and self._signed.deltas_usable(channel):
+                    self._signed.disable_deltas(channel)
+                used_deltas = self._signed.fetch_package(channel)
+                if used_deltas is False and info.DeltasToTarget:
+                    info, manager = self._full_package_download(update)
+            try:
+                manager.download_updates(info)
+            except Exception as e:
+                if self._signed is None or used_deltas is not True:
+                    raise
+                from polyglotic_desktop.adapters.signed_feed import failure_named
+
+                log.warning(
+                    "delta update apply failed (%s); falling back to full package",
+                    failure_named(e),
+                )
+                self._signed.fetch_package(self._channel_of[update], deltas=False)
+                info, manager = self._full_package_download(update)
+                manager.download_updates(info)
         except Exception as e:  # Velopack's, the network's, FeedNotTrusted
             from polyglotic_desktop.adapters.signed_feed import failure_named
 

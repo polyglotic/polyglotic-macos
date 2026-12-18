@@ -12,12 +12,14 @@ writes Python frame locations (never locals) using :mod:`faulthandler`.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import secrets
 import sys
 import threading
 import time
+import types
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -142,6 +144,28 @@ def hard_exit(code: int) -> None:
     os._exit(code)  # elsewhere; and on Windows if that was refused
 
 
+def _step_label(step: Callable[[], None]) -> str:
+    """Content-free callable label without arguments or file paths."""
+    target: object = step
+    while isinstance(target, functools.partial):
+        target = target.func
+    owner = getattr(target, "__self__", None)
+    name = getattr(target, "__name__", None)
+    if owner is not None and isinstance(name, str) and name:
+        owner_name = (
+            owner.__name__
+            if isinstance(owner, (type, types.ModuleType))
+            else type(owner).__name__
+        )
+        return f"{owner_name}.{name}"
+    qualname = getattr(target, "__qualname__", None)
+    if isinstance(qualname, str) and qualname and "<locals>." not in qualname:
+        return qualname
+    if isinstance(name, str) and name:
+        return name
+    return type(target).__name__
+
+
 class CleanShutdown:
     """Run the one ordered shutdown path, once, with a hard deadline."""
 
@@ -151,17 +175,22 @@ class CleanShutdown:
         *,
         deadline: float = QUIT_DEADLINE_SECONDS,
         timed_out: Callable[[str], None],
+        timeout_details: Callable[[str], None] | None = None,
         force_exit: Callable[[int], None] = hard_exit,
         before_force_exit: Callable[[], None] | None = None,
     ) -> None:
         self._steps = steps
         self._deadline = deadline
         self._timed_out = timed_out
+        self._timeout_details = timeout_details
         self._force_exit = force_exit
         self._before_force_exit = before_force_exit or (lambda: None)
         self._lock = threading.Lock()
         self._started = False
         self._part = "starting"
+        self._active_label: str | None = None
+        self._active_started: float | None = None
+        self._completed: list[tuple[str, float]] = []
 
     def __call__(self) -> None:
         with self._lock:
@@ -170,7 +199,25 @@ class CleanShutdown:
             self._started = True
 
         def force() -> None:
-            self._timed_out(self._part)
+            with self._lock:
+                part = self._part
+                active_label = self._active_label
+                active_started = self._active_started
+                completed = list(self._completed)
+                now = time.monotonic()
+            self._timed_out(part)
+            if self._timeout_details is not None:
+                active = (
+                    f"{active_label} ({max(0.0, (now - active_started) * 1000.0):.1f} ms)"
+                    if active_label is not None and active_started is not None
+                    else "none"
+                )
+                done = (
+                    ", ".join(f"{name}={ms:.1f} ms" for name, ms in completed)
+                    if completed
+                    else "none"
+                )
+                self._timeout_details(f"part={part} active={active}; completed={done}")
             # Evidence of a running process must never survive an intentional
             # deadline exit.  This hook is deliberately independent of the
             # possibly hung ordered cleanup thread.
@@ -183,8 +230,20 @@ class CleanShutdown:
         deadline.start()
         try:
             for part, step in self._steps:
-                self._part = part
-                step()
+                label = _step_label(step)
+                started = time.monotonic()
+                with self._lock:
+                    self._part = part
+                    self._active_label = label
+                    self._active_started = started
+                try:
+                    step()
+                finally:
+                    elapsed_ms = max(0.0, (time.monotonic() - started) * 1000.0)
+                    with self._lock:
+                        self._completed.append((label, elapsed_ms))
+                        self._active_label = None
+                        self._active_started = None
         finally:
             deadline.cancel()
 

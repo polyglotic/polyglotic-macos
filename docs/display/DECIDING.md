@@ -20,7 +20,7 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/views/card_window_defaults.py` | 175 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui_next/views/cards.py` | 162 | 7 | 3 | 0 | 3 | 0 | 32 |
 | `ui_next/views/dwell.py` | 106 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `ui_next/views/flow.py` | 1199 | 52 | 36 | 0 | 36 | 0 | 235 |
+| `ui_next/views/flow.py` | 1199 | 52 | 35 | 0 | 35 | 0 | 256 |
 | `ui_next/views/lab.py` | 65 | 4 | 3 | 0 | 3 | 0 | 7 |
 | `ui_next/views/links.py` | 97 | 3 | 3 | 0 | 3 | 0 | 13 |
 | `ui_next/views/placement.py` | 403 | 24 | 17 | 0 | 17 | 0 | 95 |
@@ -39,7 +39,7 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/system_move.py` | 430 | 25 | 18 | 0 | 18 | 0 | 56 |
 | `ui_next/caption_paint.py` | 61 | 3 | 1 | 0 | 1 | 0 | 4 |
 | `ui_next/caption_notices.py` | 90 | 2 | 1 | 1 | 0 | 0 | 0 |
-| `ui_next/live_pill.py` | 162 | 13 | 7 | 1 | 6 | 0 | 22 |
+| `ui_next/live_pill.py` | 170 | 13 | 7 | 1 | 6 | 0 | 26 |
 | `ui_next/caption/appearance.py` | 223 | 13 | 7 | 1 | 6 | 0 | 9 |
 | `ui_next/caption/band.py` | 656 | 61 | 12 | 12 | 0 | 0 | 0 |
 | `ui_next/caption/frames.py` | 286 | 19 | 16 | 3 | 13 | 0 | 62 |
@@ -54,7 +54,7 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/caption/selection.py` | 152 | 9 | 7 | 0 | 7 | 0 | 25 |
 | `ui_next/caption/widgets.py` | 432 | 28 | 14 | 13 | 1 | 0 | 7 |
 | `ui_next/caption/wording.py` | 156 | 14 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **26190** | **1610** | **939** | **129** | **810** | **39** | **3567** |
+| **All** | **26198** | **1610** | **938** | **129** | **809** | **39** | **3592** |
 
 | Set aside because | Functions |
 |---|---:|
@@ -540,7 +540,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `Glide.hurry`: 7 choice(s); when
 - `Glide.to`: 17 choice(s); when
 
-### `ui_next/views/flow.py` (36)
+### `ui_next/views/flow.py` (35)
 
 - `_Side.__init__`: 3 choice(s); what, where
 - `_Side.width`: 1 choice(s); where
@@ -556,21 +556,20 @@ Every function in the display's files that makes a choice about a caption's look
 - `_tight`: 1 choice(s); what
 - `Flow.__init__`: 1 choice(s); unsorted
 - `Flow._side`: 5 choice(s); what
-- `Flow.compose`: 39 choice(s); what, where, when
+- `Flow.compose`: 51 choice(s); what, where, when
 - `Flow.compose.close`: 4 choice(s); what, where
 - `Flow.compose.block`: 5 choice(s); what, where
-- `Flow._translation_boundary`: 1 choice(s); what, where
+- `Flow._translation_boundary`: 7 choice(s); what, where
 - `Flow._remap_boundary`: 5 choice(s); unsorted
 - `Flow._boundaries`: 4 choice(s); what
 - `Flow._segments`: 10 choice(s); what, where
 - `Flow._room`: 4 choice(s); what, where
-- `Flow._frozen_segments`: 23 choice(s); what, where
-- `Flow._frozen_segments.position`: 1 choice(s); what, where
-- `Flow._frozen_segments.cut`: 5 choice(s); what
+- `Flow._join_piece`: 2 choice(s); unsorted
+- `Flow._frozen_cut`: 27 choice(s); what, where
 - `Flow._starts`: 2 choice(s); what, where, ink
 - `Flow._fits`: 1 choice(s); where
 - `Flow._place`: 1 choice(s); where, ink
-- `Flow._split`: 32 choice(s); what, where
+- `Flow._split`: 35 choice(s); what, where
 - `Flow._paired_break`: 14 choice(s); what, where, ink, when
 - `Flow._paired_break.nearest`: 2 choice(s); where
 - `Flow._meant_cut`: 7 choice(s); what, where
@@ -820,7 +819,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `LivePill.name`: 1 choice(s); what
 - `LivePill._height`: 3 choice(s); where
 - `LivePill.fit`: 1 choice(s); where
-- `LivePill._refit`: 15 choice(s); what, where
+- `LivePill._refit`: 19 choice(s); what, where
 - `LivePill._refit.needs`: 1 choice(s); where
 
 ### `ui_next/caption/appearance.py` (6)

@@ -1,5 +1,6 @@
 """Run the actual distribution steps with stand-ins for Apple and Velopack."""
 
+import hashlib
 import os
 import plistlib
 import shutil
@@ -112,6 +113,7 @@ def tools(root: Path) -> None:
     target.mkdir(parents=True)
     for name in (
         "macos_codesign.sh",
+        "macos_dmg.sh",
         "macos_notary.sh",
         "macos.entitlements",
         "pack.sh",
@@ -130,6 +132,9 @@ elif [ "$1" = --verify ]; then
   if [[ "$2" == -R=* ]]; then
     [[ "$2" == *"certificate leaf = H\"$POLYGLOTIC_CODESIGN_IDENTITY\"" ]]
     test "$RESULT" != WrongSigner
+  elif [ "$2" = --strict ]; then
+    echo "verify $*" >> dmg-calls
+    test "$RESULT" != BadDmgSig
   fi
 else
   echo "$*" >> signed
@@ -145,9 +150,23 @@ echo "$1 $2" >> calls
 case "$1 $2" in
   "notarytool submit")
     [[ "$*" == *" --wait "* && "$*" == *"--keychain-profile polyglotic"* ]]
-    if [ "$RESULT" = Invalid ]; then echo '{"status":"Invalid"}'; else echo '{"status":"Accepted"}'; fi ;;
-  "stapler staple") touch "$3/ticket" ;;
-  "stapler validate") test -f "$3/ticket" ;;
+    if [ "$RESULT" = Invalid ] || { [ "$RESULT" = DmgInvalid ] && [[ "$3" == *.dmg ]]; }; then
+      echo '{"status":"Invalid"}'
+    else
+      echo '{"status":"Accepted"}'
+    fi ;;
+  "stapler staple")
+    if [ -d "$3" ]; then
+      touch "$3/ticket"
+    elif [ "$RESULT" != MissingTicket ]; then
+      touch "${3}.ticket"
+    fi ;;
+  "stapler validate")
+    if [ -d "$3" ]; then
+      test -f "$3/ticket"
+    else
+      test -f "${3}.ticket"
+    fi ;;
   *) exit 1 ;;
 esac
 """,
@@ -167,6 +186,7 @@ grep -Fx '{"status":"Accepted"}'
 echo "Fixture signer" >&2
 echo "$*" >> calls
 test "$RESULT" != Refused
+if [ "$RESULT" = DmgRefused ] && [[ "$*" == *.dmg ]]; then exit 1; fi
 """,
     )
     tool(
@@ -174,9 +194,15 @@ test "$RESULT" != Refused
         "ditto",
         r"""
 if [ "$1" = -x ]; then
-  mkdir -p "$4/Polyglotic Preview.app"
-  if [ "$RESULT" != Lost ]; then cp "$3" "$4/Polyglotic Preview.app/ticket"; fi
-elif [ "$1" = dist/Polyglotic.app ]; then
+  if [[ "$3" == *-Portable.zip ]]; then
+    mkdir -p "$4/Polyglotic.app/Contents/MacOS"
+    cp "$3" "$4/Polyglotic.app/ticket"
+    touch "$4/Polyglotic.app/Contents/MacOS/UpdateMac"
+  else
+    mkdir -p "$4/Polyglotic Preview.app"
+    if [ "$RESULT" != Lost ]; then cp "$3" "$4/Polyglotic Preview.app/ticket"; fi
+  fi
+elif [ $# -eq 2 ]; then
   cp -r "$1" "$2"
 elif [ "$3" = --sequesterRsrc ]; then
   cp "$5/ticket" "$6"
@@ -187,10 +213,82 @@ fi
     )
     tool(
         root,
+        "ln",
+        r"""
+echo "ln $*" >> dmg-calls
+test "$1" = -s
+printf '%s\n' "$2" > "$3"
+""",
+    )
+    tool(
+        root,
+        "sleep",
+        'echo "sleep $*" >> dmg-calls\n',
+    )
+    tool(
+        root,
+        "hdiutil",
+        r"""
+echo "Fixture signer" >&2
+echo "hdiutil $*" >> dmg-calls
+test "$1" = create
+if [ "${RESULT:-}" = BadHdiutil ]; then exit 1; fi
+if [ "${RESULT:-}" = TransientHdiutil ]; then
+  echo x >> hdiutil-attempts
+  if [ "$(wc -l < hdiutil-attempts)" -lt 3 ]; then exit 1; fi
+fi
+shift
+volname="" srcfolder="" fmt="" ov="" out=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -volname) volname=$2; shift 2 ;;
+    -srcfolder) srcfolder=$2; shift 2 ;;
+    -format) fmt=$2; shift 2 ;;
+    -ov) ov=1; shift ;;
+    *) out=$1; shift ;;
+  esac
+done
+test -n "$volname" && test -d "$srcfolder" && test "$fmt" = UDZO && test "$ov" = 1 && test -n "$out"
+test "$(cat "$srcfolder/Applications")" = "/Applications"
+app_dir=$(find "$srcfolder" -maxdepth 1 -mindepth 1 -type d -name '*.app' | head -n 1)
+test -n "$app_dir"
+has_update_mac=no
+if [ -f "$app_dir/Contents/MacOS/UpdateMac" ]; then has_update_mac=yes; fi
+has_ticket=no
+if [ -f "$app_dir/ticket" ]; then has_ticket=yes; fi
+rm -f "${out}.ticket"
+printf 'volname=%s\nformat=%s\napp=%s\nlinks=%s\nhas_update_mac=%s\nhas_ticket=%s\n' \
+  "$volname" "$fmt" "$(basename "$app_dir")" "$(cat "$srcfolder/Applications")" \
+  "$has_update_mac" "$has_ticket" > "$out"
+""",
+    )
+    tool(
+        root,
         "plutil",
         'if [ "$RESULT" != WrongApp ]; then echo io.polyglotic.desktop.preview; fi',
     )
-    tool(root, "shasum", 'test -f "$3"\n')
+    tool(
+        root,
+        "shasum",
+        r"""
+test "$1" = -a && test "$2" = 256
+shift 2
+if [ "$1" = -c ]; then
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum -c "$2"
+  else
+    /usr/bin/shasum -a 256 -c "$2"
+  fi
+else
+  test -f "$1"
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1" | sed 's/ \*/  /'
+  else
+    /usr/bin/shasum -a 256 "$1"
+  fi
+fi
+""",
+    )
 
 
 def test_preview_verifies_the_extracted_ticket_before_upload(tmp_path: Path) -> None:
@@ -203,14 +301,31 @@ def test_preview_verifies_the_extracted_ticket_before_upload(tmp_path: Path) -> 
         "Invalid",
         "Lost",
         "Refused",
+        "BadDmgSig",
+        "DmgInvalid",
+        "MissingTicket",
+        "DmgRefused",
         "Accepted",
     ):
         app = tmp_path / "dist/Polyglotic.app"
         app.mkdir(parents=True, exist_ok=True)
         (app / "ticket").unlink(missing_ok=True)
+        (tmp_path / "build/package/Polyglotic-macos-arm64.dmg").unlink(missing_ok=True)
+        (tmp_path / "build/package/Polyglotic-macos-arm64.dmg.ticket").unlink(
+            missing_ok=True
+        )
         script = step("macos_notary.sh submit")
         run = exercise(tmp_path, script, RESULT=result, SIGNING_KEYCHAIN="temporary")
         assert (run.returncode == 0) == (result == "Accepted"), (result, run.stderr)
+    dmg = tmp_path / "build/package/Polyglotic-macos-arm64.dmg"
+    assert dmg.read_text(encoding="utf-8").splitlines() == [
+        "volname=Polyglotic Preview",
+        "format=UDZO",
+        "app=Polyglotic Preview.app",
+        "links=/Applications",
+        "has_update_mac=no",
+        "has_ticket=yes",
+    ]
     uploads = [
         s
         for s in steps()
@@ -218,6 +333,25 @@ def test_preview_verifies_the_extracted_ticket_before_upload(tmp_path: Path) -> 
     ]
     assert len(uploads) == 1 and "success() && inputs.keep_app" in uploads[0]["if"]
     assert "continue-on-error" not in uploads[0]
+    dmg_uploads = [
+        s
+        for s in steps()
+        if s.get("with", {}).get("path") == "build/package/Polyglotic-macos-arm64.dmg"
+    ]
+    assert len(dmg_uploads) == 1
+    assert (
+        dmg_uploads[0]["name"]
+        == "Keep the packed preview's dmg (only when asked; 1 day)"
+    )
+    assert "success() && inputs.keep_app" in dmg_uploads[0]["if"]
+    assert dmg_uploads[0]["with"] == {
+        "name": "macos-preview-dmg-${{ github.run_id }}",
+        "path": "build/package/Polyglotic-macos-arm64.dmg",
+        "retention-days": 1,
+        "if-no-files-found": "error",
+        "compression-level": 0,
+    }
+    assert "continue-on-error" not in dmg_uploads[0]
     assert "POLYGLOTIC_BUILD_FLAVOUR=preview" in step("TAG=v")
     assert "--flavour" in step("tools.package.build")
 
@@ -276,3 +410,201 @@ test -f "$app/ticket"
         "stapler validate",
         "-a -vvv --type execute stage folder/Polyglotic.app",
     ]
+
+
+def test_macos_dmg_signs_notarises_and_verifies_without_app_entitlements(
+    tmp_path: Path,
+) -> None:
+    tools(tmp_path)
+    app = tmp_path / "dist/Polyglotic.app"
+    app.mkdir(parents=True)
+    (app / "ticket").write_text("stapled", encoding="utf-8")
+
+    # Rejects missing app bundle, invalid or empty identities and unset keychain.
+    for target, identity, keychain in (
+        ("dist/Missing.app", FINGERPRINT, "temporary"),
+        ("dist/Polyglotic.app", "", "temporary"),
+        ("dist/Polyglotic.app", "-", "temporary"),
+        ("dist/Polyglotic.app", "A" * 39, "temporary"),
+        ("dist/Polyglotic.app", "G" * 40, "temporary"),
+        ("dist/Polyglotic.app", FINGERPRINT, ""),
+    ):
+        run = exercise(
+            tmp_path,
+            f'bash tools/package/macos_dmg.sh "{target}" build/out.dmg',
+            POLYGLOTIC_CODESIGN_IDENTITY=identity,
+            SIGNING_KEYCHAIN=keychain,
+            RESULT="Accepted",
+        )
+        assert run.returncode != 0
+        assert "Mac DMG distribution failed during input validation" in run.stderr
+        assert not (tmp_path / "build/out.dmg").exists()
+        assert not (tmp_path / "signed").exists()
+        assert not (tmp_path / "dmg-calls").exists()
+
+    # Rejects creation, signature verification, notarisation, ticket and Gatekeeper failures.
+    for result, expected_stage in (
+        ("BadHdiutil", "DMG creation"),
+        ("BadDmgSig", "DMG signature verification"),
+        ("Invalid", "Apple notarisation"),
+        ("MissingTicket", "ticket validation"),
+        ("Refused", "Gatekeeper assessment"),
+    ):
+        for artifact in (
+            "calls",
+            "dmg-calls",
+            "signed",
+            "hdiutil-attempts",
+            "build/out.dmg",
+        ):
+            (tmp_path / artifact).unlink(missing_ok=True)
+        run = exercise(
+            tmp_path,
+            "bash tools/package/macos_dmg.sh dist/Polyglotic.app build/out.dmg",
+            SIGNING_KEYCHAIN="temporary",
+            RESULT=result,
+        )
+        assert run.returncode != 0, (result, run.stderr)
+        assert f"Mac DMG distribution failed during {expected_stage}" in run.stderr
+        if result == "BadHdiutil":
+            bad_calls = (
+                (tmp_path / "dmg-calls").read_text(encoding="utf-8").splitlines()
+            )
+            assert sum(line.startswith("hdiutil ") for line in bad_calls) == 3
+            assert bad_calls.count("sleep 2") == 2
+            assert not (tmp_path / "build/out.dmg").exists()
+            assert not (tmp_path / "signed").exists()
+
+    # Retries transient hdiutil create failures up to 3 attempts and succeeds.
+    for artifact in (
+        "calls",
+        "dmg-calls",
+        "signed",
+        "hdiutil-attempts",
+        "build/out.dmg",
+    ):
+        (tmp_path / artifact).unlink(missing_ok=True)
+    run = exercise(
+        tmp_path,
+        "bash tools/package/macos_dmg.sh dist/Polyglotic.app build/out.dmg",
+        SIGNING_KEYCHAIN="temporary",
+        RESULT="TransientHdiutil",
+    )
+    assert run.returncode == 0, run.stderr
+    retry_calls = (tmp_path / "dmg-calls").read_text(encoding="utf-8").splitlines()
+    assert sum(line.startswith("hdiutil ") for line in retry_calls) == 3
+    assert retry_calls.count("sleep 2") == 2
+
+    # Happy path: default volume name from .app, UDZO, /Applications link, no entitlements.
+    for artifact in (
+        "calls",
+        "dmg-calls",
+        "signed",
+        "hdiutil-attempts",
+        "build/out.dmg",
+    ):
+        (tmp_path / artifact).unlink(missing_ok=True)
+    run = exercise(
+        tmp_path,
+        "bash tools/package/macos_dmg.sh dist/Polyglotic.app build/out.dmg",
+        SIGNING_KEYCHAIN="temporary",
+        RESULT="Accepted",
+    )
+    assert run.returncode == 0, run.stderr
+    assert (
+        "Developer ID DMG signature, ticket and Gatekeeper checks passed" in run.stderr
+    )
+    assert (tmp_path / "build/out.dmg").read_text(encoding="utf-8").splitlines() == [
+        "volname=Polyglotic",
+        "format=UDZO",
+        "app=Polyglotic.app",
+        "links=/Applications",
+        "has_update_mac=no",
+        "has_ticket=yes",
+    ]
+    signed_lines = (tmp_path / "signed").read_text(encoding="utf-8").splitlines()
+    assert signed_lines == [
+        f"--force --timestamp --sign {FINGERPRINT} --keychain temporary build/out.dmg"
+    ]
+    assert "--entitlements" not in signed_lines[0]
+    assert "macos.entitlements" not in signed_lines[0]
+    assert "--options" not in signed_lines[0]
+    assert "runtime" not in signed_lines[0]
+    dmg_calls = (tmp_path / "dmg-calls").read_text(encoding="utf-8").splitlines()
+    assert any(line.startswith("ln -s /Applications ") for line in dmg_calls)
+    assert any(
+        line.startswith("hdiutil create -volname Polyglotic -srcfolder ")
+        and "-ov -format UDZO build/out.dmg" in line
+        for line in dmg_calls
+    )
+    assert "verify --verify --strict build/out.dmg" in dmg_calls
+    assert (tmp_path / "calls").read_text(encoding="utf-8").splitlines() == [
+        "notarytool submit",
+        "stapler staple",
+        "stapler validate",
+        "-a -t open --context context:primary-signature -vvv build/out.dmg",
+    ]
+
+
+def test_release_dmg_step_packages_portable_app_and_updates_checksums(
+    tmp_path: Path,
+) -> None:
+    tools(tmp_path)
+    (tmp_path / "dist/Polyglotic.app/Contents/MacOS").mkdir(parents=True)
+    channel = "macos-arm64-alpha"
+    release_dir = tmp_path / "build/package/release"
+    release_dir.mkdir(parents=True)
+    portable = release_dir / f"Polyglotic-{channel}-Portable.zip"
+    portable_bytes = b"portable zip payload"
+    portable.write_bytes(portable_bytes)
+    portable_hash = hashlib.sha256(portable_bytes).hexdigest()
+    sums = release_dir / "SHA256SUMS"
+
+    script = step("Polyglotic-$CHANNEL.dmg")
+    for result in ("BadDmgSig", "Invalid", "MissingTicket", "Refused", "Accepted"):
+        sums.write_text(
+            f"{portable_hash}  {portable.name}\n", encoding="utf-8", newline="\n"
+        )
+        dmg = release_dir / f"Polyglotic-{channel}.dmg"
+        dmg.unlink(missing_ok=True)
+        (release_dir / f"Polyglotic-{channel}.dmg.ticket").unlink(missing_ok=True)
+        (tmp_path / "signed").unlink(missing_ok=True)
+        run = exercise(
+            tmp_path,
+            script,
+            CHANNEL=channel,
+            SIGNING_KEYCHAIN="temporary",
+            RESULT=result,
+        )
+        assert (run.returncode == 0) == (result == "Accepted"), (result, run.stderr)
+
+    dmg = release_dir / f"Polyglotic-{channel}.dmg"
+    assert dmg.read_text(encoding="utf-8").splitlines() == [
+        "volname=Polyglotic",
+        "format=UDZO",
+        "app=Polyglotic.app",
+        "links=/Applications",
+        "has_update_mac=yes",
+        "has_ticket=yes",
+    ]
+    dmg_hash = hashlib.sha256(dmg.read_bytes()).hexdigest()
+    assert sums.read_text(encoding="utf-8").splitlines() == [
+        f"{portable_hash}  {portable.name}",
+        f"{dmg_hash}  {dmg.name}",
+    ]
+    signed_lines = (tmp_path / "signed").read_text(encoding="utf-8").splitlines()
+    assert len(signed_lines) == 1
+    assert "--entitlements" not in signed_lines[0]
+    assert "--options" not in signed_lines[0]
+
+    workflow_steps = steps()
+    runs = [s.get("run", "") for s in workflow_steps]
+    pack_idx = next(i for i, r in enumerate(runs) if "tools/package/pack.sh" in r)
+    dmg_idx = next(i for i, r in enumerate(runs) if "Polyglotic-$CHANNEL.dmg" in r)
+    upload_idx = next(
+        i
+        for i, s in enumerate(workflow_steps)
+        if s.get("with", {}).get("path") == "build/package/release/"
+    )
+    assert pack_idx < dmg_idx < upload_idx
+    assert workflow_steps[dmg_idx]["if"] == "${{ success() && inputs.release }}"

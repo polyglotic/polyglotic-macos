@@ -62,7 +62,7 @@ from polyglotic_desktop.core.shared import EntryId
 from polyglotic_desktop.core.shared.open_beta import UsageMeter
 from polyglotic_desktop.perf import spans, trace
 from polyglotic_desktop.ports.history import LineRef, SessionLine
-from polyglotic_desktop.ui_next import reading_lines, style
+from polyglotic_desktop.ui_next import canvas_host, reading_lines, style
 from polyglotic_desktop.ui_next.above_all import (
     CAPTION_TASKBAR,
     PASSIVE_TOOL_FLAGS,
@@ -403,6 +403,9 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     upgrade_wanted = Signal()
     """Get Plus on the notice line."""
 
+    _mouse_anchor = canvas_host.HoldAttr[Anchor | None]("anchor")
+    _mouse_hold_needs_reentry = canvas_host.HoldAttr[bool]("needs_reentry")
+
     def __init__(
         self,
         key: str,
@@ -464,7 +467,10 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._saved_occurrences = self._bookmarks.entries
         self._panel_word_count = 0
         self._line_bookmarks = LineBookmarkController(
-            self, self._bookmarks, self._bookmarks_changed, caption=True
+            self,
+            self._bookmarks,
+            lambda: interactions.bookmarks_changed(self),
+            caption=True,
         )
         self._line_bookmarks.saved.connect(self.line_saved)
         self._line_bookmarks.open_requested.connect(self.saved_sentence_wanted)
@@ -543,12 +549,10 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             PASSIVE_TOOL_FLAGS,
         )
         """Locked, the mouse resting on its lock shows Unlock there."""
-        self._holding = False
+        self._closing = False
         self._hold_timer = QTimer(self, singleShot=True)
         self._hold_timer.timeout.connect(lambda: self.let_in(animate=True))
-        self._mouse_anchor: Anchor | None = None
-        """The scroll held where the view stood for the mouse."""
-        self._mouse_hold_needs_reentry = False
+        self._hover_hold = scrolling.make_hover_hold(self)
         self.setWindowTitle(_tr("{app} captions").format(app=label.name))
 
         view = presentation.new_view(self)
@@ -561,7 +565,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
                 and self.card.pinned
                 and not self.card.selection.empty
             ),
-            self._held_changed,
+            lambda: interactions.held_changed(self),
         )
         """What's selected across its captions, and kept."""
         self._hovered_line: int | None = None
@@ -783,19 +787,19 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         return pos - QPointF(self.canvas.pos())
 
     def _hold(self) -> None:
-        scrolling.hold(self)
+        self._hover_hold.hold()
 
     def _stop_glide(self) -> None:
-        scrolling.stop_glide(self)
+        self.canvas.finish_glide()
 
     def _view_holding(self) -> bool:
-        return scrolling.view_holding(self)
+        return self._hover_hold.active
 
     def let_go(self) -> None:
-        scrolling.let_go(self)
+        self._hover_hold.let_go()
 
     def let_in(self, *, animate: bool = False) -> None:
-        scrolling.let_in(self, animate=animate)
+        self._hover_hold.let_in(animate=animate)
 
     def apply_changed(self, new_caption: bool) -> None:
         """The view's captions changed (`CaptionWindows` applied an update)."""
@@ -850,8 +854,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self.pill.setStyleSheet(pill_style())
         self.scroll_bar.set_ink(self.bar, transparent_panel=self.look.opacity < 0.25)
         self._band.draw_glyphs()
-        self._style_line_actions()
-        self._draw_line_action_glyphs()
+        interactions.style_line_actions(self)
+        interactions.draw_line_action_glyphs(self)
         self.tag.restyle()
         self._fit_band()
         self._keep_wide_enough()
@@ -1264,10 +1268,10 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
 
     def _build_line_actions(self) -> None:
         invoke = {
-            LineActionKey.SAVE: self._save_hovered_line,
-            LineActionKey.LISTEN: self._listen_hovered_line,
+            LineActionKey.SAVE: lambda: interactions.save_hovered_line(self),
+            LineActionKey.LISTEN: lambda: interactions.listen_hovered_line(self),
             LineActionKey.COPY: self.copy_hovered_line,
-            LineActionKey.EDIT: self._edit_hovered_line,
+            LineActionKey.EDIT: lambda: interactions.edit_hovered_line(self),
         }
         box = self.line_actions = LineActionPill(
             self,
@@ -1285,15 +1289,12 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self.line_edit_button.setEnabled(self.learner is not None)
         for button in box.buttons.values():
             self.tips.watch(button, near=True)
-        self._style_line_actions()
-        self._draw_line_action_glyphs()
+        interactions.style_line_actions(self)
+        interactions.draw_line_action_glyphs(self)
         box.installEventFilter(self)
 
     def _style_line_actions(self) -> None:
         interactions.style_line_actions(self)
-
-    def _bookmarks_changed(self) -> None:
-        interactions.bookmarks_changed(self)
 
     def _count_side_panel(self) -> None:
         interactions.count_side_panel(self)
@@ -1304,20 +1305,22 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def _draw_line_action_glyphs(self) -> None:
         interactions.draw_line_action_glyphs(self)
 
+    def _sync_side_panel_button(self) -> None:
+        interactions.sync_side_panel_button(self, self._panel_button_label())
+
+    def _panel_button_label(self) -> str:
+        return _tr("Hide side panel") if self._side_panel_open else _tr("Side panel")
+
     def _on_transcript_triggered(self) -> None:
         self.transcript_wanted.emit()
-        self._sync_side_panel_button()
+        interactions.sync_side_panel_button(self, self._panel_button_label())
 
     def set_side_panel_open(self, shown: bool) -> None:
         super().set_side_panel_open(shown)
-        self._sync_side_panel_button()
-
-    def _sync_side_panel_button(self) -> None:
-        label = _tr("Hide side panel") if self._side_panel_open else _tr("Side panel")
-        interactions.sync_side_panel_button(self, label)
+        interactions.sync_side_panel_button(self, self._panel_button_label())
 
     def sync_line_shortcuts(self) -> None:
-        interactions.sync_line_shortcuts(self)
+        interactions.sync_line_shortcuts(self, self._panel_button_label())
 
     @property
     def line_speaker(self) -> LineSpeaker | None:
@@ -1442,6 +1445,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._band.leave()
 
     def showEvent(self, event: QShowEvent) -> None:
+        self._closing = False
         self._wake()  # faded when it was hidden: it looks for the mouse again
         self.unlock_spot.watch(self.locked)
         if self.set_up is not None:  # over it once it's on the screen
@@ -1459,9 +1463,33 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             log.info("caption window %d minimised by Windows: restored", self.index)
             QTimer.singleShot(0, self, restore_minimised(self))
 
+    def _stop_timers(self) -> None:
+        for timer in (
+            self._tick_timer,
+            self._wake_timer,
+            self._hold_timer,
+            self._bar_idle_timer,
+            self._band_in,
+            self._band_out,
+            self.canvas._translation_expiry,
+        ):
+            timer.stop()
+        self._watch.stop()
+        self._watch.leave()
+        self.unlock_spot.watch(False)
+        self.tips.hide()
+
     def closeEvent(self, event: QCloseEvent) -> None:
+        self._closing = True
+        self._stop_timers()
+        self.held.clear()
+        interactions.watch_line_keys(self, False)
         self.close_save_strip()
         self._playback.stop()
+        self.close_settings()
+        if self.set_up is not None:
+            self.set_up.close()
+        self.canvas.finish_glide()
         super().closeEvent(event)
 
     def hideEvent(self, event: QHideEvent) -> None:
@@ -1603,6 +1631,8 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         self._notice_display.link(href)
 
     def _wake(self) -> None:
+        if self._closing:
+            return
         self.frames.wake(self._tick_timer, self._wake_timer, time.monotonic())
 
     def link_fades(self, line: Line) -> dict[tuple[int, int], float] | None:
@@ -1842,7 +1872,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
                 self.held.copy(event.globalPosition().toPoint())
                 return
             self.held.clear()
-            line = self._line_at(event.position())
+            line = interactions.line_at(self, event.position())
             if line is not None:  # its two copies
                 menu = self.line_menu(line)
                 menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -2048,9 +2078,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     ) -> tuple[QRectF | None, str]:
         return interactions.paint_hover_time(self, painter, placed, ink)
 
-    def _sync_line_actions(self) -> None:
-        interactions.sync_line_actions(self)
-
     def _hover(self, pos: QPointF, hit: _PointerHit | None = None) -> None:
         if not self.locked:
             interactions.hover(self, pos, hit)
@@ -2059,9 +2086,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         Marked.follow_card(self.card, self, self.word_at)
 
     # -- copying ------------------------------------------------------
-
-    def _line_at(self, pos: QPointF) -> Line | None:
-        return interactions.line_at(self, pos)
 
     def _finished_lines(self) -> list[Line]:
         return interactions.finished_lines(self)
@@ -2096,15 +2120,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
     def copy_hovered_line(self) -> bool:
         return copy_line_by_key(self, self.view, self._hovered_line)
 
-    def _edit_hovered_line(self) -> None:
-        interactions.edit_hovered_line(self)
-
-    def _edit_line(self, key: int) -> bool:
-        return interactions.edit_line(self, key)
-
-    def _listen_hovered_line(self) -> None:
-        interactions.listen_hovered_line(self)
-
     def save_line(self, key: int, *, at: QPoint | None = None) -> bool:
         return interactions.save_line(self, key, at=at)
 
@@ -2131,9 +2146,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
 
     def close_save_strip(self) -> None:
         interactions.close_save_strip(self)
-
-    def _save_hovered_line(self) -> None:
-        interactions.save_hovered_line(self)
 
     def sentence_save_state(self, key: int) -> bool | None:
         return interactions.sentence_save_state(self, key)
@@ -2165,9 +2177,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
 
     def use_say_it(self, reading: SelectionReading | None) -> None:
         self._playback.bind_reader(reading)
-
-    def _held_changed(self) -> None:
-        interactions.held_changed(self)
 
     def _speaker(self, line: Line) -> str:
         """Who said `line`, as its label names them: "You", or its app."""
@@ -2223,36 +2232,22 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         super().keyPressEvent(event)
 
     def _perform_line_key(self, action: LineKey | None) -> bool:
+        if action is LineKey.SHOW_IN_TRANSCRIPT and self._hovered_line is not None:
+            interactions.show_hovered_line_in_transcript(self)
+            return True
+        key = (
+            self._hovered_line if self._hovered_line is not None else self._clicked_line
+        )
+        if key is None:
+            return False
         if action is LineKey.SAVE:
-            key = (
-                self._hovered_line
-                if self._hovered_line is not None
-                else self._clicked_line
-            )
-            if key is None:
-                return False
             self.save_line(key)
             interactions.repaint_line_keys(self, key)
-        elif action is LineKey.SHOW_IN_TRANSCRIPT and self._hovered_line is not None:
-            interactions.show_hovered_line_in_transcript(self)
         elif action is LineKey.EDIT:
-            key = (
-                self._hovered_line
-                if self._hovered_line is not None
-                else self._clicked_line
-            )
-            if key is None or not self._edit_line(key):
-                return False
+            return interactions.edit_line(self, key)
         elif action is LineKey.LISTEN:
-            key = (
-                self._hovered_line
-                if self._hovered_line is not None
-                else self._clicked_line
-            )
-            if key is None or self.line_speaker is None:
-                return False
             line = interactions.line_by_key(self, key)
-            if line is None:
+            if line is None or self.line_speaker is None:
                 return False
             self.line_speaker.listen_line(
                 line, self._saved_occurrences, over=self, line_for=self.line_for
@@ -2271,7 +2266,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             if kind == QEvent.Type.Enter:
                 self._watch.target = gestures.Hover.BAR
                 interactions.unhover(self)
-                self._reveal_scroll_bar()
+                scrolling.reveal_scroll_bar(self)
             elif kind == QEvent.Type.Leave:
                 if self._watch.target is gestures.Hover.BAR:
                     self._watch.target = gestures.Hover.CONTENT
@@ -2284,7 +2279,7 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
             self._watch.target = gestures.Hover.ACTIONS
             interactions.unhover_word(self)
             self._hold()
-            self._draw_line_action_glyphs()
+            interactions.draw_line_action_glyphs(self)
             return False
         if (
             event.type() == QEvent.Type.KeyPress
@@ -2300,19 +2295,12 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         return super().eventFilter(watched, event)
 
     def wheelEvent(self, event: QWheelEvent) -> None:
-        if self._wheel_zoom(event):
-            return
-        if not self.locked:
-            notches = event.angleDelta().y() / 120
-            with spans.span("caption_window.scroll_step"):
-                if notches:
-                    was_following = self.view.scroll.following
-                    self._mouse_anchor = None
-                    self.canvas.scroll_by(notches * 48)
-                    self._mouse_hold_needs_reentry |= self.view.scroll.following
-                    if was_following and not self.view.scroll.following:
-                        self._trace_follow("scrolled_back")
-                    self._refresh()
-            if notches:
-                self._reveal_scroll_bar()
-        event.accept()
+        if canvas_host.handle_wheel_event(
+            event,
+            self._step_text_sizes,
+            lambda notches: scrolling.wheel_scroll(self, notches),
+            meta_zoom=on_a_mac(),
+            allow_scroll=not self.locked,
+            scroll_span="caption_window.scroll_step",
+        ):
+            self._reveal_scroll_bar()

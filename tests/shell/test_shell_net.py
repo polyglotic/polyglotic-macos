@@ -418,6 +418,18 @@ def test_shutdown_ends_within_the_limit_when_a_part_hangs(
     assert not (run / "data" / "running.json").exists()
     said = (run / "data" / "logs" / "polyglotic.log").read_text("utf-8")
     assert "the 3 second limit ended the app while closing application parts" in said
+    timing_lines = [
+        line
+        for line in said.splitlines()
+        if "quit: shutdown callback timings (" in line
+    ]
+    assert len(timing_lines) == 1, said
+    timing = timing_lines[0]
+    assert "part=application parts active=" in timing
+    assert re.search(r"active=[^;]*close \(\d+\.\d+ ms\)", timing), timing
+    assert "; completed=" in timing
+    assert "; completed=none" not in timing
+    assert "stop_live_controls=" in timing
 
 
 def details_of(work: Path) -> dict[str, Any]:

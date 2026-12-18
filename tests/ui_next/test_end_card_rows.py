@@ -6,6 +6,7 @@ import gc
 import os
 import sys
 import time
+import weakref
 from collections.abc import Callable, Iterator
 from contextlib import closing, contextmanager
 from dataclasses import dataclass
@@ -344,12 +345,7 @@ def _reviewable(
         transcripts.close()
         if clips is not None:
             clips.close()
-        for window in tuple(windows.windows.values()):
-            window.close()
-            window.deleteLater()
-        if windows.joined_window is not None:
-            windows.joined_window.close()
-            windows.joined_window.deleteLater()
+        windows.close()
         QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
 
@@ -580,41 +576,53 @@ def test_the_card_says_kept_with_dont_keep_asks_nothing_and_takes_no_focus(
     edit = QLineEdit(elsewhere)
     QVBoxLayout(elsewhere).addWidget(edit)
     elsewhere.show()
-    elsewhere.activateWindow()
-    assert QTest.qWaitForWindowActive(elsewhere)
-    edit.setFocus()
-    qapp.processEvents()
-    assert qapp.focusWidget() is edit
-    windows = _windows(qapp, PLAYER)
-    elsewhere.activateWindow()
-    assert QTest.qWaitForWindowActive(elsewhere)
-    edit.setFocus()
-    qapp.processEvents()
-    assert qapp.focusWidget() is edit
-    tops = {id(w) for w in qapp.topLevelWidgets() if w.isVisible()}
-
-    with closing(_history()) as history:
-        (card,) = _end(history, windows)
-
-        assert _quiet_line(card) == ["Session kept in History", "·", "Don't keep"]
+    try:
+        elsewhere.activateWindow()
+        assert QTest.qWaitForWindowActive(elsewhere)
+        edit.setFocus()
+        qapp.processEvents()
         assert qapp.focusWidget() is edit
-        assert qapp.activeWindow() is elsewhere
-        assert {id(w) for w in qapp.topLevelWidgets() if w.isVisible()} == tops
-        assert not any(
-            isinstance(w, QDialog) and w.isVisible() for w in qapp.topLevelWidgets()
-        )
+        with closing(_windows(qapp, PLAYER)) as windows:
+            elsewhere.activateWindow()
+            assert QTest.qWaitForWindowActive(elsewhere)
+            edit.setFocus()
+            qapp.processEvents()
+            assert qapp.focusWidget() is edit
+            tops = {id(w) for w in qapp.topLevelWidgets() if w.isVisible()}
+
+            with closing(_history()) as history:
+                (card,) = _end(history, windows)
+
+                assert _quiet_line(card) == [
+                    "Session kept in History",
+                    "·",
+                    "Don't keep",
+                ]
+                assert qapp.focusWidget() is edit
+                assert qapp.activeWindow() is elsewhere
+                assert {id(w) for w in qapp.topLevelWidgets() if w.isVisible()} == tops
+                assert not any(
+                    isinstance(w, QDialog) and w.isVisible()
+                    for w in qapp.topLevelWidgets()
+                )
+    finally:
+        elsewhere.close()
+        elsewhere.deleteLater()
 
 
 @pytest.mark.row(107)
 def test_doing_nothing_keeps_the_session_and_its_lines(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file)
-    cards = _end(history, _windows(qapp, PLAYER))
+    with (
+        closing(_history(history_file)) as history,
+        closing(_windows(qapp, PLAYER)) as windows,
+    ):
+        cards = _end(history, windows)
 
-    _card_goes(cards)
+        _card_goes(cards)
 
-    assert _kept(history, history_file) == (1, [LINE])
+        assert _kept(history, history_file) == (1, [LINE])
 
 
 @pytest.mark.row(108)
@@ -622,35 +630,43 @@ def test_doing_nothing_keeps_the_session_and_its_lines(
 def test_dont_keep_shows_not_kept_with_undo_and_the_lines_go_when_the_card_goes(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file)
-    (card,) = _end(history, _windows(qapp, PLAYER))
+    with (
+        closing(_history(history_file)) as history,
+        closing(_windows(qapp, PLAYER)) as windows,
+    ):
+        (card,) = _end(history, windows)
 
-    _click(card, "caption.end_session.dont_keep")
+        _click(card, "caption.end_session.dont_keep")
 
-    assert _quiet_line(card) == ["Not kept", "·", "Undo"]
-    assert history.recorder.flush()
-    live = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
-    try:  # Don't keep alone deletes nothing yet
-        assert [r[0] for r in live._db.execute("SELECT original FROM lines")] == [LINE]
-    finally:
-        live.close()
-    _card_goes([card])
-    assert _kept(history, history_file)[1] == []
+        assert _quiet_line(card) == ["Not kept", "·", "Undo"]
+        assert history.recorder.flush()
+        live = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+        try:  # Don't keep alone deletes nothing yet
+            assert [r[0] for r in live._db.execute("SELECT original FROM lines")] == [
+                LINE
+            ]
+        finally:
+            live.close()
+        _card_goes([card])
+        assert _kept(history, history_file)[1] == []
 
 
 @pytest.mark.row(108)
 def test_undo_while_the_card_shows_keeps_everything(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file)
-    (card,) = _end(history, _windows(qapp, PLAYER))
+    with (
+        closing(_history(history_file)) as history,
+        closing(_windows(qapp, PLAYER)) as windows,
+    ):
+        (card,) = _end(history, windows)
 
-    _click(card, "caption.end_session.dont_keep")
-    _click(card, "caption.end_session.undo")
-    assert _quiet_line(card) == ["Session kept in History", "·", "Don't keep"]
-    _card_goes([card])
+        _click(card, "caption.end_session.dont_keep")
+        _click(card, "caption.end_session.undo")
+        assert _quiet_line(card) == ["Session kept in History", "·", "Don't keep"]
+        _card_goes([card])
 
-    assert _kept(history, history_file) == (1, [LINE])
+        assert _kept(history, history_file) == (1, [LINE])
 
 
 @pytest.mark.row(108)
@@ -675,13 +691,16 @@ def test_what_was_saved_from_a_session_stays_saved_after_dont_keep(
     )
     learning.save_sentence(saved)
     learning.close()
-    history = _history(history_file)
-    (card,) = _end(history, _windows(qapp, PLAYER))
+    with (
+        closing(_history(history_file)) as history,
+        closing(_windows(qapp, PLAYER)) as windows,
+    ):
+        (card,) = _end(history, windows)
 
-    _click(card, "caption.end_session.dont_keep")
-    _card_goes([card])
+        _click(card, "caption.end_session.dont_keep")
+        _card_goes([card])
 
-    assert _kept(history, history_file)[1] == []  # the session's lines went
+        assert _kept(history, history_file)[1] == []  # the session's lines went
     learning = SqliteLearningStore(learning_file)
     try:
         assert learning.saved_sentences() == [saved]
@@ -703,40 +722,44 @@ def test_the_first_session_ends_with_the_same_card_as_any_other(
             if isinstance(child, (QLabel, QPushButton)) and child.isVisible()
         ]
 
-    windows = _windows(qapp, PLAYER)
-    with closing(_history()) as history:
-        (first,) = _end(history, windows)
-        first_drawn = drawn(first)
-        _card_goes([first])
-    with closing(_history()) as history:
-        (later,) = _end(history, windows)
+    with closing(_windows(qapp, PLAYER)) as windows:
+        with closing(_history()) as history:
+            (first,) = _end(history, windows)
+            first_drawn = drawn(first)
+            _card_goes([first])
+        with closing(_history()) as history:
+            (later,) = _end(history, windows)
 
-        assert first_drawn == drawn(later)
-        assert not hasattr(first, "game")
-        assert (
-            first.findChild(QPushButton, "caption.end_session.never_keep_game") is None
-        )
-        assert ("caption.end_session.dont_keep", "Don't keep") in first_drawn
+            assert first_drawn == drawn(later)
+            assert not hasattr(first, "game")
+            assert (
+                first.findChild(QPushButton, "caption.end_session.never_keep_game")
+                is None
+            )
+            assert ("caption.end_session.dont_keep", "Don't keep") in first_drawn
 
 
 @pytest.mark.row(108)
 def test_two_windows_one_dont_keep_reads_not_kept_on_both(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file, two_sources=True)
-    first, second = _end(history, _windows(qapp, PLAYER, OTHER))
-    for card in (first, second):
-        count = card.findChild(QLabel, "caption.end_session.count")
-        assert count is not None and count.text().startswith("1 ")
+    with (
+        closing(_history(history_file, two_sources=True)) as history,
+        closing(_windows(qapp, PLAYER, OTHER)) as windows,
+    ):
+        first, second = _end(history, windows)
+        for card in (first, second):
+            count = card.findChild(QLabel, "caption.end_session.count")
+            assert count is not None and count.text().startswith("1 ")
 
-    _click(first, "caption.end_session.dont_keep")
+        _click(first, "caption.end_session.dont_keep")
 
-    assert _quiet_line(first) == ["Not kept", "·", "Undo"]
-    assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
-    _click(second, "caption.end_session.dont_keep")
-    assert _quiet_line(second) == ["Not kept", "·", "Undo"]
-    _card_goes([first, second])
-    assert _kept(history, history_file)[1] == []
+        assert _quiet_line(first) == ["Not kept", "·", "Undo"]
+        assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
+        _click(second, "caption.end_session.dont_keep")
+        assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+        _card_goes([first, second])
+        assert _kept(history, history_file)[1] == []
 
 
 @pytest.mark.row(108)
@@ -746,110 +769,274 @@ def test_two_windows_one_dont_keep_reads_not_kept_on_both(
 def test_undo_on_the_other_window_keeps_the_session(
     qapp: QApplication, history_file: Path, close_first: bool
 ) -> None:
-    history = _history(history_file, two_sources=True)
-    windows = _windows(qapp, PLAYER, OTHER)
-    first, second = _end(history, windows)
+    with (
+        closing(_history(history_file, two_sources=True)) as history,
+        closing(_windows(qapp, PLAYER, OTHER)) as windows,
+    ):
+        first, second = _end(history, windows)
 
-    _click(first, "caption.end_session.dont_keep")
-    _click(second, "caption.end_session.dont_keep")
-    if close_first:
-        windows.set_captioned([OTHER])
-        assert _quiet_line(second) == ["Not kept", "·", "Undo"]
-    _click(second, "caption.end_session.undo")
+        _click(first, "caption.end_session.dont_keep")
+        _click(second, "caption.end_session.dont_keep")
+        if close_first:
+            windows.set_captioned([OTHER])
+            assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+        _click(second, "caption.end_session.undo")
 
-    if close_first:
-        _card_goes([second])
-    else:
-        assert _quiet_line(first) == ["Not kept", "·", "Undo"]
-        _card_goes([first, second])
+        if close_first:
+            _card_goes([second])
+        else:
+            assert _quiet_line(first) == ["Not kept", "·", "Undo"]
+            _card_goes([first, second])
 
-    assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert _kept(history, history_file)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_one_end_deletes_once(qapp: QApplication, history_file: Path) -> None:
-    history = _history(history_file, two_sources=True)
-    first_id = history.session_id_for(PLAYER[1])
-    deleted: list[str] = []
-    real_delete = history.delete_session
+    with (
+        closing(_history(history_file, two_sources=True)) as history,
+        closing(_windows(qapp, PLAYER, OTHER)) as windows,
+    ):
+        first_id = history.session_id_for(PLAYER[1])
+        deleted: list[str] = []
+        real_delete = history.delete_session
 
-    def delete_session(session_id: str) -> None:
-        deleted.append(session_id)
-        real_delete(session_id)
+        def delete_session(session_id: str) -> None:
+            deleted.append(session_id)
+            real_delete(session_id)
 
-    history.delete_session = delete_session  # type: ignore[method-assign]
-    first, second = _end(history, _windows(qapp, PLAYER, OTHER))
+        history.delete_session = delete_session  # type: ignore[method-assign]
+        first, second = _end(history, windows)
 
-    _click(first, "caption.end_session.dont_keep")
-    _card_goes([first, second])
+        _click(first, "caption.end_session.dont_keep")
+        _card_goes([first, second])
 
-    assert deleted == [first_id]
-    assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert deleted == [first_id]
+        assert _kept(history, history_file)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_first_card_finishing_does_not_delete_while_second_still_offers_undo(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file, two_sources=True)
-    first, second = _end(history, _windows(qapp, PLAYER, OTHER))
+    with (
+        closing(_history(history_file, two_sources=True)) as history,
+        closing(_windows(qapp, PLAYER, OTHER)) as windows,
+    ):
+        first, second = _end(history, windows)
 
-    _click(first, "caption.end_session.dont_keep")
-    _click(second, "caption.end_session.dont_keep")
-    _card_goes([first])
+        _click(first, "caption.end_session.dont_keep")
+        _click(second, "caption.end_session.dont_keep")
+        _card_goes([first])
 
-    assert second.isVisible()
-    assert _quiet_line(second) == ["Not kept", "·", "Undo"]
-    assert history.recorder.flush()
-    archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
-    try:
-        lines = [row[0] for row in archive._db.execute("SELECT original FROM lines")]
-        assert lines == [OTHER_LINE]
-    finally:
-        archive.close()
-    _click(second, "caption.end_session.undo")
-    assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
-    _card_goes([second])
+        assert second.isVisible()
+        assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+        assert history.recorder.flush()
+        archive = SqliteHistory(history_file, rules=Retention(KeepFor.FOREVER))
+        try:
+            lines = [
+                row[0] for row in archive._db.execute("SELECT original FROM lines")
+            ]
+            assert lines == [OTHER_LINE]
+        finally:
+            archive.close()
+        _click(second, "caption.end_session.undo")
+        assert _quiet_line(second) == ["Session kept in History", "·", "Don't keep"]
+        _card_goes([second])
 
-    assert _kept(history, history_file)[1] == [OTHER_LINE]
+        assert _kept(history, history_file)[1] == [OTHER_LINE]
 
 
 @pytest.mark.row(108)
 def test_reopened_window_offers_undo_until_the_shared_timer_expires(
     qapp: QApplication, history_file: Path
 ) -> None:
-    history = _history(history_file, two_sources=True)
-    windows = _windows(qapp, PLAYER, OTHER)
-    first, second = _end(history, windows)
-    window = windows.windows[OTHER[0]]
-    _click(second, "caption.end_session.dont_keep")
-    window.hide()
-    windows.show_window(OTHER[0])
-    assert _quiet_line(second) == ["Not kept", "·", "Undo"]
-    _click(second, "caption.end_session.undo")
-    assert second._timer.isActive()
-    expired = QSignalSpy(second._timer.timeout)
-    second._timer.start(1)
-    assert expired.wait(1000)
-    assert not second.isVisible()
-    assert first.isVisible() and first._timer.isActive()
-    _card_goes([first])
-    assert _kept(history, history_file) == (2, [OTHER_LINE, LINE])
+    with (
+        closing(_history(history_file, two_sources=True)) as history,
+        closing(_windows(qapp, PLAYER, OTHER)) as windows,
+    ):
+        first, second = _end(history, windows)
+        window = windows.windows[OTHER[0]]
+        _click(second, "caption.end_session.dont_keep")
+        window.hide()
+        windows.show_window(OTHER[0])
+        assert _quiet_line(second) == ["Not kept", "·", "Undo"]
+        _click(second, "caption.end_session.undo")
+        assert second._timer.isActive()
+        expired = QSignalSpy(second._timer.timeout)
+        second._timer.start(1)
+        assert expired.wait(1000)
+        assert not second.isVisible()
+        assert first.isVisible() and first._timer.isActive()
+        _card_goes([first])
+        assert _kept(history, history_file) == (2, [OTHER_LINE, LINE])
 
 
 def test_session_end_releases_its_timer_when_the_windows_stay_open(
     qapp: QApplication,
 ) -> None:
-    history = _history()
-    windows = _windows(qapp, PLAYER)
-    window = windows.windows[PLAYER[0]]
-    old_timers = window.findChildren(QTimer)
-    _end(history, windows)
-    assert len(window.findChildren(QTimer)) == len(old_timers) + 1
-    windows.finish_session_end()
+    with closing(_history()) as history, closing(_windows(qapp, PLAYER)) as windows:
+        window = windows.windows[PLAYER[0]]
+        old_timers = window.findChildren(QTimer)
+        _end(history, windows)
+        assert len(window.findChildren(QTimer)) == len(old_timers) + 1
+        windows.finish_session_end()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        assert window.findChildren(QTimer) == old_timers
+
+
+def test_closing_caption_windows_end_cards_and_review_stops_all_timers(
+    qapp: QApplication,
+) -> None:
+    """Closing CaptionWindow, JoinedWindow, EndSessionCard and CaptionWindows
+    leaves no active QTimers running through deferred delete, GC and event pumps."""
+    with _reviewable(qapp, joined=True) as end:
+        _reviewed(end)
+        joined = end.windows.joined_window
+        assert joined is not None
+        joined._band_in.start()
+        joined._band_out.start()
+        joined._still_over.start()
+        for window in end.windows.windows.values():
+            window._tick_timer.start()
+            window._wake_timer.start(5000)
+            window._hold_timer.start(5000)
+            window._bar_idle_timer.start(5000)
+            window._band_in.start()
+            window._band_out.start()
+        end.windows._going.start()
+        end.windows._dialog_open.start()
+        end.windows._mic_levels.start()
+        end.windows._hidden_tick.start()
+        end.windows._save.start()
+        tracked = [
+            *end.windows.windows.values(),
+            joined,
+            end.windows,
+        ]
+        end.windows.close()
+        for obj in tracked:
+            assert not [t for t in obj.findChildren(QTimer) if t.isActive()]
+        tracked.clear()
+    gc.collect()
+    for _ in range(3):
+        qapp.processEvents()
+
+    with _reviewable(qapp, joined=True) as end:
+        joined = end.windows.joined_window
+        assert joined is not None and joined.columns
+        for column in joined.columns:
+            column._tick_timer.start()
+        assert any(card._timer.isActive() for card in end.cards)
+        joined.close()
+        assert not [t for t in joined.findChildren(QTimer) if t.isActive()]
+        for column in joined.columns:
+            assert not column._tick_timer.isActive()
+            assert not [t for t in column.findChildren(QTimer) if t.isActive()]
+        for card in end.cards:
+            assert not card._timer.isActive()
+    gc.collect()
+    for _ in range(3):
+        qapp.processEvents()
+
+    store = MemorySettingsStore({"apps": [PLAYER[0]], "targets": ["zh"]})
+    watched = CaptionWindows(
+        store, MIC, lambda: [Rect(0, 0, 1920, 1040)], watch_pointer=True
+    )
+    watched.set_captioned([PLAYER])
+    standalone = watched.windows[PLAYER[0]]
+    standalone.show()
+    qapp.processEvents()
+    assert watched.pointer_watch is not None
+    watched.pointer_watch.timer.start()
+    standalone.close()
+    assert not [t for t in standalone.findChildren(QTimer) if t.isActive()]
+    watched.close()
+    assert not [t for t in watched.findChildren(QTimer) if t.isActive()]
+    qapp.applicationStateChanged.emit(Qt.ApplicationState.ApplicationInactive)
+    assert not watched.pointer_watch.timer.isActive()
     QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-    history.close()
-    assert window.findChildren(QTimer) == old_timers
+    del standalone, watched
+    gc.collect()
+    for _ in range(3):
+        qapp.processEvents()
+
+    host = QWidget()
+    host.show()
+    deleted: list[bool] = []
+    card = EndSessionCard(host, 2, kept=True, delete=lambda: deleted.append(True))
+    card.show()
+    card.dont_keep()
+    assert card._timer.isActive()
+    host.close()
+    assert not card._timer.isActive()
+    host.deleteLater()
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    del card, host
+    gc.collect()
+    qapp.processEvents()
+    assert deleted == []
+
+
+def test_saved_sentences_singleshot_timers_cancel_when_row_is_deleted(
+    qapp: QApplication,
+) -> None:
+    """Deferred SavedSentences and SavedSentenceView single-shot callbacks bind to
+    their target widget so deleting the widget cancels them before they fire."""
+    import shiboken6
+    from PySide6.QtWidgets import QScrollArea
+
+    from polyglotic_desktop.ui_next.saved_sentence_view import SavedSentenceView
+    from polyglotic_desktop.ui_next.saved_sentences import SavedSentences
+
+    gc.collect()
+    before_timers = {
+        id(t)
+        for t in gc.get_objects()
+        if isinstance(t, QTimer) and shiboken6.isValid(t) and t.isActive()
+    }
+
+    learner = chinese_tools()
+    learner.vocabulary.save_sentence((), "saved line", "translated line")
+    area = QScrollArea()
+    widget = SavedSentences(lambda: learner.vocabulary)
+    area.setWidget(widget)
+    widget.refresh()
+    assert widget._row_list
+    row = widget._row_list[0]
+    row_ref = weakref.ref(row)
+    widget.light(row)
+    row_timers = row.findChildren(QTimer)
+    assert len(row_timers) == 1 and row_timers[0].isActive()
+    timer_ref = weakref.ref(row_timers[0])
+    del row_timers
+    view = SavedSentenceView()
+    view.reveal_after_layout(area, row)
+
+    area.close()
+    area.deleteLater()
+    del row, widget, area, view
+    QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+    gc.collect()
+    assert row_ref() is None
+    timer = timer_ref()
+    assert timer is None or not shiboken6.isValid(timer) or not timer.isActive()
+    del timer
+    qapp.processEvents()
+    gc.collect()
+    active = [
+        (
+            type(t.parent()).__name__ if t.parent() is not None else None,
+            t.interval(),
+            t.isSingleShot(),
+        )
+        for t in gc.get_objects()
+        if isinstance(t, QTimer)
+        and id(t) not in before_timers
+        and shiboken6.isValid(t)
+        and t.isActive()
+    ]
+    assert active == []
 
 
 def _measure_end_and_review(

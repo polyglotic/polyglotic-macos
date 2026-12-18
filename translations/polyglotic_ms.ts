@@ -2956,8 +2956,18 @@
     </message>
     <message>
         <location/>
+        <source>Polyglotic can&apos;t update itself here. Move it to Applications and open it from there.</source>
+        <translation type="unfinished">Polyglotic tidak dapat mengemas kini sendiri di sini. Alihkannya ke Apl dan bukanya dari sana.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Open folder</source>
         <translation>Buka folder</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Move to Applications and update</source>
+        <translation type="unfinished">Alihkan ke Apl dan kemas kini</translation>
     </message>
     <message>
         <location/>
