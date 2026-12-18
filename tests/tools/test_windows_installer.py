@@ -5,6 +5,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 import uuid
 from pathlib import Path
 
@@ -185,13 +186,34 @@ def _publish(project: Path) -> Path:
 
 def _dotnet_env(extra: dict[str, str] | None = None) -> dict[str, str]:
     env = dict(os.environ)
-    if extra:
-        env.update(extra)
     if not env.get("DOTNET_ROOT"):
         dotnet = shutil.which("dotnet")
         if dotnet:
             env["DOTNET_ROOT"] = str(Path(dotnet).resolve().parent)
+    if extra:
+        env.update(extra)
     return env
+
+
+def _standard_parent(root: Path) -> Path:
+    if sys.platform == "darwin":
+        return root / "Library" / "Application Support"
+    return root
+
+
+def _run_env(work: Path, choice: str | Path) -> dict[str, str]:
+    # Exercise equivalent path spellings even on volumes without short names.
+    data = os.path.join(work.parent, ".")
+    extra = {
+        "CHOICE": str(choice),
+        "XDG_DATA_HOME": data,
+        "LOCALAPPDATA": data,
+    }
+    if sys.platform == "darwin":
+        _standard_parent(work.parent).mkdir(parents=True, exist_ok=True)
+        extra["CFFIXED_USER_HOME"] = data
+        extra["HOME"] = data
+    return _dotnet_env(extra)
 
 
 def _dotnet_10_available() -> bool:
@@ -244,6 +266,75 @@ def test_dotnet_env_sets_dotnet_root_from_path_and_preserves_existing(
     monkeypatch.delenv("DOTNET_ROOT", raising=False)
     monkeypatch.setattr(shutil, "which", lambda _name: None)
     assert "DOTNET_ROOT" not in _dotnet_env()
+
+
+def test_run_env_redirects_macos_app_support_and_preserves_dotnet_root(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    runner_home = tmp_path / "runner-home"
+    fake_dotnet = runner_home / ".dotnet" / "dotnet"
+    work_root = tmp_path / "darwin-work"
+    work_root.mkdir()
+    captured: list[dict[str, str]] = []
+    app_support_ready: list[bool] = []
+
+    def fake_which(name: str) -> str | None:
+        return str(fake_dotnet) if name == "dotnet" else None
+
+    def fake_run(
+        cmd: list[Path | str],
+        *,
+        env: dict[str, str],
+        cwd: Path,
+        **_kwargs: object,
+    ) -> subprocess.CompletedProcess[str]:
+        captured.append(dict(env))
+        app_support_ready.append(
+            (cwd.parent / "Library" / "Application Support").is_dir()
+        )
+        (cwd / "standard").write_text("", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 37, stdout="", stderr="")
+
+    monkeypatch.setattr(sys, "platform", "darwin")
+    monkeypatch.setenv("HOME", str(runner_home))
+    monkeypatch.delenv("CFFIXED_USER_HOME", raising=False)
+    monkeypatch.delenv("DOTNET_ROOT", raising=False)
+    monkeypatch.setattr(shutil, "which", fake_which)
+    monkeypatch.setattr(subprocess, "run", fake_run)
+
+    assert _run((tmp_path / "Installer", "hash"), work_root / "custom", "default") == 37
+    assert app_support_ready == [True]
+    assert captured[0]["DOTNET_ROOT"] == str(fake_dotnet.resolve().parent)
+    assert captured[0]["CFFIXED_USER_HOME"] == os.path.join(work_root, ".")
+    assert captured[0]["HOME"] == os.path.join(work_root, ".")
+    assert captured[0]["CFFIXED_USER_HOME"] == captured[0]["HOME"]
+    assert Path(captured[0]["CFFIXED_USER_HOME"]).samefile(work_root)
+    assert Path(captured[0]["HOME"]).samefile(work_root)
+    assert captured[0]["XDG_DATA_HOME"] == captured[0]["HOME"]
+    assert captured[0]["LOCALAPPDATA"] == captured[0]["HOME"]
+    assert _standard_parent(work_root) == work_root / "Library" / "Application Support"
+    assert os.environ["HOME"] == str(runner_home)
+    assert "CFFIXED_USER_HOME" not in os.environ
+
+    monkeypatch.setenv("DOTNET_ROOT", "/custom/dotnet")
+    monkeypatch.setattr(shutil, "which", lambda _name: None)
+    assert _run((tmp_path / "Installer", "hash"), work_root / "preset", "default") == 37
+    assert captured[1]["DOTNET_ROOT"] == "/custom/dotnet"
+    assert captured[1]["CFFIXED_USER_HOME"] == os.path.join(work_root, ".")
+    assert captured[1]["HOME"] == os.path.join(work_root, ".")
+
+    linux_root = tmp_path / "linux-work"
+    linux_root.mkdir()
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert (
+        _run((tmp_path / "Installer", "hash"), linux_root / "custom", "default") == 37
+    )
+    assert captured[2]["HOME"] == str(runner_home)
+    assert captured[2].get("CFFIXED_USER_HOME") == os.environ.get("CFFIXED_USER_HOME")
+    assert "CFFIXED_USER_HOME" not in captured[2]
+    assert not (linux_root / "Library").exists()
+    assert _standard_parent(linux_root) == linux_root
 
 
 def test_dotnet_10_available_fails_loudly_when_list_sdks_errors(
@@ -329,13 +420,9 @@ def _run(
     installer: tuple[Path, str], work: Path, choice: str | Path, *args: str
 ) -> int:
     work.mkdir()
-    # Exercise equivalent path spellings even on volumes without short names.
-    data = os.path.join(work.parent, ".")
     result = subprocess.run(
         [installer[0], *args],
-        env=_dotnet_env(
-            {"CHOICE": str(choice), "XDG_DATA_HOME": data, "LOCALAPPDATA": data}
-        ),
+        env=_run_env(work, choice),
         cwd=work,
         timeout=30,
         check=False,
@@ -374,7 +461,8 @@ def test_chosen_folder_reaches_setup_as_one_argument(
     default = tmp_path / "default"
     standard = Path((custom / "standard").read_text(encoding="utf-8"))
     assert standard.name == INSTALLER_ID
-    assert standard.parent.samefile(tmp_path)
+    expected_parent = _standard_parent(tmp_path)
+    assert standard.parent.samefile(expected_parent)
     assert not standard.exists()
     try:
         assert _run(installer, default, "default") == 37

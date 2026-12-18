@@ -2,6 +2,8 @@
 
 import sqlite3
 import threading
+import time
+from collections.abc import Callable
 from datetime import date
 from pathlib import Path
 
@@ -38,6 +40,14 @@ EN_SENTENCE = "They run every weekend"
 def settle() -> None:
     QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     QApplication.processEvents()
+
+
+def _wait_until_qt(condition: Callable[[], bool], timeout: float = 3.0) -> None:
+    deadline = time.monotonic() + timeout
+    settle()
+    while not condition() and time.monotonic() < deadline:
+        QTest.qWait(10)
+    settle()
 
 
 def learned(tools: LearningTools, word: str, sentence: str) -> None:
@@ -369,26 +379,38 @@ def test_words_and_the_marks_empty_at_once_in_every_language(
     learned(en, "run", EN_SENTENCE)
     page = WordsPage(list(zh.every))
     zh.changed.connect(page.learning_changed)  # every language's, as `main` does
-    page.resize(900, 700)
-    page.show()
-    settle()
-    assert zh.vocabulary.saved_words and en.vocabulary.saved_words
-    QTest.mouseClick(
-        page.tabs,
-        Qt.MouseButton.LeftButton,
-        pos=page.tabs.tabRect(2).center(),
-    )
-    QTest.qWait(100)
-    assert all(sec.heard.words_met > 0 for sec in page._progress_sections)
+    try:
+        page.resize(900, 700)
+        page.show()
+        settle()
+        assert zh.vocabulary.saved_words and en.vocabulary.saved_words
+        QTest.mouseClick(
+            page.tabs,
+            Qt.MouseButton.LeftButton,
+            pos=page.tabs.tabRect(2).center(),
+        )
+        assert page.tabs.currentIndex() == 2
+        _wait_until_qt(
+            lambda: (
+                bool(page._progress_sections)
+                and all(sec.heard.words_met > 0 for sec in page._progress_sections)
+            )
+        )
+        assert len(page._progress_sections) == 2
+        assert all(sec.heard.words_met > 0 for sec in page._progress_sections)
 
-    deleted_here(zh)
-    QApplication.processEvents()
+        deleted_here(zh)
+        _wait_until_qt(
+            lambda: [sec.heard.words_met for sec in page._progress_sections] == [0, 0],
+            timeout=0.2,
+        )
 
-    assert not zh.vocabulary.saved_words and not en.vocabulary.saved_words
-    assert [sec.heard.words_met for sec in page._progress_sections] == [0, 0]
-    page.close()
-    page.deleteLater()
-    settle()
+        assert not zh.vocabulary.saved_words and not en.vocabulary.saved_words
+        assert [sec.heard.words_met for sec in page._progress_sections] == [0, 0]
+    finally:
+        page.close()
+        page.deleteLater()
+        settle()
 
 
 def test_a_copy_set_aside_that_cant_be_deleted_says_so_too(
