@@ -1043,9 +1043,6 @@ class Canvas(QWidget):
             self._scroll_view_by(dy)
             self.view.scroll.sticky = not self.view.scroll.following
 
-    def note_replacements(self, update: CaptionUpdate) -> None:
-        self._viewport.note_replacements(self.view.lines, update)
-
     def note_arrivals(self) -> None:
         lines = self.lines_in_view()
         known = self._viewport.arrived(lines)

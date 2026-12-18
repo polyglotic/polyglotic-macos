@@ -584,7 +584,9 @@ class _Kept:
         self.rows = line.rows
         self.provisional = line.provisional
         self.live = line.live
-        self.previous = prior.composed if prior and prior.live else {}
+        self.previous = (
+            prior.composed if prior and prior.live and not line.replaces else {}
+        )
         self.label = line.label
         self.sized: OrderedDict[tuple[int, float, float], LaidLine] = OrderedDict()
         self.composed: OrderedDict[tuple[int, float, float], Flowed] = OrderedDict()
@@ -1162,9 +1164,21 @@ class CaptionLayout:
             )
         ]
         rows.sort(key=lambda laid: (laid.top, laid.index))
+        y_after_rest = y
         ends = [top + end for end in flowed.breaks]
-        if y > placed or not ends:
-            ends.append(y)
+        if y_after_rest > placed or not ends:
+            ends.append(y_after_rest)
+        shaped_bottom = max(
+            (
+                r.top + r.layout.lineAt(k).y() + r.layout.lineAt(k).height()
+                for r in rows
+                for k in range(r.layout.lineCount())
+            ),
+            default=0.0,
+        )
+        if shaped_bottom > y:
+            y = shaped_bottom
+            ends[-1] = max(ends[-1], y)
         return tuple(rows), y, tuple(ends)
 
     def _link_room(self, font: QFont) -> float:
@@ -2253,8 +2267,18 @@ class _FlowFont:
         self._metrics = metrics
         self._latin = None if latin is None else QFontMetricsF(latin)
         self._widths: OrderedDict[str, float] = OrderedDict()
-        self.ascent = metrics.ascent()
-        self.below = metrics.height() - metrics.ascent() + link_room
+        ascent = metrics.ascent()
+        below = metrics.height() - ascent
+        sample = QTextLayout("Ágyj", font)
+        sample.beginLayout()
+        line = sample.createLine()
+        if line.isValid():
+            line.setLineWidth(10_000)
+            ascent = max(ascent, line.ascent())
+            below = max(below, line.height() - line.ascent())
+        sample.endLayout()
+        self.ascent = ascent
+        self.below = below + link_room
 
     def width(self, text: str) -> float:
         found = self._widths.get(text)

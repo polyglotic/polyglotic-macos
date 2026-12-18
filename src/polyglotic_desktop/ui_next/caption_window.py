@@ -753,10 +753,6 @@ class CaptionWindow(SystemMoveMixin, CaptionTopLevel):
         window marks it."""
         if update.times is not None and update.source_id in self.view.sources:
             trace.tracer().windowed(update.times.seq)
-        if update.source_id not in self.view.sources:
-            return self.view.apply(update)
-        if update.replaces:
-            self.canvas.note_replacements(update)
         return self.view.apply(update)
 
     def _reveal_scroll_bar(self) -> None:

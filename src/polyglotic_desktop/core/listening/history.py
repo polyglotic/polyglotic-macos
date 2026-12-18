@@ -103,7 +103,8 @@ class Caption:
     caption's original clauses. It is zero once the whole caption is final.
     `corrected` marks the words that replaced previously established text
     using the same count (`core.listening.established`). `respoken` marks
-    speech the learner repeated for the source."""
+    speech the learner repeated for the source. `replaces` lists the stable
+    keys of shown captions consolidated by a join (empty for non-joins)."""
 
     key: int
     caption_id: CaptionId
@@ -118,6 +119,7 @@ class Caption:
     established: int = 0
     corrected: tuple[Span, ...] = ()
     respoken: bool = False
+    replaces: tuple[int, ...] = ()
 
     @property
     def original(self) -> str:
@@ -363,6 +365,7 @@ class CaptionHistory:
             established=established,
             corrected=fixed,
             respoken=update.respoken or (current is not None and current.respoken),
+            replaces=tuple(dict.fromkeys(c.key for c in shown)) if replaced else (),
         )
         if len(positions) > 1:
             # A prior caption can be named twice, but its position moves once.

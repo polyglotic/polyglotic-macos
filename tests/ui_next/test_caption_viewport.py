@@ -32,7 +32,7 @@ from polyglotic_desktop.ui_next.views.caption_viewport import (
     row_key,
     translation_space_left,
 )
-from polyglotic_desktop.ui_next.views.captions import Line
+from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
 from polyglotic_desktop.ui_next.views.scene_orchestrator import (
     PlacedBlock,
     RenderScene,
@@ -68,6 +68,7 @@ def _line(
     caption_id: str | None = None,
     source: SourceId = SOURCE,
     provisional: bool = False,
+    replaces: tuple[int, ...] = (),
 ) -> Line:
     return Line(
         key=key,
@@ -78,6 +79,7 @@ def _line(
         provisional=provisional,
         started_at=STAMP,
         caption_id=CaptionId(caption_id or f"c{key}"),
+        replaces=replaces,
     )
 
 
@@ -684,19 +686,7 @@ def test_viewport_run_on_trims_older_history_but_preserves_join_under_older_key(
     assert [ln.key for ln, _, _ in page] == [2, 3, 4]
 
     # Now caption 1 and caption 2 join under caption 1's key while caption 2 is in tops.
-    l1_joined = _line(1, "older second", caption_id="c1")
-    viewport.note_replacements(
-        (l1, l2, l3, l4),
-        CaptionUpdate(
-            CaptionId("c1"),
-            SOURCE,
-            CaptionKind.FINISHED,
-            (Clause("older second"),),
-            EN,
-            replaces=(CaptionId("c2"),),
-        ),
-    )
-    assert viewport.parents == (1, 2)
+    l1_joined = _line(1, "older second", caption_id="c1", replaces=(1, 2))
 
     full_page[:] = [
         (_line(0, "ancient", caption_id="c0"), _laid("ancient"), -90.0),
@@ -712,7 +702,6 @@ def test_viewport_run_on_trims_older_history_but_preserves_join_under_older_key(
     joined_page = viewport.prepare(2.05, _frame(height=160.0), initial=False)
     # Ancient history (0) is trimmed, but joined caption 1 is kept because parent 2 was on screen.
     assert [ln.key for ln, _, _ in joined_page] == [1, 3, 4]
-    assert viewport.parents == ()
 
 
 def test_viewport_positions_trims_resting_syncs_row_tops_and_handles_travel() -> None:
@@ -844,3 +833,74 @@ def test_viewport_reveal_drops_hidden_rows_and_updates_fading_opacity() -> None:
     assert revealed[0][1].rows[0].opacity == pytest.approx(0.4)
     assert revealed[0][1].link_paint is None
     assert revealed[1][1] is laid2
+
+
+def test_join_propagates_from_history_through_viewport_to_scene() -> None:
+    """CaptionHistory -> CaptionLines -> CaptionViewport -> SceneOrchestrator
+    propagates Line.replaces end-to-end and keeps carried words opaque."""
+    view = CaptionLines((SOURCE,), None, keep=20)
+
+    def layout_page(_offset: float) -> Page:
+        page: Page = []
+        y = 180.0
+        for line in reversed(view.lines):
+            rows = tuple(
+                FakeRow(row, top=index * 24.0, visual_line=0)
+                for index, row in enumerate(line.rows)
+            )
+            laid = FakeLaid(height=24.0 * len(rows), rows=rows)
+            y -= laid.height
+            page.append((line, laid, y))
+            y -= 10.0
+        page.reverse()
+        return page
+
+    viewport = CaptionViewport(
+        layout_page=layout_page,
+        viewport_key=lambda: ("vp",),
+        signature=lambda: (view.revision,),
+        baseline=lambda row: row.baseline,
+    )
+
+    view.apply(
+        CaptionUpdate(
+            CaptionId("c1"),
+            SOURCE,
+            CaptionKind.FINISHED,
+            (Clause("hello world"),),
+            EN,
+        )
+    )
+    view.apply(
+        CaptionUpdate(
+            CaptionId("c2"),
+            SOURCE,
+            CaptionKind.FINISHED,
+            (Clause("how are you"),),
+            EN,
+        )
+    )
+    k1, k2 = (line.key for line in view.lines)
+    viewport.prepare(1.0, _frame(height=200.0, gap=10.0), initial=True)
+
+    # Join c1 and c2 directly through CaptionLines with no side-channel call.
+    view.apply(
+        CaptionUpdate(
+            CaptionId("c2"),
+            SOURCE,
+            CaptionKind.FINISHED,
+            (Clause("hello world"), Clause("how are you")),
+            EN,
+            replaces=(CaptionId("c1"),),
+        )
+    )
+    assert len(view.lines) == 1
+    assert view.lines[0].key == k1
+    assert view.lines[0].replaces == (k1, k2)
+
+    viewport.prepare(2.0, _frame(height=200.0, gap=10.0), initial=False)
+    scene = viewport.scene.snapshot(2.0)
+    assert len(scene.blocks) == 1
+    assert scene.blocks[0].key == k1
+    assert scene.blocks[0].opacity == pytest.approx(1.0)
+    assert [r.opacity for r in scene.blocks[0].rows] == [1.0, 1.0]

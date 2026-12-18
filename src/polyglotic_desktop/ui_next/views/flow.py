@@ -591,31 +591,16 @@ class Flow:
 
         for index, caption in enumerate(captions):
             last_caption = index == len(captions) - 1
+            segs = self._segments(index, caption, options)
             pending = deque(
                 self._frozen_segments(
-                    captions, self._segments(index, caption, options), frozen or ()
+                    captions, segs, frozen or (), width, right, options.share
                 )
             )
             while pending:
                 segment = pending.popleft()
                 more = bool(pending) or not last_caption
-                ellipsis = max(
-                    (
-                        max(
-                            piece.measured.continuation_width,
-                            piece.measured.dots
-                            + (
-                                0.0
-                                if _tight(piece.measured.text) and not right
-                                else piece.measured.space
-                            ),
-                        )
-                        for piece in (segment.top, segment.bottom)
-                        if piece is not None
-                    ),
-                    default=0.0,
-                )
-                room = width - ellipsis * ELLIPSIS_ROOM
+                room = self._room(segment, width, right)
                 starts = self._starts(segment, upper, lower, options)
                 if self._fits(segment, starts, room):
                     place(segment, starts)
@@ -657,7 +642,6 @@ class Flow:
                 block(segment, more, width)
             close(not last_caption)
         close(False)
-        live = bool(captions) and captions[-1].live
         if trail and captions and captions[-1].live and rows:
             row = rows[-1][0]  # still being spoken: it trails off
             # A retained boundary can already have closed this row with the
@@ -678,7 +662,7 @@ class Flow:
                 later.add(row.side)
         placed = self._placed(rows, width, right, top)
         if frozen is not None:
-            boundaries = self._boundaries(captions, placed, live)
+            boundaries = self._boundaries(captions, placed)
             self._frozen_units = unit_text
             self._last_frozen = boundaries
             placed = replace(placed, frozen=boundaries, units=unit_text)
@@ -729,9 +713,8 @@ class Flow:
         self,
         captions: Sequence[CaptionModel],
         flowed: Flowed,
-        live: bool,
     ) -> tuple[tuple[int, int], ...]:
-        """Unit ends of closed pairs; the growing last pair is not frozen."""
+        """Unit ends of closed pairs; the final pair is never frozen."""
         offsets: dict[tuple[int, int, RowKind], int] = {}
         totals = {RowKind.ORIGINAL: 0, RowKind.TRANSLATION: 0}
         for n, caption in enumerate(captions):
@@ -740,7 +723,7 @@ class Flow:
                     offsets[n, c, side] = totals[side]
                     totals[side] += len(clause.units(side))
         pairs = sorted({line.pair for line in flowed.lines})
-        if live and pairs:
+        if pairs:
             pairs.pop()
         found: list[tuple[int, int]] = []
         ends = {RowKind.ORIGINAL: 0, RowKind.TRANSLATION: 0}
@@ -780,16 +763,30 @@ class Flow:
         return found
 
     @staticmethod
+    def _room(segment: _Segment, width: float, right: bool) -> float:
+        ellipsis = 0.0
+        for piece in (segment.top, segment.bottom):
+            if piece is not None:
+                m = piece.measured
+                pad = 0.0 if _tight(m.text) and not right else m.space
+                ellipsis = max(ellipsis, m.continuation_width, m.dots + pad)
+        return width - ellipsis * ELLIPSIS_ROOM
+
     def _frozen_segments(
+        self,
         captions: Sequence[CaptionModel],
         segments: Sequence[_Segment],
         frozen: tuple[tuple[int, int], ...],
+        width: float,
+        right: bool,
+        share: bool,
     ) -> list[_Segment]:
         """Cut segments at retained unit boundaries before ordinary fitting.
 
-        Boundaries count units across all caption runs.  A boundary can end one
-        side earlier than the other; the following segment then carries on with
-        only that side until its counterpart catches up.
+        Boundaries count units across all caption runs. A stale boundary on a
+        clause that now fits on one line (either a single-clause revision that
+        shortened, or a cut that would strand a half-paired orphan) is dropped
+        so the clause stays paired on one line.
         """
         if not frozen:
             return list(segments)
@@ -816,9 +813,16 @@ class Flow:
             after = replace(piece, first=local) if local < piece.end else None
             return before, after
 
+        single = len(captions) == 1 and len(segments) == 1
         made: list[_Segment] = []
         boundary = 0
-        for original in segments:
+        for idx, original in enumerate(segments):
+            room = self._room(original, width, right)
+            fits = self._fits(original, (0.0, 0.0, None, None), room)
+            if single and fits:
+                made.append(original)
+                continue
+            next_seg = segments[idx + 1] if share and idx + 1 < len(segments) else None
             current: _Segment | None = original
             while current is not None and boundary < len(frozen):
                 top_at, bottom_at = frozen[boundary]
@@ -838,6 +842,12 @@ class Flow:
                     break
                 top, top_rest = cut(current.top, top_at)
                 bottom, bottom_rest = cut(current.bottom, bottom_at)
+                paired = next_seg and (
+                    next_seg.top if top_rest is None else next_seg.bottom
+                )
+                if fits and (top_rest is None) != (bottom_rest is None) and not paired:
+                    boundary += 1
+                    continue
                 made.append(
                     _Segment(
                         top,

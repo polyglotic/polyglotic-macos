@@ -2,6 +2,7 @@
 characters and 10 px for Latin characters make line breaks reproducible."""
 
 import itertools
+import random
 from dataclasses import replace
 
 import pytest
@@ -15,6 +16,7 @@ from tools.recorded_captions import (
     OKAY,
     RESTART,
     WEEKEND,
+    ZH,
     clause,
     finished,
     live,
@@ -63,11 +65,11 @@ class Pitch:
         return sum(20.0 if ord(c) > 0x2E80 else 10.0 for c in text)
 
 
-def models(*updates: object) -> list[CaptionModel]:
+def models(*updates: object, target: Language = EN) -> list[CaptionModel]:
     history = CaptionHistory((MIC,))
     for update in updates:
         history.apply(update)  # type: ignore[arg-type]
-    return [caption_model(caption, EN) for caption in history.captions]
+    return [caption_model(caption, target) for caption in history.captions]
 
 
 def one(*clauses: Clause) -> list[CaptionModel]:
@@ -320,6 +322,177 @@ def test_originals_hidden_only_the_translations_are_laid() -> None:
     hidden = FlowOptions(share=True, split=True, show_original=False)
     flowed = Flow(Pitch()).compose(captions, 900, hidden)
     assert {line.side for line in flowed.lines} == {MEANT}
+
+
+def test_finished_caption_keeps_final_pair_open_for_joining_or_revision() -> None:
+    flow = Flow(Pitch())
+    before = models(
+        finished(
+            "a",
+            clause("and all of this", "還有這些", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first = flow.compose(before, 600, NEW_LINES)
+
+    after = models(
+        finished(
+            "a",
+            clause("and all of this stuff.", "還有這些東西。", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    revised = flow.compose(
+        after, 600, NEW_LINES, frozen=first.frozen, prior_units=first.units
+    )
+    assert len({line.pair for line in revised.lines}) == 1
+    assert text_of(after, revised, 0, SAID) == "and all of this stuff."
+    assert text_of(after, revised, 0, MEANT) == "還有這些東西。"
+    assert first.frozen == ()
+
+
+def test_two_pair_finished_caption_freezes_closed_pair_but_keeps_final_pair_open() -> (
+    None
+):
+    flow = Flow(Pitch())
+    before = models(finished("a", clause("one two three four", "un deux trois quatre")))
+    first = flow.compose(before, 180, PAIRED)
+    assert len({line.pair for line in first.lines}) == 2
+
+    after = models(
+        finished("a", clause("one two three four a", "un deux trois quatre a"))
+    )
+    revised = flow.compose(
+        after, 180, PAIRED, frozen=first.frozen, prior_units=first.units
+    )
+    assert len({line.pair for line in revised.lines}) == 2
+    assert text_of(after, revised, 0, SAID) == text_of(before, first, 0, SAID)
+    assert text_of(after, revised, 0, MEANT) == text_of(before, first, 0, MEANT)
+    assert text_of(after, revised, 1, SAID).endswith("a")
+    assert text_of(after, revised, 1, MEANT).endswith("a")
+    assert len(first.frozen) == 1
+    assert revised.frozen == first.frozen
+
+
+def test_live_wrap_then_shorter_finish_drops_stale_frozen_break() -> None:
+    """A live draft that wrapped onto two pairs and then finishes shorter
+    stays paired on one row instead of stranding its last word."""
+    flow = Flow(Pitch())
+    live_long = models(
+        live(
+            "a",
+            clause(
+                "and all of this extra temporary wording that wraps onto line two",
+                "還有這些臨時很長的文字會換到第二行。",
+                into=ZH,
+            ),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    first = flow.compose(live_long, 300, PAIRED)
+    assert len({line.pair for line in first.lines}) >= 2
+    assert first.frozen
+
+    short_done = models(
+        finished(
+            "a",
+            clause("and all of this stuff.", "還有這些東西。", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    revised = flow.compose(
+        short_done, 300, PAIRED, frozen=first.frozen, prior_units=first.units
+    )
+    assert len({line.pair for line in revised.lines}) == 1
+    assert text_of(short_done, revised, 0, SAID) == "and all of this stuff."
+    assert text_of(short_done, revised, 0, MEANT) == "還有這些東西。"
+    assert revised.frozen == ()
+
+
+def test_half_paired_orphan_frozen_cut_is_dropped_when_clause_fits_one_line() -> None:
+    """In a multi-clause caption, a stale frozen cut that would strand one side
+    alone (without a following shared clause) is dropped when the clause fits."""
+    flow = Flow(Pitch())
+    caption = models(
+        finished(
+            "a",
+            clause("first clause.", "第一句。", into=ZH),
+            clause("and all of this stuff.", "還有這些", into=ZH),
+            language=EN,
+        ),
+        target=ZH,
+    )
+    # Boundary cuts the final clause after 4 original words ("and all of this")
+    # while taking all 4 translation chars ("還有這些"), which would strand
+    # "stuff." alone on a half-paired row if honoured.
+    for options in (PAIRED, NEW_LINES):
+        revised = flow.compose(caption, 360, options, frozen=((2, 4), (6, 8)))
+        pairs: dict[int, set[RowKind]] = {}
+        for line in revised.lines:
+            pairs.setdefault(line.pair, set()).add(line.side)
+        assert all(sides == {SAID, MEANT} for sides in pairs.values())
+        last_pair = max(pairs)
+        assert text_of(caption, revised, last_pair, SAID).endswith(
+            "and all of this stuff."
+        )
+        assert text_of(caption, revised, last_pair, MEANT).endswith("還有這些")
+
+
+def test_fuzz_single_clause_short_finish_never_strands_half_paired_orphan() -> None:
+    """Across randomized live-wrap -> shorter-finish transitions, any
+    single-clause finished caption that fits in width stays on one paired row."""
+    rng = random.Random(20261219)
+    en_words = [
+        "and",
+        "all",
+        "of",
+        "this",
+        "stuff",
+        "really",
+        "worked",
+        "before",
+        "today",
+        "here",
+        "now",
+        "again",
+    ]
+    zh_chars = list("還有這些東西真的可以一起看得很清楚明白")
+    checked = 0
+    for _ in range(120):
+        width = float(rng.choice((220, 260, 300, 340, 400)))
+        flow = Flow(Pitch())
+        long_en = " ".join(rng.choices(en_words, k=rng.randint(10, 18)))
+        long_zh = "".join(rng.choices(zh_chars, k=rng.randint(10, 18))) + "。"
+        live_model = models(
+            live("a", clause(long_en, long_zh, into=ZH), language=EN), target=ZH
+        )
+        first = flow.compose(live_model, width, PAIRED)
+        if not first.frozen:
+            continue
+
+        short_en = " ".join(rng.choices(en_words, k=rng.randint(2, 5))) + "."
+        short_zh = "".join(rng.choices(zh_chars, k=rng.randint(2, 6))) + "。"
+        done_model = models(
+            finished("a", clause(short_en, short_zh, into=ZH), language=EN), target=ZH
+        )
+        unsplit = flow.compose(done_model, width, PAIRED, frozen=None)
+        if len({line.pair for line in unsplit.lines}) != 1:
+            continue
+
+        revised = flow.compose(
+            done_model, width, PAIRED, frozen=first.frozen, prior_units=first.units
+        )
+        pairs: dict[int, set[RowKind]] = {}
+        for line in revised.lines:
+            pairs.setdefault(line.pair, set()).add(line.side)
+        assert list(pairs) == [0]
+        assert pairs[0] == {SAID, MEANT}
+        checked += 1
+    assert checked >= 80
 
 
 # -- run-on, a caption at a time (a surface lays each caption out by itself) ---------

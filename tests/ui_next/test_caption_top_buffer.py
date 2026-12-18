@@ -66,7 +66,7 @@ def _ink_pixels(window: CaptionWindow, y0: float, y1: float) -> int:
 
 
 def _step_until_rest(
-    window: CaptionWindow, clock_box: list[float], *, max_frames: int = 120
+    window: CaptionWindow, clock_box: list[float], *, max_frames: int = 240
 ) -> None:
     for _ in range(max_frames):
         clock_box[0] += FRAME
@@ -74,6 +74,7 @@ def _step_until_rest(
         window.canvas.repaint()
         if not window.arriving and window.canvas.glide.to(clock_box[0]) == 0.0:
             break
+    assert not window.arriving and window.canvas.glide.to(clock_box[0]) == 0.0
 
 
 def _above_viewport_count(window: CaptionWindow) -> int:

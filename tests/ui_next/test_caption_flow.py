@@ -23,6 +23,8 @@ from tools.recorded_captions import (
     GAME,
     OKAY,
     WEEKEND,
+    ZH,
+    clause,
     finished,
     live,
 )
@@ -53,7 +55,7 @@ from polyglotic_desktop.ui_next.caption_window import (
 from polyglotic_desktop.ui_next.views.arrivals import Arrival
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
 from polyglotic_desktop.ui_next.views.captions import CaptionLines, Line
-from polyglotic_desktop.ui_next.views.flow import FlowOptions
+from polyglotic_desktop.ui_next.views.flow import Cut, FlowOptions
 
 ROWS = FlowOptions()
 PAIRED = FlowOptions(share=True, split=True)
@@ -887,3 +889,112 @@ def test_right_aligned_live_ellipsis_stays_inside_text_column_before_speaker_bar
     last_row = live_laid.rows[-1]
     assert last_row.row.text.endswith(LIVE_TRAIL)
     assert last_row.layout.lineAt(0).naturalTextRect().right() <= live_laid.width + 0.5
+
+
+def test_joining_a_finished_caption_does_not_strand_appended_words(
+    qapp: QApplication,
+) -> None:
+    """A finished caption joined or revised on the same line key keeps appended
+    words on the open final row instead of stranding them on an unpaired pair."""
+    view = CaptionLines(
+        (APP,), ZH, keep=20, options=DisplayOptions(word_links=WordLinks.ARROWS)
+    )
+    view.set_models(True)
+    engine = engine_of(FlowOptions(cut=Cut.PAIRED, share=True, split=True), arrows=True)
+
+    short = clause(
+        "and all of this",
+        "還有這些東西。",
+        (("this", "這些"),),
+        into=ZH,
+    )
+    view.apply(live("c1", short, language=EN))
+    key = view.lines[-1].key
+    engine.laid(view.lines[-1], 600, 1.0)
+
+    view.apply(finished("c1", short, language=EN))
+    assert view.lines[-1].key == key and not view.lines[-1].live
+    engine.laid(view.lines[-1], 600, 1.0)
+    (finished_composed,) = engine._kept[key].composed.values()
+
+    joined = clause(
+        "and all of this stuff.",
+        "還有這些東西。",
+        (("this", "這些"), ("stuff", "東西")),
+        into=ZH,
+    )
+    view.apply(finished("c2", joined, language=EN, replaces=("c1",)))
+    assert len(view.lines) == 1 and view.lines[-1].key == key
+    final = engine.laid(view.lines[-1], 600, 1.0)
+
+    originals = [r for r in final.rows if r.row.kind is RowKind.ORIGINAL]
+    translations = [r for r in final.rows if r.row.kind is RowKind.TRANSLATION]
+    assert len(final.rows) == 2
+    assert [r.row.text for r in originals] == ["and all of this stuff."]
+    assert [r.row.text for r in translations] == ["還有這些東西。"]
+    assert final.rows[0] is originals[0] and final.rows[1] is translations[0]
+    assert originals[0].top == pytest.approx(0.0)
+    assert originals[0].top < translations[0].top < final.height
+    assert (
+        originals[0].layout.lineCount() == 1 and translations[0].layout.lineCount() == 1
+    )
+    assert len(final.breaks) == 2 and final.breaks[-1] == pytest.approx(final.height)
+    assert finished_composed.frozen == ()
+
+
+def test_live_wrap_then_shorter_finish_and_join_keep_single_paired_row(
+    qapp: QApplication,
+) -> None:
+    """A live draft that wrapped onto two rows stays paired on one row when it
+    finishes shorter, and a join via Line.replaces resets stale prior layouts."""
+    view = CaptionLines(
+        (APP,), ZH, keep=20, options=DisplayOptions(word_links=WordLinks.ARROWS)
+    )
+    view.set_models(True)
+    engine = engine_of(FlowOptions(cut=Cut.PAIRED, share=True, split=True), arrows=True)
+
+    # (a) Live ASR wraps onto 2+ pairs, then finishes shorter on the same key.
+    long_live = clause(
+        "and all of this extra temporary wording that definitely wraps onto line two",
+        "還有這些臨時很長的文字一定會換到第二行。",
+        into=ZH,
+    )
+    view.apply(live("c1", long_live, language=EN))
+    key = view.lines[-1].key
+    wrapped = engine.laid(view.lines[-1], 380, 1.0)
+    assert len(wrapped.rows) >= 4
+    (live_composed,) = engine._kept[key].composed.values()
+    assert live_composed.frozen
+
+    short_done = clause(
+        "and all of this stuff.",
+        "還有這些東西。",
+        (("this", "這些"), ("stuff", "東西")),
+        into=ZH,
+    )
+    view.apply(finished("c1", short_done, language=EN))
+    final = engine.laid(view.lines[-1], 380, 1.0)
+    assert [r.row.kind for r in final.rows] == [RowKind.ORIGINAL, RowKind.TRANSLATION]
+    assert final.rows[0].row.text == "and all of this stuff."
+    assert final.rows[1].row.text == "還有這些東西。"
+
+    # (b) Multi-caption join via Line.replaces drops stale live _Kept.previous.
+    view.apply(live("j1", long_live, language=EN))
+    j1_key = view.lines[-1].key
+    engine.laid(view.lines[-1], 380, 1.0)
+    view.apply(live("j2", clause("stuff.", "東西。", into=ZH), language=EN))
+    j2_key = view.lines[-1].key
+    engine.laid(view.lines[-1], 380, 1.0)
+
+    view.apply(finished("j2", short_done, language=EN, replaces=("j1",)))
+    joined_line = view.lines[-1]
+    assert joined_line.key == j1_key
+    assert joined_line.replaces == (j1_key, j2_key)
+    joined_laid = engine.laid(joined_line, 380, 1.0)
+    assert engine._kept[j1_key].previous == {}
+    assert [r.row.kind for r in joined_laid.rows] == [
+        RowKind.ORIGINAL,
+        RowKind.TRANSLATION,
+    ]
+    assert joined_laid.rows[0].row.text == "and all of this stuff."
+    assert joined_laid.rows[1].row.text == "還有這些東西。"

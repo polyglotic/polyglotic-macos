@@ -6,9 +6,9 @@ Every function in the display's files that makes a choice about a caption's look
 
 | File | Lines | Functions | That choose | Set aside | Deciding | In the paint | Choices in them |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `ui_next/caption_window.py` | 2322 | 240 | 68 | 14 | 54 | 0 | 254 |
-| `ui_next/caption/canvas.py` | 1320 | 76 | 46 | 0 | 46 | 19 | 191 |
-| `ui_next/caption_layout.py` | 2883 | 99 | 87 | 0 | 87 | 0 | 502 |
+| `ui_next/caption_window.py` | 2318 | 240 | 68 | 14 | 54 | 0 | 252 |
+| `ui_next/caption/canvas.py` | 1317 | 75 | 46 | 0 | 46 | 19 | 191 |
+| `ui_next/caption_layout.py` | 2907 | 99 | 87 | 0 | 87 | 0 | 509 |
 | `ui_next/transcript_canvas.py` | 1953 | 128 | 91 | 0 | 91 | 20 | 357 |
 | `ui_next/transcript_window.py` | 1845 | 108 | 69 | 25 | 44 | 0 | 158 |
 | `ui_next/reading_lines.py` | 774 | 38 | 27 | 0 | 27 | 0 | 120 |
@@ -16,11 +16,11 @@ Every function in the display's files that makes a choice about a caption's look
 | `core/listening/display.py` | 669 | 19 | 16 | 0 | 16 | 0 | 82 |
 | `ui_next/views/arrivals.py` | 104 | 5 | 4 | 0 | 4 | 0 | 8 |
 | `ui_next/views/caption_window.py` | 922 | 36 | 32 | 0 | 32 | 0 | 142 |
-| `ui_next/views/captions.py` | 649 | 34 | 19 | 0 | 19 | 0 | 122 |
+| `ui_next/views/captions.py` | 652 | 34 | 19 | 0 | 19 | 0 | 122 |
 | `ui_next/views/card_window_defaults.py` | 175 | 0 | 0 | 0 | 0 | 0 | 0 |
 | `ui_next/views/cards.py` | 162 | 7 | 3 | 0 | 3 | 0 | 32 |
 | `ui_next/views/dwell.py` | 106 | 0 | 0 | 0 | 0 | 0 | 0 |
-| `ui_next/views/flow.py` | 1189 | 51 | 35 | 0 | 35 | 0 | 228 |
+| `ui_next/views/flow.py` | 1199 | 52 | 36 | 0 | 36 | 0 | 235 |
 | `ui_next/views/lab.py` | 65 | 4 | 3 | 0 | 3 | 0 | 7 |
 | `ui_next/views/links.py` | 97 | 3 | 3 | 0 | 3 | 0 | 13 |
 | `ui_next/views/placement.py` | 403 | 24 | 17 | 0 | 17 | 0 | 95 |
@@ -31,7 +31,7 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/caption_selection.py` | 524 | 34 | 21 | 0 | 21 | 0 | 76 |
 | `ui_next/joined_window.py` | 820 | 60 | 40 | 11 | 29 | 0 | 78 |
 | `ui_next/views/scene_orchestrator.py` | 620 | 21 | 15 | 0 | 15 | 0 | 186 |
-| `ui_next/views/caption_viewport.py` | 413 | 25 | 12 | 0 | 12 | 0 | 80 |
+| `ui_next/views/caption_viewport.py` | 399 | 24 | 10 | 0 | 10 | 0 | 76 |
 | `ui_next/line_action_pill.py` | 180 | 6 | 5 | 0 | 5 | 0 | 12 |
 | `ui_next/line_bookmarks.py` | 293 | 15 | 11 | 0 | 11 | 0 | 43 |
 | `ui_next/surface_playback.py` | 88 | 8 | 7 | 0 | 7 | 0 | 17 |
@@ -54,7 +54,7 @@ Every function in the display's files that makes a choice about a caption's look
 | `ui_next/caption/selection.py` | 152 | 9 | 7 | 0 | 7 | 0 | 25 |
 | `ui_next/caption/widgets.py` | 432 | 28 | 14 | 13 | 1 | 0 | 7 |
 | `ui_next/caption/wording.py` | 156 | 14 | 7 | 7 | 0 | 0 | 0 |
-| **All** | **26174** | **1611** | **940** | **129** | **811** | **39** | **3559** |
+| **All** | **26190** | **1610** | **939** | **129** | **810** | **39** | **3567** |
 
 | Set aside because | Functions |
 |---|---:|
@@ -75,7 +75,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionWindow._configure_view`: 1 choice(s); what
 - `CaptionWindow._atomic_caption_paint`: 1 choice(s); what
 - `CaptionWindow.receive`: 2 choice(s); what, when
-- `CaptionWindow._into_view`: 4 choice(s); when
+- `CaptionWindow._into_view`: 2 choice(s); when
 - `CaptionWindow.apply_changed`: 1 choice(s); what, when
 - `CaptionWindow.sliding`: 2 choice(s); what, where, when
 - `CaptionWindow.set_look`: 1 choice(s); what, ink
@@ -183,7 +183,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `LaidRow.rectangles`: 4 choice(s); what, when
 - `LaidLine.dots_below`: 4 choice(s); what, ink
 - `reserve_translation_space`: 9 choice(s); what, where, when
-- `_Kept.__init__`: 2 choice(s); what
+- `_Kept.__init__`: 3 choice(s); what
 - `_Kept.holds`: 4 choice(s); what
 - `CaptionLayout.__init__`: 2 choice(s); what, ink
 - `CaptionLayout._ruby`: 12 choice(s); what, ink
@@ -194,7 +194,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `CaptionLayout.paint`: 61 choice(s); what, where, ink, when
 - `CaptionLayout._lay_out`: 2 choice(s); what, where
 - `CaptionLayout._flow`: 4 choice(s); what, where
-- `CaptionLayout._flowed`: 36 choice(s); what, where, ink, when
+- `CaptionLayout._flowed`: 39 choice(s); what, where, ink, when
 - `CaptionLayout._link_room`: 1 choice(s); where, ink
 - `CaptionLayout._label_font`: 3 choice(s); what
 - `CaptionLayout._font`: 11 choice(s); what
@@ -238,7 +238,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `_row_marks`: 10 choice(s); what, ink, when
 - `_flow_arrows`: 4 choice(s); what, where, ink
 - `_arrow_curves`: 9 choice(s); what, where, ink, when
-- `_FlowFont.__init__`: 1 choice(s); where, ink
+- `_FlowFont.__init__`: 4 choice(s); where, ink
 - `_FlowFont.width`: 2 choice(s); what, where
 - `_FlowFonts.font`: 2 choice(s); what, ink
 - `_own_bar`: 1 choice(s); what, where, ink
@@ -540,7 +540,7 @@ Every function in the display's files that makes a choice about a caption's look
 - `Glide.hurry`: 7 choice(s); when
 - `Glide.to`: 17 choice(s); when
 
-### `ui_next/views/flow.py` (35)
+### `ui_next/views/flow.py` (36)
 
 - `_Side.__init__`: 3 choice(s); what, where
 - `_Side.width`: 1 choice(s); where
@@ -556,14 +556,15 @@ Every function in the display's files that makes a choice about a caption's look
 - `_tight`: 1 choice(s); what
 - `Flow.__init__`: 1 choice(s); unsorted
 - `Flow._side`: 5 choice(s); what
-- `Flow.compose`: 45 choice(s); what, where, when
+- `Flow.compose`: 39 choice(s); what, where, when
 - `Flow.compose.close`: 4 choice(s); what, where
 - `Flow.compose.block`: 5 choice(s); what, where
 - `Flow._translation_boundary`: 1 choice(s); what, where
 - `Flow._remap_boundary`: 5 choice(s); unsorted
-- `Flow._boundaries`: 5 choice(s); what
+- `Flow._boundaries`: 4 choice(s); what
 - `Flow._segments`: 10 choice(s); what, where
-- `Flow._frozen_segments`: 13 choice(s); what, where
+- `Flow._room`: 4 choice(s); what, where
+- `Flow._frozen_segments`: 23 choice(s); what, where
 - `Flow._frozen_segments.position`: 1 choice(s); what, where
 - `Flow._frozen_segments.cut`: 5 choice(s); what
 - `Flow._starts`: 2 choice(s); what, where, ink
@@ -726,17 +727,15 @@ Every function in the display's files that makes a choice about a caption's look
 - `SceneOrchestrator._schedule`: 41 choice(s); what, where, when
 - `SceneOrchestrator.snapshot`: 22 choice(s); what, where, ink, when
 
-### `ui_next/views/caption_viewport.py` (12)
+### `ui_next/views/caption_viewport.py` (10)
 
 - `translation_space_left`: 3 choice(s); what, where, when
 - `TranslationSlots.style`: 1 choice(s); unsorted
 - `TranslationSlots.room`: 1 choice(s); unsorted
 - `TranslationSlots.reserve`: 18 choice(s); what, where, when
 - `TranslationSlots.next_expiry`: 7 choice(s); when
-- `CaptionViewport.note_replacements`: 2 choice(s); what, when
 - `CaptionViewport.prepare`: 20 choice(s); what, where, ink, when
-- `CaptionViewport._run_on`: 8 choice(s); where, when
-- `CaptionViewport._block`: 1 choice(s); what, where, when
+- `CaptionViewport._run_on`: 7 choice(s); where, when
 - `CaptionViewport.positions`: 11 choice(s); what, where, when
 - `CaptionViewport.reveal`: 6 choice(s); what, where, ink
 - `_with_row_tops`: 2 choice(s); what, where, ink

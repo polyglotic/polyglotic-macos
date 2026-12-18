@@ -275,7 +275,6 @@ class _Window:
     height: float
     scene: SceneOrchestrator = field(default_factory=SceneOrchestrator)
     initial: bool = True
-    parents: tuple[int, ...] = ()
     _cache: dict[int, tuple[Line, Block]] = field(default_factory=dict)
 
     def _measure(self, line: Line) -> Block:
@@ -287,13 +286,6 @@ class _Window:
         return block
 
     def receive(self, update: CaptionUpdate) -> None:
-        if update.replaces:
-            merged = {update.caption_id, *update.replaces}
-            self.parents = tuple(
-                line.key
-                for line in self.lines.lines
-                if line.source == update.source_id and line.caption_id in merged
-            )
         self.lines.apply(update)
 
     def lay_out(self, now: float) -> None:
@@ -307,21 +299,22 @@ class _Window:
         )
         if not self.initial and self.scene.blocks:
             # As the canvas: older history fetched above the stack stays out.
-            joined = any(key in self.scene.tops for key in self.parents)
             for index, each in enumerate(placed):
-                key = each.line.key
-                if key in self.scene.tops or (joined and key in self.parents):
+                line = each.line
+                if line.key in self.scene.tops or any(
+                    key in self.scene.tops for key in line.replaces
+                ):
                     placed = placed[index:]
                     break
         blocks = []
         for each in placed:
             block = self._measure(each.line)
-            if block.key in self.parents:
+            if each.line.replaces:
                 block = Block(
                     block.key,
                     block.height,
                     block.rows,
-                    self.parents,
+                    each.line.replaces,
                     provisional=block.provisional,
                 )
             blocks.append(block)
@@ -338,7 +331,6 @@ class _Window:
             now,
         )
         self.initial = False
-        self.parents = ()
 
 
 Check = Callable[[RenderScene, RenderScene | None], list[str]]

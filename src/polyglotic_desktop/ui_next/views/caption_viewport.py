@@ -12,7 +12,6 @@ from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any, Protocol
 
-from polyglotic_desktop.core.listening.captions import CaptionUpdate
 from polyglotic_desktop.core.listening.display import CaptionRow, RowKind
 from polyglotic_desktop.ui_next.views.arrivals import (
     FRAME_MS,
@@ -232,19 +231,10 @@ class CaptionViewport:
         self._baseline = baseline
         self.known: set[int] | None = None
         self.buffer_keys: set[int] = set()
-        self.parents: tuple[int, ...] = ()
         self.glide_page: Page = []
         self.glide_page_key: tuple[object, ...] | None = None
         self.key: tuple[object, ...] = ()
         self.rest_page: Page = []
-
-    def note_replacements(self, lines: Iterable[Line], update: CaptionUpdate) -> None:
-        merged = {update.caption_id, *update.replaces}
-        self.parents = tuple(
-            line.key
-            for line in lines
-            if line.source == update.source_id and line.caption_id in merged
-        )
 
     def arrived(self, lines: Iterable[Line]) -> set[int] | None:
         """Note the keys in view now; the keys known before."""
@@ -267,7 +257,6 @@ class CaptionViewport:
         viewport = self._viewport_key()
         changed = self.key != viewport
         self.key = viewport
-        parents, self.parents = self.parents, ()
         page = self._layout_page(0)
         if not frame.following():
             held = not initial and not changed and self._viewport_key() == viewport
@@ -276,8 +265,8 @@ class CaptionViewport:
             initial = True
         self.buffer_keys = {ln.key for ln, _, _ in page}
         if not initial and not changed and frame.sliding:
-            page = self._run_on(page, parents, now, frame.gap)
-        blocks = tuple(self._block(line, laid, parents) for line, laid, _ in page)
+            page = self._run_on(page, now, frame.gap)
+        blocks = tuple(self._block(line, laid) for line, laid, _ in page)
         bottom = page[-1][2] + page[-1][1].height if page else 0.0
         layout = Layout(
             blocks,
@@ -306,9 +295,7 @@ class CaptionViewport:
         self.glide_page_key = self._signature()
         return self.glide_page
 
-    def _run_on(
-        self, page: Page, parents: tuple[int, ...], now: float, gap: float
-    ) -> Page:
+    def _run_on(self, page: Page, now: float, gap: float) -> Page:
         """The page laid far enough up for the departing stack to stay on
         it, trimmed to start at the stack's top."""
         tops = self.scene.tops
@@ -322,13 +309,12 @@ class CaptionViewport:
         if self.scene.blocks:
             # Run-on can fetch older history above the departing stack.
             # A join shown under an older caption's key isn't older history.
-            joined = any(key in tops for key in parents)
             for index, (ln, _, _) in enumerate(page):
-                if ln.key in tops or (joined and ln.key in parents):
+                if ln.key in tops or any(key in tops for key in ln.replaces):
                     return page[index:]
         return page
 
-    def _block(self, line: Line, laid: Laid, parents: tuple[int, ...]) -> Block:
+    def _block(self, line: Line, laid: Laid) -> Block:
         return Block(
             line.key,
             laid.height,
@@ -343,7 +329,7 @@ class CaptionViewport:
                 )
                 for row in laid.rows
             ),
-            parents if line.key in parents else (),
+            line.replaces,
             provisional=line.provisional,
         )
 

@@ -592,3 +592,25 @@ def test_settled_text_holds_past_the_old_limit_of_300() -> None:
     joined = history.captions[-399]
     assert joined.original == "第2601句。第2602句。"  # both had stood: kept
     assert joined.key == old.key
+
+
+def test_join_records_replaced_keys_and_non_joins_leave_replaces_empty() -> None:
+    history = CaptionHistory()
+    first_live = history.apply(live("c1", clause("first draft")))
+    assert first_live is not None and first_live.replaces == ()
+
+    first_done = history.apply(finished("c1", clause("first")))
+    second_done = history.apply(finished("c2", clause("second")))
+    assert first_done is not None and second_done is not None
+    assert first_done.replaces == ()
+    assert second_done.replaces == ()
+
+    joined = history.apply(finished("c2", clause("first second"), replaces=("c1",)))
+    assert joined is not None
+    assert joined.key == first_done.key
+    assert joined.replaces == (first_done.key, second_done.key)
+
+    revised = history.apply(finished("c2", clause("first second", "第一第二")))
+    assert revised is not None
+    assert revised.key == first_done.key
+    assert revised.replaces == ()

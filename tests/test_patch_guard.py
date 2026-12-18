@@ -49,6 +49,8 @@ SITES = {
     "polyglotic_desktop.main.releases_and_notices.datetime",
     "polyglotic_desktop.main.releases_and_notices.release_notes",
     "polyglotic_desktop.main.window_wiring.wire_history",
+    "polyglotic_desktop.ui_next.caption_layout.QFontMetricsF",
+    "polyglotic_desktop.ui_next.caption_layout.QTextLayout",
     "polyglotic_desktop.ui_next.caption_layout._arrow_curves",
     "polyglotic_desktop.ui_next.caption_layout._bar_strokes",
     "polyglotic_desktop.ui_next.caption_layout._coloured_words",

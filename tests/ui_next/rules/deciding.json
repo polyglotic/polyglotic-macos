@@ -60,7 +60,7 @@
    "name": "CaptionWindow.receive"
   },
   {
-   "choices": 4,
+   "choices": 2,
    "file": "ui_next/caption_window.py",
    "in_paint": false,
    "kinds": [
@@ -1059,7 +1059,7 @@
    "name": "reserve_translation_space"
   },
   {
-   "choices": 2,
+   "choices": 3,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -1169,7 +1169,7 @@
    "name": "CaptionLayout._flow"
   },
   {
-   "choices": 36,
+   "choices": 39,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -1618,7 +1618,7 @@
    "name": "_arrow_curves"
   },
   {
-   "choices": 1,
+   "choices": 4,
    "file": "ui_next/caption_layout.py",
    "in_paint": false,
    "kinds": [
@@ -4365,7 +4365,7 @@
    "name": "Flow._side"
   },
   {
-   "choices": 45,
+   "choices": 39,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -4413,7 +4413,7 @@
    "name": "Flow._remap_boundary"
   },
   {
-   "choices": 5,
+   "choices": 4,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -4432,7 +4432,17 @@
    "name": "Flow._segments"
   },
   {
-   "choices": 13,
+   "choices": 4,
+   "file": "ui_next/views/flow.py",
+   "in_paint": false,
+   "kinds": [
+    "what",
+    "where"
+   ],
+   "name": "Flow._room"
+  },
+  {
+   "choices": 23,
    "file": "ui_next/views/flow.py",
    "in_paint": false,
    "kinds": [
@@ -5756,16 +5766,6 @@
    "name": "TranslationSlots.next_expiry"
   },
   {
-   "choices": 2,
-   "file": "ui_next/views/caption_viewport.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "when"
-   ],
-   "name": "CaptionViewport.note_replacements"
-  },
-  {
    "choices": 20,
    "file": "ui_next/views/caption_viewport.py",
    "in_paint": false,
@@ -5778,7 +5778,7 @@
    "name": "CaptionViewport.prepare"
   },
   {
-   "choices": 8,
+   "choices": 7,
    "file": "ui_next/views/caption_viewport.py",
    "in_paint": false,
    "kinds": [
@@ -5786,17 +5786,6 @@
     "when"
    ],
    "name": "CaptionViewport._run_on"
-  },
-  {
-   "choices": 1,
-   "file": "ui_next/views/caption_viewport.py",
-   "in_paint": false,
-   "kinds": [
-    "what",
-    "where",
-    "when"
-   ],
-   "name": "CaptionViewport._block"
   },
   {
    "choices": 11,
@@ -7762,8 +7751,8 @@
   "ui_next/caption/canvas.py": {
    "aside": 0,
    "choosing": 46,
-   "functions": 76,
-   "lines": 1320
+   "functions": 75,
+   "lines": 1317
   },
   "ui_next/caption/frames.py": {
    "aside": 3,
@@ -7841,7 +7830,7 @@
    "aside": 0,
    "choosing": 87,
    "functions": 99,
-   "lines": 2883
+   "lines": 2907
   },
   "ui_next/caption_marks.py": {
    "aside": 0,
@@ -7877,7 +7866,7 @@
    "aside": 14,
    "choosing": 68,
    "functions": 240,
-   "lines": 2322
+   "lines": 2318
   },
   "ui_next/joined_window.py": {
    "aside": 11,
@@ -7941,9 +7930,9 @@
   },
   "ui_next/views/caption_viewport.py": {
    "aside": 0,
-   "choosing": 12,
-   "functions": 25,
-   "lines": 413
+   "choosing": 10,
+   "functions": 24,
+   "lines": 399
   },
   "ui_next/views/caption_window.py": {
    "aside": 0,
@@ -7955,7 +7944,7 @@
    "aside": 0,
    "choosing": 19,
    "functions": 34,
-   "lines": 649
+   "lines": 652
   },
   "ui_next/views/card_window_defaults.py": {
    "aside": 0,
@@ -7977,9 +7966,9 @@
   },
   "ui_next/views/flow.py": {
    "aside": 0,
-   "choosing": 35,
-   "functions": 51,
-   "lines": 1189
+   "choosing": 36,
+   "functions": 52,
+   "lines": 1199
   },
   "ui_next/views/lab.py": {
    "aside": 0,

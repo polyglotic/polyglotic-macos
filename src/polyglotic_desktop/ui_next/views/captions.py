@@ -104,6 +104,8 @@ class Line:
     model: CaptionModel | None = None
     """The caption's model (`CaptionLines.set_models`):
     what the one layout composes."""
+    replaces: tuple[int, ...] = ()
+    """Stable keys of shown captions consolidated by a join; empty otherwise."""
 
 
 def line_time(line: Line) -> str:
@@ -636,6 +638,7 @@ class CaptionLines:
             heard=caption.languages_heard
             or ((caption.language,) if caption.language else ()),
             model=model,
+            replaces=caption.replaces,
         )
 
 
