@@ -181,6 +181,46 @@ def test_ask_shadow_does_not_erase_an_older_edit() -> None:
     )
 
 
+@pytest.mark.parametrize(
+    ("ask_enabled", "keep_for", "changed", "expected"),
+    [
+        (True, 0, ["history_enabled"], KeepFor.ASK),
+        (True, 0, [], KeepFor.ASK),
+        (True, 30, ["history_enabled"], KeepFor.DAYS_30),
+        (False, 0, ["history_enabled"], HistoryHold.NEEDS_CHOICE),
+    ],
+)
+def test_ask_rollback_shadow_uses_real_history_enabled_flag(
+    ask_enabled: bool,
+    keep_for: int,
+    changed: list[str],
+    expected: KeepFor | HistoryHold,
+) -> None:
+    # AppSettings.to_stored() writes history_enabled=False as a rollback shield
+    # for KeepFor.ASK and stores the real flag in history_ask_enabled.
+    stored: dict[str, object] = {
+        "settings_version": 1,
+        "history_enabled": False,
+        "history_keep_for": keep_for,
+        "history_ask_enabled": ask_enabled,
+        "changed": changed,
+    }
+    assert decision(SettingsRead(SettingsFileState.READABLE, stored)) is expected
+
+
+def test_ask_rollback_shadow_without_keep_for_requires_choice() -> None:
+    stored: dict[str, object] = {
+        "settings_version": 1,
+        "history_enabled": False,
+        "history_ask_enabled": True,
+        "changed": ["history_enabled"],
+    }
+    assert (
+        decision(SettingsRead(SettingsFileState.READABLE, stored))
+        is HistoryHold.NEEDS_CHOICE
+    )
+
+
 def test_explicit_supported_choice_resolves_a_persisted_hold() -> None:
     stored = {
         **OLD_PROFILE,

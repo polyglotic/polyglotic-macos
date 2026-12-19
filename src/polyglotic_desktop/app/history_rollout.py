@@ -60,7 +60,8 @@ def history_at_startup(
         keep_for = KeepFor(stored_choice)
     except ValueError:
         return HistoryHold.NEEDS_CHOICE
-    if keep_for is KeepFor.NEVER and rollback_history_availability(raw) is not None:
+    ask_enabled = rollback_history_availability(raw)
+    if keep_for is KeepFor.NEVER and ask_enabled is not None:
         keep_for = KeepFor.ASK
 
     if raw.get(HISTORY_CHOICE_NOTICE) == HISTORY_NOTICE_REVISION:
@@ -70,7 +71,11 @@ def history_at_startup(
     if raw.get(HISTORY_UPGRADE_HOLD) is True:
         return HistoryHold.NEEDS_CHOICE
 
-    available = raw.get("history_enabled")
+    available = (
+        ask_enabled
+        if ask_enabled is not None and "history_keep_for" in raw
+        else raw.get("history_enabled")
+    )
     if available is False:
         changed = raw.get("changed")
         if (

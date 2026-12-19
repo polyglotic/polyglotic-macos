@@ -91,6 +91,12 @@ RELEASE_WRITERS: dict[str, ReleaseWriter] = {
             "941d74659a2501be363e8056544d4f44e8f92385",
             "70969a65f2371a941ee0dfb52afc02a08bcdc8b3",
         ),
+        ReleaseWriter(  # 0.2.1: candidate commit; public alias pending snapshot
+            "0.2.1",
+            "3f970516f988a5ca1fa0be2ece7c813e8f91c1cd",
+            "82525afc95c9f2e156d9968eabe3d399fca98abe",
+            None,
+        ),
     )
 }
 """Distinct release writers and their tree-verified macOS snapshot aliases."""
