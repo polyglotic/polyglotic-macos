@@ -203,7 +203,7 @@ jobs:
 
       - name: Tests (pytest; Windows-only ones skipped)
         if: ${{ !cancelled() && inputs.tests && steps.writers.outcome == 'success' }}
-        run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=45 -m "not timing"
+        run: uv run --no-sync python -m tools.package.macos_test_keychain -v --tb=short -p no:cacheprovider -o faulthandler_timeout=120 -o faulthandler_exit_on_timeout=true -m "not timing"
 
       # As tools.mypy_platforms says: only Windows' own modules may fail here
       - name: Types as macOS sees them (mypy --platform darwin)
@@ -388,7 +388,11 @@ jobs:
           stamped="v$(jq -r .version build/package/summary.json)"
           [ "$stamped" = "$TAG" ] || { echo "stamped $stamped, asked $TAG"; exit 1; }
           notes=build/version-notes.md
-          uv run --no-sync python -m tools.package.release_notes "$TAG" --out "$notes"
+          if [[ "$TAG" =~ ^v0\.0\.[0-9]+$ ]]; then
+            printf '### Rehearsal\n\n- Release-path rehearsal for %s.\n' "$TAG" > "$notes"
+          else
+            uv run --no-sync python -m tools.package.release_notes "$TAG" --out "$notes"
+          fi
           rm -rf build/package/release && mkdir -p build/package/release
           bash tools/package/pack.sh "${TAG#v}" "$CHANNEL" dist/Polyglotic.app build/package/release "" "$notes"
           uv run --no-sync python -m tools.package.macos_release check build/package/release \

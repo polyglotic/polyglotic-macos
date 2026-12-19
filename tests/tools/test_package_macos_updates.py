@@ -244,6 +244,76 @@ def test_a_mac_release_is_velopacks_packages_checked_and_its_feed_left_unsigned(
     assert all("FEED_SIGNING_KEY" not in json.dumps(s.get("env", {})) for s in steps)
 
 
+def test_macos_pytest_exits_on_faulthandler_timeout() -> None:
+    steps = macos_job()["steps"]
+    tests = next(s for s in steps if "macos_test_keychain" in s.get("run", ""))
+    run = tests["run"]
+    assert "-o faulthandler_timeout=120" in run
+    assert "-o faulthandler_exit_on_timeout=true" in run
+    assert '-m "not timing"' in run
+
+
+@pytest.mark.parametrize(
+    ("tag", "is_rehearsal"),
+    [
+        ("v0.0.99", True),
+        ("v0.0.0", True),
+        ("v0.0.1", True),
+        ("v0.2.0", False),
+        ("v0.1.0", False),
+        ("v1.0.0", False),
+        ("v0.0.99-rc1", False),
+        ("v0.0.abc", False),
+    ],
+)
+def test_macos_release_notes_rehearsal_branch_matches_only_v0_0_digits(
+    tmp_path: Path, tag: str, is_rehearsal: bool
+) -> None:
+    bash = (
+        "C:/Program Files/Git/bin/bash.exe"
+        if sys.platform == "win32"
+        else shutil.which("bash")
+    )
+    if bash is None or not Path(bash).exists():
+        pytest.skip("bash not available")
+    steps = macos_job()["steps"]
+    release = next(
+        s["run"] for s in steps if "tools/package/pack.sh" in s.get("run", "")
+    )
+    lines = release.splitlines()
+    start = next(
+        i
+        for i, line in enumerate(lines)
+        if line.strip() == "notes=build/version-notes.md"
+    )
+    end = next(i for i in range(start + 1, len(lines)) if lines[i].strip() == "fi")
+    snippet = "\n".join(lines[start : end + 1])
+    (tmp_path / "build").mkdir()
+    script = (
+        "set -euo pipefail\n"
+        f'TAG="{tag}"\n'
+        'uv() { echo "STRICT:$*" > "$notes"; }\n'
+        f"{snippet}\n"
+    )
+    run = subprocess.run(
+        [bash, "-c", script],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+        timeout=10,
+    )
+    assert run.returncode == 0
+    written = (tmp_path / "build/version-notes.md").read_text(encoding="utf-8")
+    if is_rehearsal:
+        assert written == f"### Rehearsal\n\n- Release-path rehearsal for {tag}.\n"
+    else:
+        assert (
+            written.strip()
+            == f"STRICT:run --no-sync python -m tools.package.release_notes {tag} --out build/version-notes.md"
+        )
+
+
 def test_the_mac_updating_itself_is_rehearsed_only_when_asked() -> None:
     steps = macos_job()["steps"]
     (rehearsal,) = [s for s in steps if "macos_update_rehearsal.sh" in s.get("run", "")]

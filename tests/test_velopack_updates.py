@@ -658,8 +658,10 @@ def test_signed_deltas_configure_max_deltas_and_metered_delta_size(
     from nacl.signing import SigningKey
     from tests.test_signed_feed import public
 
+    from polyglotic_desktop.adapters import signed_feed
     from polyglotic_desktop.adapters.signed_feed import VerifiedFeed
 
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     monkeypatch.setattr(VerifiedFeed, "refresh", lambda self, *a, **k: tmp_path)
     monkeypatch.setattr(VerifiedFeed, "deltas_usable", lambda self, c: True)
     monkeypatch.setattr(
@@ -697,8 +699,10 @@ def test_signed_deltas_fallback_when_fetch_falls_back_to_full(
     from nacl.signing import SigningKey
     from tests.test_signed_feed import public
 
+    from polyglotic_desktop.adapters import signed_feed
     from polyglotic_desktop.adapters.signed_feed import VerifiedFeed
 
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     monkeypatch.setattr(VerifiedFeed, "refresh", lambda self, *a, **k: tmp_path)
     monkeypatch.setattr(VerifiedFeed, "deltas_usable", lambda self, c: True)
     monkeypatch.setattr(VerifiedFeed, "fetch_package", lambda self, c: False)
@@ -731,6 +735,7 @@ def test_signed_deltas_fallback_once_when_velopack_delta_download_fails(
     from nacl.signing import SigningKey
     from tests.test_signed_feed import public
 
+    from polyglotic_desktop.adapters import signed_feed
     from polyglotic_desktop.adapters.signed_feed import VerifiedFeed
 
     fetch_calls: list[tuple[str, bool]] = []
@@ -758,6 +763,7 @@ def test_signed_deltas_fallback_once_when_velopack_delta_download_fails(
         fetch_calls.append((channel, deltas))
         return deltas
 
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     monkeypatch.setattr(velopack_updates.velopack, "UpdateManager", DeltaFailingManager)
     monkeypatch.setattr(VerifiedFeed, "refresh", lambda self, *a, **k: tmp_path)
     monkeypatch.setattr(VerifiedFeed, "deltas_usable", lambda self, c: True)
@@ -776,7 +782,7 @@ def test_signed_deltas_fallback_once_when_velopack_delta_download_fails(
 
 
 def test_no_deltas_fetched_when_velopack_plans_none(
-    fake_velopack: type[FakeManager], tmp_path: Path
+    fake_velopack: type[FakeManager], tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """When Velopack plans a full package (BaseRelease=None, DeltasToTarget=[]),
     download() disables signed deltas and fetches only the full package."""
@@ -786,6 +792,9 @@ def test_no_deltas_fetched_when_velopack_plans_none(
     from tests.test_signed_feed import asset as feed_asset
     from tests.test_signed_feed import feed_bytes, public, signature_of
 
+    from polyglotic_desktop.adapters import signed_feed
+
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     channel = "win-x64-alpha"
     feed_name = f"releases.{channel}.json"
     full_010 = b"PK\x03\x04 base 0.1.0 full"
@@ -857,3 +866,103 @@ def test_no_deltas_fetched_when_velopack_plans_none(
     assert not updater._signed.deltas_usable(channel)
     (manager,) = fake_velopack.made
     assert manager.calls == ["download 0.3.0"]
+
+
+def test_signed_feed_defaults_to_no_deltas_and_full_package_only(
+    fake_velopack: type[FakeManager], tmp_path: Path
+) -> None:
+    """With default DELTAS_ENABLED=False, VelopackUpdater uses NO_DELTAS (-1),
+    reports the full package size, and fetches only the verified full package."""
+    from io import BytesIO
+
+    from nacl.signing import SigningKey
+    from tests.test_signed_feed import asset as feed_asset
+    from tests.test_signed_feed import feed_bytes, public, signature_of
+
+    from polyglotic_desktop.adapters import signed_feed
+
+    assert signed_feed.DELTAS_ENABLED is False
+    channel = "win-x64-alpha"
+    feed_name = f"releases.{channel}.json"
+    full_010 = b"PK\x03\x04 base 0.1.0 full"
+    delta_020 = b"PK\x03\x04 delta 0.2.0"
+    delta_030 = b"PK\x03\x04 delta 0.3.0"
+    full_030 = b"PK\x03\x04 target 0.3.0 full package"
+    feed = feed_bytes(
+        feed_asset("0.1.0", full_010),
+        feed_asset(
+            "0.2.0", delta_020, kind="Delta", name="Polyglotic-0.2.0-delta.nupkg"
+        ),
+        feed_asset(
+            "0.3.0", delta_030, kind="Delta", name="Polyglotic-0.3.0-delta.nupkg"
+        ),
+        feed_asset("0.3.0", full_030),
+    )
+    signing_key = SigningKey.generate()
+    files = {
+        feed_name: feed,
+        feed_name + ".sig": signature_of(signing_key, feed, channel),
+        "Polyglotic-0.2.0-delta.nupkg": delta_020,
+        "Polyglotic-0.3.0-delta.nupkg": delta_030,
+        "Polyglotic-0.3.0-full.nupkg": full_030,
+    }
+    requested: list[str] = []
+
+    class _Response:
+        def __init__(self, body: bytes) -> None:
+            self.status = 200
+            self.headers: dict[str, str] = {}
+            self._buf = BytesIO(body)
+
+        def read(self, n: int = -1) -> bytes:
+            return self._buf.read(n)
+
+        def __enter__(self) -> Self:
+            return self
+
+        def __exit__(self, *_exc: object) -> None:
+            pass
+
+    def open_url(request: Any, timeout: float = 0) -> _Response:
+        name = request.full_url.removeprefix(FEED)
+        requested.append(name)
+        return _Response(files[name])
+
+    info = FakeInfo("0.3.0", False, size=len(full_030))
+    info.BaseRelease = FakeAsset("0.1.0", size=len(full_010))
+    info.DeltasToTarget = [
+        FakeAsset("0.2.0", size=len(delta_020)),
+        FakeAsset("0.3.0", size=len(delta_030)),
+    ]
+    fake_velopack.feed = {None: info}
+    verified = tmp_path / "verified"
+    updater = VelopackUpdater(
+        FEED,
+        (public(signing_key),),
+        channel,
+        "0.1.0",
+        verified,
+        open_url=open_url,
+    )
+
+    found = updater.find(None, False)
+    assert found is not None
+    assert found.size == len(full_030)
+    assert (
+        updater._signed is not None and updater._signed.deltas_usable(channel) is False
+    )
+    (manager,) = fake_velopack.made
+    assert manager.options.MaximumDeltasBeforeFallback == NO_DELTAS
+
+    updater.download(found)
+    assert [name for name in requested if "delta" in name] == []
+    assert "Polyglotic-0.3.0-full.nupkg" in requested
+    assert (verified / channel / "Polyglotic-0.3.0-full.nupkg").read_bytes() == full_030
+    assert manager.calls == ["download 0.3.0"]
+
+    # Unsigned local/test updater also respects full-package-only default.
+    fake_velopack.made = []
+    unsigned = VelopackUpdater(FEED)
+    assert unsigned.find(None, False) is not None
+    (unsigned_manager,) = fake_velopack.made
+    assert unsigned_manager.options.MaximumDeltasBeforeFallback == NO_DELTAS

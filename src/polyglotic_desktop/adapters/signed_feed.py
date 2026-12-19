@@ -10,13 +10,14 @@ beside it. What is signed is the channel's name and the feed's exact bytes
 app, with the public keys built in (`main.FEED_KEYS`):
 1. fetches the feed and its signature, and refuses the feed unless one of
    the keys signed exactly those bytes for the channel it asked for;
-2. downloads the signed delta chain when usable - checking each delta's
-   size and SHA-256 against the signed feed - or falls back to the newest
-   full package and refuses it unless its size and SHA-256 are the signed
-   feed's (a download cut short is carried on from at the next check, then
-   checked whole) - or, asked to leave it (`package=False`: a look on a
-   metered connection must not download it), downloads it only when told
-   to (`fetch_package`);
+2. downloads the signed delta chain when usable (supported behind
+   `DELTAS_ENABLED`, currently off (`NO_DELTAS`) for full-package-only
+   updates) - checking each delta's size and SHA-256 against the signed
+   feed - or falls back to the newest full package and refuses it unless
+   its size and SHA-256 are the signed feed's (a download cut short is
+   carried on from at the next check, then checked whole) - or, asked to
+   leave it (`package=False`: a look on a metered connection must not
+   download it), downloads it only when told to (`fetch_package`);
 3. writes the signed feed beside the verified delta or full package(s) in
    a folder of its own, and Velopack reads that folder instead of the
    network.
@@ -50,6 +51,7 @@ TIMEOUT_SEC = 60
 SIGNATURE_BYTES = 64
 FEED_BYTES_MAX = 4_000_000  # a feed is a few KB; anything this big is wrong
 MAX_DELTAS = 10  # matches Velopack's default MaximumDeltasBeforeFallback
+DELTAS_ENABLED = False  # reversible switch; off uses full packages only (NO_DELTAS)
 PLAIN_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 """A package's file name in the feed: a bare name, never a path."""
 CONTENT_RANGE = re.compile(r"bytes (\d+)-\d+/(?:\d+|\*)")
@@ -329,6 +331,8 @@ class VerifiedFeed:
 
     def deltas_usable(self, channel: str) -> bool:
         """Whether signed deltas are eligible from the last verified feed check."""
+        if not DELTAS_ENABLED:
+            return False
         return self._deltas_usable.get(channel, False)
 
     def disable_deltas(self, channel: str) -> None:
@@ -339,10 +343,12 @@ class VerifiedFeed:
         self, channel: str, current_version: str, switching: bool, package: bool = True
     ) -> Path:
         """Fetches and checks `channel`'s feed and its update package(s) -
-        verified deltas when eligible, falling back to the newest full
-        package - unless nothing newer is wanted (then old packages are
-        removed), and returns the folder Velopack should read. `package`
-        False checks the feed only and leaves downloads for `fetch_package`."""
+        verified deltas when eligible (behind `DELTAS_ENABLED`, currently off
+        (`NO_DELTAS`) for full-package-only updates), falling back to the
+        newest full package - unless nothing newer is wanted (then old
+        packages are removed), and returns the folder Velopack should read.
+        `package` False checks the feed only and leaves downloads for
+        `fetch_package`."""
         name = f"releases.{channel}.json"
         feed = self._get(self._base + name)
         if len(feed) > FEED_BYTES_MAX:
@@ -350,7 +356,11 @@ class VerifiedFeed:
         signature = self._get(self._base + name + ".sig")
         verify(signed_message(channel, feed), signature, self._keys)
         newest = newest_full_package(feed)
-        deltas = delta_assets(feed, newest, current_version, switching)
+        deltas = (
+            delta_assets(feed, newest, current_version, switching)
+            if DELTAS_ENABLED
+            else []
+        )
         folder = self.folder_for(channel)
         folder.mkdir(parents=True, exist_ok=True)
         wanted = switching or _newer(str(newest["Version"]), current_version)
@@ -366,10 +376,11 @@ class VerifiedFeed:
         return folder
 
     def fetch_package(self, channel: str, *, deltas: bool = True) -> bool:
-        """Downloads and checks the verified delta chain (when `deltas` and
-        eligible) or newest full package of `channel`'s feed as `refresh` last
-        checked it. Returns True when verified deltas were fetched, False when
-        the verified full package was fetched."""
+        """Downloads and checks the verified delta chain (when `deltas`,
+        `DELTAS_ENABLED`, and eligible; currently off (`NO_DELTAS`) for
+        full-package-only updates) or newest full package of `channel`'s feed
+        as `refresh` last checked it. Returns True when verified deltas were
+        fetched, False when the verified full package was fetched."""
         folder = self.folder_for(channel)
         try:
             feed = (folder / f"releases.{channel}.json").read_bytes()
@@ -377,7 +388,7 @@ class VerifiedFeed:
             raise FeedNotTrusted("no checked feed to download from") from e
         newest = newest_full_package(feed)
         plan: list[dict[str, object]] = []
-        if deltas and self.deltas_usable(channel):
+        if deltas and DELTAS_ENABLED and self.deltas_usable(channel):
             check = self._last_check.get(channel)
             if check is not None:
                 plan = delta_assets(feed, newest, *check)

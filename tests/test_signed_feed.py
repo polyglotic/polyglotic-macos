@@ -20,6 +20,7 @@ from nacl.signing import SigningKey
 from tests.http_server import LocalHTTPServer, QuietHandler
 from tools.package import sign_feed
 
+from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.adapters.signed_feed import (
     MAX_DELTAS,
     FeedNotTrusted,
@@ -861,11 +862,42 @@ def _two_step_delta_feed() -> bytes:
     )
 
 
+def test_signed_deltas_are_disabled_by_default(key: SigningKey, tmp_path: Path) -> None:
+    """With default DELTAS_ENABLED=False, a valid signed delta feed still uses
+    the verified full package only."""
+    assert signed_feed.DELTAS_ENABLED is False
+    feed_data = _two_step_delta_feed()
+    storage = _delta_storage(key, feed_data)
+    verified = checked(storage, key, tmp_path)
+
+    folder = verified.refresh(CHANNEL, "0.1.0", switching=False, package=False)
+    assert verified.deltas_usable(CHANNEL) is False
+    assert storage.asked == [FEED_NAME, FEED_NAME + ".sig"]
+
+    assert verified.fetch_package(CHANNEL) is False
+    assert verified.deltas_usable(CHANNEL) is False
+    assert (folder / "Polyglotic-0.3.0-full.nupkg").read_bytes() == FULL_3
+    assert [name for name in storage.asked if "delta" in name] == []
+    assert sorted(p.name for p in folder.iterdir()) == [
+        "Polyglotic-0.3.0-full.nupkg",
+        FEED_NAME,
+    ]
+
+    # Direct refresh(package=True) also skips deltas and verifies the full package.
+    direct_storage = _delta_storage(key, feed_data)
+    direct = checked(direct_storage, key, tmp_path / "direct")
+    direct_folder = direct.refresh(CHANNEL, "0.1.0", switching=False, package=True)
+    assert direct.deltas_usable(CHANNEL) is False
+    assert (direct_folder / "Polyglotic-0.3.0-full.nupkg").read_bytes() == FULL_3
+    assert [name for name in direct_storage.asked if "delta" in name] == []
+
+
 def test_signed_deltas_happy_path_skips_full_package(
-    key: SigningKey, tmp_path: Path
+    key: SigningKey, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Ed25519 + size + SHA-256 verified delta chain keeps all deltas and never
     downloads TargetFullRelease."""
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     feed_data = _two_step_delta_feed()
     storage = _delta_storage(key, feed_data)
     verified = checked(storage, key, tmp_path)
@@ -892,8 +924,9 @@ def test_signed_deltas_happy_path_skips_full_package(
 
 
 def test_signed_deltas_missing_base_release_or_too_many_deltas_falls_back_to_full(
-    key: SigningKey, tmp_path: Path
+    key: SigningKey, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     # Missing BaseRelease (0.1.0 Full not in Assets)
     no_base = feed_bytes(
         asset("0.2.0", DELTA_2, kind="Delta", name="Polyglotic-0.2.0-delta.nupkg"),
@@ -942,8 +975,12 @@ def test_signed_deltas_missing_base_release_or_too_many_deltas_falls_back_to_ful
     ],
 )
 def test_signed_deltas_malformed_metadata_falls_back_to_full(
-    key: SigningKey, tmp_path: Path, bad_delta: dict[str, object]
+    key: SigningKey,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    bad_delta: dict[str, object],
 ) -> None:
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     feed_data = feed_bytes(
         asset("0.1.0", OLD_PACKAGE),
         asset("0.3.0", FULL_3),
@@ -958,8 +995,9 @@ def test_signed_deltas_malformed_metadata_falls_back_to_full(
 
 
 def test_signed_deltas_duplicate_version_falls_back_to_full(
-    key: SigningKey, tmp_path: Path
+    key: SigningKey, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     feed_data = feed_bytes(
         asset("0.1.0", OLD_PACKAGE),
         asset("0.3.0", FULL_3),
@@ -986,6 +1024,7 @@ def test_signed_deltas_duplicate_version_falls_back_to_full(
 def test_signed_deltas_missing_or_corrupt_delta_falls_back_to_verified_full(
     key: SigningKey,
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,
     delta_3: bytes | None,
     reason: str,
@@ -993,6 +1032,7 @@ def test_signed_deltas_missing_or_corrupt_delta_falls_back_to_verified_full(
     """When delta 2 is missing, tampered, cut short, or oversized, partial delta
     files from the attempt are removed and TargetFullRelease is fetched and
     verified cleanly."""
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     feed_data = _two_step_delta_feed()
     storage = _delta_storage(key, feed_data, delta_3=delta_3)
     verified = checked(storage, key, tmp_path)
@@ -1010,10 +1050,11 @@ def test_signed_deltas_missing_or_corrupt_delta_falls_back_to_verified_full(
 
 
 def test_signed_deltas_tampered_full_after_delta_failure_still_refused(
-    key: SigningKey, tmp_path: Path
+    key: SigningKey, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """If a delta fails AND the fallback TargetFullRelease is also tampered,
     FeedNotTrusted is raised and no untrusted package remains."""
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     feed_data = _two_step_delta_feed()
     storage = _delta_storage(key, feed_data, delta_3=None, full_3=FULL_3[:-1] + b"X")
     verified = checked(storage, key, tmp_path)

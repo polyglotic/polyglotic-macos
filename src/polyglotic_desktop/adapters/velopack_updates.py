@@ -11,10 +11,11 @@ and SHA-256 against the feed.
 
 With a signed feed (public keys given: decision 0019), Velopack never
 reads the network: `signed_feed.VerifiedFeed` checks the feed's signature
-and each delta (or fallback full package) size and SHA-256 into a folder,
-and Velopack reads that folder. `find` checks the feed only; the package
-is fetched by `download` - so a look on a metered connection, which finds
-but doesn't download, fetches no package.
+and each delta (supported behind `signed_feed.DELTAS_ENABLED`, currently off
+(`NO_DELTAS`) for full-package-only updates) or full package size and SHA-256
+into a folder, and Velopack reads that folder. `find` checks the feed only;
+the package is fetched by `download` - so a look on a metered connection,
+which finds but doesn't download, fetches no package.
 
 Run from source - or from the packed folder without installing - Velopack
 finds no install: `installed()` is False and nothing else is called.
@@ -25,7 +26,8 @@ Velopack's (or the network's) own error as its cause, for the log. A
 release's notes come with it (`Update.notes`) when the feed has them
 (`vpk pack --releaseNotes`), and what downloading it would take
 (`Update.size`, `download_size`): its deltas' size when Velopack would use
-them (including a usable signed delta chain), else the full package's.
+them (supported behind `signed_feed.DELTAS_ENABLED`, currently off
+(`NO_DELTAS`) for full-package-only updates), else the full package's.
 
 **On Linux, the AppImage**: Velopack keeps
 downloads in one folder for every user of the PC
@@ -159,10 +161,11 @@ def this_appimage(
 
 def download_size(info: velopack.UpdateInfo, deltas: bool) -> int:
     """The bytes Velopack downloads for `info`: its deltas, when they're
-    allowed (`deltas`: signed feeds cover retained deltas as well as full
-    packages), this copy has the release they start from, and there are at
-    most `MAX_DELTAS` of them - else the full package. An estimate: a delta
-    that fails falls back to the full package."""
+    allowed (`deltas`: supported behind `signed_feed.DELTAS_ENABLED`,
+    currently off (`NO_DELTAS`) for full-package-only updates), this copy has
+    the release they start from, and there are at most `MAX_DELTAS` of them -
+    else the full package. An estimate: a delta that fails falls back to the
+    full package."""
     steps = list(info.DeltasToTarget)
     if deltas and info.BaseRelease is not None and 0 < len(steps) <= MAX_DELTAS:
         return sum(step.Size for step in steps)
@@ -254,16 +257,18 @@ class VelopackUpdater:
         """The `(channel, allow_downgrade)` arguments each update was found with."""
         self._managers: dict[tuple[str | None, bool, bool], velopack.UpdateManager] = {}
 
+    def _use_deltas(self, target_channel: str) -> bool:
+        if self._signed is None:
+            return False
+        from polyglotic_desktop.adapters import signed_feed
+
+        return signed_feed.DELTAS_ENABLED and self._signed.deltas_usable(target_channel)
+
     def _manager(
         self, channel: str | None, downgrade: bool, *, deltas: bool | None = None
     ) -> velopack.UpdateManager:
         target_channel = channel or self._installed_channel
-        if deltas is None:
-            use_deltas = self._signed is None or self._signed.deltas_usable(
-                target_channel
-            )
-        else:
-            use_deltas = deltas
+        use_deltas = self._use_deltas(target_channel) if deltas is None else deltas
         key = (channel, downgrade, use_deltas)
         if key not in self._managers:
             options = velopack.UpdateOptions(
@@ -314,7 +319,7 @@ class VelopackUpdater:
         if info is None:
             return None
         target = info.TargetFullRelease
-        use_deltas = self._signed is None or self._signed.deltas_usable(target_channel)
+        use_deltas = self._use_deltas(target_channel)
         update = Update(
             target.Version,
             info.IsDowngrade,

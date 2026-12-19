@@ -35,6 +35,7 @@ from tests.test_signed_feed import (
 )
 from tools.package import stamp
 
+from polyglotic_desktop.adapters import signed_feed
 from polyglotic_desktop.adapters.signed_feed import (
     FeedNotTrusted,
     VerifiedFeed,
@@ -199,10 +200,13 @@ def test_a_dry_run_is_a_version_velopack_accepts() -> None:
 
 
 def test_signed_deltas_over_local_http_and_fallback_when_delta_missing(
-    storage: tuple[str, dict[str, bytes]], tmp_path: Path
+    storage: tuple[str, dict[str, bytes]],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """End-to-end signed deltas over real HTTP: verified delta skips the full
     package, and a 404 delta cleanly falls back to the verified full package."""
+    monkeypatch.setattr(signed_feed, "DELTAS_ENABLED", True)
     base, files = storage
     key = SigningKey.generate()
     base_pkg = b"PK\x03\x04 base 1.2.2"

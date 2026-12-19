@@ -1,0 +1,8 @@
+{
+  "by": 16,
+  "date": "2026-12-19",
+  "dimension": "physical_lines",
+  "new_ceiling": 181028,
+  "prior_ceiling": 181012,
+  "reason": "Disable signed deltas by default behind DELTAS_ENABLED toggle"
+}
