@@ -169,6 +169,9 @@ class SidePanel(QWidget):
         self._tab = "saved"
         self._return_to: tuple[str, int | None, int] | None = None
         self._theme: style.Theme | None = None
+        self._surface_stylesheet: str | None = None
+        self._surface_state: tuple[object, ...] | None = None
+        self._surface_player: SessionPlayback | None = None
         self._links = WordLinksToggle(look)
         self._live_text = _tr("Back to live")
         self._live_short = _tr("Back to live")
@@ -426,29 +429,38 @@ class SidePanel(QWidget):
 
     def _apply_player_surface(self) -> None:
         apply_player_surface(self._player, self._look, docked=self.docked_glass)
+        self._surface_player = self._player
 
     def _apply_surface(self) -> None:
         theme = self._theme or style.current()
-        self.setStyleSheet(
-            panel_stylesheet(theme, look=self._look, docked=self.docked_glass)
-        )
+        sheet = panel_stylesheet(theme, look=self._look, docked=self.docked_glass)
+        sheet_changed = sheet != self._surface_stylesheet
+        if sheet_changed:
+            self._surface_stylesheet = sheet
+            self.setStyleSheet(sheet)
         glass_look, colors, opacity, ink = glass_canvas_colors(
             self._look, theme, docked=self.docked_glass
         )
         tag_surface, reading_surface = glass_widget_surface(
             self._look, docked=self.docked_glass
         )
-        self.canvas.set_glass_surface(glass_look, colors, opacity)
-        for btn in (self.links_button, self.popout_button, self.close_button):
-            btn.ink = ink
-            btn.update()
-        self.saved_view.set_surface(
-            icon_ink=ink, tag_surface=tag_surface, reading_surface=reading_surface
-        )
-        self.words.set_surface(icon_ink=ink, tag_surface=tag_surface)
-        self._apply_player_surface()
-        self._fit_live_pill()
-        self.update()
+        surface = (glass_look, colors, opacity, ink, tag_surface, reading_surface)
+        if surface != self._surface_state:
+            self._surface_state = surface
+            self.canvas.set_glass_surface(glass_look, colors, opacity)
+            for btn in (self.links_button, self.popout_button, self.close_button):
+                btn.ink = ink
+                btn.update()
+            self.saved_view.set_surface(
+                icon_ink=ink, tag_surface=tag_surface, reading_surface=reading_surface
+            )
+            self.words.set_surface(icon_ink=ink, tag_surface=tag_surface)
+            self._apply_player_surface()
+            self._fit_live_pill()
+            self.update()
+        elif sheet_changed or self._player is not self._surface_player:
+            self._apply_player_surface()
+            self._fit_live_pill()
 
     def view_state(self) -> dict[str, object]:
         return {
@@ -669,6 +681,7 @@ class SidePanel(QWidget):
             self._player_slot.removeWidget(self._player)
             self._player.deleteLater()
             self._player = None
+            self._surface_player = None
         self._player_box.hide()
         self._captions = RecordingCaptions()
         self._coverage = {}
@@ -760,6 +773,8 @@ class SidePanel(QWidget):
         self.refresh()
 
     def follow_look(self, look: CaptionLook) -> None:
+        if look == self._look:
+            return
         self._look = look
         self._links.sync(look)
         with QSignalBlocker(self.links_button):

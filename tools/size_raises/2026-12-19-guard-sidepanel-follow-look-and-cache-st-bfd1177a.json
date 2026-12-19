@@ -1,0 +1,6 @@
+{
+  "date": "2026-12-19",
+  "file": "src/polyglotic_desktop/ui_next/side_panel.py",
+  "new_ceiling": 1531,
+  "reason": "Guard SidePanel.follow_look and cache stylesheet and surface state in _apply_surface (adds 15 lines; also absorbs 50 lines already above baseline on main)."
+}

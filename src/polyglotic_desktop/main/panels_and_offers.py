@@ -354,10 +354,7 @@ class Panels:
         it's saved once it settles."""
         self.windows.set_look(look)
         self.look_waiting = True
-        if look.panel != self.settings.value.caption_panel:
-            self.save_look()
-        else:
-            self._look_settles.start()
+        self._look_settles.start()
 
     def follow_theme(self) -> None:
         """Repaint a matching panel without writing an OS change to settings."""

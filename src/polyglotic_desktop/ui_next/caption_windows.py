@@ -1391,6 +1391,20 @@ class CaptionWindows(QObject):
             yield
 
     def set_look(self, look: CaptionLook) -> None:
+        if (
+            look == self.look
+            and self.show_on_speech == look.show_on_speech
+            and self.sights.limit == look.pause_hidden_after
+            and (
+                self.card is None
+                or self.card.model.japanese_reading == look.japanese_reading
+            )
+            and all(
+                window.look == replace(look, opacity=window.choices.opacity)
+                for window in self.windows.values()
+            )
+        ):
+            return
         recolour = look.background != self.look.background
         # Changing Panel (including an OS switch) keeps each slider.
         apply_opacity = look.opacity != self.look.opacity or (
