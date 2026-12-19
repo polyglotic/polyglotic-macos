@@ -8,7 +8,13 @@ exec 3>&2
 exec >/dev/null 2>&1
 trap 'echo "Mac distribution failed during $stage" >&3' ERR
 signer=${POLYGLOTIC_REAL_CODESIGN:-/usr/bin/codesign}
-[[ "$POLYGLOTIC_CODESIGN_IDENTITY" =~ ^[0-9A-Fa-f]{40}$ ]]
+identity="${POLYGLOTIC_CODESIGN_IDENTITY:-}"
+valid_identity=1
+case "$identity" in
+  ""|*[!0123456789ABCDEFabcdef]*) valid_identity=0 ;;
+esac
+[ "$valid_identity" -eq 1 ]
+[ "${#identity}" -eq 40 ]
 "$signer" --verify --deep --strict "$app"
 "$signer" --verify -R="anchor apple generic and certificate leaf = H\"$POLYGLOTIC_CODESIGN_IDENTITY\"" "$app"
 signature=$("$signer" --display --verbose=4 "$app" 2>&1)

@@ -399,10 +399,11 @@ NOT_WRITABLE_TEXT = (
 
 
 def test_not_writable_is_shown_on_home_with_open_folder(
-    qapp: QApplication,
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """An AppImage in a folder the learner can't change shows the notice on Home and
     in Settings > Updates, each with a button that opens the folder."""
+    monkeypatch.setattr(sys, "platform", "linux")
     opened = 0
 
     def open_folder() -> None:

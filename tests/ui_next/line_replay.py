@@ -23,10 +23,11 @@ from polyglotic_desktop.ui_next.views.flow import CONTINUATION
 
 FRAME = 1 / 60
 JUMP_PX, JUMP_SPEED = 6.0, 360.0
-X_SHIFT_TOLERANCE_PX = 1 / 64
-"""Maximum subpixel drift allowed in pixels: one Qt QFixed quantum (1/64 px =
-0.015625 px) between shaped QTextLine metrics (`cursorToX` / `naturalTextRect`)
-and `setPosition` across FreeType and DirectWrite backends."""
+X_SHIFT_TOLERANCE_PX = 1 / 16
+"""Maximum subpixel drift allowed in pixels (1/16 px = 0.0625 px) between shaped
+QTextLine metrics (`cursorToX` / `naturalTextRect`) and `setPosition`. Covers
+Qt/CoreText subpixel rounding (2/64 px observed on macOS) as well as FreeType and
+DirectWrite backends while still catching any real >= 1 px horizontal shift."""
 FIXTURES = Path(__file__).parents[1] / "fixtures" / "lines"
 
 

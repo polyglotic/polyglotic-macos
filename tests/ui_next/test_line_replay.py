@@ -857,7 +857,7 @@ def test_shown_characters_keep_their_horizontal_place(qapp: QApplication) -> Non
     """Visible characters with an unchanged preceding prefix on their visual line
     keep their horizontal place after stripping display-only live and continuation
     trails, and `own_right` rows keep their right-edge anchor and within-line
-    character offsets, within Qt's 1/64 px (`QFixed`) subpixel precision."""
+    character offsets, within 1/16 px subpixel precision."""
     assert measure(load(FIXTURES / "motion.json"), qapp).x_shift <= X_SHIFT_TOLERANCE_PX
 
 

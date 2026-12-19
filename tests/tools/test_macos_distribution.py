@@ -371,6 +371,25 @@ def test_developer_id_rejects_ad_hoc_and_empty_identities(tmp_path: Path) -> Non
         assert not (tmp_path / "signed").exists()
 
 
+def test_macos_notary_rejects_invalid_identities(tmp_path: Path) -> None:
+    tools(tmp_path)
+    tool(tmp_path, "signer", "touch signed")
+    app = tmp_path / "dist/Polyglotic.app"
+    app.mkdir(parents=True)
+    for identity in ("", "-", "A" * 39, "G" * 40, "A" * 39 + "\n"):
+        run = exercise(
+            tmp_path,
+            "bash tools/package/macos_notary.sh signed dist/Polyglotic.app",
+            POLYGLOTIC_CODESIGN_IDENTITY=identity,
+            SIGNING_KEYCHAIN="temporary",
+            RESULT="Accepted",
+        )
+        assert run.returncode != 0, (identity, run.stderr)
+        assert "Mac distribution failed during signature verification" in run.stderr
+        assert not (tmp_path / "signed").exists()
+        assert not (tmp_path / "calls").exists()
+
+
 def test_pack_staples_after_velopack_adds_the_updater(tmp_path: Path) -> None:
     tools(tmp_path)
     tool(tmp_path, "uv", 'echo "id=Polyglotic title=Polyglotic"')
@@ -427,6 +446,7 @@ def test_macos_dmg_signs_notarises_and_verifies_without_app_entitlements(
         ("dist/Polyglotic.app", "-", "temporary"),
         ("dist/Polyglotic.app", "A" * 39, "temporary"),
         ("dist/Polyglotic.app", "G" * 40, "temporary"),
+        ("dist/Polyglotic.app", "A" * 39 + "\n", "temporary"),
         ("dist/Polyglotic.app", FINGERPRINT, ""),
     ):
         run = exercise(

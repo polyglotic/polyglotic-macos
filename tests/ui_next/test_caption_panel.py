@@ -20,6 +20,7 @@ from tests.ui.test_caption_marks import colours, saved_in
 from tests.ui.test_everything_else import APP, APP_1, FakeSources
 from tests.ui_next.test_link_colours_told_apart import LINE_ALPHA, TOLD_APART
 from tests.ui_next.test_review_2981 import (
+    _wait_until,
     closed,
     scene,  # noqa: F401 - playback fixture
     show_line,
@@ -428,9 +429,24 @@ def test_light_panel_contrast(
         playing.line_listen_button.click()
         assert scene.speaker.clips and not scene.speaker.said
         yellow = QColor("#fae39c").rgba()
-        for at, active in ((10.31, "Hello"), (10.55, ""), (10.85, "world")):
+        line_key = playing.view.lines[-1].key
+        for at, active, expected in (
+            (10.31, "Hello", (0, 5)),
+            (10.55, "", None),
+            (10.85, "world", (6, 11)),
+        ):
             scene.speaker.clock.now = at
-            QTest.qWait(85)
+
+            def _ready(
+                line_key: int = line_key,
+                expected: tuple[int, int] | None = expected,
+            ) -> bool:
+                words = playing.canvas.said_now.get(line_key, [])
+                if expected is None:
+                    return not words
+                return len(words) == 1 and (words[0].start, words[0].end) == expected
+
+            _wait_until(_ready, timeout_ms=1000, step_ms=10)
             frame = _picture(playing)
             for word in ("Hello", "world"):
                 assert (yellow in _letters(playing, frame, word)) == (word == active)
