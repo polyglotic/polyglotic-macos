@@ -45,6 +45,12 @@ def last_release_src(release_source: Callable[[str], Path]) -> Path:
 
 
 @pytest.fixture(scope="module")
+def release_0_1_17_src(release_source: Callable[[str], Path]) -> Path:
+    """Use the 0.1.17 writer, the last release with `transcript_ask_at_quit`."""
+    return release_source(RELEASE_WRITERS["0.1.17"].commit)
+
+
+@pytest.fixture(scope="module")
 def release_0_1_12_src(release_source: Callable[[str], Path]) -> Path:
     """Use the 0.1.12 settings reader."""
     return release_source(RELEASE_WRITERS["0.1.12"].commit)
@@ -84,7 +90,7 @@ def test_every_release_corpus_file_reopens_in_last_release(
 
 
 def test_retired_edit_by_last_release_stays_raw_through_candidate_save(
-    last_release_src: Path, tmp_path: Path
+    release_0_1_17_src: Path, tmp_path: Path
 ) -> None:
     original = {
         "interface_text_size": "normal",
@@ -95,7 +101,7 @@ def test_retired_edit_by_last_release_stays_raw_through_candidate_save(
     }
     before = AppSettings.from_stored(original)
     (old,) = reopen_batch(
-        last_release_src,
+        release_0_1_17_src,
         [("retired_edit", original)],
         tmp_path / "old-writer",
         stem="retired_edit",

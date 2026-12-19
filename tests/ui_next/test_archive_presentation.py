@@ -21,7 +21,7 @@ from tests.budget_judge import sampled, within
 from tests.ui_next.test_words import settle
 from tests.ui_next.test_words_sentence_card_rows import app, local_data, save_from
 from tests.ui_next.test_words_sentences import rows
-from tools.settings_corpus.reopen import LAST_RELEASE_REF, load_release_src
+from tools.settings_corpus.reopen import RELEASE_WRITERS, load_release_src
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
 from polyglotic_desktop.app.transcript_player import RecordedSession, Stretch
@@ -45,6 +45,8 @@ from polyglotic_desktop.ui_next.session_page import SessionPage
 from polyglotic_desktop.ui_next.session_playback import SessionPlayback
 from polyglotic_desktop.ui_next.transcript_window import TranscriptColors
 from polyglotic_desktop.ui_next.views.caption_window import CaptionLook
+
+OLD_WRITER_REF = RELEASE_WRITERS["0.1.17"].commit  # the last writer before 0.2.0
 
 __all__ = ["app", "local_data"]  # app entry fixtures
 
@@ -509,7 +511,7 @@ def test_history_opens_two_kept_transcripts_and_returns_to_the_same_row(
     from polyglotic_desktop.core.listening.sources import WHOLE_SYSTEM
 
     # A missing writer must fail this migration check even outside CI.
-    writer = load_release_src(LAST_RELEASE_REF, release_source_root / LAST_RELEASE_REF)
+    writer = load_release_src(OLD_WRITER_REF, release_source_root / OLD_WRITER_REF)
     script = """
 import sys
 from datetime import datetime

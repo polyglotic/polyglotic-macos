@@ -28,7 +28,7 @@ from tests.ui_next.test_reading_lines_shown import PINYIN, read_window
 from tests.window_sweep import kept_widgets
 from tools.recorded_captions import APP, MIC, clause, finished
 from tools.settings_corpus.reopen import (
-    LAST_RELEASE_REF,
+    RELEASE_WRITERS,
     reopen_batch,
 )
 
@@ -62,6 +62,8 @@ from polyglotic_desktop.ui_next.views.contrast import (
     _mix,
     contrast,
 )
+
+OLD_WRITER_REF = RELEASE_WRITERS["0.1.17"].commit  # the last writer before 0.2.0
 
 ORANGE, VIOLET = QColor(LINK_COLORS[0]), QColor(LINK_COLORS[1])
 
@@ -556,7 +558,7 @@ def test_the_previews_one_switch_comes_back_as_both(
         assert {key: store.values[key] for key in keys & store.values.keys()} == raw
         saved.append((name, store.values))
 
-    old_src = release_source(LAST_RELEASE_REF)
+    old_src = release_source(OLD_WRITER_REF)
     on, off, chosen = reopen_batch(old_src, saved, tmp_path / "work")
     assert (
         on.reopened["said_in_link_colours"]

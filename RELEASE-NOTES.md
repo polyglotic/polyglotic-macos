@@ -25,48 +25,45 @@ Discord post.
 
 ## Unreleased
 
-<!-- open beta:
-When the open-beta server is live, move this copy into the release groups
-before cutting its notes. For another alpha cut, lift this block out before
-running the cut and put it back here afterwards.
-
-New
-
-Sign in using a code sent to your email.
-See your listening allowance on Home and Account. Use Upgrade to pay in
-your browser or scan the checkout code on your phone. To restore a
-purchase, sign in with the email you paid with.
-
-The ring beside the caption bar's mic shows your remaining listening allowance.
-It appears at every bar width on Free, Lite and Standard passes. Hover
-over it to see the percentage and reset time. The tray menu and tooltip
-also show your allowance, and the app tells you when 20% and 5% remain.
-When it runs out, the main window opens Upgrade. Unlimited plans have no ring.
-
-Use Have a code? in Upgrade to apply a discount to your first payment.
-Before you confirm a plan or pass change, see today's charge, the next
-charge and its date. If you change down, you'll see when the change starts.
-If you add another pass, you'll see when it ends. Passes are for 3, 6 or
-12 months. Plus also comes in 3- and 6-month plans.
-
-Fixed
-
-Email sign-in stays available if the app's first server check fails.
-Code and payment messages explain the next step, including while a plan
-change is being confirmed.
--->
-
 ### New
 
 ### Better
 
-- Settings now open on one page with five expandable sections instead of separate subpages.
+### Fixed
+
+## 0.2.0 - 2026-12-19
+
+### New
+
+- Sign in with a code sent to your email.
+- See how much listening you have left on Home, in Account and beside the caption bar's mic.
+- Plus now comes in 3-month and 6-month plans, and Upgrade shows each charge before you confirm.
+- Enter a code in Upgrade for a first-payment discount.
+- Mac downloads come as a signed, notarised disk image you drag to Applications.
+- Choose where to install Polyglotic on Windows.
+- Practise saved lines from Library, and see how many items an Anki export holds first.
+- Dictionary cards and saved words show grammatical gender and articles where packs include them.
+- Delete several sessions at once in History, with Undo.
+- Play back recorded sessions with a speech timeline and saved markers.
+
+### Better
+
+- Live captions stay in reading order, glide smoothly and keep shown words steady.
+- Transcripts stream live, and corrections carry through to History.
+- The Save Strip opens and edits much faster in every caption view.
+- Panels, popovers and controls are clearer in light and dark themes.
+- Switching between Light and Dark is quicker.
+- Updates are signed and install cleanly when you quit.
+  On Mac, the app offers to move itself to Applications first.
 
 ### Fixed
 
-- The tip in Saved sentences now explains how to bookmark a caption.
-- Whole system on Mac now listens to one output, as described.
-- History keeps saving captions if loading recent sessions on Home is interrupted.
+- Email sign-in stays available if the app's first server check fails.
+- The caption window stays live when a translation arrives late.
+- Live transcripts pause scrolling while you read a lookup card.
+- History keeps saving captions if Home's recent sessions fail to load.
+- History shows readable app names.
+- On Mac, Whole system now listens to one output, as described.
 
 ## 0.1.17 - 2026-12-05
 

@@ -19,7 +19,7 @@ from tests.shell import test_opus_recovery_startup as archived
 from tests.shell import test_recording_retention_quit as live
 from tests.shell.probe import read_result, run_probe, send_result
 from tools.settings_corpus.reopen import (
-    LAST_RELEASE_REF,
+    RELEASE_WRITERS,
 )
 
 from polyglotic_desktop.adapters.sqlite_history import SqliteHistory
@@ -27,6 +27,8 @@ from polyglotic_desktop.core.history import KeepFor, Retention
 from polyglotic_desktop.core.listening.timing import VAD_SAMPLE_RATE
 from polyglotic_desktop.platform.clip_store import ClipStore
 from polyglotic_desktop.platform.session_audio import SessionAudio
+
+OLD_WRITER_REF = RELEASE_WRITERS["0.1.17"].commit  # the last writer before 0.2.0
 
 INTERRUPTED_DELETE = 86
 
@@ -169,7 +171,7 @@ def test_confirmed_deletion_retries_after_process_exit(
 def test_pending_deletion_table_upgrades_the_actual_old_writer_database(
     tmp_path: Path, release_source: Callable[[str], Path]
 ) -> None:
-    source = release_source(LAST_RELEASE_REF)
+    source = release_source(OLD_WRITER_REF)
     database = tmp_path / "old.db"
     original = "The older writer kept this transcript."
     setup = """

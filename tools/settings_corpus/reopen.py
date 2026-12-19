@@ -85,6 +85,12 @@ RELEASE_WRITERS: dict[str, ReleaseWriter] = {
             "5d8ba3b4d82e7d49d9cbd922dace9a22c00ec33f",
             "709b4d5d90cc7efad55aec319c49028ab7b372aa",
         ),
+        ReleaseWriter(  # 0.2.0 (notes cut): the tried commit; the cut adds only notes
+            "0.2.0",
+            "95c6004d5783fe480efb022302c0e8ffa832bed9",
+            "941d74659a2501be363e8056544d4f44e8f92385",
+            "70969a65f2371a941ee0dfb52afc02a08bcdc8b3",
+        ),
     )
 }
 """Distinct release writers and their tree-verified macOS snapshot aliases."""
