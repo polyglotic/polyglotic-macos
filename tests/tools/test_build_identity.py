@@ -65,7 +65,7 @@ def test_the_release_keeps_its_feed_keys_hotkeys_and_velopacks_own_shortcuts() -
     assert RELEASE.updates == "https://updates.polyglotic.io/"
     assert RELEASE.feed_keys == (REAL_KEY,)
     assert RELEASE.global_hotkeys is True
-    assert RELEASE.history_notice is None
+    assert RELEASE.history_notice == identity.HISTORY_NOTICE_REVISION
     assert (
         RELEASE.shortcuts is None
     )  # vpk's default: the desktop's and the Start menu's
@@ -86,10 +86,7 @@ def test_no_real_value_leaks_into_a_flavour(name: str, tmp_path: Path) -> None:
     )
     unknown = identity.from_stamp({**fields_for_flavour, "history_notice": "unknown"})
     for selected in (built, stamped, unknown):
-        expected_notice = (
-            identity.HISTORY_NOTICE_REVISION if name == "preview" else None
-        )
-        assert selected.history_notice == expected_notice
+        assert selected.history_notice == identity.HISTORY_NOTICE_REVISION
         for field in fields(identity.BuildFlavour):
             if (
                 field.name == "history_notice"

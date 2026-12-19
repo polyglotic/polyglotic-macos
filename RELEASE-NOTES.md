@@ -31,6 +31,12 @@ Discord post.
 
 ### Fixed
 
+## 0.2.1 - 2026-12-19
+
+### Fixed
+
+- History and session recording are now available.
+
 ## 0.2.0 - 2026-12-19
 
 ### New

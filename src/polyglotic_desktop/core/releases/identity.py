@@ -69,8 +69,9 @@ class BuildFlavour:
     global_hotkeys: bool
     """Whether the Everywhere hotkeys act everywhere; else only in the app,
     leaving them to the installed copy."""
-    history_notice: str | None = None
-    """The approved rollout notice supplied by a release stamp."""
+    history_notice: str | None = HISTORY_NOTICE_REVISION
+    """The History notice every build carries, so a release keeps History and
+    recording exactly as a preview does."""
 
     def update_feed(self, program_folder: Path) -> str:
         """Where this copy looks for updates: the release's feed; any other
@@ -115,7 +116,6 @@ FLAVOURS = {
         packs=PACKS,
         packs_keys=FEED_KEYS,
         bundle_id="io.polyglotic.desktop.preview",
-        history_notice=HISTORY_NOTICE_REVISION,
         updates="",
         feed_keys=(),
         global_hotkeys=False,
@@ -161,8 +161,6 @@ def from_stamp(fields: Mapping[str, object]) -> BuildFlavour:
     if selected.stamp == "release":
         if feed is not None or hotkeys is not None:
             raise ValueError("release.json: a release takes no feed or hotkeys")
-        if fields.get("history_notice") == HISTORY_NOTICE_REVISION:
-            return replace(selected, history_notice=HISTORY_NOTICE_REVISION)
         return selected
     if feed is not None:
         if not isinstance(feed, str) or "://" in feed or not Path(feed).is_absolute():

@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 
@@ -135,18 +136,17 @@ def probe(work: Path, case: str, *, reopening: bool = False) -> None:
 
         wrap(main_mod, log, state, on_exec=inspect, **kwargs)
 
-    stamp = {}
-    if case == "preview":
-        stamp["flavour"] = "preview"
-    elif approved:
-        stamp["history_notice"] = "3.5"
-    elif case == "unknown":
-        stamp["history_notice"] = "future"
+    stamp = {"flavour": "preview"} if case == "preview" else {}
+    build = from_stamp(stamp)
+    if not approved:
+        # Every build carries the notice now; these cases keep the path of a
+        # build without it covered.
+        build = replace(build, history_notice=None)
     errors: list[Exception] = []
     with pytest.MonkeyPatch.context() as patches:
         patches.setattr(recorder, "seed_data_folder", seed_profile)
         patches.setattr(recorder, "_install_main_wrappers", install)
-        patches.setattr(boot_module, "_BUILD_IDENTITY", from_stamp(stamp))
+        patches.setattr(boot_module, "_BUILD_IDENTITY", build)
         if case == "uncertain-archive-owner":
             check_identity = False
             real_stat = Path.stat

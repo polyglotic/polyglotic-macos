@@ -110,20 +110,20 @@ def test_unapproved_builds_do_not_infer_rollout_from_the_profile(
     )
 
 
-@pytest.mark.parametrize("notice", [None, True, 3.5, "future"])
-def test_only_the_known_notice_on_a_release_can_authorize_history(
-    notice: object,
+@pytest.mark.parametrize("flavour", ["release", "preview", "rehearsal"])
+@pytest.mark.parametrize("notice", [None, True, 3.5, "future", HISTORY_NOTICE_REVISION])
+def test_every_build_keeps_history_as_a_preview_does(
+    flavour: str, notice: object
 ) -> None:
-    assert from_stamp({"history_notice": notice}).history_notice is None
-    assert from_stamp({"history_notice": HISTORY_NOTICE_REVISION}).history_notice == (
-        HISTORY_NOTICE_REVISION
-    )
-    assert from_stamp({"flavour": "preview"}).history_notice == HISTORY_NOTICE_REVISION
+    # 0.2.0's release left History and recording off: only its stamp could
+    # turn them on, and the build never wrote it.
+    stamp: dict[str, object] = {"flavour": flavour}
+    if notice is not None:
+        stamp["history_notice"] = notice
+    assert from_stamp(stamp).history_notice == HISTORY_NOTICE_REVISION
     assert (
-        from_stamp(
-            {"flavour": "rehearsal", "history_notice": HISTORY_NOTICE_REVISION}
-        ).history_notice
-        is None
+        from_stamp({}).history_notice
+        == from_stamp({"flavour": "preview"}).history_notice
     )
 
 

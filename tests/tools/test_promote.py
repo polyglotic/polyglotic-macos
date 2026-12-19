@@ -120,7 +120,7 @@ def test_a_release_build_is_promoted_with_its_flavour_unchanged(
 
 @pytest.mark.usefixtures("no_qt")
 @pytest.mark.parametrize(
-    ("notice", "accepted"), [(None, None), ("3.5", "3.5"), ("future", None)]
+    ("notice", "accepted"), [(None, "3.5"), ("3.5", "3.5"), ("future", "3.5")]
 )
 def test_a_promoted_build_keeps_the_time_it_was_built(
     tmp_path: Path, notice: str | None, accepted: str | None
