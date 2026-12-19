@@ -59,7 +59,7 @@
   "src/polyglotic_desktop/connection/problem_reports.py": 174,
   "src/polyglotic_desktop/connection/protocol.py": 853,
   "src/polyglotic_desktop/connection/reconnect.py": 186,
-  "src/polyglotic_desktop/connection/session.py": 1625,
+  "src/polyglotic_desktop/connection/session.py": 1731,
   "src/polyglotic_desktop/connection/sign_in.py": 224,
   "src/polyglotic_desktop/connection/tls.py": 537,
   "src/polyglotic_desktop/connection/unanswered.py": 196,

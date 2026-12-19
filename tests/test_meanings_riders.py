@@ -125,8 +125,12 @@ def test_only_approved_japanese_chinese_machine_meanings_are_exposed(
             machine=frozenset({"wiktfr:1"}),
         )
     )
-    assert simplified.meanings("jmdict:1") == ("\x1emachine-made\x1f吃",)
-    assert unapproved.meanings("wiktfr:1") is None
+    try:
+        assert simplified.meanings("jmdict:1") == ("\x1emachine-made\x1f吃",)
+        assert unapproved.meanings("wiktfr:1") is None
+    finally:
+        simplified.close()
+        unapproved.close()
 
 
 def test_a_missing_chinese_rider_can_be_read_in_the_other_script(
@@ -360,23 +364,30 @@ def learner(
 def test_ecdicts_meanings_in_the_learners_language_come_quietly(
     ecdict_bucket: Path, tmp_path: Path
 ) -> None:
+    from tests.test_pack_riders import _drain_open_deliveries
+
     with StandIn(ecdict_bucket) as server:
-        seen = Seen()
-        got = learner(server, tmp_path, seen, "es")
-        got.want("en", "", built_in="ecdict")
-        finish(got)
-        assert seen.installed == []  # no pack
-        assert [p.name for _, p in seen.riders] == [f"ecdict-es-{VERSION}.meanings"]
-        found = meanings_beside([tmp_path / "packs"], "ecdict", "es")
-        assert found is not None and found.meanings("ecdict:bank") == ("(noun) banco",)
-        found.close()
-        # an English interface takes none
-        none = Seen()
-        got = learner(server, tmp_path / "english", none, None)
-        got.want("en", "", built_in="ecdict")
-        finish(got)
-        assert none.riders == []
-        assert not list((tmp_path / "english").rglob("*.meanings"))
+        try:
+            seen = Seen()
+            got = learner(server, tmp_path, seen, "es")
+            got.want("en", "", built_in="ecdict")
+            finish(got)
+            assert seen.installed == []  # no pack
+            assert [p.name for _, p in seen.riders] == [f"ecdict-es-{VERSION}.meanings"]
+            found = meanings_beside([tmp_path / "packs"], "ecdict", "es")
+            assert found is not None and found.meanings("ecdict:bank") == (
+                "(noun) banco",
+            )
+            found.close()
+            # an English interface takes none
+            none = Seen()
+            got = learner(server, tmp_path / "english", none, None)
+            got.want("en", "", built_in="ecdict")
+            finish(got)
+            assert none.riders == []
+            assert not list((tmp_path / "english").rglob("*.meanings"))
+        finally:
+            _drain_open_deliveries()
 
 
 def test_caption_faces_and_ecdicts_meanings_go_on_one_list(

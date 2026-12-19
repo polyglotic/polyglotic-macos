@@ -9886,6 +9886,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">умови</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">політика повернення коштів</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus поновлюється автоматично, доки ви не скасуєте підписку. Див. розділи «{terms}» та «{refund_policy}».</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Перевірити зміну</translation>
     </message>

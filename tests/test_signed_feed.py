@@ -519,6 +519,130 @@ def test_a_feed_that_isnt_our_merge_is_never_signed(
     assert "0.3.0-full.nupkg: as new as this release" in capsys.readouterr().err
 
 
+def test_check_merge_verifies_retained_older_assets_against_prior() -> None:
+    old_full = asset("0.1.0", OLD_PACKAGE)
+    old_delta = asset(
+        "0.1.1", b"old delta", kind="Delta", name="Polyglotic-0.1.1-delta.nupkg"
+    )
+    new_full = asset("0.2.0", PACKAGE)
+    new_delta = asset(
+        "0.2.0", b"new delta", kind="Delta", name="Polyglotic-0.2.0-delta.nupkg"
+    )
+    prior = feed_bytes(old_full, old_delta)
+    built = feed_bytes(new_full, new_delta)
+    valid_served = feed_bytes(new_full, new_delta, old_full, old_delta)
+
+    sign_feed.check_merge(built, valid_served, prior=prior)
+    sign_feed.check_merge(built, valid_served)  # prior=None stays backwards compatible
+    # Valid merge when vpk upload pruned an older asset from prior.
+    sign_feed.check_merge(
+        built, feed_bytes(new_full, new_delta, old_delta), prior=prior
+    )
+    # First release with empty prior allows only built assets.
+    sign_feed.check_merge(built, built, prior=b'{"Assets":[]}')
+    with pytest.raises(sign_feed.NotOurMerge, match="not in prior feed"):
+        sign_feed.check_merge(built, valid_served, prior=b'{"Assets":[]}')
+
+    tampered_sha = {**old_delta, "SHA256": "0" * 64}
+    with pytest.raises(sign_feed.NotOurMerge, match="differs from prior feed"):
+        sign_feed.check_merge(
+            built, feed_bytes(new_full, new_delta, old_full, tampered_sha), prior=prior
+        )
+
+    tampered_size = {**old_delta, "Size": 999999}
+    with pytest.raises(sign_feed.NotOurMerge, match="differs from prior feed"):
+        sign_feed.check_merge(
+            built, feed_bytes(new_full, new_delta, old_full, tampered_size), prior=prior
+        )
+
+    injected = asset("0.0.9", THEIRS, name="Polyglotic-0.0.9-delta.nupkg")
+    with pytest.raises(sign_feed.NotOurMerge, match="not in prior feed"):
+        sign_feed.check_merge(
+            built, feed_bytes(new_full, new_delta, old_full, injected), prior=prior
+        )
+
+    dup_prior = feed_bytes(old_full, old_full)
+    with pytest.raises(sign_feed.NotOurMerge, match="twice"):
+        sign_feed.check_merge(built, valid_served, prior=dup_prior)
+
+    with pytest.raises(sign_feed.NotOurMerge, match="prior feed can't be read"):
+        sign_feed.check_merge(built, valid_served, prior=b"{not json")
+
+
+def test_cli_check_and_sign_enforce_prior(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    private, public_text = keys_made(capsys)
+    old_full = asset("0.1.0", OLD_PACKAGE)
+    old_delta = asset(
+        "0.1.1", b"old delta", kind="Delta", name="Polyglotic-0.1.1-delta.nupkg"
+    )
+    tampered_delta = {**old_delta, "SHA256": "f" * 64}
+    prior_path = tmp_path / "prior.json"
+    built_path = tmp_path / "built.json"
+    valid_path = tmp_path / "valid.json"
+    bad_path = tmp_path / FEED_NAME
+
+    prior_path.write_bytes(feed_bytes(old_full, old_delta))
+    built_path.write_bytes(BUILT)
+    valid_path.write_bytes(feed_bytes(asset("0.2.0", PACKAGE), old_full, old_delta))
+    bad_path.write_bytes(feed_bytes(asset("0.2.0", PACKAGE), old_full, tampered_delta))
+    monkeypatch.setenv(sign_feed.KEY_VARIABLE, private)
+
+    assert (
+        sign_feed.main(
+            ["check", str(built_path), str(valid_path), "--prior", str(prior_path)]
+        )
+        == 0
+    )
+    assert (
+        sign_feed.main(
+            ["check", str(built_path), str(bad_path), "--prior", str(prior_path)]
+        )
+        == 1
+    )
+    assert (
+        sign_feed.main(
+            [
+                "sign",
+                str(bad_path),
+                "--channel",
+                CHANNEL,
+                "--built",
+                str(built_path),
+                "--prior",
+                str(prior_path),
+            ]
+        )
+        == 1
+    )
+    assert not (tmp_path / (FEED_NAME + ".sig")).exists()
+    assert "differs from prior feed" in capsys.readouterr().err
+
+    assert (
+        sign_feed.main(
+            [
+                "sign",
+                str(valid_path),
+                "--channel",
+                CHANNEL,
+                "--built",
+                str(built_path),
+                "--prior",
+                str(prior_path),
+            ]
+        )
+        == 0
+    )
+    assert (tmp_path / "valid.json.sig").exists()
+    assert (
+        sign_feed.main(
+            ["verify", str(valid_path), "--channel", CHANNEL, "--key", public_text]
+        )
+        == 0
+    )
+
+
 def test_a_signed_feed_needs_https_and_keys() -> None:
     with pytest.raises(ValueError):
         VerifiedFeed(BASE, [], Path("."))

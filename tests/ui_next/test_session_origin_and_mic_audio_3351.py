@@ -220,6 +220,10 @@ class _Recording:
             archive_path=self.history_path,
             history_start=KeepFor.FOREVER,
         )
+        prior_history = built.history
+        if prior_history is not None:
+            desktop.feed.record.on_delayed_words = None
+            prior_history.close()
         history = self.subscribe()
         built.history = history
         bind_history_sources(history, _FakeHistorySources(), built.windows)

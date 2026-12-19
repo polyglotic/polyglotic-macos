@@ -6,15 +6,16 @@
         on a trusted machine; keep the private key only in that secret and
         the password manager.
 
-    python -m tools.package.sign_feed check BUILT SERVED
+    python -m tools.package.sign_feed check BUILT SERVED [--prior PRIOR]
         Whether SERVED - the feed the update storage serves after `vpk
         upload` merged it with what was there - is a merge of BUILT, the
         feed `vpk pack` wrote, and not a tamper: every asset built is in it
-        unchanged, and nothing in it is as new as this release or newer
-        unless it was built here. Exit 1, saying which check failed,
-        otherwise.
+        unchanged, nothing in it is as new as this release or newer unless
+        it was built here, and with `--prior`, every retained older release
+        or delta matches PRIOR unchanged. Exit 1, saying which check
+        failed, otherwise.
 
-    FEED_SIGNING_KEY=... python -m tools.package.sign_feed sign SERVED --channel CHANNEL --built BUILT
+    FEED_SIGNING_KEY=... python -m tools.package.sign_feed sign SERVED --channel CHANNEL --built BUILT [--prior PRIOR]
         The same check, then SERVED.sig beside it: base64 of the Ed25519
         signature of the channel's name and the feed's exact bytes
         (`signed_feed.signed_message`), checked with the app's own
@@ -96,7 +97,7 @@ def _same(built: dict[str, object], served: dict[str, object]) -> bool:
     )
 
 
-def check_merge(built: bytes, served: bytes) -> None:
+def check_merge(built: bytes, served: bytes, *, prior: bytes | None = None) -> None:
     """Nothing if `served` is `built` merged with older releases, as `vpk
     upload` merges it (Velopack's `_ObjectStore.cs`: the built assets
     first, then the storage's, one per file name, the oldest pruned);
@@ -106,9 +107,11 @@ def check_merge(built: bytes, served: bytes) -> None:
       SHA-256 and size);
     - nothing served is this release's version or newer unless it was
       built here - so the newest full package, the one the app takes, is
-      ours, and nobody's newer one rides on our signature.
-    Older releases the storage already had are kept as they are: the app
-    never installs them (it takes the newest full package)."""
+      ours, and nobody's newer one rides on our signature;
+    - when `prior` is given, every retained older release or delta not in
+      `built` must exist in `prior` with identical compared fields, because
+      the client downloads and applies intermediate deltas from the signed
+      feed."""
     built_assets = _assets(built, "built")
     served_assets = _assets(served, "served")
     full = [a for a in built_assets if str(a.get("Type", "")).lower() == "full"]
@@ -128,10 +131,24 @@ def check_merge(built: bytes, served: bytes) -> None:
         if not _same(asset, served_by_name[name]):
             raise NotOurMerge(f"{name}: served, but not as built")
     built_names = {str(a.get("FileName", "")) for a in built_assets}
+    prior_by_name: dict[str, dict[str, object]] | None = None
+    if prior is not None:
+        prior_by_name = {}
+        for asset in _assets(prior, "prior"):
+            name = str(asset.get("FileName", ""))
+            if name in prior_by_name:
+                raise NotOurMerge(f"{name}: in prior feed twice")
+            prior_by_name[name] = asset
     for asset in served_assets:
         name = str(asset.get("FileName", ""))
-        if name not in built_names and _version(asset) >= release:
-            raise NotOurMerge(f"{name}: as new as this release, not built here")
+        if name not in built_names:
+            if _version(asset) >= release:
+                raise NotOurMerge(f"{name}: as new as this release, not built here")
+            if prior_by_name is not None:
+                if name not in prior_by_name:
+                    raise NotOurMerge(f"{name}: older asset not in prior feed")
+                if not _same(prior_by_name[name], asset):
+                    raise NotOurMerge(f"{name}: older asset differs from prior feed")
 
 
 def sign(feed: Path, channel: str, key: SigningKey) -> Path:
@@ -152,12 +169,18 @@ def main(argv: Sequence[str] | None = None) -> int:
     checking = commands.add_parser("check", help="is the served feed our merge?")
     checking.add_argument("built", type=Path)
     checking.add_argument("served", type=Path)
+    checking.add_argument(
+        "--prior", type=Path, help="prior signed feed for older assets"
+    )
     signing = commands.add_parser(
         "sign", help=f"check, then sign the served feed with ${KEY_VARIABLE}"
     )
     signing.add_argument("served", type=Path)
     signing.add_argument("--channel", required=True)
     signing.add_argument("--built", type=Path, required=True)
+    signing.add_argument(
+        "--prior", type=Path, help="prior signed feed for older assets"
+    )
     verifying = commands.add_parser("verify", help="check a feed's .sig")
     verifying.add_argument("feed", type=Path)
     verifying.add_argument("--channel", required=True)
@@ -187,7 +210,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return 0
 
     try:
-        check_merge(args.built.read_bytes(), args.served.read_bytes())
+        prior = args.prior.read_bytes() if args.prior is not None else None
+        check_merge(args.built.read_bytes(), args.served.read_bytes(), prior=prior)
     except NotOurMerge as e:
         print(f"The served feed isn't a merge of ours: {e}", file=sys.stderr)
         return 1

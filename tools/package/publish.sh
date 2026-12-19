@@ -31,20 +31,72 @@ channel=$1 storage=$2 releases=$3 sums=$4
 feed="releases.$channel.json"
 legacy="RELEASES-$channel" # Velopack's older feed, merged and uploaded too
 served=$(mktemp -d)
-trap 'rm -rf "$served"' EXIT
+prior=$(mktemp -d)
+trap 'rm -rf "$served" "$prior"' EXIT
 
 r2() {
   AWS_ACCESS_KEY_ID="$R2_ACCESS_KEY_ID" AWS_SECRET_ACCESS_KEY="$R2_SECRET_ACCESS_KEY" \
-    AWS_DEFAULT_REGION=auto aws "$@" --endpoint-url "$R2_ENDPOINT" --only-show-errors
+    AWS_DEFAULT_REGION=auto aws "$@" --endpoint-url "$R2_ENDPOINT"
 }
 
 fetch() { # a file as the storage serves it -> a local path
-  if [ "$storage" = s3 ]; then r2 s3 cp "s3://$R2_BUCKET/$1" "$2"; else cp "$storage/$1" "$2"; fi
+  if [ "$storage" = s3 ]; then r2 s3 cp "s3://$R2_BUCKET/$1" "$2" --only-show-errors; else cp "$storage/$1" "$2"; fi
 }
 
 put() { # a local file -> the storage, under its own name
-  if [ "$storage" = s3 ]; then r2 s3 cp "$1" "s3://$R2_BUCKET/$(basename "$1")"; else cp "$1" "$storage/"; fi
+  if [ "$storage" = s3 ]; then r2 s3 cp "$1" "s3://$R2_BUCKET/$(basename "$1")" --only-show-errors; else cp "$1" "$storage/"; fi
 }
+
+# 0. Save and verify the existing feed (if any) so retained older assets are
+#    checked against a trusted prior (empty on first release).
+prior_exists=0
+if [ "$storage" = s3 ]; then
+  head_err=""
+  if head_err=$(r2 s3api head-object --bucket "$R2_BUCKET" --key "$feed" 2>&1 >/dev/null); then
+    prior_exists=1
+  elif [[ "$head_err" == *"(404)"* || "$head_err" == *"Not Found"* || "$head_err" == *"NotFound"* || "$head_err" == *"NoSuchKey"* ]]; then
+    prior_exists=0
+  else
+    echo "Failed to check existing $feed in s3://$R2_BUCKET: $head_err" >&2
+    exit 1
+  fi
+elif [ -f "$storage/$feed" ]; then
+  prior_exists=1
+fi
+
+if [ "$prior_exists" -eq 1 ]; then
+  fetch "$feed" "$prior/$feed"
+  if [ -n "${FEED_SIGNING_KEY:-}" ]; then
+    fetch "$feed.sig" "$prior/$feed.sig"
+    trusted_keys=$(uv run --no-sync python -c '
+import os
+from polyglotic_desktop.core.releases.identity import FEED_KEYS
+from tools.package.sign_feed import private_key_from, public_key_text
+keys = list(FEED_KEYS)
+current = public_key_text(private_key_from(os.environ["FEED_SIGNING_KEY"]))
+if current not in keys:
+    keys.insert(0, current)
+for key in keys:
+    print(key)
+')
+    verified=0
+    while IFS= read -r pubkey; do
+      pubkey=${pubkey%$'\r'}
+      [ -n "$pubkey" ] || continue
+      if uv run --no-sync python -m tools.package.sign_feed verify "$prior/$feed" \
+        --channel "$channel" --key "$pubkey" >/dev/null 2>&1; then
+        verified=1
+        break
+      fi
+    done <<< "$trusted_keys"
+    if [ "$verified" -ne 1 ]; then
+      echo "Prior feed $feed failed signature verification" >&2
+      exit 1
+    fi
+  fi
+else
+  printf '{"Assets":[]}\n' > "$prior/$feed"
+fi
 
 # 1. Velopack uploads the packages and the installer, then the merged feed.
 if [ "$storage" = s3 ]; then
@@ -68,11 +120,11 @@ fetch "$legacy" "$served/$legacy"
 #    if the check fails, and the run fails.
 if [ -n "${FEED_SIGNING_KEY:-}" ]; then
   uv run --no-sync python -m tools.package.sign_feed sign "$served/$feed" \
-    --channel "$channel" --built "$releases/$feed"
+    --channel "$channel" --built "$releases/$feed" --prior "$prior/$feed"
   # 4. The signature beside the feed (vpk uploads only Velopack's files).
   put "$served/$feed.sig"
 else
-  uv run --no-sync python -m tools.package.sign_feed check "$releases/$feed" "$served/$feed"
+  uv run --no-sync python -m tools.package.sign_feed check "$releases/$feed" "$served/$feed" --prior "$prior/$feed"
 fi
 
 # 5. Recorded as published: the served feeds (and the signature) replace the

@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">利用規約</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">返金ポリシー</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plusは解約するまで自動更新されます。{terms}と{refund_policy}をご確認ください。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>変更内容を確認</translation>
     </message>

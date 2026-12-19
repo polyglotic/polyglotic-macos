@@ -9830,6 +9830,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">शर्तें</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">रिफ़ंड नीति</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">जब तक आप रद्द न करें, Plus अपने आप नवीनीकृत होता रहेगा। हमारी {terms} और {refund_policy} देखें।</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>बदलाव देखें</translation>
     </message>

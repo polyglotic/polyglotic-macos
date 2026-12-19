@@ -9886,6 +9886,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">условия</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">политика возврата</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus продлевается автоматически, пока вы не отмените подписку. См. разделы «{terms}» и «{refund_policy}».</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Проверить изменение</translation>
     </message>

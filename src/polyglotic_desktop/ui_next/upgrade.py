@@ -43,7 +43,11 @@ from polyglotic_desktop.core.shared.open_beta import (
     Offer,
     PriceList,
 )
-from polyglotic_desktop.core.shared.papers import AUTO_RENEWAL_TERMS, TERMS
+from polyglotic_desktop.core.shared.papers import (
+    AUTO_RENEWAL_TERMS,
+    TERMS,
+    WITHDRAW_PURCHASE,
+)
 from polyglotic_desktop.core.shared.tunables import tunable
 from polyglotic_desktop.ui_next.controls import Card, label, page_button, right_row
 from polyglotic_desktop.ui_next.home import Page
@@ -513,6 +517,25 @@ class UpgradePage(Page):
         self.preview.setTextFormat(Qt.TextFormat.PlainText)
         self.preview.hide()
         pay.add(self.preview)
+        terms_link = f'<a href="{AUTO_RENEWAL_TERMS}">{_tr("terms")}</a>'
+        refund_link = f'<a href="{WITHDRAW_PURCHASE}">{_tr("refund policy")}</a>'
+        self.checkout_notice = label(
+            _tr(
+                "Plus renews automatically until you cancel. See our {terms} and {refund_policy}."
+            ).format(terms=terms_link, refund_policy=refund_link),
+            "Dim",
+            wrap=True,
+        )
+        self.checkout_notice.setObjectName("upgrade.checkout_notice")
+        self.checkout_notice.setTextFormat(Qt.TextFormat.RichText)
+        self.checkout_notice.setTextInteractionFlags(
+            Qt.TextInteractionFlag.TextBrowserInteraction
+        )
+        self.checkout_notice.setOpenExternalLinks(False)
+        self.checkout_notice.linkActivated.connect(
+            lambda url: QDesktopServices.openUrl(QUrl(url))
+        )
+        pay.add(self.checkout_notice)
         self.review = QPushButton(_tr("Review change"))
         self.review.setProperty("kind", "primary")
         self.review.clicked.connect(self._review)
@@ -950,9 +973,11 @@ class UpgradePage(Page):
         self.resume.setEnabled(free)
         self.renewal.setVisible(choice is not None and bool(self.renewal.text()))
         self.benefits.setVisible(choice is not None)
-        self.auto_renewal.setVisible(
+        shows_renewal_terms = (
             choice is not None and not self._subscribed and choice.plan in SUBSCRIPTIONS
         )
+        self.auto_renewal.setVisible(shows_renewal_terms)
+        self.checkout_notice.setVisible(shows_renewal_terms)
         for index in range(self.choices.count()):
             item = self.choices.itemAt(index)
             if item is not None and (card := item.widget()) is not None:

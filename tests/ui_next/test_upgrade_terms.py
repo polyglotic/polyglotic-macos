@@ -5,12 +5,26 @@ without its words can't raise on the money page; and the three- and six-month te
 reach a catalogue apart, by their disambiguation, so a language whose plural depends
 on the number can say them differently."""
 
+import re
 from collections.abc import Iterator
+from datetime import UTC, datetime
+from decimal import Decimal
+from pathlib import Path
+from xml.etree import ElementTree as ET
 
 import pytest
-from PySide6.QtCore import QTranslator
+from PySide6.QtCore import QTranslator, QUrl
+from PySide6.QtGui import QDesktopServices, QTextDocument
 from PySide6.QtWidgets import QApplication
 
+from polyglotic_desktop.core.shared.open_beta import (
+    Account,
+    Allowance,
+    Money,
+    Offer,
+    PriceList,
+)
+from polyglotic_desktop.core.shared.papers import AUTO_RENEWAL_TERMS, WITHDRAW_PURCHASE
 from polyglotic_desktop.ui_next import upgrade
 from polyglotic_desktop.ui_next.upgrade_terms import (
     cadence,
@@ -98,3 +112,112 @@ def test_the_three_and_six_month_terms_translate_apart(catalogue: None) -> None:
     assert cadence("quarter") != cadence("half")
     assert recurring_rate("quarter", "A$5") != recurring_rate("half", "A$5")
     assert introductory_price("quarter", "A$5") != introductory_price("half", "A$5")
+
+
+CHECKOUT_NOTICE_SOURCE = (
+    "Plus renews automatically until you cancel. See our {terms} and {refund_policy}."
+)
+
+
+def _unexpected(*_args: object) -> None:
+    raise AssertionError("unexpected billing call")
+
+
+def test_auto_renewal_and_refund_policy_urls_use_real_site_anchors() -> None:
+    assert AUTO_RENEWAL_TERMS == "https://polyglotic.io/terms/#plus"
+    assert WITHDRAW_PURCHASE == "https://polyglotic.io/refunds/"
+    src_root = Path(__file__).resolve().parents[2] / "src"
+    stale = [
+        path.as_posix()
+        for path in src_root.rglob("*.py")
+        if "#auto-renewal" in path.read_text("utf-8")
+    ]
+    assert stale == []
+
+
+def test_upgrade_checkout_notice_and_links(
+    qapp: QApplication, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    opened: list[str] = []
+
+    def _open_url(url: QUrl) -> bool:
+        opened.append(url.toString())
+        return True
+
+    monkeypatch.setattr(QDesktopServices, "openUrl", _open_url)
+    billing = upgrade.Billing(_unexpected, _unexpected, _unexpected, _unexpected)
+    page = upgrade.UpgradePage(billing)
+    try:
+        account = Account("account", "open_beta", True, "beta_free", Allowance(10))
+        plus_month = Offer(
+            "plus",
+            "month",
+            Money(Decimal("13.99"), "USD"),
+            Money(Decimal("13.99"), "USD"),
+            datetime(2027, 1, 15, tzinfo=UTC),
+        )
+        pass_month = Offer("standard", "pass_1", Money(Decimal("9.99"), "USD"))
+        page.set_account(account)
+        page.set_prices(PriceList((plus_month, pass_month)))
+
+        notice = page.checkout_notice
+        assert notice.objectName() == "upgrade.checkout_notice"
+        assert page.auto_renewal.isVisibleTo(page)
+        assert notice.isVisibleTo(page)
+
+        html = notice.text()
+        links = re.findall(r'<a\b[^>]*\bhref="([^"]+)"[^>]*>([^<]+)</a>', html)
+        assert links == [
+            (AUTO_RENEWAL_TERMS, "terms"),
+            (WITHDRAW_PURCHASE, "refund policy"),
+        ]
+        document = QTextDocument()
+        document.setHtml(html)
+        assert (
+            document.toPlainText()
+            == "Plus renews automatically until you cancel. See our terms and refund policy."
+        )
+
+        page.auto_renewal.click()
+        notice.linkActivated.emit(QUrl(AUTO_RENEWAL_TERMS).toString())
+        notice.linkActivated.emit(QUrl(WITHDRAW_PURCHASE).toString())
+        assert opened == [
+            "https://polyglotic.io/terms/#plus",
+            "https://polyglotic.io/terms/#plus",
+            "https://polyglotic.io/refunds/",
+        ]
+
+        pass_button = next(
+            button
+            for button in page._group.buttons()
+            if button.accessibleName().startswith("Standard ")
+        )
+        pass_button.setChecked(True)
+        assert not page.auto_renewal.isVisibleTo(page)
+        assert not notice.isVisibleTo(page)
+    finally:
+        page.deleteLater()
+
+
+def test_all_shipped_locales_translate_checkout_notice_with_placeholders() -> None:
+    root = Path(__file__).resolve().parents[2] / "translations"
+    files = sorted(
+        path for path in root.glob("polyglotic_*.ts") if path.name != "polyglotic_en.ts"
+    )
+    assert len(files) == 21
+    for path in files:
+        tree = ET.parse(path)
+        upgrade_ctx = next(
+            ctx for ctx in tree.findall("context") if ctx.findtext("name") == "Upgrade"
+        )
+        messages = {
+            (msg.findtext("source") or ""): (msg.findtext("translation") or "").strip()
+            for msg in upgrade_ctx.findall("message")
+        }
+        for key in ("terms", "refund policy", CHECKOUT_NOTICE_SOURCE):
+            assert messages.get(key), f"{path.name}: missing {key!r}"
+        translated = messages[CHECKOUT_NOTICE_SOURCE]
+        assert "{terms}" in translated, f"{path.name}: missing {{terms}}"
+        assert "{refund_policy}" in translated, (
+            f"{path.name}: missing {{refund_policy}}"
+        )

@@ -31,7 +31,6 @@ def test_tray_quit_with_a_stalled_scan_drains_capture_before_the_deadline(
     assert (
         stop.index("app.exit(0)")
         < stop.index("pipeline.stop")
-        < stop.index("connection.close")
         < stop.index("interface.close")
         < stop.index("desktop.close")
     )

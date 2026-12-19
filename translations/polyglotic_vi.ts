@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">điều khoản</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">chính sách hoàn tiền</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus tự động gia hạn cho đến khi bạn hủy. Xem {terms} và {refund_policy} của chúng tôi.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Xem lại thay đổi</translation>
     </message>

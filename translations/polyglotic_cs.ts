@@ -9886,6 +9886,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">podmínky</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">zásady vrácení peněz</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus se automaticky prodlužuje, dokud ho nezrušíte. Podívejte se na naše {terms} a {refund_policy}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Zkontrolovat změnu</translation>
     </message>

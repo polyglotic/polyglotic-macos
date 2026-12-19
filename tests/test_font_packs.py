@@ -153,9 +153,11 @@ def test_a_face_comes_down_as_one_download_each_step_said(
             stall_sec=0.5,
         )
         got.want("font:notoserifsc", "", font="notoserifsc")
-        assert seen.done.wait(30)
-        got.close()
-        got.join(30)
+        try:
+            assert seen.done.wait(30)
+        finally:
+            got.close()
+            got.join(30)
     assert sorted(p.name for p in (tmp_path / "fonts").iterdir() if p.is_file()) == [
         "notoserifsc-ofl-2026.11.18.txt",
         "notoserifsc-upright-2026.11.18.ttf",
@@ -188,7 +190,9 @@ def test_a_face_the_list_doesnt_offer_says_so(bucket: Path, tmp_path: Path) -> N
             retry=lambda _tries, _problem: None,
         )
         got.want("font:inter", "", font="inter")
-        assert seen.done.wait(30)
-        got.close()
-        got.join(30)
+        try:
+            assert seen.done.wait(30)
+        finally:
+            got.close()
+            got.join(30)
     assert seen.steps[-1].problem is not None

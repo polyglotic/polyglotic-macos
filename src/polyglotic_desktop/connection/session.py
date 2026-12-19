@@ -424,6 +424,8 @@ class ListeningSession:
         self._reconnects = reconnects or Reconnects()
         self._thread: threading.Thread | None = None
         self._loop: asyncio.AbstractEventLoop | None = None
+        self._main_task: asyncio.Task[None] | None = None
+        self._stop_deadline: float | None = None
         self._started = threading.Event()
         self._last_heard = 0.0
         self._progress = SpeechWatch(
@@ -482,21 +484,47 @@ class ListeningSession:
         self._started.wait()
 
     def stop(
-        self, timeout: float | None = None, reason: StopReason = StopReason.CLOSED
+        self,
+        timeout: float | None = None,
+        reason: StopReason = StopReason.CLOSED,
+        *,
+        cancel_on_timeout: bool = True,
     ) -> None:
         """Closes the session (normally) once finished speech still
         waiting has gone out and been answered, or `drain_within` has
         passed; waits for its thread (by default as long as that and the
-        closing handshake can take). Its last status says it stopped for
+        closing handshake can take). When `timeout` is given and
+        `cancel_on_timeout` is true, caps both the drain/close wait inside
+        the loop and `thread.join()`. Its last status says it stopped for
         `reason` - `SIGN_IN_NEEDED` when the user signed out, so Home asks
         them to sign in rather than saying it stopped."""
-        if timeout is None:
+        bounded = timeout is not None and cancel_on_timeout
+        if timeout is not None:
+            if bounded:
+                deadline = time.monotonic() + max(0.0, timeout)
+                self._stop_deadline = (
+                    deadline
+                    if self._stop_deadline is None
+                    else min(self._stop_deadline, deadline)
+                )
+                join_timeout = max(0.0, self._stop_deadline - time.monotonic())
+            else:
+                join_timeout = max(0.0, timeout)
+        else:
             timings = self._timings
-            timeout = timings.drain_within + timings.close_within + 1.0
+            join_timeout = timings.drain_within + timings.close_within + 1.0
         self._stopped_for = reason
         self._call(lambda: self._stop.set())
         if self._thread is not None:
-            self._thread.join(timeout)
+            self._thread.join(join_timeout)
+            if bounded and self._thread.is_alive():
+                task = self._main_task
+                if task is not None:
+
+                    def cancel_main() -> None:
+                        task.cancel()
+
+                    self._call(cancel_main)
 
     def speech_ready(self) -> None:
         """Something new waits in the speech source (called by the speech
@@ -589,8 +617,10 @@ class ListeningSession:
 
     def ended(self) -> ListeningSessionEnded | None:
         """The session's summary, once it has stopped (None for a sync
-        session)."""
-        if self._purpose != "listen":
+        session or while its thread is still alive)."""
+        if self._purpose != "listen" or (
+            self._thread is not None and self._thread.is_alive()
+        ):
             return None
         left = self._held_back.left_to_log()
         if left is not None:
@@ -607,13 +637,15 @@ class ListeningSession:
     def timelines(self) -> dict[str, protocol.UsageValue] | None:
         """Where the session's caption time went, as the tracking plan's
         `caption_timeline_summarised` - once it has stopped (`ended`); None
-        for a sync session, or one that sent nothing and had no sound go
-        unheard (a session that heard no speech at all
-        in sound that went on is the one to see)."""
-        summary = self._timelines.summary
-        if self._purpose != "listen" or not (
-            summary.updates or summary.unheard.stretches
+        for a sync session, while its thread is still alive, or one that
+        sent nothing and had no sound go unheard (a session that heard no
+        speech at all in sound that went on is the one to see)."""
+        if self._purpose != "listen" or (
+            self._thread is not None and self._thread.is_alive()
         ):
+            return None
+        summary = self._timelines.summary
+        if not (summary.updates or summary.unheard.stretches):
             return None
         return listening.timeline_summarised(
             self._timelines, self._timeline_label, self._live_interval
@@ -630,12 +662,19 @@ class ListeningSession:
 
     async def _main(self) -> None:
         self._loop = asyncio.get_running_loop()
+        self._main_task = asyncio.current_task()
         self._stop = asyncio.Event()
         self._wake = asyncio.Event()
         self._settings_changed = asyncio.Event()
         self._started.set()
         try:
             await self._keep_open()
+        except asyncio.CancelledError:
+            self._status(
+                Status(
+                    SessionState.STOPPED, stopped=self._stopped_for, close_code=NORMAL
+                )
+            )
         except Exception:
             log.exception("the session failed")
             self._status(Status(SessionState.STOPPED, stopped=StopReason.CLOSED))
@@ -660,21 +699,29 @@ class ListeningSession:
             self._status(Status(SessionState.CONNECTING))
             session = asyncio.create_task(self._one_session(credentials))
             stopping = asyncio.create_task(self._stop.wait())
-            await asyncio.wait({session, stopping}, return_when=asyncio.FIRST_COMPLETED)
-            if not session.done() and not self._listening:  # stopped while connecting
-                session.cancel()
-                with contextlib.suppress(asyncio.CancelledError):
-                    await session
-                break
             try:
-                ended = await session  # a listening session closes itself, normally
-            except Exception as error:
-                stopping.cancel()
-                if self._purpose != "listen" or self._stop.is_set():
-                    raise
-                await self._wait_after(self._failed("the session", began, error))
-                continue
-            stopping.cancel()
+                await asyncio.wait(
+                    {session, stopping}, return_when=asyncio.FIRST_COMPLETED
+                )
+                if (
+                    not session.done() and not self._listening
+                ):  # stopped while connecting
+                    session.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await session
+                    break
+                try:
+                    ended = await session  # a listening session closes itself, normally
+                except Exception as error:
+                    if self._purpose != "listen" or self._stop.is_set():
+                        raise
+                    await self._wait_after(self._failed("the session", began, error))
+                    continue
+            finally:
+                if not stopping.done():
+                    stopping.cancel()
+                if not session.done():
+                    session.cancel()
             if ended.lasted > 0 or self._lost_at is None:
                 self._lost_at = time.monotonic()  # away from now, till welcomed
             if self._stop.is_set():
@@ -864,7 +911,13 @@ class ListeningSession:
                 websocket = await self._connect(secure)
             self._clock_looks_wrong = tls.clock_looks_wrong(tls.let_for(secure))
             async with websocket:
-                return await self._open(websocket, credentials)
+                try:
+                    return await self._open(websocket, credentials)
+                except asyncio.CancelledError:
+                    transport = getattr(websocket, "transport", None)
+                    if transport is not None:
+                        transport.abort()
+                    raise
         except (
             OSError,
             TimeoutError,
@@ -1066,7 +1119,7 @@ class ListeningSession:
         if self._terminal is not None:
             return Ended(self._closed_with, self._terminal, lasted)
         if self._stop.is_set() or any(t.get_name() == "settled" for t in done):
-            await websocket.close(NORMAL)
+            await self._close_websocket(websocket)
             return Ended(NORMAL, lasted=lasted)
         if (
             self._closed_with is None
@@ -1075,13 +1128,35 @@ class ListeningSession:
         ):
             # A hello capability changed. Resume immediately with the new
             # choice. Unanswered finished speech is retained across the close.
-            await websocket.close(NORMAL)
+            await self._close_websocket(websocket)
             return Ended(NORMAL, lasted=lasted, new_hello=True)
         if self._closed_with is None:  # local recovery, through the ordinary retry path
             with contextlib.suppress(Exception):
-                await asyncio.wait_for(websocket.close(), self._timings.close_within)
+                await self._close_websocket(websocket)
             return Ended(NO_CLOSE_FRAME, lasted=lasted)
         return Ended(self._closed_with, lasted=lasted)
+
+    def _close_within(self) -> float:
+        if self._stop_deadline is None:
+            return self._timings.close_within
+        return max(
+            0.0,
+            min(self._timings.close_within, self._stop_deadline - time.monotonic()),
+        )
+
+    async def _close_websocket(self, websocket: ClientConnection) -> None:
+        close_wait = self._close_within()
+        if close_wait <= 0:
+            transport = getattr(websocket, "transport", None)
+            if transport is not None:
+                transport.abort()
+            return
+        try:
+            await asyncio.wait_for(websocket.close(NORMAL), close_wait)
+        except (TimeoutError, OSError, ConnectionClosed):
+            transport = getattr(websocket, "transport", None)
+            if transport is not None:
+                transport.abort()
 
     async def _receive(self, websocket: ClientConnection) -> None:
         translations = listening.LiveTranslations(SPEECH_TIMES_KEPT)
@@ -1341,18 +1416,38 @@ class ListeningSession:
         except ConnectionClosed as closed:
             self._closed_with = _close_code(closed)
 
+    async def _drain_send(
+        self, websocket: ClientConnection, out: str | bytes, deadline: float
+    ) -> bool:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return False
+        if self._stop_deadline is None:
+            await websocket.send(out)
+        else:
+            await asyncio.wait_for(websocket.send(out), remaining)
+        return True
+
     async def _drain(
         self, websocket: ClientConnection, receive: "asyncio.Task[Any]"
     ) -> None:
         """Stopping: the finished speech still waiting goes out, and its
-        answers are awaited for up to `drain_within`."""
+        answers are awaited for up to `drain_within` (or the caller's stop
+        deadline if earlier)."""
         deadline = time.monotonic() + self._timings.drain_within
+        if self._stop_deadline is not None:
+            deadline = min(deadline, self._stop_deadline)
+        if time.monotonic() >= deadline:
+            return
         try:
             again, self._again = self._again, []
             for frame in again + self._take_handed():
-                await websocket.send(self._resend(frame))
+                if not await self._drain_send(websocket, self._resend(frame), deadline):
+                    return
                 self._progress.sent()
             while (item := self._take_speech()) is not None:
+                if time.monotonic() >= deadline:
+                    return
                 decision, speech = item
                 if (
                     isinstance(decision, TranscriptionRequest)
@@ -1374,7 +1469,8 @@ class ListeningSession:
                     self.unanswered.sending(decision.caption_id, decision.replaces, out)
                     self._summary.speech_sent(decision, time.perf_counter())
                 self._sending(decision, out, seq)
-                await websocket.send(out)
+                if not await self._drain_send(websocket, out, deadline):
+                    return
                 if isinstance(out, bytes):
                     self._progress.sent()
                 trace.tracer().mark(seq, "sent")
@@ -1383,8 +1479,8 @@ class ListeningSession:
                 and not receive.done()
                 and time.monotonic() < deadline
             ):
-                await asyncio.sleep(0.05)
-        except ConnectionClosed:
+                await asyncio.sleep(min(0.05, max(0.0, deadline - time.monotonic())))
+        except (ConnectionClosed, TimeoutError):
             return
         if len(self.unanswered):
             log.info(

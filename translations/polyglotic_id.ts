@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">ketentuan</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">kebijakan pengembalian dana</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus diperpanjang otomatis hingga kamu membatalkannya. Lihat {terms} dan {refund_policy} kami.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Tinjau perubahan</translation>
     </message>

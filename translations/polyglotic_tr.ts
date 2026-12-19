@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">koşullar</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">iade politikası</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus, sen iptal edene kadar otomatik olarak yenilenir. Şu sayfalara göz at: {terms} ve {refund_policy}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Değişikliği incele</translation>
     </message>

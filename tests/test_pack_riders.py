@@ -99,10 +99,29 @@ def bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
     return Bucket(out, tree_hash(out))
 
 
+_OPEN_DELIVERIES: list[PackDeliveries] = []
+
+
+def _drain_open_deliveries() -> None:
+    while _OPEN_DELIVERIES:
+        worker = _OPEN_DELIVERIES.pop()
+        worker.close()
+        worker.join(30)
+
+
+@pytest.fixture(autouse=True)
+def _close_open_deliveries() -> Iterator[None]:
+    yield
+    _drain_open_deliveries()
+
+
 @pytest.fixture
 def server(bucket: Bucket) -> Iterator[StandIn]:
     with StandIn(bucket.unchanged()) as stand_in:
-        yield stand_in
+        try:
+            yield stand_in
+        finally:
+            _drain_open_deliveries()
 
 
 def offers_in(bucket: Path) -> tuple[PackOffer, ...]:
@@ -137,7 +156,7 @@ class Seen:
 def deliveries(
     server: StandIn, tmp_path: Path, seen: Seen, reader: Reader = READER
 ) -> PackDeliveries:
-    return PackDeliveries(
+    worker = PackDeliveries(
         PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
         PackFolder(tmp_path / "packs"),
         reader,
@@ -147,6 +166,8 @@ def deliveries(
         retry=lambda _tries, _problem: None,
         stall_sec=0.5,
     )
+    _OPEN_DELIVERIES.append(worker)
+    return worker
 
 
 def finish(got: PackDeliveries) -> None:
@@ -562,63 +583,77 @@ def test_a_built_in_dictionarys_recordings_come_quietly_to_an_app_that_plays_the
     built_in_bucket: Bucket, tmp_path: Path
 ) -> None:
     with StandIn(built_in_bucket.unchanged()) as server:
-        seen = Seen()
-        got = deliveries(server, tmp_path, seen)
-        got.want("zh", "", built_in="cedict")
-        finish(got)
-        assert seen.installed == [] and Step.DONE not in seen.steps
-        assert [p.name for _, p in seen.riders] == [f"cedict-{CEDICT_VERSION}.audio"]
-        audio = audio_beside([tmp_path / "packs"], "cedict")
-        assert audio is not None and audio.clip("我们") == OGG_HEAD + b"OggS-women"
-        audio.close()
-        # an app from before them takes none; asked again, nothing comes twice
-        before = Seen()
-        older = deliveries(server, tmp_path / "older", before, reader=BEFORE_RIDERS)
-        older.want("zh", "", built_in="cedict")
-        finish(older)
-        assert before.riders == [] and not list((tmp_path / "older").rglob("*.audio"))
-        again = Seen()
-        got = deliveries(server, tmp_path, again)
-        got.want("zh", "", built_in="cedict")
-        finish(got)
-        assert again.riders == []
+        try:
+            seen = Seen()
+            got = deliveries(server, tmp_path, seen)
+            got.want("zh", "", built_in="cedict")
+            finish(got)
+            assert seen.installed == [] and Step.DONE not in seen.steps
+            assert [p.name for _, p in seen.riders] == [
+                f"cedict-{CEDICT_VERSION}.audio"
+            ]
+            audio = audio_beside([tmp_path / "packs"], "cedict")
+            assert audio is not None and audio.clip("我们") == OGG_HEAD + b"OggS-women"
+            audio.close()
+            # an app from before them takes none; asked again, nothing comes twice
+            before = Seen()
+            older = deliveries(server, tmp_path / "older", before, reader=BEFORE_RIDERS)
+            older.want("zh", "", built_in="cedict")
+            finish(older)
+            assert before.riders == [] and not list(
+                (tmp_path / "older").rglob("*.audio")
+            )
+            again = Seen()
+            got = deliveries(server, tmp_path, again)
+            got.want("zh", "", built_in="cedict")
+            finish(got)
+            assert again.riders == []
+        finally:
+            _drain_open_deliveries()
 
 
 def test_on_a_metered_connection_a_built_in_dictionarys_recordings_wait(
     built_in_bucket: Bucket, tmp_path: Path
 ) -> None:
     with StandIn(built_in_bucket.unchanged()) as server:
-        seen = Seen()
-        got = PackDeliveries(
-            PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
-            PackFolder(tmp_path / "packs"),
-            READER,
-            seen.on_progress,
-            seen.on_installed,
-            on_rider=seen.on_rider,
-            metered=lambda: True,
-            retry=lambda _tries, _problem: None,
-        )
-        got.want("zh", "", built_in="cedict")
-        finish(got)
-        assert seen.riders == []
-        fetched = [path for path, _, _ in server.requests]
-        assert not any(".audio" in path for path in fetched)
-        allowed = Seen()
-        again = PackDeliveries(
-            PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
-            PackFolder(tmp_path / "packs"),
-            READER,
-            allowed.on_progress,
-            allowed.on_installed,
-            on_rider=allowed.on_rider,
-            metered=lambda: True,
-            retry=lambda _tries, _problem: None,
-        )
-        again.want("zh", "", metered_ok=True, built_in="cedict")
-        finish(again)
-        assert [p.name for _, p in allowed.riders] == [f"cedict-{CEDICT_VERSION}.audio"]
-        assert names(tmp_path / "packs") == [f"cedict-{CEDICT_VERSION}.audio"]
+        try:
+            seen = Seen()
+            got = PackDeliveries(
+                PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
+                PackFolder(tmp_path / "packs"),
+                READER,
+                seen.on_progress,
+                seen.on_installed,
+                on_rider=seen.on_rider,
+                metered=lambda: True,
+                retry=lambda _tries, _problem: None,
+            )
+            _OPEN_DELIVERIES.append(got)
+            got.want("zh", "", built_in="cedict")
+            finish(got)
+            assert seen.riders == []
+            fetched = [path for path, _, _ in server.requests]
+            assert not any(".audio" in path for path in fetched)
+            allowed = Seen()
+            again = PackDeliveries(
+                PackList(server.base, public_keys([PUBLIC]), tmp_path / "list"),
+                PackFolder(tmp_path / "packs"),
+                READER,
+                allowed.on_progress,
+                allowed.on_installed,
+                on_rider=allowed.on_rider,
+                metered=lambda: True,
+                retry=lambda _tries, _problem: None,
+            )
+            _OPEN_DELIVERIES.append(again)
+            again.want("zh", "", metered_ok=True, built_in="cedict")
+            finish(again)
+            assert [p.name for _, p in allowed.riders] == [
+                f"cedict-{CEDICT_VERSION}.audio"
+            ]
+            assert names(tmp_path / "packs") == [f"cedict-{CEDICT_VERSION}.audio"]
+        finally:
+            _drain_open_deliveries()
 
 
 def test_write_audio_is_byte_repeatable_with_64k_pages(tmp_path: Path) -> None:

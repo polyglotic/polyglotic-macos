@@ -26,6 +26,7 @@ sessions beside it, as if nobody listened.
 
 import logging
 import threading
+import time
 from collections.abc import Callable, Sequence
 from datetime import UTC, datetime
 
@@ -60,6 +61,11 @@ from polyglotic_desktop.core.shared import LearningEvent
 from polyglotic_desktop.ports.credentials import CredentialStore
 
 log = logging.getLogger(__name__)
+
+CONNECTION_CLOSE_TIMEOUT_SEC = 0.5
+"""Maximum wait for server sessions to drain at quit (seconds, 0.25-1.0;
+leaves margin inside the quit deadline after update shutdown for outbox,
+learning, packs and the running note)."""
 
 SYNC_DELAY_SEC = 2.0
 RETRY_WAITS: Sequence[float] = (15.0, 30.0, 60.0, 120.0, 300.0, 600.0)
@@ -213,7 +219,7 @@ class Connection:
             self._listening = session
             self._moved = False
         if sync is not None:
-            sync.stop(timeout=0)
+            sync.stop(timeout=0, cancel_on_timeout=False)
         session.start()
         if self.milestones is not None:  # the consent may have come since
             self.milestones.send_due()
@@ -245,17 +251,19 @@ class Connection:
             daemon=True,
         ).start()
 
-    def _finish_listening(self, session: ListeningSession) -> None:
+    def _finish_listening(
+        self, session: ListeningSession, timeout: float | None = None
+    ) -> None:
         try:
-            session.stop()
+            session.stop(timeout=timeout)
             self._hand_on(session)
             summary = session.ended()
             if summary is not None:
                 with self._lock:
-                    superseded = (
+                    skip_listener = getattr(self, "_closed", False) or (
                         self._listening is not None and self._listening is not session
                     )
-                if not superseded:
+                if not skip_listener:
                     session_ended = getattr(self._listener, "session_ended", None)
                     if session_ended is not None:
                         session_ended(summary)
@@ -380,18 +388,26 @@ class Connection:
         for session in (s for s in (listening, sync) if s is not None):
             session.stop(reason=reason)
 
-    def close(self) -> None:
+    def close(self, timeout: float | None = None) -> None:
         """Stops every session (the app is quitting), waiting for them: the
         listening session sends its last finished speech first and its
-        summary is kept; what's waiting stays in the outbox for next time."""
+        summary is kept; what's waiting stays in the outbox for next time.
+        With `timeout` set, bounds the combined wait across both sessions."""
+        deadline = None if timeout is None else time.monotonic() + max(0.0, timeout)
         with self._lock:
             self._closed, (listening, sync) = True, self._detach_sessions()
             if listening is not None:
                 self._stopping += 1
         if sync is not None:
-            sync.stop()
+            remaining = (
+                None if deadline is None else max(0.0, deadline - time.monotonic())
+            )
+            sync.stop(timeout=remaining)
         if listening is not None:
-            self._finish_listening(listening)
+            remaining = (
+                None if deadline is None else max(0.0, deadline - time.monotonic())
+            )
+            self._finish_listening(listening, timeout=remaining)
 
     # --- Sync sessions --------------------------------------------------------------
 

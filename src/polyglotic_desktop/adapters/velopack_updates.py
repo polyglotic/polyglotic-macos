@@ -11,9 +11,9 @@ and SHA-256 against the feed.
 
 With a signed feed (public keys given: decision 0019), Velopack never
 reads the network: `signed_feed.VerifiedFeed` checks the feed's signature
-and the package's SHA-256 into a folder, and Velopack reads that folder
-(full packages only). `find` checks the feed only; the package is
-fetched by `download` - so a look on a metered connection, which finds
+and each delta (or fallback full package) size and SHA-256 into a folder,
+and Velopack reads that folder. `find` checks the feed only; the package
+is fetched by `download` - so a look on a metered connection, which finds
 but doesn't download, fetches no package.
 
 Run from source - or from the packed folder without installing - Velopack
@@ -25,8 +25,7 @@ Velopack's (or the network's) own error as its cause, for the log. A
 release's notes come with it (`Update.notes`) when the feed has them
 (`vpk pack --releaseNotes`), and what downloading it would take
 (`Update.size`, `download_size`): its deltas' size when Velopack would use
-them, else the full package's - always the full package's on the signed
-feed.
+them (including a usable signed delta chain), else the full package's.
 
 **On Linux, the AppImage**: Velopack keeps
 downloads in one folder for every user of the PC
@@ -160,10 +159,10 @@ def this_appimage(
 
 def download_size(info: velopack.UpdateInfo, deltas: bool) -> int:
     """The bytes Velopack downloads for `info`: its deltas, when they're
-    allowed (`deltas`: not the signed feed's full packages only), this copy
-    has the release they start from, and there are at most `MAX_DELTAS` of
-    them - else the full package. An estimate: a delta that fails falls
-    back to the full package."""
+    allowed (`deltas`: signed feeds cover retained deltas as well as full
+    packages), this copy has the release they start from, and there are at
+    most `MAX_DELTAS` of them - else the full package. An estimate: a delta
+    that fails falls back to the full package."""
     steps = list(info.DeltasToTarget)
     if deltas and info.BaseRelease is not None and 0 < len(steps) <= MAX_DELTAS:
         return sum(step.Size for step in steps)

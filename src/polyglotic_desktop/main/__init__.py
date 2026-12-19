@@ -1712,7 +1712,24 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         shortcuts.stop_hotkeys()
         dictation.key.stop()
 
+    import time
+
+    from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
+    from polyglotic_desktop.connection.client import CONNECTION_CLOSE_TIMEOUT_SEC
+
+    quit_started = 0.0
+
+    def note_quit_start() -> None:
+        nonlocal quit_started
+        quit_started = time.monotonic()
+
+    def connection_close() -> None:
+        elapsed = 0.0 if quit_started == 0.0 else time.monotonic() - quit_started
+        remaining = max(0.0, QUIT_DEADLINE_SECONDS - 1.0 - elapsed)
+        connection.close(timeout=min(CONNECTION_CLOSE_TIMEOUT_SEC, remaining))
+
     application_parts = (
+        note_quit_start,
         credentials.close,
         freeze_heartbeat.stop,
         freeze_watch.stop if freeze_watch is not None else None,
@@ -1731,13 +1748,13 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
         pipeline.stop,
         hub.flush_words_undo,
         exchanged.finish_pending_sentence_saves,
-        connection.close,  # the last finished speech goes first; the summary is kept
         interface.close,  # the windows' choices and History discard go to their workers
         clips.close,
         desktop.close,
         store.close,  # after the last save: written before the app ends
         updates.at_exit,
         boot.watchdog.stop,
+        connection_close,  # bounded drain before outbox closes
         outbox.close,  # after the connection's last: what waits is written
         partial(exchanged.close_learning, learning_store, learning.beside),
     )
@@ -1768,9 +1785,13 @@ def _start_and_run(argv: list[str] | None, shown: Callable[[], None]) -> None:
     if os.name == "nt":
         native_session_filter = _lazy("NativeSessionFilter")(session_end)
         app.installNativeEventFilter(native_session_filter)
-    quit_on_signals(app)
-    crashes.running = True
-    code = app.exec()
+    try:
+        quit_on_signals(app)
+        crashes.running = True
+        code = app.exec()
+    finally:
+        if native_session_filter is not None:
+            app.removeNativeEventFilter(native_session_filter)
     windows_deleted()
     if relaunch_at_exit:
         if boot.copy is not None:

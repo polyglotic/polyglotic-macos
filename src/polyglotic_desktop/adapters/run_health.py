@@ -14,8 +14,10 @@ from __future__ import annotations
 
 import functools
 import json
+import logging
 import os
 import secrets
+import subprocess
 import sys
 import threading
 import time
@@ -25,6 +27,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import TextIO
+
+log = logging.getLogger(__name__)
 
 RUN_NOTE_NAME = "running.json"
 FREEZE_AFTER_SECONDS = 10.0
@@ -238,6 +242,8 @@ class CleanShutdown:
                     self._active_started = started
                 try:
                     step()
+                except Exception:
+                    log.exception("quit: shutdown step %s failed", label)
                 finally:
                     elapsed_ms = max(0.0, (time.monotonic() - started) * 1000.0)
                     with self._lock:
@@ -253,14 +259,16 @@ def _is_polyglotic_process(
     *,
     windows: bool = sys.platform == "win32",
     windows_image: Callable[[int], str] | None = None,
+    macos: bool = sys.platform == "darwin",
+    run_command: Callable[..., subprocess.CompletedProcess[str]] | None = None,
 ) -> bool:
     """Whether *process_id* is alive and its command identifies this app.
 
     PIDs are reused, so merely probing the PID would misclassify an unrelated
-    process as a second copy.  Linux exposes the command without another
-    dependency; packaged Windows copies have ``Polyglotic`` in their image
-    name.  A source run is also recognised by its ``polyglotic_desktop``
-    module/path.
+    process as a second copy.  Linux reads ``/proc/<pid>/cmdline``; macOS
+    queries ``ps -ww -p <pid> -o command=``; packaged Windows copies have
+    ``Polyglotic`` in their image name.  A source run is also recognised by
+    its ``polyglotic_desktop`` module/path.
 
     Windows never goes near ``os.kill``: there it sends Ctrl+C to, or
     terminates, whatever process now has that id.
@@ -275,6 +283,21 @@ def _is_polyglotic_process(
         os.kill(process_id, 0)  # POSIX: signal 0 only asks whether it's alive
     except (OSError, ValueError):
         return False
+    if macos:
+        runner = run_command or subprocess.run
+        try:
+            result = runner(
+                ["ps", "-ww", "-p", str(process_id), "-o", "command="],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=2.0,
+                check=False,
+            )
+        except (OSError, subprocess.SubprocessError):
+            return False
+        return result.returncode == 0 and "polyglotic" in result.stdout.casefold()
     try:
         command = (
             Path(f"/proc/{process_id}/cmdline")

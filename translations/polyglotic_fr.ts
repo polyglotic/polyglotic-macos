@@ -9830,6 +9830,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">conditions</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">politique de remboursement</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus est renouvelé automatiquement jusqu’à votre résiliation. Consultez nos {terms} et notre {refund_policy}.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>Vérifier le changement</translation>
     </message>

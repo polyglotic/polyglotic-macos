@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">약관</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">환불 정책</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus는 취소할 때까지 자동으로 갱신됩니다. {terms} 및 {refund_policy}을 확인하세요.</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>변경 내용 확인</translation>
     </message>

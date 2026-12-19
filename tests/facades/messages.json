@@ -2218,6 +2218,7 @@
     "Payment overdue. Update your payment details.",
     "Plan unavailable",
     "Plus",
+    "Plus renews automatically until you cancel. See our {terms} and {refund_policy}.",
     "Premium",
     "Preparing checkout…",
     "QR code for payment",
@@ -2267,6 +2268,8 @@
       false
     ],
     "monthly",
+    "refund policy",
+    "terms",
     "yearly",
     "{plan} is on.",
     "{plan} · {percent}% of allowance left",

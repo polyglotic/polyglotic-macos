@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">ข้อกำหนด</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">นโยบายการคืนเงิน</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus จะต่ออายุอัตโนมัติจนกว่าคุณจะยกเลิก ดู{terms}และ{refund_policy}ของเรา</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>ตรวจสอบการเปลี่ยนแปลง</translation>
     </message>

@@ -1306,12 +1306,12 @@ def _install_main_wrappers(
         state["connection"] = conn
         orig_conn_close = conn.close
 
-        def conn_close() -> None:
+        def conn_close(timeout: float | None = None) -> None:
             log.record("connection.close", phase="stop")
             if hang == "connection.close" and work_dir is not None:
                 (work_dir / HANG_STARTED).write_text(repr(time.time()), "utf-8")
                 threading.Event().wait()  # a part that never returns
-            orig_conn_close()
+            orig_conn_close(timeout=timeout)
 
         conn.close = conn_close  # type: ignore[method-assign]
         return conn

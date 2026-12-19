@@ -9774,6 +9774,21 @@
     </message>
     <message>
         <location/>
+        <source>terms</source>
+        <translation type="unfinished">服務條款</translation>
+    </message>
+    <message>
+        <location/>
+        <source>refund policy</source>
+        <translation type="unfinished">退款政策</translation>
+    </message>
+    <message>
+        <location/>
+        <source>Plus renews automatically until you cancel. See our {terms} and {refund_policy}.</source>
+        <translation type="unfinished">Plus 會自動續訂，直到你取消為止。請參閱我們的{terms}與{refund_policy}。</translation>
+    </message>
+    <message>
+        <location/>
         <source>Review change</source>
         <translation>查看變更</translation>
     </message>

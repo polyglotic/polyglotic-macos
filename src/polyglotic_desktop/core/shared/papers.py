@@ -30,7 +30,7 @@ PRIVACY_NOTICE = f"{SITE}/privacy/"
 
 MAINLAND_PRIVACY_NOTICE = f"{SITE}/zh-hans/privacy/"
 TERMS = f"{SITE}/terms/"
-AUTO_RENEWAL_TERMS = f"{TERMS}#auto-renewal"
+AUTO_RENEWAL_TERMS = f"{TERMS}#plus"
 CANCEL_SUBSCRIPTION = f"{SITE}/refunds/#cancel"
 WITHDRAW_PURCHASE = f"{SITE}/refunds/"
 

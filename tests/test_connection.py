@@ -492,3 +492,218 @@ def test_signing_out_forgets_the_token_and_stops_syncing(server: FakeServer) -> 
     assert server.connections == 1 and app.connection.idle
     assert app.exchange.has_waiting()
     app.connection.close()
+
+
+def test_connection_close_respects_bounded_timeout(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from unittest.mock import MagicMock
+
+    now = 100.0
+    monkeypatch.setattr(
+        "polyglotic_desktop.connection.client.time.monotonic", lambda: now
+    )
+
+    def make_conn() -> Connection:
+        return Connection(
+            "wss://example.invalid",
+            MemoryCredentialStore(SIGNED_IN),
+            AppInfo("0.1.0", "windows-11"),
+            MagicMock(),
+            Listener(),
+        )
+
+    class FakeSession:
+        def __init__(self, record: list[float | None], advance: float = 0.0) -> None:
+            self._record = record
+            self._advance = advance
+
+        def stop(self, timeout: float | None = None, reason: object = None) -> None:
+            nonlocal now
+            self._record.append(timeout)
+            now += self._advance
+
+        def hand_over(self) -> list[object]:
+            return []
+
+        def ended(self) -> None:
+            return None
+
+        def timelines(self) -> None:
+            return None
+
+    # Partial budget consumption: sync spends 0.05s of 0.15s, listening gets 0.10s.
+    sync_calls: list[float | None] = []
+    listen_calls: list[float | None] = []
+    conn = make_conn()
+    conn._sync = FakeSession(sync_calls, advance=0.05)  # type: ignore[assignment]
+    conn._listening = FakeSession(listen_calls)  # type: ignore[assignment]
+    conn.close(timeout=0.15)
+    assert sync_calls == [pytest.approx(0.15)]
+    assert listen_calls == [pytest.approx(0.10)]
+
+    # Exhausted budget: sync overshoots 0.15s, listening is clamped to 0.0.
+    sync_calls, listen_calls = [], []
+    conn = make_conn()
+    conn._sync = FakeSession(sync_calls, advance=0.25)  # type: ignore[assignment]
+    conn._listening = FakeSession(listen_calls)  # type: ignore[assignment]
+    conn.close(timeout=0.15)
+    assert sync_calls == [pytest.approx(0.15)]
+    assert listen_calls == [0.0]
+
+    # Zero and negative timeouts clamp to 0.0 for both sessions.
+    for given in (0.0, -1.0):
+        sync_calls, listen_calls = [], []
+        conn = make_conn()
+        conn._sync = FakeSession(sync_calls)  # type: ignore[assignment]
+        conn._listening = FakeSession(listen_calls)  # type: ignore[assignment]
+        conn.close(timeout=given)
+        assert sync_calls == [0.0]
+        assert listen_calls == [0.0]
+
+
+def test_connection_close_skips_listener_session_ended_but_records_usage() -> None:
+    from unittest.mock import MagicMock
+
+    from polyglotic_desktop.connection import listening as listening_mod
+    from polyglotic_desktop.core.listening.summary import SessionSummary
+
+    summary = SessionSummary(0.0).ended(1.0, capture_restarts=0, unreadable_dropped=0)
+    listener_calls: list[object] = []
+
+    class RecordingListener(Listener):
+        def session_ended(self, ended: object) -> None:
+            listener_calls.append(ended)
+
+    exchange = MagicMock()
+    conn = Connection(
+        "wss://example.invalid",
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.1.0", "windows-11"),
+        exchange,
+        RecordingListener(),
+    )
+
+    class EndedSession:
+        def stop(self, timeout: float | None = None, reason: object = None) -> None:
+            return None
+
+        def hand_over(self) -> list[object]:
+            return []
+
+        def ended(self) -> object:
+            return summary
+
+        def timelines(self) -> dict[str, object]:
+            return {"updates": 1}
+
+    conn._listening = EndedSession()  # type: ignore[assignment]
+    conn.close(timeout=0.5)
+    assert listener_calls == []
+    events = [call.args[0] for call in exchange.usage.call_args_list]
+    assert listening_mod.SESSION_ENDED in events
+    assert listening_mod.TIMELINE_SUMMARISED in events
+
+
+def test_listening_session_guards_ended_and_timelines_while_thread_alive() -> None:
+    import threading
+
+    from polyglotic_desktop.connection.session import ListeningSession
+
+    session = ListeningSession(
+        "wss://example.invalid",
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.1.0", "windows-11"),
+        SETTINGS,
+        lambda: None,
+        Listener(),
+        purpose="listen",
+    )
+    release = threading.Event()
+    alive_thread = threading.Thread(target=release.wait, daemon=True)
+    alive_thread.start()
+    try:
+        session._thread = alive_thread
+        assert session.ended() is None
+        assert session.timelines() is None
+        assert session.hand_over() == []
+    finally:
+        release.set()
+        alive_thread.join(2.0)
+    assert session.ended() is not None
+
+
+def test_listening_session_drain_and_close_respect_stop_deadline() -> None:
+    from unittest.mock import AsyncMock, MagicMock
+
+    from polyglotic_desktop.connection.session import ListeningSession, Timings
+
+    session = ListeningSession(
+        "wss://example.invalid",
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.1.0", "windows-11"),
+        SETTINGS,
+        lambda: None,
+        Listener(),
+        purpose="listen",
+        timings=Timings(drain_within=3.0, close_within=2.0),
+    )
+    session._stop_deadline = time.monotonic() - 0.1
+    assert session._close_within() == 0.0
+
+    websocket = MagicMock()
+    websocket.send = AsyncMock()
+    websocket.close = AsyncMock()
+    websocket.transport = MagicMock()
+    receive = MagicMock()
+    receive.done.return_value = False
+
+    async def run() -> None:
+        await session._drain(websocket, receive)
+        await session._close_websocket(websocket)
+
+    asyncio.run(run())
+    websocket.send.assert_not_called()
+    websocket.close.assert_not_called()
+    websocket.transport.abort.assert_called_once()
+
+
+def test_quit_timeout_budget_leaves_store_margin() -> None:
+    from polyglotic_desktop.adapters.run_health import QUIT_DEADLINE_SECONDS
+    from polyglotic_desktop.connection.client import CONNECTION_CLOSE_TIMEOUT_SEC
+    from polyglotic_desktop.startup_updates import UPDATES_AT_EXIT_SEC
+
+    assert UPDATES_AT_EXIT_SEC + CONNECTION_CLOSE_TIMEOUT_SEC <= (
+        QUIT_DEADLINE_SECONDS - 1.0
+    )
+
+
+def test_connection_close_default_timeout_is_none() -> None:
+    from unittest.mock import MagicMock
+
+    conn = Connection(
+        "wss://example.invalid",
+        MemoryCredentialStore(SIGNED_IN),
+        AppInfo("0.1.0", "windows-11"),
+        MagicMock(),
+        Listener(),
+    )
+    seen: list[float | None] = []
+
+    class FakeSession:
+        def stop(self, timeout: float | None = None, reason: object = None) -> None:
+            seen.append(timeout)
+
+        def hand_over(self) -> list[object]:
+            return []
+
+        def ended(self) -> None:
+            return None
+
+        def timelines(self) -> None:
+            return None
+
+    conn._sync = FakeSession()  # type: ignore[assignment]
+    conn._listening = FakeSession()  # type: ignore[assignment]
+    conn.close()
+    assert seen == [None, None]

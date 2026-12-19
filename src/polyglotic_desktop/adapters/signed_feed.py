@@ -10,15 +10,16 @@ beside it. What is signed is the channel's name and the feed's exact bytes
 app, with the public keys built in (`main.FEED_KEYS`):
 1. fetches the feed and its signature, and refuses the feed unless one of
    the keys signed exactly those bytes for the channel it asked for;
-2. downloads the package Velopack would install - the newest full one -
-   and refuses it unless its size and SHA-256 are the signed feed's (a
-   download cut short is carried on from at the next check, then checked
-   whole) - or, asked to leave it (`package=False`: a look on a metered
-   connection must not download it), downloads it
-   only when told to (`fetch_package`);
-3. writes the signed feed beside it in a folder of its own, and Velopack
-   reads that folder instead of the network (deltas off: only the full
-   package is there).
+2. downloads the signed delta chain when usable - checking each delta's
+   size and SHA-256 against the signed feed - or falls back to the newest
+   full package and refuses it unless its size and SHA-256 are the signed
+   feed's (a download cut short is carried on from at the next check, then
+   checked whole) - or, asked to leave it (`package=False`: a look on a
+   metered connection must not download it), downloads it only when told
+   to (`fetch_package`);
+3. writes the signed feed beside the verified delta or full package(s) in
+   a folder of its own, and Velopack reads that folder instead of the
+   network.
 
 Someone holding the storage or DNS can then stop updates, never change
 them. Two keys may be built in at once, so a new key can be brought in by

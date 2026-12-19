@@ -328,9 +328,9 @@ QUIT_SOURCES = {
     "Ctrl+C": "quit_ctrl_c",
 }
 ONE_PATH = (
-    "connection.close",
     "interface.close",
     "store.close",
+    "connection.close",
     "outbox.close",
     "learning_store.close",
     "packs.close",

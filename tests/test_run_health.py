@@ -509,3 +509,188 @@ def test_windows_session_end_quits_on_the_end_and_never_on_the_query() -> None:
     assert called == []
     adapter.message(WM_ENDSESSION, ending=True)
     assert called == ["quit"]
+
+
+def test_clean_shutdown_isolates_raising_step_and_runs_remaining_steps(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    called: list[str] = []
+    release = threading.Event()
+    timed_out_parts: list[str] = []
+    details: list[str] = []
+
+    def boom() -> None:
+        called.append("boom")
+        raise RuntimeError("step exploded")
+
+    shutdown = CleanShutdown(
+        [
+            ("first", lambda: called.append("first")),
+            ("broken", boom),
+            ("running note", lambda: called.append("note")),
+        ],
+        timed_out=lambda part: called.append(f"timeout:{part}"),
+    )
+    with caplog.at_level("ERROR", logger="polyglotic_desktop.adapters.run_health"):
+        shutdown()
+    assert called == ["first", "boom", "note"]
+    assert "step exploded" in caplog.text
+
+    def hang() -> None:
+        release.wait(2.0)
+
+    hanging = CleanShutdown(
+        [("broken", boom), ("hanging", hang)],
+        deadline=0.05,
+        timed_out=timed_out_parts.append,
+        timeout_details=details.append,
+        force_exit=lambda _code: release.set(),
+    )
+    hanging()
+    assert timed_out_parts == ["hanging"]
+    assert (
+        details
+        and "completed=boom=" in details[0]
+        and "part=hanging" in details[0]
+        and "active=hang" in details[0]
+    )
+
+
+def test_clean_shutdown_does_not_swallow_base_exception() -> None:
+    called: list[str] = []
+
+    def interrupt() -> None:
+        called.append("interrupt")
+        raise KeyboardInterrupt()
+
+    shutdown = CleanShutdown(
+        [
+            ("interrupt", interrupt),
+            ("running note", lambda: called.append("note")),
+        ],
+        timed_out=lambda part: called.append(f"timeout:{part}"),
+    )
+    with pytest.raises(KeyboardInterrupt):
+        shutdown()
+    assert called == ["interrupt"]
+
+
+def test_macos_checks_ps_command_for_polyglotic(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    alive: set[int] = {10, 11, 13, 14, 15}
+    seen_calls: list[tuple[list[str], dict[str, object]]] = []
+    outputs: dict[int, subprocess.CompletedProcess[str] | Exception] = {
+        10: subprocess.CompletedProcess(
+            ["ps", "-ww", "-p", "10", "-o", "command="],
+            0,
+            stdout="/Applications/Polyglotic.app/Contents/MacOS/Polyglotic\n",
+        ),
+        11: subprocess.CompletedProcess(
+            ["ps", "-ww", "-p", "11", "-o", "command="],
+            0,
+            stdout="/usr/bin/python3 unrelated.py\n",
+        ),
+        13: subprocess.CompletedProcess(
+            ["ps", "-ww", "-p", "13", "-o", "command="],
+            1,
+            stdout="",
+        ),
+        14: subprocess.TimeoutExpired(["ps", "-ww", "-p", "14", "-o", "command="], 2.0),
+        15: OSError("ps missing"),
+    }
+
+    def fake_kill(pid: int, sig: int) -> None:
+        assert sig == 0
+        if pid not in alive:
+            raise ProcessLookupError(pid)
+
+    def fake_run(args: list[str], **kwargs: object) -> subprocess.CompletedProcess[str]:
+        seen_calls.append((args, kwargs))
+        pid = int(args[args.index("-p") + 1])
+        outcome = outputs[pid]
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(run_health.os, "kill", fake_kill)
+    check = run_health._is_polyglotic_process
+    assert check(10, windows=False, macos=True, run_command=fake_run) is True
+    assert check(11, windows=False, macos=True, run_command=fake_run) is False
+    assert check(12, windows=False, macos=True, run_command=fake_run) is False
+    assert check(13, windows=False, macos=True, run_command=fake_run) is False
+    assert check(14, windows=False, macos=True, run_command=fake_run) is False
+    assert check(15, windows=False, macos=True, run_command=fake_run) is False
+    assert seen_calls[0][0] == ["ps", "-ww", "-p", "10", "-o", "command="]
+    assert seen_calls[0][1] == {
+        "capture_output": True,
+        "text": True,
+        "encoding": "utf-8",
+        "errors": "replace",
+        "timeout": 2.0,
+        "check": False,
+    }
+
+    # Verify real subprocess decoding handles non-UTF-8 bytes via errors="replace".
+    def run_bytes_subprocess(
+        _args: list[str], **kwargs: object
+    ) -> subprocess.CompletedProcess[str]:
+        assert kwargs == {
+            "capture_output": True,
+            "text": True,
+            "encoding": "utf-8",
+            "errors": "replace",
+            "timeout": 2.0,
+            "check": False,
+        }
+        return subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                "import sys; sys.stdout.buffer.write(b'\\xff\\xfe Polyglotic\\n')",
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=2.0,
+            check=False,
+        )
+
+    assert (
+        check(10, windows=False, macos=True, run_command=run_bytes_subprocess) is True
+    )
+
+
+def test_main_removes_native_session_filter_on_exit_and_exception() -> None:
+    import ast
+
+    main_path = (
+        Path(__file__).resolve().parents[1]
+        / "src"
+        / "polyglotic_desktop"
+        / "main"
+        / "__init__.py"
+    )
+    tree = ast.parse(main_path.read_text(encoding="utf-8"))
+    found = False
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Try):
+            has_exec = any(
+                isinstance(n, ast.Attribute) and n.attr == "exec"
+                for stmt in node.body
+                for n in ast.walk(stmt)
+            )
+            if not has_exec:
+                continue
+            body_src = [ast.unparse(stmt) for stmt in node.body]
+            final_src = [ast.unparse(stmt) for stmt in node.finalbody]
+            assert any("quit_on_signals" in s for s in body_src)
+            assert any(
+                "if native_session_filter is not None:" in s
+                and "app.removeNativeEventFilter(native_session_filter)" in s
+                for s in final_src
+            )
+            found = True
+            break
+    assert found, "app.exec() must removeNativeEventFilter in a finally block"

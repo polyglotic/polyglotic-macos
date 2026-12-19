@@ -117,7 +117,10 @@ def chunked_bucket(tmp_path_factory: pytest.TempPathFactory) -> Bucket:
 @pytest.fixture
 def server(bucket: Bucket) -> Iterator[StandIn]:
     with StandIn(bucket.unchanged()) as stand_in:
-        yield stand_in
+        try:
+            yield stand_in
+        finally:
+            _drain_open_deliveries()
 
 
 @pytest.fixture
@@ -127,7 +130,26 @@ def chunked_server(
     # Keep multiple reads and partial blocks at the cuts with a smaller pack.
     monkeypatch.setattr(pack_downloads, "BLOCK", 64 * 1024)
     with StandIn(chunked_bucket.unchanged()) as stand_in:
-        yield stand_in
+        try:
+            yield stand_in
+        finally:
+            _drain_open_deliveries()
+
+
+_OPEN_DELIVERIES: list[PackDeliveries] = []
+
+
+def _drain_open_deliveries() -> None:
+    while _OPEN_DELIVERIES:
+        worker = _OPEN_DELIVERIES.pop()
+        worker.close()
+        worker.join(10)
+
+
+@pytest.fixture(autouse=True)
+def _close_open_deliveries() -> Iterator[None]:
+    yield
+    _drain_open_deliveries()
 
 
 def deliveries(
@@ -142,7 +164,7 @@ def deliveries(
     )
     options.setdefault("stall_sec", 0.5)
     reader = options.pop("reader", READER)
-    return PackDeliveries(
+    worker = PackDeliveries(
         packs,
         PackFolder(tmp_path / "packs"),
         reader,  # type: ignore[arg-type]
@@ -150,6 +172,8 @@ def deliveries(
         seen.on_installed,
         **options,  # type: ignore[arg-type]
     )
+    _OPEN_DELIVERIES.append(worker)
+    return worker
 
 
 JAPANESE_OBJECT = "packs/v1/test.system.dic.gz"
@@ -196,7 +220,10 @@ def japanese_server(
         "polyglotic_desktop.adapters.japanese_dictionary.OBJECT_NAME", JAPANESE_OBJECT
     )
     with StandIn(bucket.unchanged()) as stand_in:
-        yield stand_in, rider, packed
+        try:
+            yield stand_in, rider, packed
+        finally:
+            _drain_open_deliveries()
 
 
 def test_japanese_pack_and_dictionary_download_as_one_delivery(
@@ -533,32 +560,35 @@ def test_font_admission_checks_metered_before_room_and_resumes(
             retry=lambda _tries, _problem: None,
             stall_sec=0.5,
         )
-        got.want("font:notoserifsc", "", font="notoserifsc")
-        seen.wait()
-        total = sum(r.gz_size for r in offers.fonts[0].riders)
-        first = offers.fonts[0].riders[0]
-        assert checks == ["metered"]
-        assert seen.last.problem is Problem.METERED and seen.last.stopped
-        assert (seen.last.step, seen.last.done, seen.last.total) == (
-            Step.DOWNLOADING,
-            0,
-            total,
-        )
-        assert not any("notoserifsc" in path for path, _, _ in server.requests)
-        assert riders_delivered == []
+        _OPEN_DELIVERIES.append(got)
+        try:
+            got.want("font:notoserifsc", "", font="notoserifsc")
+            seen.wait()
+            total = sum(r.gz_size for r in offers.fonts[0].riders)
+            first = offers.fonts[0].riders[0]
+            assert checks == ["metered"]
+            assert seen.last.problem is Problem.METERED and seen.last.stopped
+            assert (seen.last.step, seen.last.done, seen.last.total) == (
+                Step.DOWNLOADING,
+                0,
+                total,
+            )
+            assert not any("notoserifsc" in path for path, _, _ in server.requests)
+            assert riders_delivered == []
 
-        got.want("font:notoserifsc", "", metered_ok=True, font="notoserifsc")
-        seen.wait()
-        assert checks == ["metered", "free"]
-        assert seen.last.problem is Problem.NO_ROOM and seen.last.stopped
-        assert seen.last.needed == first.gz_size + first.size
-        assert riders_delivered == []
+            got.want("font:notoserifsc", "", metered_ok=True, font="notoserifsc")
+            seen.wait()
+            assert checks == ["metered", "free"]
+            assert seen.last.problem is Problem.NO_ROOM and seen.last.stopped
+            assert seen.last.needed == first.gz_size + first.size
+            assert riders_delivered == []
 
-        available = 10**9
-        got.want("font:notoserifsc", "", metered_ok=True, font="notoserifsc")
-        until_true(lambda: any(p.step is Step.DONE for p in seen.progress))
-        got.close()
-        got.join(10)
+            available = 10**9
+            got.want("font:notoserifsc", "", metered_ok=True, font="notoserifsc")
+            until_true(lambda: any(p.step is Step.DONE for p in seen.progress))
+        finally:
+            got.close()
+            got.join(10)
     assert sorted(p.name for p in riders_delivered) == [
         "notoserifsc-ofl-2026.11.18.txt",
         "notoserifsc-upright-2026.11.18.ttf",
@@ -605,6 +635,7 @@ def test_offline_is_tried_again_then_stops(tmp_path: Path) -> None:
         seen.on_installed,
         retry=lambda tries, problem: 0.01 if retry_after(tries, problem) else None,
     )
+    _OPEN_DELIVERIES.append(got)
     got.want("ru", "en")
     seen.wait()
     assert seen.last.problem is Problem.OFFLINE and seen.last.tries == 6

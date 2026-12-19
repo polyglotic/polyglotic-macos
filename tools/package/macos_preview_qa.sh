@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # Build a local review copy in the disposable, scanned checkout.
 set -euo pipefail
-[[ "$(uname -s)" == Darwin && "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
+if [[ "$(uname -s)" != Darwin || "${GITHUB_ACTIONS:-}" != true || "${RUNNER_ENVIRONMENT:-}" != github-hosted ]]; then
+  echo "macos_preview_qa.sh must run on a github-hosted macOS runner" >&2
+  exit 1
+fi
 out="out/${1:?evidence folder name}"
 export POLYGLOTIC_BUILD_FLAVOUR=preview # its own identity throughout
 mkdir -p "$out"

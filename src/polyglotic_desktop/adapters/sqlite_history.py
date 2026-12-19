@@ -270,7 +270,14 @@ class SqliteHistory:
                     raise UnsupportedHistorySchema(
                         "history database is from an unsupported version"
                     )
-                self._db.execute("PRAGMA journal_mode=WAL")
+                if (
+                    not existing
+                    or str(
+                        self._db.execute("PRAGMA journal_mode").fetchone()[0]
+                    ).lower()
+                    != "wal"
+                ):
+                    self._db.execute("PRAGMA journal_mode=WAL")
                 self._db.execute("PRAGMA synchronous=NORMAL")
                 if version == 0:
                     self._db.executescript(_SCHEMA)
@@ -280,17 +287,31 @@ class SqliteHistory:
                     # backlog exactly.
                     for upgrade in _UPGRADES[version - 1 :]:
                         self._db.executescript(upgrade)
-                self._db.execute(
-                    "CREATE TABLE IF NOT EXISTS pending_audio_deletions (session_id TEXT PRIMARY KEY)"
+                present = (
+                    {
+                        str(row[0])
+                        for row in self._db.execute(
+                            "SELECT name FROM sqlite_master WHERE type='table' AND name IN "
+                            "('pending_audio_deletions', 'pending_live_discards', 'session_title_numbers')"
+                        ).fetchall()
+                    }
+                    if existing and version == SCHEMA_VERSION
+                    else set()
                 )
-                self._db.execute(
-                    "CREATE TABLE IF NOT EXISTS pending_live_discards (session_id TEXT PRIMARY KEY)"
-                )
-                self._db.execute(
-                    "CREATE TABLE IF NOT EXISTS session_title_numbers ("
-                    "session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,"
-                    "highest INTEGER NOT NULL)"
-                )
+                if "pending_audio_deletions" not in present:
+                    self._db.execute(
+                        "CREATE TABLE IF NOT EXISTS pending_audio_deletions (session_id TEXT PRIMARY KEY)"
+                    )
+                if "pending_live_discards" not in present:
+                    self._db.execute(
+                        "CREATE TABLE IF NOT EXISTS pending_live_discards (session_id TEXT PRIMARY KEY)"
+                    )
+                if "session_title_numbers" not in present:
+                    self._db.execute(
+                        "CREATE TABLE IF NOT EXISTS session_title_numbers ("
+                        "session_id TEXT PRIMARY KEY REFERENCES sessions(id) ON DELETE CASCADE,"
+                        "highest INTEGER NOT NULL)"
+                    )
         except BaseException:
             self._db.close()
             raise

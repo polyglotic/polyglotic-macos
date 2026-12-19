@@ -2530,3 +2530,45 @@ def test_history_uses_wal_normal_sync_and_scrubs_wal_on_discard(
             for file in files:
                 if file.exists():
                     assert marker not in file.read_bytes()
+
+
+def test_existing_history_reopens_without_write_lock(tmp_path: Path) -> None:
+    """Reopening an up-to-date WAL archive with existing=True must not acquire
+    a write lock while another connection holds BEGIN IMMEDIATE."""
+    path = tmp_path / "history.db"
+    with closing(store(path)) as initial:
+        initial.add_lines(header(), [line("stored before reopen")])
+    writer = sqlite3.connect(path)
+    try:
+        writer.execute("BEGIN IMMEDIATE")
+        with closing(
+            SqliteHistory(path, rules=Retention(KeepFor.FOREVER), existing=True)
+        ) as reopened:
+            assert [row.original for row in reopened.open_at("session-1", 1)] == [
+                "stored before reopen"
+            ]
+    finally:
+        writer.close()
+
+
+def test_existing_history_repairs_missing_aux_table_at_current_schema(
+    tmp_path: Path,
+) -> None:
+    """If an auxiliary table is missing at SCHEMA_VERSION, existing=True
+    recreates it on reopen."""
+    path = tmp_path / "history.db"
+    with closing(store(path)):
+        pass
+    db = sqlite3.connect(path)
+    try:
+        db.execute("DROP TABLE pending_live_discards")
+        db.commit()
+    finally:
+        db.close()
+    with closing(
+        SqliteHistory(path, rules=Retention(KeepFor.FOREVER), existing=True)
+    ) as reopened:
+        row = reopened._db.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='pending_live_discards'"
+        ).fetchone()
+        assert row == ("pending_live_discards",)
