@@ -27,6 +27,7 @@ algorithm could rearrange a whole paragraph for one new clause. Paired
 lines prefer cuts between links and can still split when word order
 differs. The Lab's separate fill, alignment and spacing controls retired
 with [the Lab](0306-settings-are-nine-rows-retired-values-stay-on-disk.md).
+[0315](0315-caption-continuity.md) defines which breaks survive a revision.
 
 Directly painting each clause side avoids rebuilding a rich text document
 on each update, a cost measured during the [Qt rebuild](0031-interface-rebuilt-in-qt-widgets-beside-today.md).

@@ -2,15 +2,13 @@
 
 - **Date:** 2026-11-21
 
-Caption reading times and glide speed can be tuned together. Each
+Tune caption motion without rebuilding the app. Each
 declaration carries the shipped value, unit, bounds, source and when it applies.
 Use `.value` when making the decision. Derived sizes and counts follow the same
 snapshot. The normal launch reads `tunables.toml` in the selected data folder
 or the file named by `--tunables`. The file can contain just the differences.
 
 ```toml
-[dwell]
-read_start = 0.45
 [cards]
 glide_fastest = 280.0
 ```
@@ -25,8 +23,10 @@ probe for the override. The TOML parser is imported only when the file opens.
 
 Run `python -m tools.tunables list` for names and units, `check FILE` before
 a trial and `promote FILE` to edit shipped declarations in a checkout for
-review. The latter two reject files with warnings. This includes failures of
-the [depth rules](0260-steadys-captions-are-dealt-onto-cards-that-never-change-shape.md) for old card settings.
+review. The latter two reject files with warnings. The old [dwell values](../../src/polyglotic_desktop/ui_next/views/dwell.py)
+remain valid inputs. They no longer schedule caption delivery. An invalid
+combination can still reject the layer, as can the
+[depth rules](0260-steadys-captions-are-dealt-onto-cards-that-never-change-shape.md) for old card settings.
 
 If reviewers find declarations harder to maintain than one versioned defaults
 file, generate that file from the registry, read it at startup and retain
