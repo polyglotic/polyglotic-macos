@@ -6,7 +6,7 @@
 ## Situation
 
 Since decision 0077 a second press of a word's speaker said it slower
-(0.7). Where the word was recorded (decision 0133) a recording slowed
+(0.7). Where the word was [recorded](0133-a-full-dictionary-for-every-pair-is-a-pack-plus-riders.md) a recording slowed
 would drop in pitch, so the slower press went to the OS's voice instead.
 On a Mac that is often the compact Tingting voice. Alternating between
 a recording and a synthetic voice makes every other press sound different.

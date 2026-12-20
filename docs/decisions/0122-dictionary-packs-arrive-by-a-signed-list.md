@@ -1,6 +1,8 @@
 # 0122 Dictionary packs arrive by a signed list on the update storage, downloaded when a language is added
 
-- **Status:** accepted
+- **Status:** Implements delivery for [0089](0089-dictionary-packs-kept-with-the-learners-data.md).
+  [0133](0133-a-full-dictionary-for-every-pair-is-a-pack-plus-riders.md)
+  extends the signed list with optional recordings and meanings.
 - **Date:** 2026-11-14
 
 ## Situation
@@ -17,6 +19,7 @@ exist.
 ## Decision
 
 **Where.** On the update storage, under `packs/`:
+
 - `packs/v1/list.signed` - the signature (a line of base64), then the
   list, in **one file**: a publish replaces both at once, so no app ever
   reads a new signature beside an old list (two files uploaded one after
@@ -52,7 +55,7 @@ app ignores (as `form_readings` did) keeps its format; only a change an
 older app would misread raises it.
 
 **Trust.** The list is signed by the update feed's key (decision 0019),
-checked against `main.FEED_KEYS` - one trust path, not two. What is
+checked against the [pack keys](../../src/polyglotic_desktop/core/releases/identity.py) even in a preview. What is
 signed is `Polyglotic dictionary packs 1\n` and the list's exact bytes,
 so a feed's signature can't pass for a list's or the other way round.
 Each download is checked whole against the list's size and SHA-256
@@ -114,13 +117,15 @@ is replaced on the interface thread between lookups; the old file is
 closed, then deleted), saved words and statuses carried by entry ID
 (decision 0089).
 
-**On this PC.** Packs are kept with the learner's data (decision 0089),
-`%APPDATA%\Polyglotic\dictionaries`, under their published names, so an
-update of the app keeps them. A download is a `.gz.part` file beside them,
-carried on from with a `Range` request, as the update's is, then unpacked to `.part` and renamed. Free space for both is checked
-first. What's on this PC is
-read from each file's own `info` (language, meanings, version): no second
-record to drift from it.
+**On this PC.** The [downloader](../../src/polyglotic_desktop/adapters/pack_downloads.py)
+resumes a `.gz.part` with a Range request. For a dictionary or required
+rider, allow space for the remaining compressed bytes, the full unpacked
+file and a 32 MB reserve. Verify the download, unpack to `.part` and
+verify again before renaming to the versioned filename. Read each
+installed dictionary's language, meanings and version from its own
+`info` to avoid a second record drifting out of sync.
+[Download tests](../../tests/test_pack_downloads.py) exercise interrupted
+transfers and out-of-space errors.
 
 **Privacy.** Fetching a pack tells Cloudflare, which serves the storage,
 this PC's IP address and the file's name - and so which language is

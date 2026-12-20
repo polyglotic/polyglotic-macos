@@ -1,8 +1,9 @@
-# 0005 Speech is sent as Ogg Opus at 24 kbit/s, encoded by libsndfile
+# 0005 Encode speech as Ogg Opus with a 24 kbit/s target
 
-- **Status:** accepted for the app; the framing and bitrate are proposed
-  to polyglotic-server's protocol.md (still "open" there), which settles
-  them
+- **Status:** Accepted. Version 1 of `polyglotic-server/docs/protocol.md`
+  (Speech audio) specifies a complete Ogg Opus stream per speech frame
+  and a target of 24 kbit/s. The [encoder](../../src/polyglotic_desktop/platform/opus.py)
+  uses variable bitrate. The 20.6 kbit/s below is a measured average.
 - **Date:** 2026-11-04
 
 ## Situation
@@ -31,11 +32,11 @@ licence that fits a closed app - and a bitrate.
 **Measured 2026-11-04 on this PC, all 236 public FLEURS dev clips in
 bench/ (English, Mandarin, Cantonese, Vietnamese; 2,501s of speech):**
 
-| Target | Actual average | Per second of speech | 1.5s live update | 6s section | 20s caption |
-|---|---|---|---|---|---|
-| 16 kbit/s | 14.9 kbit/s | 1.87 kB | 3.30 kB* | 11.6 kB* | 39.0 kB* |
-| **24 kbit/s** | **20.6 kbit/s** | **2.57 kB** | **3.54 kB** | **15.5 kB** | 56.8 kB* |
-| 32 kbit/s | 27.6 kbit/s | 3.46 kB | 5.36 kB* | 21.1 kB* | 75.8 kB* |
+| Target        | Actual average  | Per second of speech | 1.5s live update | 6s section  | 20s caption |
+| ------------- | --------------- | -------------------- | ---------------- | ----------- | ----------- |
+| 16 kbit/s     | 14.9 kbit/s     | 1.87 kB              | 3.30 kB\*        | 11.6 kB\*   | 39.0 kB\*   |
+| **24 kbit/s** | **20.6 kbit/s** | **2.57 kB**          | **3.54 kB**      | **15.5 kB** | 56.8 kB\*   |
+| 32 kbit/s     | 27.6 kbit/s     | 3.46 kB              | 5.36 kB\*        | 21.1 kB\*   | 75.8 kB\*   |
 
 \* before the tag padding was trimmed (add ~0.76 kB to any figure without
 a star to compare; trimming takes 0.77 kB off each starred one).
@@ -77,7 +78,8 @@ a star to compare; trimming takes 0.77 kB off each starred one).
 
 ## How we'd reverse it
 
-The bitrate is one constant. The encoder is one function behind
+Coordinate target changes with the server and update the protocol.
+The encoder is one function behind
 `encode_ogg_opus(audio) -> bytes`; replacing libsndfile is a day's work
 (ctypes libopus plus an Ogg page writer, whose checksum code is already
 here).
