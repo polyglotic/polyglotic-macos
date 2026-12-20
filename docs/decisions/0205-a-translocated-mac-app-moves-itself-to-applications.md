@@ -43,9 +43,12 @@ installation.
   the learner answers anything.
 - **Not taken:** quitting with only an explanation (leaves the work to the
   learner); moving silently (moves a file the
-  learner didn't ask us to move); a `.dmg` with an Applications shortcut
-  (still translocated if opened from the mounted image, and needs its own
-  build work - a possible later addition).
+  learner didn't ask us to move).
+- The [disk image](0313-mac-distribution-signing.md) now offers an
+  Applications shortcut, but launching from the mounted image still
+  leaves the app on a read-only volume. [Update recovery](../../src/polyglotic_desktop/main/releases_and_notices.py)
+  can offer a move for a translocated copy. Otherwise show manual steps
+  and open the containing folder.
 
 ## What would make us reverse it
 

@@ -53,9 +53,8 @@ move alpha testers to the beta.
   `Polyglotic update feed 1\n` + the channel's name + `\n` + the feed's
   exact bytes (`adapters.signed_feed.signed_message`). The app checks the
   signature for the channel it asked for; one channel's feed served as
-  another's is refused. Changed now, while the signed feed is still off:
-  no signature in the old format was ever published, and no app has a key
-  built in.
+  another's is refused. This changed before [verification shipped](0019-signed-update-feed.md).
+  No signature in the old format was ever published.
 - **The manual rehearsal** runs `publish.sh` against a local folder.
   `vpk upload local` runs the same upload and merge code as `vpk upload s3`.
   Only reading and writing the storage differ. The rehearsal publishes
@@ -65,8 +64,8 @@ move alpha testers to the beta.
   the installed 0.0.1 finds and downloads 0.0.2 from that served feed.
   The key is made on the spot and thrown away.
 - `python -m tools.package.sign_feed verify FEED --channel C --key K` checks
-  a published feed's signature as the app would - the step before a public
-  key goes into `main.FEED_KEYS`.
+  a published feed's signature as the app would - the step before adding
+  a public key to the [build](../../src/polyglotic_desktop/core/releases/identity.py).
 
 ## Why
 
@@ -99,5 +98,4 @@ signing the built feed is reordering the script's steps (an hour), and
 apps already in the field keep checking whatever the workflow signs as
 long as the message format stays. Changing the message format (dropping
 the channel) needs every app updated first: a release that accepts both,
-then one that accepts only the new - a week of releases, so only before
-the signed feed is switched on is it free.
+then one that accepts only the new - a staged rollout now that verification ships.

@@ -23,10 +23,11 @@ against the build. Verifying the signature alone could pass with only
 PyInstaller's ad hoc signature.
 
 The [update rehearsal](../../tools/package/macos_update_from_release.sh)
-also compares the updated app with the published one. A change fails
-that check for a certificate-signed build. With ad hoc signing the
-comparison is inconclusive. The rehearsal checks that a planted Keychain
-item still exists, which cannot establish whether a learner sees a prompt.
+compares the two designated requirements. A match passes. A difference
+is inconclusive for an ad hoc candidate or the one-time move to Developer
+ID (only the new requirement contains `anchor apple generic`). Other
+changes fail. A surviving Keychain item cannot establish whether a
+learner sees a permission prompt.
 
 ## When to revisit
 

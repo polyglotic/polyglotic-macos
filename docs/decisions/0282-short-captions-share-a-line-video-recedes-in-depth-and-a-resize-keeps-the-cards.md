@@ -18,3 +18,5 @@ Returning cancels the timer. Otherwise the window returns to live unless
 the learner scrolled back. Back to live releases the hold directly.
 [Window tests](../../tests/ui_next/test_caption_window.py) check that new
 captions reach the view's model throughout the hold.
+[0315](0315-caption-continuity.md) distinguishes the transcript's hover
+pause from the caption window's scroll anchor.

@@ -127,9 +127,9 @@ See `src/polyglotic_desktop/platform/macos/not_yet.py` for gaps in Mac support.
 [Velopack](decisions/0202-the-mac-updates-itself-through-velopack.md)
 packs the portable zip for installation, the full package for updates
 and the channel feed. [Distribution signing](decisions/0313-mac-distribution-signing.md)
-now requires Developer ID, notarisation and Gatekeeper acceptance on
-the extracted download. The [identity check](decisions/0196-the-mac-release-is-signed-with-our-own-certificate.md)
-protects permission continuity when repacking.
+adds a disk image with an Applications shortcut and requires Developer ID,
+notarisation and Gatekeeper acceptance. The [identity check](decisions/0196-the-mac-release-is-signed-with-our-own-certificate.md)
+compares designated requirements. Check permission prompts on a tester’s Mac.
 
 **Historical evidence with the self-signed certificate.** These runs
 on macOS 26 predate Developer ID.
@@ -421,8 +421,8 @@ a measurement the runner could not make.
   levels, resizing, hover with another app in front and popover placement.
 
 See [0243](decisions/0243-the-mac-is-checked-as-a-learners-mac.md) for
-the release rationale and [macOS desktop integration](macos-qa.md)
-for individual scenarios.
+the release rationale. The development repository also offers
+[individual desktop integration scenarios](macos-qa.md).
 
 **Known timing issue.** On GitHub's Mac a word
 of a reading is told 0.10-0.17 s late (`test_speaking.py`'s word-timing

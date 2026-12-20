@@ -9,14 +9,14 @@
 
 ## Situation
 
-Decision 0133 made a full dictionary a pack plus riders. Each rider
+[0133](0133-a-full-dictionary-for-every-pair-is-a-pack-plus-riders.md)
+proposed a dictionary with optional riders. Each rider
 (desktop #650-#653) is named inside the pack's entry in the signed
 list and stamped with the pack's version, published with the pack. By
 2026-11-16 the packs were already out (version 2026.11.16, min app
 0.1.7), and the recorded words for three languages were ready. An
 app from before the player (0.1.6 and older) must keep its packs. Only an app that
-plays the recordings should download them. The meanings riders (#650) are
-still held, so only the audio half goes to main.
+plays the recordings should download them. Recordings shipped first.
 
 ## Decision
 
@@ -37,8 +37,8 @@ still held, so only the audio half goes to main.
   Learning says the pack's words are recorded, and its tooltip names who
   said them and under what licence, from the file's own `info` (SIWIS's
   CC BY 4.0 for French).
-- Only `audio` is a rider kind for now. A meanings rider would add its
-  kind and an optional field, which this reader ignores until then.
+- [0234](0234-a-dictionarys-meanings-in-the-learners-language-come-as-riders.md)
+  added meanings as another kind. The per-rider version check still applies.
 
 ## Why
 
@@ -53,8 +53,6 @@ still held, so only the audio half goes to main.
 
 - Riders that need to change more often than their pack, which would mean
   versioning them on their own.
-- A second kind of rider whose choice depends on the learner (the meanings
-  language), if that turns out to need more than a field on the rider.
 
 ## How we'd reverse it
 

@@ -5,24 +5,26 @@
 
 ## Situation
 
-An English learner reads ECDICT's meanings in Chinese, or since 0.1.8 in
-English (decision 0211) - never in their own language. A Spanish speaker
-learning English should read Spanish. The original meanings files (#650,
-#652) never reached `main`. Only the recordings shipped.
+ECDICT originally offered Chinese meanings, then added English
+in 0.1.8. A Spanish speaker learning English should also be able to
+read Spanish meanings without downloading a second dictionary.
+Recordings shipped first.
 
 ## Decision
 
 - A dictionary's meanings in one more language are a **meanings file**
   (`adapters/meanings_file.py`): entry ID -> meanings, plain SQLite, one
   language each, `<dictionary>-<language>-<version>.meanings`.
-- It is a **rider** (decision 0133) of `meanings` kind, with the
+- It is a **[rider](0133-a-full-dictionary-for-every-pair-is-a-pack-plus-riders.md)** of `meanings` kind, with the
   language in its list entry (`meanings`) and its own `min_app` (0.1.9,
-  decision 0192): a pack's, or a built-in dictionary's in the list's
+  [decision 0192](0192-a-packs-recorded-words-are-a-rider-with-its-own-min-app.md)).
+  Attach it to a pack or to a built-in dictionary in the list's
   `built_in` entry (decision 0197) - ECDICT's for English learners, from
   `--built-in ecdict --meanings FOLDER`.
-- The app takes only the file in its **interface's language**
-  (`main.meanings_wanted`: none for English or Chinese, the dictionaries'
-  own), quietly, as recordings come; an app from before ignores the kind.
+- [Select the interface language](../../src/polyglotic_desktop/main/panels_and_offers.py).
+  English needs no rider. Prefer the selected Chinese script
+  (`zh` or `zh_TW`). If missing, the shelf can use the other script. [Skip redundant downloads](../../src/polyglotic_desktop/core/lexicon/packs.py)
+  except where JMdict's Chinese pack still has English fallbacks.
 - A **shelf** (`MeaningsShelf`) holds the file open per dictionary; each
   dictionary reads through its view (`explain_in`), so a file that
   arrives is used from the next lookup, without a restart.
@@ -30,9 +32,13 @@ learning English should read Spanish. The original meanings files (#650,
   else the dictionary's own (`ecdict-en.sqlite`'s English, else - an
   older build, or a Chinese interface - ECDICT's Chinese). The entry, its
   ID and rank don't change, so statuses and saved words don't.
-- **Only human-made rows are shown.** The format keeps the `machine`
-  column, but this app treats a machine's row as absent: machine-made
-  meanings need approval and a card that labels them.
+- [Show machine translations](../../src/polyglotic_desktop/adapters/meanings_file.py)
+  only for Japanese into Simplified or Taiwan Traditional Chinese.
+  [Label them](../../tests/lexicon/test_entries.py) so the learner can
+  distinguish them from dictionary text. Other machine-made rows count
+  as absent. [Reader tests](../../tests/test_meanings_riders.py) and
+  [interface tests](../../tests/ui/test_meanings_in_learners_language.py)
+  cover the language and script choices.
 
 ## Why
 

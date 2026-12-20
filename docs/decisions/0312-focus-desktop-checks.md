@@ -25,7 +25,8 @@ the pool to drain. The Actions picker gave little guidance on desktop tests.
   from shared workers. Keep timing triggers and budgets unchanged.
   The [Windows lock](0105-ci-timed-steps-hold-the-pcs-lock-alone.md)
   still coordinates steps on a single PC.
-- Name the manual workflows [Linux desktop integration](../../.github/workflows/linux.yml)
+- In the development repository, name the manual workflows
+  [Linux desktop integration](../../.github/workflows/linux.yml)
   and [macOS desktop integration](../../.github/workflows/macos-deep-qa.yml).
   Show the selected scenario in the run name and keep
   [macOS qualification](../../.github/workflows/macos.yml) separate.

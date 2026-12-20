@@ -6,9 +6,8 @@
 
 ## Situation
 
-Decision 0017 downloads updates quietly and applies them at the next
-start, and nothing restarts the app while it runs, except "update
-required". Learners who keep Polyglotic in the tray for days, or start it
+Originally a downloaded update waited for the next start. Learners who
+kept Polyglotic in the tray for days, or started it
 with Windows, ran an old version long after a new one had downloaded, and
 nothing told them one was waiting. Settings' Check now said nothing at all
 about what it found.
@@ -26,23 +25,15 @@ about what it found.
   version: `vpk pack --releaseNotes`). It shows the first two items, each
   cut to one sentence (`core.releases.updates.whats_new`). With no notes
   in the feed, the card shows the version alone.
-- **Restart now** is the only thing that restarts the app. It quits as
-  Quit does, so the windows, settings and transcripts are saved. Velopack
-  then applies the update once the process has gone
-  (`wait_exit_then_apply_updates(restart=True)`) and starts the new
-  version. The port's `apply_at_exit` gains `restart`.
-- **Later** hides Home's card until the next start (`RestartOffer`). The
-  hourly looks don't bring it back, even for a newer version. The
-  tray's line stays, because it asks nothing. The next start installs
-  the update anyway (0017).
+- **Restart now** saves settings and closes the windows as Quit does.
+  [0316](0316-clean-quit-updates.md) defines when Later expires and
+  how a clean quit applies a downloaded update.
 - **Settings says what the last look found** (`Found`): up to date; ready,
   with Restart now; the update server out of reach; a download that
   failed; or a copy that can't update itself. To tell those apart, the
   port names its failures (`FeedUnreachable`, `DownloadFailed`).
 - "Update required" is unchanged: it still goes straight to the updater
   (0017).
-- **Check for updates hourly** so a new version appears without a restart.
-  Each check reads only the small feed index.
 
 ## Why
 
@@ -58,9 +49,6 @@ about what it found.
 
 ## What would make us reverse it
 
-- Testers dismissing the card and staying on old versions for weeks. The
-  sessions' app versions on the admin page show it. Then the offer may
-  need to come back after a few days, or "update required" be used sooner.
 - Testers finding the card noisy. It could then show only after the app
   has run a while.
 

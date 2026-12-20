@@ -1,18 +1,24 @@
 # Run macOS desktop integration on GitHub's Macs
 
-In Actions, open [macOS desktop integration](../.github/workflows/macos-deep-qa.yml)
+Both the development repository and the macOS snapshot can dispatch
+[macOS](../.github/workflows/macos.yml) for [qualification](macos.md#the-mac-as-a-learners-mac-decision-0243).
+The snapshot disables the separate desktop integration workflow.
+
+## Individual scenarios
+
+In the development repository, open [macOS desktop integration](../.github/workflows/macos-deep-qa.yml) in Actions
 and select **Run workflow** on the branch under review. Choose
 `macos-15` or `macos-26` (default) and one scenario. Each run gets its
 own GitHub-hosted Apple silicon desktop.
 
-| Scenario | What it checks | Evidence under `out/` |
-|---|---|---|
-| `windows` (default) | Moving and resizing windows, focus and shortcuts | `windows/` |
-| `audio-permission` | Recording permission denial and recovery | `permission/` |
-| `capture-choice` | Source changes while listening | `capture-choice/` |
-| `settings` | Changing and restoring preferences | `settings/` |
-| `bundle` | Installation, login items and updates | `bundle/` |
-| `ui-lab-en`, `ui-lab-zh` | English or Chinese interface states | `ui-lab/en/`, `ui-lab/zh_CN/` |
+| Scenario                 | What it checks                                   | Evidence under `out/`         |
+| ------------------------ | ------------------------------------------------ | ----------------------------- |
+| `windows` (default)      | Moving and resizing windows, focus and shortcuts | `windows/`                    |
+| `audio-permission`       | Recording permission denial and recovery         | `permission/`                 |
+| `capture-choice`         | Source changes while listening                   | `capture-choice/`             |
+| `settings`               | Changing and restoring preferences               | `settings/`                   |
+| `bundle`                 | Installation, login items and updates            | `bundle/`                     |
+| `ui-lab-en`, `ui-lab-zh` | English or Chinese interface states              | `ui-lab/en/`, `ui-lab/zh_CN/` |
 
 Download `desktop-<runner>-<scenario>-<run ID>` from the run summary
 within one day. The workflow uploads the contents of `out/` even after
@@ -45,5 +51,10 @@ A current TCC grant is required to establish positive system capture. Record the
 
 The UI lab runs each state in a fresh Cocoa process. A state that throws, times out, or fails its visual checks is recorded in `ui-lab/<language>/states.json`. Each completed state has its own PNG and detailed JSON. On Cocoa the sign-out question uses a native alert. The runner photographs that alert, checks both localized AppKit buttons, activates Cancel and verifies the result. The two slide-animation states explicitly use the motion-enabled preference because the hosted Mac enables Reduce Motion. Compare an English picture with the corresponding Windows picture in [the Windows CI set](../tools/ui_lab/goldens/gpubox/). Timing budgets and pixel differences across operating systems are separate from missing controls or illegible text.
 
-The bundle job uses the packaging build and a local two-version update feed on the disposable runner. It downloads the dictionaries from their pinned sources, signs the build ad hoc, runs the install and login-item checks, and rehearses an update. The evidence contains reports. The separate preview command returns an ad-hoc signed `Polyglotic Preview.app` in a zip, its SHA-256, the preview bundle identity and window measurements from launching the extracted copy. Its Keychain service, data, cache and instance lock are separate. Application updates are disabled for the preview. The package script runs only in a disposable hosted checkout.
+The bundle job uses the packaging build and a local two-version update feed on the disposable runner. It downloads the dictionaries from their pinned sources, signs the build ad hoc, runs the install and login-item checks, and rehearses an update. The evidence contains reports.
 
+The separate `macos_preview_qa.sh` command returns an ad hoc signed `Polyglotic Preview.app` in a zip, its SHA-256, the preview bundle identity and window measurements from launching the extracted copy. Its Keychain service, data, cache and instance lock are separate. Application updates are disabled for the preview. The package script runs only in a disposable hosted checkout.
+
+For a preview to distribute, follow [0313](decisions/0313-mac-distribution-signing.md)
+in the macOS workflow. Its `keep_app` path produces a Developer ID
+signed, notarised download.
