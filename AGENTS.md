@@ -113,7 +113,10 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 
 ## Checks
 
-Ready, non-stacked pull requests from this repository need both Linux jobs.
+CI triggers below apply to the development repository ([decision 0311](docs/decisions/0311-run-extra-checks-on-demand.md)).
+Use [manual Mac checks](docs/macos-qa.md) in the macOS snapshot.
+
+Ready, non-stacked pull requests from the development repository need both Linux jobs.
 `Static checks (Linux)` covers size, lint, format, types and import rules.
 `Checks (Linux)` runs functional and dictionary tests. Keep behavioral
 assertions in the functional suite even when also measuring a budget. Linux

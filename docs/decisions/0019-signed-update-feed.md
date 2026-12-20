@@ -1,42 +1,31 @@
-# 0019 The signed update feed: Ed25519, checked by the app before Velopack reads it - built, switched off
+# 0019 Verify the signed update feed before Velopack reads it
 
-- **Status:** accepted (enabled in 0.1.1 on 2026-11-11 via `main.FEED_KEYS`),
-  what is signed and when - the feed as served, with its channel - replaced
-  by [0020](0020-feed-signed-as-served.md)
+- **Status:** Enabled in 0.1.1. [0020](0020-feed-signed-as-served.md)
+  determines what to sign and when. [0316](0316-clean-quit-updates.md)
+  covers package selection and installation.
 - **Date:** 2026-11-05
 
 ## Situation
 
-Velopack checks each package's size and SHA-256 against the feed, but
-nothing checks the feed: whoever can write the update storage, change the
-domain's DNS or misuse the upload token can serve every tester other code. Authenticode signing costs money and doesn't check
-the feed either; Velopack accepts a local folder as its source, so the app
-can check the feed itself.
+The installer checks a package against the feed. A matching hash by
+itself says nothing about who published the feed. Signing the Windows
+executable would still leave the feed unchecked.
 
 ## Decision
 
-- **CI signs, the app checks.** The release workflow signs
-  `releases.<channel>.json`'s exact bytes with an Ed25519 key held only as
-  the `release` environment's secret `FEED_SIGNING_KEY`
-  (`tools/package/sign_feed.py`), and uploads `releases.<channel>.json.sig`
-  (base64) beside it.
-- **The app** (`adapters/signed_feed.py`), with the public keys built in
-  (`main.FEED_KEYS`): fetches the feed and signature over HTTPS; refuses
-  the feed unless a built-in key signed it; takes the newest full package
-  (as Velopack would), refusing a file name that isn't a plain name;
-  streams it to disk and refuses it unless its size and SHA-256 are the
-  signed feed's; writes the signed feed beside it, in
-  `<install folder>\verified-feed\<channel>\`; and gives Velopack that
-  folder, with deltas off. A refused feed leaves no new feed there:
-  updates stop, nothing installs.
-- **Off until switched on:** `FEED_KEYS = ()` - Velopack reads the feed
-  directly (the alpha). A build-time constant, not a runtime flag: a
-  server-sent flag that could turn verification off would defeat it.
-  Switching on: generate a key pair (`python -m tools.package.sign_feed
-  generate`), the private key into the secret, the public key into
-  `FEED_KEYS` by a pull request, released **after** the first signed feed
-  is published (an app that requires a signature before one exists can't
-  update).
+- Windows CI signs the channel and served feed using `FEED_SIGNING_KEY` from
+  the release environment. Publish the detached signature alongside
+  the feed. The first signed feed had to precede the first app that
+  required one so older installations could still update.
+- [Build identities](../../src/polyglotic_desktop/core/releases/identity.py)
+  carry public keys. A server flag cannot disable verification.
+  [Use the verifier](../../src/polyglotic_desktop/main/releases_and_notices.py)
+  for the built-in release feed. Local rehearsal folders exercise
+  installation separately from HTTPS feed verification.
+- [Verify](../../src/polyglotic_desktop/adapters/signed_feed.py) the feed
+  before exposing it to Velopack in a local folder. Accept plain package
+  names and check size and SHA-256 against signed metadata. Refuse an
+  untrusted feed or package and leave the installed app running.
 - **Key change:** two public keys may be built in; a release adds the new
   one, the workflow then signs with the new key, a later release drops the
   old one.
@@ -49,14 +38,8 @@ can check the feed itself.
 
 ## Why
 
-- **Closes "steal the bucket or domain and ship code to every tester"**
-  for about the cost of one library: someone holding the storage or DNS
-  can now only freeze or break updates, which the daily feed check
-  notices.
-- **No money, no vendor:** unlike Authenticode, which is still wanted at
-  the paid launch (SmartScreen) - the two complement each other.
-- **Full packages only:** the app checks one file it can hash; deltas
-  rebuilt by Velopack aren't re-hashed.
+- Feed verification and executable signing serve different purposes.
+  The former also works on systems without Windows code signing.
 - **Alternatives not taken:** TUF (python-tuf) - complete (rollback,
   freeze, key thresholds) but heavy for one publisher; minisign or
   signify - the same Ed25519 idea with another file format and a tool to
@@ -64,27 +47,16 @@ can check the feed itself.
 
 ## What would make us reverse it
 
-- Full packages (~77MB) on every update annoying testers: sign each delta
-  too, and check them the same way.
 - A second publisher, or keys held offline: TUF's roles and thresholds.
 - Velopack gaining its own feed signatures: use them instead.
-- **Channel switches becoming routine.** The signature has no
-  expiry and no counter, so whoever holds the update storage can serve
-  an *old*, genuinely signed feed. Usually that only freezes updates: the
-  app installs only a newer version (`signed_feed._newer`), and
-  `min_app_version` and the daily feed check catch a freeze. But when the
-  server moves an app to another channel (`welcome.channel`), the app
-  takes that channel's newest full package whatever its version
-  (`refresh(..., switching=True)`) and Velopack installs it with
-  `AllowVersionDowngrade` (`core/releases/updates.py`, `check_for`) - so
-  a stale feed could hand a switching app any older release of that
-  channel. Accepted while switches are rare: it needs the storage *and*
-  a switch the server ordered. If they become routine, add an expiry or
-  a counter to what is signed (TUF's "timestamp" role) and refuse a feed
-  older than the last one seen.
+- Revisit freshness controls if [channel switches](0017-updates-through-velopack.md)
+  become routine. Signed feeds have no expiry or counter. Ordinary checks
+  require a newer release, but switching can legitimately install an older
+  one. The [manual feed check](0311-run-extra-checks-on-demand.md)
+  compares published files to release records only when someone runs it.
 
 ## How we'd reverse it
 
-`FEED_KEYS = ()` turns it off; deleting `adapters/signed_feed.py`, the
-three lines in `VelopackUpdater` and the workflow's signing step removes
-it - an hour.
+A different signature format requires a staged rollout so installed
+copies can still verify the next release. Keep signing the old format
+until those copies can read its replacement.

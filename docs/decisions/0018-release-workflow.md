@@ -1,4 +1,4 @@
-# 0018 Releases are built, packed and published by a tag-only workflow
+# 0018 Publish Windows releases from version tags
 
 - **Status:** accepted; what is recorded for the feed - the feed as
   served, not as built - replaced by [0020](0020-feed-signed-as-served.md);
@@ -14,11 +14,10 @@
 
 ## Situation
 
-Whoever can run the release workflow, hold the upload token or change the
-feed can put code on every tester's PC: the installer and feed aren't
-signed yet. The domain and the update storage don't
-exist yet, so nothing can be published - but everything else can be built
-and tried now.
+The initial design predated the update host and feed signatures.
+Separate rehearsal from publication so an unreviewed branch cannot
+use release credentials. [Feed verification](0019-signed-update-feed.md)
+now protects installed releases.
 
 ## Decision
 
@@ -35,21 +34,21 @@ and tried now.
   - the tag must be `v` plus `MAJOR.MINOR.PATCH`; once
     `.github/allowed_signers` exists, it must be signed by a key there
     (`git verify-tag`; until then a warning);
-  - `permissions: contents: read` everywhere but the publish job, which
+  - `permissions: contents: read` everywhere but the release job, which
     may write only this repo's Releases;
   - everything pinned (actions by commit, vpk by version, Python by
     `uv.lock`), the checkout without credentials, no caches on the release
     path;
   - the upload (`vpk upload s3` to R2) uses the `release` environment's
     secrets `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_ENDPOINT`,
-    `R2_BUCKET` - **not created yet**; until they exist the upload is
-    skipped and the Release is a draft;
+    `R2_BUCKET`. Without R2 credentials the upload is skipped and the
+    Release is a draft.
   - what was made is recorded: every file's SHA-256 in the job summary
     and on a GitHub Release for the tag, with the installer and the feed;
     after an upload, the public feed must equal what was uploaded;
   - the last release is fetched from the public feed for delta packages
-    once the repository variable `UPDATE_FEED` is set.
-- **`feed-check.yml`** runs on demand. Each channel's public feed, installer and
+    on a release from main when `UPDATE_FEED` is set.
+- **`feed-check.yml`** runs on demand. Each channel's public feed, signature, installer and
   full package must match the SHA-256s on that channel's latest
   (non-draft) Release (`tools/package/feed_check.py`); any difference
   fails the run, which emails the owner. It runs only once `UPDATE_FEED`
@@ -74,9 +73,6 @@ and tried now.
 
 ## What would make us reverse it
 
-- The signed feed (before the beta): the workflow also
-  signs `releases.<channel>.json` with an Ed25519 key from the `release`
-  environment, and the app checks it (decision 0017's adapter).
 - Code signing (paid launch): `vpk pack --signParams` or Artifact Signing
   in the same job.
 - Percentage rollouts: the feed comes from our server; the upload stays.

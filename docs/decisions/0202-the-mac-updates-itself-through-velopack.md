@@ -2,7 +2,7 @@
 
 - **Status:** The portable zip replaces the standalone download in
   [0196](0196-the-mac-release-is-signed-with-our-own-certificate.md).
-  [0313](0313-mac-distribution-signing.md) changed how we sign the app.
+  [0313](0313-mac-distribution-signing.md) added the notarised disk image alongside the zip.
 - **Date:** 2026-11-16
 
 ## Situation
@@ -26,12 +26,13 @@ and public keys on both platforms.
   including the unsigned feed and `SHA256SUMS` for one day. Keep the feed
   signing key off the Mac runner. Publication is separate. Check the
   digests and sign the feed with the same key as Windows. Publish the
-  package and zip, then the signature, then the feed.
+  full package and downloads before the signature and feed.
 - With `pack` or `release` selected and `keep_app` off, `updates` runs a
   [local rehearsal](../../tools/package/macos_update_rehearsal.sh) from
   0.0.1 to 0.0.2. The installed copy must find, download and apply the
   update on restart and still verify. This exercises the updater. A
-  folder feed skips the network signature check.
+  folder feed skips the network signature check. [0316](0316-clean-quit-updates.md)
+  covers normal installation on quit.
 
 ## Why
 

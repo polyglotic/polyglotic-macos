@@ -62,8 +62,8 @@ the standalone packaging workflow on the former public copy.
 
 ## What would make us reverse it
 
-- Velopack's start-up gaining a locator (then the next start can apply, as
-  on Windows and the Mac).
+- Velopack's start-up gaining a locator and a change to the shared
+  [installation policy](0316-clean-quit-updates.md).
 - A supported desktop older than glibc 2.35, or PySide6 needing a newer one
   than Ubuntu 22.04 has.
 - Learners keeping the file where updates can't replace it, often enough

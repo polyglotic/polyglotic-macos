@@ -207,6 +207,10 @@ uv run python -m tools.dictionaries.build   # fetches pinned sources, writes bui
 
 ## Packing the app
 
+Workflow triggers below apply to the development repository. In the
+macOS snapshot use [manual Mac checks](docs/macos-qa.md) and
+[distribution instructions](docs/decisions/0313-mac-distribution-signing.md).
+
 PyInstaller builds the app as one folder from the locked environment
 (decision 0016). [Release](.github/workflows/release.yml) builds Windows
 packages automatically on `v*` tags. For a rehearsal on any branch, use
@@ -234,11 +238,11 @@ everything offscreen - no window, no capture, no connection - and writes
 what it found; `build/package/summary.json` has the sizes and times. `uv
 sync` (without the flags) puts the dev tools back.
 
-Installed copies update themselves (decision 0017): Velopack's start-up
-hooks run first, the app looks for an update at start and every 6 hours,
-and a downloaded update applies at the next start - or at once when the
-server answers `update_required`. From source nothing updates. To try it
-against a feed in a folder on this PC: `--updates <folder>`.
+Installed Velopack copies check at startup and hourly. A downloaded
+update [installs on a clean quit](docs/decisions/0316-clean-quit-updates.md).
+**Restart now** also reopens the app. A server `update_required` response
+triggers an immediate update attempt. Source checkouts do not self-update.
+To rehearse with an installed copy, use `--updates <folder>`.
 
 ## Releasing
 
