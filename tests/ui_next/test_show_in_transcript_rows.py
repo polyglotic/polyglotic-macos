@@ -7,7 +7,7 @@ from pathlib import Path
 from time import perf_counter
 
 import pytest
-from PySide6.QtCore import QPoint, Qt
+from PySide6.QtCore import QEventLoop, QPoint, Qt
 from PySide6.QtGui import QColor, QKeySequence
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication, QToolButton
@@ -37,6 +37,9 @@ from polyglotic_desktop.ui_next.views.transcript import Transcript, TranscriptCh
 
 SHOW_LINE_MS = 50
 """Keep the caption and its location visually connected by painting within 50 ms."""
+
+FOCUS_DRAIN_MS = 1000
+"""Bound pending show events to one second, well below the deferred controls delay."""
 
 SHORT_CAPTIONS = ("早上好。", "我喝茶。", "他看書。", "她回家。", "明天見。")
 
@@ -165,12 +168,15 @@ def saved_captions(kept: Attached) -> tuple[Line, Line, Line]:
 
 
 def focus_transcript(shown: TranscriptWindow | SidePanel) -> None:
-    QApplication.processEvents()
+    # Mapping the caption's children can queue another focus change to the owner.
+    QApplication.processEvents(QEventLoop.ProcessEventsFlag.AllEvents, FOCUS_DRAIN_MS)
     shown.window().activateWindow()
-    QApplication.processEvents()
+    assert QTest.qWaitForWindowFocused(shown.window())
+    assert QTest.qWaitForWindowActive(shown.window())
     assert shown.window().isActiveWindow()
     canvas = shown.canvas if isinstance(shown, SidePanel) else shown.list
     canvas.setFocus()
+    assert canvas.hasFocus()
 
 
 @pytest.mark.row(11)
