@@ -114,7 +114,7 @@ The map is in [ARCHITECTURE.md](ARCHITECTURE.md). The rules:
 ## Checks
 
 CI triggers below apply to the development repository ([decision 0311](docs/decisions/0311-run-extra-checks-on-demand.md)).
-Use [manual Mac checks](docs/macos-qa.md) in the macOS snapshot.
+Use [manual Mac checks](.github/workflows/macos.yml) in the macOS snapshot.
 
 Ready, non-stacked pull requests from the development repository need both Linux jobs.
 `Static checks (Linux)` covers size, lint, format, types and import rules.

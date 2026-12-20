@@ -19,7 +19,8 @@ commit needs extra checks before release.
 ## Decision
 
 These CI triggers apply to the development repository. The macOS
-snapshot enables only manual Mac checks and Dependabot workflows.
+snapshot enables only [macOS qualification](../../.github/workflows/macos.yml)
+on demand and Dependabot workflows.
 
 Review each pull request at its own head and merge directly into `main`.
 Keep both Linux checks and Secrets for eligible changes. Supersede older

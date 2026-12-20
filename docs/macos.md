@@ -421,8 +421,8 @@ a measurement the runner could not make.
   levels, resizing, hover with another app in front and popover placement.
 
 See [0243](decisions/0243-the-mac-is-checked-as-a-learners-mac.md) for
-the release rationale and [macOS desktop integration](macos-qa.md)
-for individual scenarios.
+the release rationale. The development repository also offers
+[individual desktop integration scenarios](macos-qa.md).
 
 **Known timing issue.** On GitHub's Mac a word
 of a reading is told 0.10-0.17 s late (`test_speaking.py`'s word-timing

@@ -1,6 +1,12 @@
 # Run macOS desktop integration on GitHub's Macs
 
-In Actions, open [macOS desktop integration](../.github/workflows/macos-deep-qa.yml)
+Both the development repository and the macOS snapshot can dispatch
+[macOS](../.github/workflows/macos.yml) for [qualification](macos.md#the-mac-as-a-learners-mac-decision-0243).
+The snapshot disables the separate desktop integration workflow.
+
+## Individual scenarios
+
+In the development repository, open [macOS desktop integration](../.github/workflows/macos-deep-qa.yml) in Actions
 and select **Run workflow** on the branch under review. Choose
 `macos-15` or `macos-26` (default) and one scenario. Each run gets its
 own GitHub-hosted Apple silicon desktop.

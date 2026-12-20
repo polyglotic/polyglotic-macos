@@ -208,7 +208,7 @@ uv run python -m tools.dictionaries.build   # fetches pinned sources, writes bui
 ## Packing the app
 
 Workflow triggers below apply to the development repository. In the
-macOS snapshot use [manual Mac checks](docs/macos-qa.md) and
+macOS snapshot use [manual Mac checks](.github/workflows/macos.yml) and
 [distribution instructions](docs/decisions/0313-mac-distribution-signing.md).
 
 PyInstaller builds the app as one folder from the locked environment
@@ -316,9 +316,9 @@ Agents dispatch additional checks as needed. No workflows run on a schedule.
 - [Linux desktop integration](.github/workflows/linux.yml) offers `desktop`
   (default, audio, keyring and window tours), `fonts`, `manners` (tray and
   launcher), `typing` (Chinese and Japanese input) and `all`.
-- [macOS desktop integration](.github/workflows/macos-deep-qa.yml) runs
-  [one scenario](docs/macos-qa.md) on a hosted Mac. The default `windows`
-  scenario checks window movement, resizing and focus.
+- In the development repository, [macOS desktop integration](.github/workflows/macos-deep-qa.yml)
+  runs [one scenario](docs/macos-qa.md) on a hosted Mac. The default
+  `windows` scenario checks window movement, resizing and focus.
 
 Both desktop integration workflows run on demand on metered GitHub-hosted
 runners. Use [Linux release check](.github/workflows/linux-release.yml) or
