@@ -97,8 +97,12 @@ VOICE_WAIT_SEC = 10.0
 """Seconds to wait for speech-dispatcher to start on demand or speak a word."""
 ANKI_EXPORT_BUTTON = "Anki deck (.apkg)"
 ANKI_EXPORT_TITLE = "Export an Anki deck"
-ANKI_EXPORT_STEPS = ("?Words", "Export to Anki…", ANKI_EXPORT_BUTTON)
-"""AT-SPI route from Home (or an already-open Words page) to Anki export."""
+ANKI_EXPORT_STEPS = (
+    "visible:Library",
+    "visible:Export to Anki…",
+    f"visible:menu:{ANKI_EXPORT_BUTTON}",
+)
+"""The export button is in Library's shared header, above its tabs."""
 
 RESULTS: dict[str, Any] = {"checks": [], "facts": {}, "pictures": []}
 
@@ -890,7 +894,7 @@ def the_dialogs(
     (`tools/linux_atspi_press.py`, AT-SPI, from another process; the app
     started with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`) - Home's Transcript,
     then the transcript's Save transcript as...; and, in a new start,
-    Home's Words (when reachable), then the Anki deck (.apkg) button. The
+    Library, Export to Anki… and the Anki deck (.apkg) menu item. The
     app asks the desktop portal's file chooser for `SaveFile`
     on the session bus, with the dialog's title, and the portal's process
     draws it - never Qt's own dialog in the app's windows."""
@@ -986,7 +990,12 @@ def the_dialogs(
                 # couldn't get to it here (GNOME Shell kept the transcript
                 # window narrow, and a menu opened over AT-SPI showed no
                 # items: run 44753352000) - said, not counted as the app's
-                last = buttons[-1].lstrip("?").removeprefix("menu:")
+                last = (
+                    buttons[-1]
+                    .lstrip("?")
+                    .removeprefix("visible:")
+                    .removeprefix("menu:")
+                )
                 reached = any(
                     json.loads(line).get("pressed") in (last, *last.split(" || "))
                     for line in pressed.stdout.splitlines()

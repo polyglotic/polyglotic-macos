@@ -12,6 +12,9 @@ first, else any. A STEP may be:
 - `A || B`: whichever of the names is on screen (a window folds a button
   into a "More" menu when it's narrow);
 - `menu:NAME`: a menu's item only;
+- `visible:NAME` or `visible:menu:NAME`: require a showing button or menu
+  item with an activation action. Toggle alone cannot navigate a checkable
+  sidebar button. Stop the route if the step fails;
 - `prefix:NAME`: a control whose accessible name starts with NAME (for a
   translated tab whose live count is appended to its name);
 - `?STEP`: pressed only if it's on screen within a few seconds; no fail
@@ -32,16 +35,20 @@ import sys
 import time
 from typing import Any
 
-PRESSABLE = {
+BUTTONS = {
     "push button",
     "button",  # newer AT-SPI's name for it (Fedora 45's at-spi2-core)
     "toggle button",
+}
+PRESSABLE = {
+    *BUTTONS,
     "radio button",
     "menu item",
     "page tab",
     "list item",
 }
-VERBS = ("press", "click", "activate", "toggle")
+ACTIVATE = ("press", "click", "activate")
+VERBS = (*ACTIVATE, "toggle")
 
 
 def apps(atspi: Any) -> list[Any]:
@@ -85,7 +92,9 @@ def found(
 def press(atspi: Any, step: str) -> dict[str, Any]:
     optional = step.startswith("?")
     step = step.lstrip("?")
-    roles = PRESSABLE
+    visible = step.startswith("visible:")
+    step = step.removeprefix("visible:")
+    roles = BUTTONS | {"check box"} if visible else PRESSABLE
     if step.startswith("menu:"):
         roles, step = {"menu item"}, step[len("menu:") :]
     prefix = step.startswith("prefix:")
@@ -97,17 +106,23 @@ def press(atspi: Any, step: str) -> dict[str, Any]:
         nodes = [
             m for a in apps(atspi) for m in found(atspi, a, names, roles, prefix=prefix)
         ]
-        shown = [n for n, showing in nodes if showing]
-        node = shown[0] if shown else (nodes[0][0] if nodes and not optional else None)
-        if node is not None:
+        candidates = [match for match in nodes if match[1]]
+        if not candidates and not (optional or visible):
+            candidates = nodes
+        for node, showing in candidates:
             action = node.queryAction()
             verbs = [action.getName(i) for i in range(action.nActions)]
             # a button with a menu opens it ("ShowMenu"); a press alone
             # doesn't, for one that pops its menu up at once (run 44744836219)
-            which = next(
-                (i for i, v in enumerate(verbs) if "menu" in v.lower()),
-                next((i for i, v in enumerate(verbs) if v.lower() in VERBS), 0),
-            )
+            allowed = ACTIVATE if visible else VERBS
+            which = next((i for i, v in enumerate(verbs) if "menu" in v.lower()), None)
+            if which is None:
+                which = next(
+                    (i for i, v in enumerate(verbs) if v.lower() in allowed),
+                    None if visible else 0,
+                )
+            if which is None:
+                continue
             answered = True
             try:
                 action.doAction(which)
@@ -116,7 +131,7 @@ def press(atspi: Any, step: str) -> dict[str, Any]:
             return {
                 "pressed": node.name,
                 "role": node.getRoleName(),
-                "on_screen": bool(shown),
+                "on_screen": showing,
                 "action": verbs[which] if verbs else None,
                 "answered": answered,
             }
@@ -147,6 +162,8 @@ def main() -> int:
         said = press(atspi, step)
         print(json.dumps(said, ensure_ascii=False), flush=True)
         failed = failed or (said["pressed"] is None and not said.get("optional"))
+        if said["pressed"] is None and step.startswith("visible:"):
+            return 1
         time.sleep(2)
     return 1 if failed else 0
 

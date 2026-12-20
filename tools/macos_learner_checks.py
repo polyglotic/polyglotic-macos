@@ -85,6 +85,8 @@ APPROVED = "00c3"
 """The same with the user-approved flag (0x40) that Open Anyway adds."""
 OPEN_SEC = 25
 """How long a double-click's start may take before it's said not to have."""
+DIALOG_SEC = 5
+"""Bound each System Events call if Accessibility is unavailable."""
 LEARNER = "polyglotic-learner"
 """The fresh account's short name."""
 OFFERED = "offering to move to Applications"
@@ -299,6 +301,135 @@ def end(pids: list[int]) -> None:
         sh(["kill", "-9", str(pid)])
 
 
+def _policy() -> dict[str, Any]:
+    """Keep only known signals from the recent policy log, never its paths."""
+    result = sh(
+        [
+            "log",
+            "show",
+            "--last",
+            "3m",
+            "--style",
+            "compact",
+            "--predicate",
+            'process == "syspolicyd" AND eventMessage CONTAINS "Polyglotic"',
+        ],
+        90,
+    )
+    tail = result["out"][-1500:].lower()
+    terms = [
+        "accepted",
+        "allowed",
+        "denied",
+        "rejected",
+        "blocked",
+        "quarantine",
+        "notarization",
+        "signature",
+        "translocation",
+        "error",
+    ]
+    return {"code": result["code"], "signals": [t for t in terms if t in tail]}
+
+
+# System Events via JavaScript for Automation. A single window only, including
+# controls inside groups. Re-read it before pressing the exact button we saw.
+_DIALOG = """
+const agent = Application("System Events").applicationProcesses.byName("CoreServicesUIAgent");
+const windows = agent.windows();
+const texts = [], buttons = [];
+let openButton;
+function visit(item) {
+    const role = item.role();
+    if (role === "AXStaticText") {
+        texts.push(item.value());
+    } else if (role === "AXButton") {
+        const label = item.name() || "";
+        buttons.push(label);
+        if (label === "Open") openButton = item;
+    } else {
+        item.uiElements().forEach(visit);
+    }
+}
+if (windows.length > 1) throw Error("ambiguous dialog");
+if (windows.length === 1) visit(windows[0]);
+const snapshot = JSON.stringify(windows.length ? {texts, buttons, pid: agent.unixId()} : null);
+"""
+_CONFIRM_BUTTONS = ("Open", "Cancel", "Show in Finder", "Show Web Page")
+_BUTTONS = (*_CONFIRM_BUTTONS, "Move to Trash", "Done", "OK", "Open Anyway")
+
+
+def _dialog_kind(texts: list[str], buttons: list[str]) -> str:
+    message = " ".join(" ".join(texts).split())
+    words = (message + " " + " ".join(buttons)).casefold().replace("’", "'")
+    if any(
+        term in words
+        for term in (
+            "cannot be opened",
+            "cannot be verified",
+            "damaged",
+            "move to trash",
+            "can't be opened",
+            "can't be verified",
+            "could not verify",
+            "will damage",
+            "unable to verify",
+            "malware",
+            "unidentified developer",
+            "open anyway",
+        )
+    ):
+        return "gatekeeper_rejected"
+    prompt = (
+        " is an app downloaded from the Internet. Are you sure you want to open it?"
+    )
+    if prompt in message:
+        app = message.partition(prompt)[0].strip(' “”"')
+        if app not in ("Polyglotic", "Polyglotic.app"):
+            return "other_app_dialog"
+        if buttons.count("Open") == 1 and all(
+            not b or b in _CONFIRM_BUTTONS for b in buttons
+        ):
+            return "developer_id_confirm"
+    return "unknown_dialog"
+
+
+def _confirm_download(facts: dict[str, Any]) -> bool:
+    command = ["osascript", "-l", "JavaScript", "-"]
+    read = sh(command, DIALOG_SEC, input=_DIALOG + "snapshot;")
+    facts["dialog_read_code"] = read["code"]
+    facts["dialog_kind"] = "unknown_dialog"
+    if read["code"] != 0:
+        return False
+    snapshot = read["out"].strip()
+    try:
+        dialog = json.loads(snapshot)
+    except ValueError:
+        return False
+    if dialog is None:
+        facts["dialog_kind"] = "no_dialog"
+        return False
+    if not isinstance(dialog, dict):
+        return False
+    texts, buttons = dialog.get("texts"), dialog.get("buttons")
+    if not isinstance(texts, list) or not isinstance(buttons, list):
+        return False
+    if not all(isinstance(s, str) for s in texts + buttons):
+        return False
+    facts["dialog_buttons"] = [b for b in buttons if b in _BUTTONS]
+    facts["dialog_kind"] = _dialog_kind(texts, buttons)
+    if facts["dialog_kind"] != "developer_id_confirm":
+        return False
+    click = f"""{_DIALOG}
+if (snapshot !== {json.dumps(snapshot)}) throw Error("dialog changed");
+openButton.click();
+"clicked";
+"""
+    result = sh(command, DIALOG_SEC, input=click)
+    facts["clicked_open"] = result["code"] == 0 and result["out"].strip() == "clicked"
+    return bool(facts["clicked_open"])
+
+
 class Learner:
     def __init__(self, out: Path, app: Path | None, zipped: Path | None) -> None:
         self.out = out
@@ -429,14 +560,17 @@ class Learner:
         data = Path.home() / "Library" / "Application Support" / "Polyglotic"
         log = data / "logs" / "polyglotic.log"
         before = log.stat().st_size if log.exists() else 0
-        # a double-click: Gatekeeper refuses an app that isn't notarised and
-        # waits on its dialog (`open` never returned); the
-        # learner then chooses Open Anyway, which marks the download as
-        # approved - done here by the same flag - and opens it again
+        # Only an ad-hoc build can simulate Open Anyway and retry.
         facts: dict[str, Any] = {}
         running = self.open_and_wait(facts, "first", log, before)
         if not running and os.environ.get("POLYGLOTIC_DEVELOPER_ID"):
-            self.add("opened_from_downloads", FAIL, "signed app did not open normally")
+            self.add(
+                "opened_from_downloads",
+                FAIL,
+                "signed app did not open normally",
+                policy=_policy(),
+                **facts,
+            )
             return
         if running:
             facts["gatekeeper_refused"] = False
@@ -455,16 +589,13 @@ class Learner:
             )
             running = self.open_and_wait(facts, "after_open_anyway", log, before)
         if not running:
-            policy = sh(["log", "show", "--last", "3m", "--style", "compact", "--predicate",
-                         'process == "syspolicyd" AND eventMessage CONTAINS "Polyglotic"'],
-                        90)["out"][-1500:]  # fmt: skip
             self.add("opened_from_downloads", UNKNOWN, "it didn't start from Downloads,"
                      " even marked as Open Anyway marks it: Gatekeeper kept it from a"
-                     " script", policy=policy, **facts)  # fmt: skip
+                     " script", policy=_policy(), **facts)  # fmt: skip
             return
         where = command_of(running[0])
-        facts["ran_as"] = where
         translocated = "/AppTranslocation/" in where
+        facts["translocated"] = translocated
         offered = False
         for _ in range(45):
             text = _tail(log, before)
@@ -472,7 +603,7 @@ class Learner:
                 offered = True
                 break
             time.sleep(1)
-        facts["log"] = _tail(log, before)[-1500:]
+        facts["offered"] = offered
         if not translocated or not offered:
             end(pids_of(self.unpacked))
             self.add("opened_from_downloads", FAIL, f"translocated {translocated},"
@@ -481,7 +612,8 @@ class Learner:
         time.sleep(2)
         # the learner's choice: Move, its default button - the app brought
         # to the front first (a bare Return went elsewhere)
-        facts["pressed"] = sh(["osascript", "-e", press_move(running[0])], 30)["out"]
+        press = sh(["osascript", "-e", press_move(running[0])], 30)
+        facts["clicked_move"] = press["out"].strip() == f"clicked {MOVE}"
         moved_to: Path | None = None
         for _ in range(60):
             for place in (Path("/Applications"), Path.home() / "Applications"):
@@ -495,52 +627,62 @@ class Learner:
             if moved_to is not None and again:
                 break
             time.sleep(1)
-        facts["moved_to"] = str(moved_to)
-        facts["log_after"] = _tail(log, before)[-1500:]
+        facts["moved"] = moved_to is not None
         if moved_to is None:
             end(pids_of(self.unpacked))
             self.add("opened_from_downloads", FAIL, "Return on the offer didn't move it"
                      " to Applications", **facts)  # fmt: skip
             return
         left = sh(["xattr", "-p", "com.apple.quarantine", str(moved_to)])
-        reopened = [command_of(p) for p in pids_of(moved_to)]
+        reopened = any(str(moved_to) in command_of(p) for p in pids_of(moved_to))
         facts |= {"quarantine_left": left["code"] == 0, "reopened": reopened}
         end(pids_of(moved_to))
         self.installed = moved_to
-        if left["code"] == 0 or not any(str(moved_to) in r for r in reopened):
+        if left["code"] == 0 or not reopened:
             self.add("opened_from_downloads", FAIL, "moved, but quarantined still"
-                     f" ({left['code'] == 0}) or not opened again from"
-                     f" {moved_to}", **facts)  # fmt: skip
+                     f" ({left['code'] == 0}) or not opened again from Applications",
+                     **facts)  # fmt: skip
         else:
             self.add("opened_from_downloads", PASS, "translocated, offered the move,"
-                     f" moved to {moved_to.parent} and opened again from there", **facts)  # fmt: skip
+                     " moved to Applications and opened again from there", **facts)  # fmt: skip
 
     def open_and_wait(
         self, facts: dict[str, Any], name: str, log: Path, before: int
     ) -> list[int]:
         """The downloaded app opened as a double-click opens it; its PIDs
         once it runs - its log has begun, since a process Gatekeeper holds
-        for its dialog exists but never starts - or none
-        in `OPEN_SEC`: then Gatekeeper's dialog is closed and the held
-        process ended, as a learner closing the dialog would."""
+        for its dialog exists but never starts. Allow one more start
+        interval after confirming a signed download, without relaunching."""
         assert self.unpacked is not None
         opened = sh(["open", str(self.unpacked)], OPEN_SEC)
-        started = False
-        for _ in range(OPEN_SEC):
-            started = bool(_tail(log, before).strip())
-            if started:
-                break
-            time.sleep(1)
-        running = pids_of(self.unpacked)
-        facts[f"open_{name}"] = opened["out"][-300:]
-        facts[f"held_{name}"] = bool(running) and not started
-        if started:
-            return running
-        dialogs = sh(["pgrep", "-x", "CoreServicesUIAgent"])["out"].split()
-        facts[f"gatekeeper_dialog_{name}"] = bool(dialogs)
-        end([int(p) for p in dialogs if p.isdigit()])
-        end(running)
-        return []
+        code = opened["code"]
+        if code is None:
+            code = "timeout" if opened["out"].startswith("timed out") else "error"
+        facts[f"open_{name}"] = code
+        facts[f"gatekeeper_dialog_{name}"] = False
+        facts["dialog_kind"] = "no_dialog"
+        facts["dialog_buttons"] = []
+        may_confirm = bool(os.environ.get("POLYGLOTIC_DEVELOPER_ID"))
+        while True:
+            for _ in range(OPEN_SEC):
+                if _tail(log, before).strip():
+                    facts["log_started"] = True
+                    facts.setdefault(f"held_{name}", False)
+                    return pids_of(self.unpacked)
+                time.sleep(1)
+            facts["log_started"] = False
+            running = pids_of(self.unpacked)
+            facts.setdefault(f"held_{name}", bool(running))
+            agents = sh(["pgrep", "-x", "CoreServicesUIAgent"])["out"].split()
+            dialogs = [int(p) for p in agents if p.isdigit()]
+            facts[f"gatekeeper_dialog_{name}"] |= bool(dialogs)
+            if may_confirm and dialogs and _confirm_download(facts):
+                may_confirm = False
+                continue
+            if facts["dialog_kind"] != "other_app_dialog":
+                end(dialogs)
+            end(running)
+            return []
 
     # -- a fresh account
     def fresh_account(self) -> None:

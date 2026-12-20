@@ -3,6 +3,7 @@ on any OS - what a Mach-O file loads and whether a learner's Mac has it,
 Gatekeeper's verdict, the quarantine a browser writes, what may be hidden.
 The checks themselves run on GitHub's Mac (the macOS job's learner part)."""
 
+import json
 import re
 import struct
 import sys
@@ -179,3 +180,236 @@ def test_the_move_is_clicked_on_the_apps_own_offer() -> None:
     assert "set frontmost of p to true" in script
     assert f'click button "{move_button()}"' in script
     assert "keystroke return" in script
+
+
+PROMPT = (
+    "“Polyglotic” is an app downloaded from the Internet. "
+    "Are you sure you want to open it?"
+)
+PRIVATE = "/Users/example/private-key"
+
+
+class Mac:
+    """Only the OS boundaries of a double-click and the subsequent move."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.text: str | None = PROMPT
+        self.buttons = ["Cancel", "Open"]
+        self.clicks = 0
+        self.launched = False
+        self.started = False
+        self.moved = False
+        self.approved = False
+        self.fault = ""
+        monkeypatch.setenv("POLYGLOTIC_DEVELOPER_ID", "1")
+        monkeypatch.setattr(learner, "sh", self.sh)
+        monkeypatch.setattr(learner, "pids_of", self.pids)
+        monkeypatch.setattr(learner, "_tail", self.tail)
+        monkeypatch.setattr(
+            learner,
+            "there",
+            lambda path: self.moved and Path("/Applications") in path.parents,
+        )
+        monkeypatch.setattr(learner.time, "sleep", lambda seconds: None)
+        monkeypatch.setattr(learner.shutil, "rmtree", lambda *args, **kw: None)
+        monkeypatch.setattr(Path, "home", lambda: Path("fake-home"))
+
+    def pids(self, app: Path) -> list[int]:
+        if self.started and self.fault == "crash":
+            return []
+        return [42] if self.launched and self.fault != "exit" else []
+
+    def tail(self, log: Path, before: int) -> str:
+        assert log.name == "polyglotic.log"
+        if self.started and self.fault != "stalled":
+            return PRIVATE + (
+                " running" if self.fault == "no offer" else learner.OFFERED
+            )
+        return ""
+
+    def sh(
+        self, command: list[str], seconds: float = 120, **kw: str
+    ) -> dict[str, object]:
+        tool = command[0]
+        if tool == "open":
+            self.launched = True
+            self.started = self.approved or self.fault == "immediate"
+            return {"code": None, "out": "timed out after 25 s"}
+        if tool == "pgrep":
+            assert command[-1] == "CoreServicesUIAgent"
+            return {"code": 0, "out": "31" if self.text else ""}
+        if tool == "osascript" and "JavaScript" in command:
+            script = kw["input"]
+            assert "CoreServicesUIAgent" in script and "System Events" in script
+            assert seconds <= 5
+            if self.fault == "denied":
+                return {"code": 1, "out": PRIVATE}
+            if self.fault == "malformed":
+                return {"code": 0, "out": PRIVATE}
+            if ".click()" in script:
+                assert 'if (label === "Open")' in script
+                assert script.index("snapshot !==") < script.index(".click()")
+                if self.fault == "changed":
+                    return {"code": 1, "out": PRIVATE}
+                self.clicks += 1
+                self.started = True
+                return {"code": 0, "out": "clicked"}
+            return {
+                "code": 0,
+                "out": json.dumps(
+                    {"texts": [self.text, PRIVATE], "buttons": self.buttons}
+                ),
+            }
+        if tool == "log":
+            assert "syspolicyd" in command[-1] and "--last" in command
+            return {"code": 0, "out": (PRIVATE + " syspolicyd denied\n") * 200}
+        if tool == "ps":
+            where = str(Path("/Applications") / learner.APP_NAME)
+            if self.fault == "no reopen" or (
+                not self.moved and self.fault != "in place"
+            ):
+                where = "/AppTranslocation/" + PRIVATE
+            return {"code": 0, "out": where}
+        if tool == "osascript":
+            assert "Move to Applications" in command[-1]
+            self.moved = True
+        elif tool == "xattr" and "-w" in command:
+            assert command[-2].startswith("00c3;")
+            self.approved = True
+        elif tool == "xattr" and "-p" in command:
+            assert self.moved
+            return {"code": int(self.fault != "quarantined"), "out": PRIVATE}
+        else:
+            assert tool == "kill"
+        return {"code": 0, "out": PRIVATE}
+
+    def run(self) -> learner.Result:
+        check = learner.Learner(Path("out"), None, None)
+        check.unpacked = Path("Downloads/Polyglotic.app")
+        check.opened_from_downloads()
+        (result,) = check.results
+        assert result.check == "opened_from_downloads"
+        assert PRIVATE not in json.dumps(learner.report(check.results))
+        return result
+
+
+def test_developer_id_failure_records_open_diagnostics_and_syspolicyd_facts(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mac = Mac(monkeypatch)
+    mac.text = None
+    result = mac.run()
+    assert result.outcome == "fail"
+    assert result.facts["open_first"] == "timeout"
+    assert result.facts["held_first"] is True
+    assert result.facts["gatekeeper_dialog_first"] is False
+    assert result.facts["dialog_kind"] == "no_dialog"
+    policy = json.dumps(result.facts["policy"])
+    assert "denied" in policy and len(policy) <= 1500
+    assert not mac.approved
+
+
+def test_developer_id_ordinary_internet_download_prompt_clicks_open_and_passes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mac = Mac(monkeypatch)
+    result = mac.run()
+    assert result.outcome == "pass"
+    assert result.facts["dialog_kind"] == "developer_id_confirm"
+    assert result.facts["dialog_buttons"] == ["Cancel", "Open"]
+    assert result.facts["gatekeeper_dialog_first"] is True
+    assert mac.clicks == 1 and mac.moved and not mac.approved
+    assert result.facts["quarantine_left"] is False
+    assert result.facts["reopened"] is True
+
+
+def test_signed_download_can_start_without_a_prompt(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mac = Mac(monkeypatch)
+    mac.fault = "immediate"
+    result = mac.run()
+    assert result.outcome == "pass"
+    assert result.facts["dialog_kind"] == "no_dialog"
+    assert not mac.approved and not mac.clicks
+
+
+@pytest.mark.parametrize(
+    ("text", "kind"),
+    [
+        *[
+            (PROMPT + " " + reason, "gatekeeper_rejected")
+            for reason in (
+                "cannot be opened",
+                "cannot be verified",
+                "damaged",
+                "Move to Trash",
+            )
+        ],
+        (PROMPT.replace("Polyglotic", "Other Polyglotic"), "other_app_dialog"),
+        ("Polyglotic wants to open a file", "unknown_dialog"),
+        (None, "no_dialog"),
+    ],
+)
+def test_developer_id_gatekeeper_rejection_or_unknown_dialog_fails_without_xattr_bypass(
+    monkeypatch: pytest.MonkeyPatch, text: str | None, kind: str
+) -> None:
+    mac = Mac(monkeypatch)
+    mac.text = text
+    if kind == "unknown_dialog":
+        mac.buttons.append(PRIVATE)
+    if text is None:
+        mac.fault = "exit"
+    result = mac.run()
+    assert result.outcome == "fail"
+    assert mac.clicks == 0 and not mac.approved
+    assert result.facts["dialog_kind"] == kind
+    assert result.facts["held_first"] is (text is not None)
+    assert "policy" in result.facts
+
+
+@pytest.mark.parametrize(
+    "fault",
+    [
+        "denied",
+        "malformed",
+        "changed",
+        "no Open",
+        "trash button",
+        "stalled",
+        "crash",
+        "in place",
+        "no offer",
+        "quarantined",
+        "no reopen",
+    ],
+)
+def test_confirmation_cannot_replace_launch_and_move_checks(
+    monkeypatch: pytest.MonkeyPatch, fault: str
+) -> None:
+    mac = Mac(monkeypatch)
+    mac.fault = fault
+    if fault == "no Open":
+        mac.buttons = ["Open Anyway"]
+    if fault == "trash button":
+        mac.buttons.append("Move to Trash")
+    result = mac.run()
+    assert result.outcome == "fail"
+    assert not mac.approved
+    assert mac.clicks == int(
+        fault not in {"denied", "malformed", "changed", "no Open", "trash button"}
+    )
+    assert mac.moved == (fault in {"quarantined", "no reopen"})
+    if fault in {"crash", "stalled"}:
+        assert result.facts["log_started"] is (fault == "crash")
+
+
+def test_only_an_ad_hoc_build_retries_with_open_anyway(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mac = Mac(monkeypatch)
+    monkeypatch.delenv("POLYGLOTIC_DEVELOPER_ID")
+    result = mac.run()
+    assert mac.approved and not mac.clicks
+    assert result.outcome == "pass"
+    assert result.facts["gatekeeper_refused"] is True
