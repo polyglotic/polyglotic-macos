@@ -49,6 +49,8 @@ PRESSABLE = {
 }
 ACTIVATE = ("press", "click", "activate")
 VERBS = (*ACTIVATE, "toggle")
+VISIBLE_MENU_WAIT_SEC = 3.0
+"""Briefly allow a popup to appear before the tour tries the keyboard."""
 
 
 def apps(atspi: Any) -> list[Any]:
@@ -89,24 +91,40 @@ def found(
     return out
 
 
+def _desktop_rect(atspi: Any, node: Any) -> list[int] | None:
+    try:
+        box = node.queryComponent().getExtents(atspi.DESKTOP_COORDS)
+        if isinstance(box, (list, tuple)):
+            x, y, width, height = box
+            return [x, y, width, height]
+        return [box.x, box.y, box.width, box.height]
+    except Exception:  # noqa: BLE001 - not all controls expose a component
+        return None
+
+
 def press(atspi: Any, step: str) -> dict[str, Any]:
     optional = step.startswith("?")
     step = step.lstrip("?")
     visible = step.startswith("visible:")
     step = step.removeprefix("visible:")
     roles = BUTTONS | {"check box"} if visible else PRESSABLE
+    timeout = 8.0 if optional else 30.0
     if step.startswith("menu:"):
         roles, step = {"menu item"}, step[len("menu:") :]
+        if optional and visible:
+            timeout = VISIBLE_MENU_WAIT_SEC
     prefix = step.startswith("prefix:")
     if prefix:
         step = step[len("prefix:") :]
     names = [n.strip() for n in step.split("||")]
-    end = time.monotonic() + (8.0 if optional else 30.0)
+    end = time.monotonic() + timeout
     while time.monotonic() < end:
         nodes = [
             m for a in apps(atspi) for m in found(atspi, a, names, roles, prefix=prefix)
         ]
         candidates = [match for match in nodes if match[1]]
+        if visible and not optional and nodes and not candidates:
+            break
         if not candidates and not (optional or visible):
             candidates = nodes
         for node, showing in candidates:
@@ -123,15 +141,18 @@ def press(atspi: Any, step: str) -> dict[str, Any]:
                 )
             if which is None:
                 continue
+            rect = _desktop_rect(atspi, node)
             answered = True
             try:
-                action.doAction(which)
+                if action.doAction(which) is False and visible:
+                    continue
             except Exception:  # noqa: BLE001 - modal: no answer until it closes
                 answered = False
             return {
                 "pressed": node.name,
                 "role": node.getRoleName(),
                 "on_screen": showing,
+                "rect": rect,
                 "action": verbs[which] if verbs else None,
                 "answered": answered,
             }
@@ -164,7 +185,8 @@ def main() -> int:
         failed = failed or (said["pressed"] is None and not said.get("optional"))
         if said["pressed"] is None and step.startswith("visible:"):
             return 1
-        time.sleep(2)
+        if said["pressed"] is not None or not step.startswith("?visible:menu:"):
+            time.sleep(2)
     return 1 if failed else 0
 
 

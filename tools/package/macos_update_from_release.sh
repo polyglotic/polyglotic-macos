@@ -150,6 +150,8 @@ if [ "$after" = "$before" ]; then
   outcome pass same_app "the designated requirement is the published release's: permissions and the keychain item carry over"
 elif [ -z "${POLYGLOTIC_CODESIGN_IDENTITY:-}" ]; then
   outcome unknown same_app "this run's app is signed ad hoc: its requirement can't be the release's"
+elif ! grep -q 'anchor apple generic' <<< "$before" && grep -q 'anchor apple generic' <<< "$after"; then
+  outcome unknown same_app "the published release was signed ad hoc; moving to Developer ID changes the requirement once"
 else
   outcome fail same_app "the requirement changed - learners may be asked for permissions again"
 fi

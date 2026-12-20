@@ -53,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import ctypes
 import io
 import json
 import os
@@ -64,7 +65,7 @@ import subprocess
 import sys
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterator, Sequence
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -97,12 +98,24 @@ VOICE_WAIT_SEC = 10.0
 """Seconds to wait for speech-dispatcher to start on demand or speak a word."""
 ANKI_EXPORT_BUTTON = "Anki deck (.apkg)"
 ANKI_EXPORT_TITLE = "Export an Anki deck"
+ANKI_EXPORT_HEADER = "Export to Anki…"
 ANKI_EXPORT_STEPS = (
     "visible:Library",
-    "visible:Export to Anki…",
-    f"visible:menu:{ANKI_EXPORT_BUTTON}",
+    f"visible:{ANKI_EXPORT_HEADER}",
+    f"?visible:menu:{ANKI_EXPORT_BUTTON}",
 )
 """The export button is in Library's shared header, above its tabs."""
+ANKI_MENU_KEY_DELAY_SEC = 0.3
+"""Let the popup select the first enabled item before accepting it."""
+ANKI_MENU_WAIT_SEC = 5.0
+"""Maximum seconds to wait for a newly mapped popup before trying Home."""
+ANKI_RETRY_WAIT_SEC = 2.0
+"""Allow the portal to respond while keeping both key sequences within ten seconds."""
+ANKI_MENU_MIN_WIDTH = 80
+ANKI_MENU_MIN_HEIGHT = 40
+"""Minimum popup dimensions in pixels to exclude small transient windows."""
+XK_Down = 0xFF54
+XK_Return = 0xFF0D
 
 RESULTS: dict[str, Any] = {"checks": [], "facts": {}, "pictures": []}
 
@@ -886,6 +899,170 @@ def the_tray(out: Path, packed: Packed, server: Any) -> None:
     )
 
 
+# Xlib uses native longs for Window, Atom, Time and the client message data.
+_X_HEADER = (
+    ("type", ctypes.c_int),
+    ("serial", ctypes.c_ulong),
+    ("send_event", ctypes.c_int),
+    ("display", ctypes.c_void_p),
+    ("window", ctypes.c_ulong),
+)
+
+
+class _XKeyEvent(ctypes.Structure):
+    _fields_ = [
+        *_X_HEADER,
+        ("root", ctypes.c_ulong),
+        ("subwindow", ctypes.c_ulong),
+        ("time", ctypes.c_ulong),
+        ("x", ctypes.c_int),
+        ("y", ctypes.c_int),
+        ("x_root", ctypes.c_int),
+        ("y_root", ctypes.c_int),
+        ("state", ctypes.c_uint),
+        ("keycode", ctypes.c_uint),
+        ("same_screen", ctypes.c_int),
+    ]
+
+
+class _XClientMessageEvent(ctypes.Structure):
+    _fields_ = [
+        *_X_HEADER,
+        ("message_type", ctypes.c_ulong),
+        ("format", ctypes.c_int),
+        ("data", ctypes.c_long * 5),
+    ]
+
+
+class _XEvent(ctypes.Union):
+    _fields_ = [
+        ("xkey", _XKeyEvent),
+        ("xclient", _XClientMessageEvent),
+        ("pad", ctypes.c_long * 24),
+    ]
+
+
+@contextlib.contextmanager
+def _x11_display() -> Iterator[tuple[ctypes.CDLL, int, int]]:
+    x11 = ctypes.CDLL("libX11.so.6")
+    display, window = ctypes.c_void_p, ctypes.c_ulong
+    x11.XOpenDisplay.argtypes = [ctypes.c_char_p]
+    x11.XOpenDisplay.restype = display
+    x11.XCloseDisplay.argtypes = [display]
+    x11.XDefaultRootWindow.argtypes = [display]
+    x11.XDefaultRootWindow.restype = window
+    x11.XSendEvent.argtypes = [
+        display,
+        window,
+        ctypes.c_int,
+        ctypes.c_long,
+        ctypes.POINTER(_XEvent),
+    ]
+    x11.XFlush.argtypes = [display]
+    dpy = x11.XOpenDisplay(None)
+    if not dpy:
+        raise OSError("Cannot open X display")
+    try:
+        yield x11, dpy, x11.XDefaultRootWindow(dpy)
+    finally:
+        x11.XCloseDisplay(dpy)
+
+
+def _activate_window_x11(window_id_hex: str) -> bool:
+    """Ask the window manager to raise Home. Direct popup input needs no focus."""
+    try:
+        with _x11_display() as (x11, dpy, root):
+            x11.XInternAtom.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
+            x11.XInternAtom.restype = ctypes.c_ulong
+            event = _XEvent()
+            message = event.xclient
+            message.type = 33  # ClientMessage
+            message.display = dpy
+            message.window = int(window_id_hex, 16)
+            message.message_type = x11.XInternAtom(dpy, b"_NET_ACTIVE_WINDOW", False)
+            message.format = 32
+            message.data[0] = 2  # pager
+            mask = (1 << 19) | (1 << 20)  # SubstructureNotify | SubstructureRedirect
+            sent = x11.XSendEvent(dpy, root, False, mask, ctypes.byref(event))
+            x11.XFlush(dpy)
+            return bool(sent)
+    except (AttributeError, OSError, ValueError):
+        return False
+
+
+def _send_x11_keys(
+    window_id_hex: str,
+    keysyms: Sequence[int],
+    delay_sec: float = ANKI_MENU_KEY_DELAY_SEC,
+) -> dict[str, Any]:
+    """Send core events only to the selected X window, independent of desktop focus."""
+    codes: list[int] = []
+    facts: dict[str, Any] = {"target": window_id_hex, "keycodes": codes, "sent": False}
+    try:
+        target = int(window_id_hex, 16)
+        with _x11_display() as (x11, dpy, root):
+            x11.XKeysymToKeycode.argtypes = [ctypes.c_void_p, ctypes.c_ulong]
+            x11.XKeysymToKeycode.restype = ctypes.c_ubyte
+            codes.extend(x11.XKeysymToKeycode(dpy, sym) for sym in keysyms)
+            if not all(codes):
+                raise OSError("Unmapped X keysym")
+            event = _XEvent()
+            key = event.xkey
+            key.display = dpy
+            key.window = target
+            key.root = root
+            key.same_screen = True
+            for index, code in enumerate(codes):
+                if index:
+                    time.sleep(delay_sec)
+                key.keycode = code
+                for kind, mask in ((2, 1), (3, 2)):  # KeyPress, KeyRelease
+                    key.type = kind
+                    if not x11.XSendEvent(
+                        dpy, target, False, mask, ctypes.byref(event)
+                    ):
+                        raise OSError("XSendEvent failed")
+                x11.XFlush(dpy)
+            facts["sent"] = True
+    except (AttributeError, OSError, ValueError) as error:
+        facts["error"] = str(error)
+    return facts
+
+
+def _select_anki_menu(
+    before_ids: set[str], home_wid: str | None, save_called: Callable[[], bool]
+) -> None:
+    """Qt can show the menu without exposing its actions over AT-SPI."""
+
+    def new_menu() -> dict[str, Any] | None:
+        return next(
+            (
+                w
+                for w in reversed(x_windows())
+                if w["shown"]
+                and w["id"] not in before_ids
+                and w["override_redirect"]
+                and w["width"] >= ANKI_MENU_MIN_WIDTH
+                and w["height"] >= ANKI_MENU_MIN_HEIGHT
+            ),
+            None,
+        )
+
+    popup = wait(new_menu, ANKI_MENU_WAIT_SEC)
+    RESULTS["facts"]["anki_export_menu_window"] = popup
+    attempts: list[dict[str, Any]] = []
+    RESULTS["facts"]["anki_export_x11"] = attempts
+    keys = (XK_Down, XK_Return)
+    if save_called():
+        return
+    if popup:
+        attempts.append(_send_x11_keys(popup["id"], keys))
+        if wait(save_called, ANKI_RETRY_WAIT_SEC):
+            return
+    if home_wid:
+        attempts.append(_send_x11_keys(home_wid, keys))
+
+
 def the_dialogs(
     args: argparse.Namespace, app: Path, server: Any, pictures: Pictures
 ) -> None:
@@ -894,7 +1071,8 @@ def the_dialogs(
     (`tools/linux_atspi_press.py`, AT-SPI, from another process; the app
     started with `QT_LINUX_ACCESSIBILITY_ALWAYS_ON=1`) - Home's Transcript,
     then the transcript's Save transcript as...; and, in a new start,
-    Library, Export to Anki… and the Anki deck (.apkg) menu item. The
+    Library, Export to Anki… and the Anki deck (.apkg) menu item (by
+    keyboard if the popup isn't exposed over AT-SPI). The
     app asks the desktop portal's file chooser for `SaveFile`
     on the session bus, with the dialog's title, and the portal's process
     draws it - never Qt's own dialog in the app's windows."""
@@ -964,18 +1142,30 @@ def the_dialogs(
                     # "More" (FOLD_BELOW): a menu opened over AT-SPI never
                     # showed its items (run 44746214946)
                     for window in shown or []:
-                        subprocess.run(
-                            [
-                                "xdotool",
-                                "windowsize",
-                                str(int(window["id"], 16)),
-                                "1200",
-                                "800",
-                            ],
-                            timeout=20,
-                            check=False,
-                        )
+                        try:
+                            subprocess.run(
+                                [
+                                    "xdotool",
+                                    "windowsize",
+                                    str(int(window["id"], 16)),
+                                    "1200",
+                                    "800",
+                                ],
+                                timeout=20,
+                                check=False,
+                            )
+                        except OSError:
+                            break  # AT-SPI also handles a narrow window.
                     time.sleep(3)
+                if name == "anki-export":
+                    windows = x_windows()
+                    before_ids = {w["id"] for w in windows if w["shown"]}
+                    home = home_window(windows)
+                    home_wid = home["id"] if home else None
+                    if home_wid:
+                        RESULTS["facts"]["anki_export_home_activated"] = (
+                            _activate_window_x11(home_wid)
+                        )
                 pressed = subprocess.run(
                     ["/usr/bin/python3", str(press), *buttons],
                     capture_output=True,
@@ -986,28 +1176,33 @@ def the_dialogs(
                 (out / f"{name}-press.txt").write_text(
                     pressed.stdout + pressed.stderr, encoding="utf-8"
                 )
-                # the dialog's own button reached? If not, the harness
-                # couldn't get to it here (GNOME Shell kept the transcript
-                # window narrow, and a menu opened over AT-SPI showed no
-                # items: run 44753352000) - said, not counted as the app's
-                last = (
-                    buttons[-1]
-                    .lstrip("?")
-                    .removeprefix("visible:")
-                    .removeprefix("menu:")
-                )
-                reached = any(
-                    json.loads(line).get("pressed") in (last, *last.split(" || "))
+                rows = [
+                    json.loads(line)
                     for line in pressed.stdout.splitlines()
                     if line.startswith("{")
-                )
-                if not reached and name == "save-transcript":
-                    RESULTS["facts"]["save_transcript_dialog"] = (
-                        "not opened here: the harness couldn't reach its button"
+                ]
+
+                def save_called(title: str = title) -> bool:
+                    return portal_save_file_called(said(), title)
+
+                if name == "anki-export":
+                    visible = {row["pressed"] for row in rows if row.get("on_screen")}
+                    reached = (
+                        pressed.returncode == 0
+                        and {"Library", ANKI_EXPORT_HEADER} <= visible
                     )
-                    pictures.take(f"{name}-not-reached")
-                    continue
-                asked = wait(lambda: portal_save_file_called(said(), title), 30)  # noqa: B023
+                    if reached and ANKI_EXPORT_BUTTON not in visible:
+                        _select_anki_menu(before_ids, home_wid, save_called)
+                else:
+                    last = buttons[-1].removeprefix("?menu:")
+                    reached = any(row.get("pressed") == last for row in rows)
+                    if not reached:
+                        RESULTS["facts"]["save_transcript_dialog"] = (
+                            "not opened here: the harness couldn't reach its button"
+                        )
+                        pictures.take(f"{name}-not-reached")
+                        continue
+                asked = reached and wait(save_called, 30)
                 time.sleep(3)  # drawn
                 drawn = {
                     w["id"]: window_class(w["id"])

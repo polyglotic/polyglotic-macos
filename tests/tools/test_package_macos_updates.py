@@ -9,6 +9,7 @@ GitHub's Mac (.github/workflows/macos.yml, `updates` and `release`)."""
 import hashlib
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -328,3 +329,59 @@ def test_the_mac_updating_itself_is_rehearsed_only_when_asked() -> None:
     # its own copy only, removed whatever happens
     assert 'installed="$HOME/Applications/Polyglotic.app"' in script
     assert "trap cleanup EXIT" in script
+
+
+def _eval_same_app(
+    before: str, after: str, identity: str = "Developer ID Application: Test"
+) -> tuple[int, str]:
+    script = (PACKAGE / "macos_update_from_release.sh").read_text(encoding="utf-8")
+    start = script.index('if [ "$after" = "$before" ]; then')
+    end = script.index("\nsettings_after=", start)
+    snippet = script[start:end]
+    harness = "\n".join(
+        [
+            "set -euo pipefail",
+            "failed=0",
+            'outcome() { echo "$1:$2:$3"; [ "$1" = fail ] && failed=1 || true; }',
+            f"POLYGLOTIC_CODESIGN_IDENTITY={shlex.quote(identity)}",
+            f"before={shlex.quote(before)}",
+            f"after={shlex.quote(after)}",
+            snippet,
+            'exit "$failed"',
+        ]
+    )
+    proc = subprocess.run(
+        ["bash", "-s"], input=harness, check=False, capture_output=True, text=True
+    )
+    return proc.returncode, proc.stdout.strip()
+
+
+@needs_bash
+def test_mac_same_app_allows_one_time_adhoc_to_developer_id_upgrade() -> None:
+    adhoc = 'designated => cdhash H"2a48861e661febd485038f8e0669a72981a0f9ff"'
+    dev_id = (
+        'designated => identifier "io.polyglotic.desktop" and anchor apple generic '
+        "and certificate 1[field.1.2.840.113635.100.6.2.6]"
+    )
+    other_dev_id = (
+        'designated => identifier "io.polyglotic.other" and anchor apple generic '
+        "and certificate 1[field.1.2.840.113635.100.6.2.6]"
+    )
+
+    code, out = _eval_same_app(adhoc, dev_id)
+    assert code == 0 and out.startswith("unknown:same_app:")
+
+    code, out = _eval_same_app(dev_id, dev_id)
+    assert code == 0 and out.startswith("pass:same_app:")
+
+    for next_req in (other_dev_id, adhoc):
+        code, out = _eval_same_app(dev_id, next_req)
+        assert code == 1 and out.startswith("fail:same_app:")
+
+
+def test_mac_same_app_script_guards_developer_id_changes() -> None:
+    script = (PACKAGE / "macos_update_from_release.sh").read_text(encoding="utf-8")
+    assert (
+        "! grep -q 'anchor apple generic' <<< \"$before\" && grep -q 'anchor apple generic' <<< \"$after\""
+        in script
+    )

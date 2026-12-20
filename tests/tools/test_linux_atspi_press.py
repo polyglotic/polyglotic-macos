@@ -72,6 +72,7 @@ def _run(*controls: _Control) -> int:
     app = _Node("Polyglotic", "application", *controls)
     atspi = SimpleNamespace(
         STATE_SHOWING=_Atspi.STATE_SHOWING,
+        DESKTOP_COORDS=42,
         Registry=SimpleNamespace(getDesktop=lambda _: [app]),
     )
     with (
@@ -81,6 +82,63 @@ def _run(*controls: _Control) -> int:
         patch.object(driver, "time", monotonic=count().__next__),
     ):
         return driver.main()
+
+
+@pytest.mark.parametrize("as_tuple", [False, True])
+def test_visible_press_reports_desktop_rect_when_component_available(
+    capsys: pytest.CaptureFixture[str], as_tuple: bool
+) -> None:
+    calls: list[str] = []
+
+    class Export(_Control):
+        def queryComponent(self) -> SimpleNamespace:
+            def extents(coords: int) -> object:
+                assert coords == 42
+                assert calls == ["Press"]  # read before the popup takes focus
+                if as_tuple:
+                    return (100, 50, 81, 33)
+                return SimpleNamespace(x=100, y=50, width=81, height=33)
+
+            return SimpleNamespace(getExtents=extents)
+
+    library = _Control("Library", "check box", ["Press"], calls.append)
+    export = Export("Export to Anki…", "button", ["Press"], calls.append)
+    deck = _Control("Anki deck (.apkg)", "menu item", ["Press"], calls.append)
+    assert _run(library, export, deck) == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert rows[0].get("rect") is None
+    assert rows[1]["rect"] == [100, 50, 81, 33]
+
+
+def test_inaccessible_menu_does_not_fail_visible_button_presses(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    calls: list[str] = []
+    library = _Control("Library", "check box", ["Press"], calls.append)
+    export = _Control("Export to Anki…", "button", ["Press"], calls.append)
+    assert _run(library, export) == 0
+    assert calls == ["Press", "Press"]
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert rows[-1]["pressed"] is None
+    assert rows[-1]["optional"] is True
+    assert rows[-1]["wanted"] == "Anki deck (.apkg)"
+
+
+def test_rejected_visible_action_is_not_reported_as_pressed(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    class Rejected(_Control):
+        def queryAction(self) -> SimpleNamespace:
+            action = super().queryAction()
+            action.doAction = lambda _: False
+            return action
+
+    calls: list[str] = []
+    library = Rejected("Library", "check box", ["Press"], calls.append)
+    export = _Control("Export to Anki…", "button", ["Press"], calls.append)
+    assert _run(library, export) == 1
+    assert calls == []
+    assert json.loads(capsys.readouterr().out)["pressed"] is None
 
 
 @pytest.mark.parametrize(
